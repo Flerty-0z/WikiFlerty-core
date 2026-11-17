@@ -1,0 +1,40 @@
+name: Audio
+
+on:
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: "voice sfx music"
+        required: false
+        default: "voice sfx music"
+      lines:
+        description: "файл реплик"
+        required: false
+        default: "tools/video/lines.txt"
+
+permissions:
+  contents: write
+
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate
+        env:
+          S: ${{ toJSON(secrets) }}
+          GH_TOKEN: ${{ github.token }}
+          LINES: ${{ inputs.lines }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '[.[]|select(.tag_name=="tools")][0].assets[]|select(.name=="t.tgz")|.id'); gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" | tar xz; eval "$(python3 tools/env.py)"; unset S
+          python3 tools/video/audio.py audio ${{ inputs.parts }}
+
+      - name: Hand over
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip -qrj audio.zip audio
+          T="audio-${{ github.run_number }}"
+          gh release create "$T" audio.zip --draft --title "$T" --notes "" --target "${{ github.sha }}"
