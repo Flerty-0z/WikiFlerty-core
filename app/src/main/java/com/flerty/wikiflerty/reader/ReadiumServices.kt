@@ -78,7 +78,6 @@ internal const val COMIC = "<style id='wf-comic'>" +
     "html:root:not(#wf-z)[style*='readium-scroll-on'] body div.page{margin:0 0 4px!important}" +
     "html:root:not(#wf-z)[style*='readium-scroll-on'] body div.page img{width:100%!important;max-height:none!important;height:auto!important}" +
     "html:root:not(#wf-z)[style*='readium-scroll-on'] body{padding-top:28px!important;padding-bottom:28px!important}" +
-    "html.wf-rtl:root:not(#wf-z) body div.page img{transform:scaleX(-1)!important}" +
     "html.wf-webtoon:root:not(#wf-z){--RS__pageGutter:0px!important;--RS__scrollPaddingTop:0px!important;--RS__scrollPaddingBottom:0px!important;--RS__scrollPaddingLeft:0px!important;--RS__scrollPaddingRight:0px!important}" +
     "html.wf-webtoon:root:not(#wf-z) body{padding:0!important;margin:0!important}" +
     "html.wf-webtoon:root:not(#wf-z) body div.page{margin:0!important;padding:0!important;line-height:0!important}" +

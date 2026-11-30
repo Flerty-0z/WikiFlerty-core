@@ -100,7 +100,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private val app: App get() = application as App
     private val settings: ReaderSettings get() = local(app.readerSettings.settings.value)
 
-    private fun local(s: ReaderSettings): ReaderSettings = if (ui.comicMode == ComicModes.WEBTOON) s.copy(scroll = true) else s
+    private fun local(s: ReaderSettings): ReaderSettings = when (ui.comicMode) {
+        ComicModes.WEBTOON -> s.copy(scroll = true)
+        ComicModes.RTL -> if (s.animation == PageAnimation.None || s.animation == PageAnimation.Fade) s else s.copy(animation = PageAnimation.Fade)
+        else -> s
+    }
     private var lastTurnKey: String? = null
     private var tocItems: List<TocItem> = emptyList()
     private var baseToc: List<TocItem> = emptyList()
@@ -1621,8 +1625,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 }
                 batch.forEach { p -> got[p.key]?.let { cache[DualCache.key(p.text)] = it } }
                 dualCache.save(href, target, cache)
-                val put = runCatching { navigator.evaluateJavascript(DualTranslate.putCall(got, shown, accent)) }.getOrNull()
-                android.util.Log.i("Dual", "batch=${batch.size} got=${got.size} mode=$shown put=$put")
+                runCatching { navigator.evaluateJavascript(DualTranslate.putCall(got, shown, accent)) }
                 done += batch.size
             }
             ui.dualStatus = null
@@ -1992,7 +1995,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             val s = settings
             val x = event.point.x
             val y = event.point.y
-            if (mirrored) android.util.Log.i("ComicSwipe", "tap x=$x w=${navigator.publicationView.width}")
             if (mySession != null) {
                 val width = navigator.publicationView.width.toFloat()
                 if (s.edgeTaps && !s.scroll && width > 0f && (x < width * s.edgeZone || x > width * (1 - s.edgeZone))) return plainTap(x)
@@ -2015,8 +2017,9 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
-    private fun plainTap(x: Float): Boolean {
+    private fun plainTap(at: Float): Boolean {
         val s = settings
+        val x = if (mirrored) navigator.publicationView.width - at else at
         if (s.edgeTaps && !s.scroll) {
             val width = navigator.publicationView.width.toFloat()
             if (width > 0f) {
@@ -3976,7 +3979,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 val area = areaOrigin()
                 val inside = ev.rawX >= area[0] && ev.rawX <= area[0] + bookArea.width && ev.rawY >= area[1] && ev.rawY <= area[1] + bookArea.height
                 swipeState = if (inside && swipeAllowed() && !overPanels(ev) && !TouchShields.hit(ev.x, ev.y)) SwipeState.Watching else SwipeState.Ignored
-                if (mirrored) android.util.Log.i("ComicSwipe", "down inside=$inside allowed=${swipeAllowed()} panels=${overPanels(ev)} shield=${TouchShields.hit(ev.x, ev.y)} x=${ev.rawX} area=${area[0]},${area[1]} w=${bookArea.width}")
                 if (swipeState == SwipeState.Watching) {
                     swipeRawX0 = ev.rawX
                     swipeX0 = localX(ev.rawX, area)
@@ -4008,7 +4010,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         cancel.recycle()
                         ui.panelsVisible = false
                         restartAutoTimer()
-                        if (mirrored) android.util.Log.i("ComicSwipe", "drag dx=$dx forward=${dx < 0}")
                         startSwipe(forward = dx < 0)
                         return true
                     } else if (ev.eventTime - swipeDown > android.view.ViewConfiguration.getLongPressTimeout() && kotlin.math.abs(dx) < slop * 2 && kotlin.math.abs(dy) < slop * 2) {
@@ -4064,7 +4065,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         return super.dispatchTouchEvent(ev)
     }
 
-    private val mirrored: Boolean get() = ::bookArea.isInitialized && bookArea.scaleX < 0f
+    private val mirrored: Boolean get() = ui.comicMode == ComicModes.RTL
 
     private fun areaOrigin(): IntArray {
         val parent = IntArray(2).also { (bookArea.parent as View).getLocationOnScreen(it) }
@@ -4077,14 +4078,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private fun applyComicMirror() {
-        val rtl = ui.comicMode == ComicModes.RTL
-        bookArea.scaleX = if (rtl) -1f else 1f
-        findViewById<View>(R.id.chapter_shift)?.scaleX = if (rtl) -1f else 1f
         if (!::navigator.isInitialized) return
         lifecycleScope.launch {
             runCatching {
                 navigator.evaluateJavascript(
-                    "(function(){var r=document.documentElement;r.classList.toggle('wf-rtl',${rtl});r.classList.toggle('wf-webtoon',${ui.comicMode == ComicModes.WEBTOON});return !!document.querySelector('div.page[id^=page]');})()",
+                    "(function(){var r=document.documentElement;r.classList.toggle('wf-webtoon',${ui.comicMode == ComicModes.WEBTOON});return !!document.querySelector('div.page[id^=page]');})()",
                 )
             }.getOrNull()?.let { if (it.trim() == "true") ui.comic = true }
         }

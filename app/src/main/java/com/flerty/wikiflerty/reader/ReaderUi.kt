@@ -2373,7 +2373,7 @@ private fun ScrollOptions(
         val modes = listOf(ComicModes.LTR, ComicModes.RTL, ComicModes.WEBTOON)
         Segmented("Комикс", listOf("Слева направо", "Манга", "Вебтун"), modes.indexOf(comicMode).coerceAtLeast(0), icon = AppIcons.Comic) { i -> onComicMode(modes[i]) }
         com.flerty.wikiflerty.ui.Appear(comicMode == ComicModes.RTL) {
-            com.flerty.wikiflerty.ui.HintNote("Листается справа налево, как японская манга. Только для этой книги.", AppIcons.Comic)
+            com.flerty.wikiflerty.ui.HintNote("Листается справа налево, как японская манга: свайп вправо и нажатие слева — дальше. Только для этой книги.", AppIcons.Comic)
         }
         com.flerty.wikiflerty.ui.Appear(comicMode == ComicModes.WEBTOON) {
             com.flerty.wikiflerty.ui.HintNote("Сплошная вертикальная лента без отступов между кадрами. Только для этой книги.", AppIcons.Comic)
