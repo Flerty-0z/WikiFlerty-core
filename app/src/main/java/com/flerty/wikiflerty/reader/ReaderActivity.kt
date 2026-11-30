@@ -1991,6 +1991,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             val s = settings
             val x = event.point.x
             val y = event.point.y
+            if (mirrored) android.util.Log.i("ComicSwipe", "tap x=$x w=${navigator.publicationView.width}")
             if (mySession != null) {
                 val width = navigator.publicationView.width.toFloat()
                 if (s.edgeTaps && !s.scroll && width > 0f && (x < width * s.edgeZone || x > width * (1 - s.edgeZone))) return plainTap(x)
@@ -3974,6 +3975,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 val area = areaOrigin()
                 val inside = ev.rawX >= area[0] && ev.rawX <= area[0] + bookArea.width && ev.rawY >= area[1] && ev.rawY <= area[1] + bookArea.height
                 swipeState = if (inside && swipeAllowed() && !overPanels(ev) && !TouchShields.hit(ev.x, ev.y)) SwipeState.Watching else SwipeState.Ignored
+                if (mirrored) android.util.Log.i("ComicSwipe", "down inside=$inside allowed=${swipeAllowed()} panels=${overPanels(ev)} shield=${TouchShields.hit(ev.x, ev.y)} x=${ev.rawX} area=${area[0]},${area[1]} w=${bookArea.width}")
                 if (swipeState == SwipeState.Watching) {
                     swipeRawX0 = ev.rawX
                     swipeX0 = localX(ev.rawX, area)
@@ -4005,6 +4007,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         cancel.recycle()
                         ui.panelsVisible = false
                         restartAutoTimer()
+                        if (mirrored) android.util.Log.i("ComicSwipe", "drag dx=$dx forward=${dx < 0}")
                         startSwipe(forward = dx < 0)
                         return true
                     } else if (ev.eventTime - swipeDown > android.view.ViewConfiguration.getLongPressTimeout() && kotlin.math.abs(dx) < slop * 2 && kotlin.math.abs(dy) < slop * 2) {

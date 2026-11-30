@@ -105,6 +105,22 @@
   },
   {
    "do": "tap",
+   "text": "Русский",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Английский",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
    "text": "Двуязычное чтение",
    "exact": true,
    "timeout": 4000,

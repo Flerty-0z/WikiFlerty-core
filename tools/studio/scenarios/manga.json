@@ -1,0 +1,143 @@
+{
+ "title": "Манга",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "open",
+   "text": "Тестовая манга",
+   "after": 6000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "exact": true,
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Режим, анимация",
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "comicsheet"
+  },
+  {
+   "do": "tap",
+   "text": "Манга",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 2500
+  },
+  {
+   "do": "dump",
+   "text": "manga1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.2,
+   "y": 0.5,
+   "x2": 0.85,
+   "y2": 0.5,
+   "ms": 450,
+   "after": 2500
+  },
+  {
+   "do": "dump",
+   "text": "manga2"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.06,
+   "y": 0.5,
+   "after": 2500
+  },
+  {
+   "do": "dump",
+   "text": "manga3"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "exact": true,
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Режим, анимация",
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Вебтун",
+   "exact": true,
+   "timeout": 4000,
+   "after": 6000,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "webtoon"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 500,
+   "after": 2000
+  },
+  {
+   "do": "dump",
+   "text": "webtoon2"
+  }
+ ]
+}
