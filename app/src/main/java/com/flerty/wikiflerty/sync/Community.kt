@@ -62,7 +62,11 @@ class Community(private val app: App) {
         val why: String = "",
         val mentions: List<Mention> = emptyList(),
         val reports: Int = 0,
-    )
+        val rights: List<String> = emptyList(),
+    ) {
+        val staff: Boolean get() = admin || rights.isNotEmpty()
+        fun can(right: String): Boolean = admin || right in rights
+    }
     data class State(
         val loaded: Boolean = false,
         val on: Boolean = true,
@@ -108,6 +112,8 @@ class Community(private val app: App) {
         val on: Boolean = true,
         val slow: Int = 0,
         val pin: String = "",
+        val mods: List<Pair<String, List<String>>> = emptyList(),
+        val rights: List<String> = emptyList(),
     )
 
     private val prefs = app.getSharedPreferences("community", Context.MODE_PRIVATE)
@@ -183,6 +189,7 @@ class Community(private val app: App) {
                 why = m.optString("why"),
                 mentions = m.optJSONArray("mentions").objects().map { Mention(it.optLong("id"), it.optString("room"), it.optString("from"), it.optString("text"), it.optLong("at"), it.optString("title")) },
                 reports = m.optInt("reports"),
+                rights = m.optJSONArray("mod").strings(),
             )
         } ?: Me()
         val latest = j.optJSONObject("latest")?.let { Preview(it.optLong("id"), it.optString("login"), it.optString("text"), it.optLong("at"), it.optString("room"), it.optString("roomTitle")) }
@@ -370,6 +377,8 @@ class Community(private val app: App) {
         on = j.optBoolean("on", true),
         slow = j.optInt("slow"),
         pin = j.optJSONObject("pin")?.optString("text").orEmpty(),
+        mods = j.optJSONArray("mods").objects().map { it.optString("login") to it.optJSONArray("rights").strings() },
+        rights = j.optJSONArray("rights").strings(),
     )
 
     private fun parseMsg(j: JSONObject): Msg = Msg(

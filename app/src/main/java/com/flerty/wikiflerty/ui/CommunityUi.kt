@@ -405,7 +405,7 @@ private fun RoomsPage(state: Community.State, login: String?) {
             OffCard()
             return@Column
         }
-        if (state.me.admin) {
+        if (state.me.staff) {
             Row(
                 Modifier.fillMaxWidth().scrollReveal().liveClick(appCorner(18), sound = FeedbackSound.Open, pressedScale = 0.98f) { CommunityNav.mod = true }.fieldSurface(appCorner(18)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -775,7 +775,7 @@ private fun RoomPage(roomId: String, state: Community.State, askRules: () -> Uni
     }
     actions?.let { m ->
         ActionsSheet(
-            m, me, state.me.admin,
+            m, me, state.me,
             onDismiss = { actions = null },
             onReply = { editing = null; reply = m },
             onEdit = { reply = null; editing = m },
@@ -1450,7 +1450,7 @@ private fun ActionGroup(items: List<ActionItem>) {
 }
 
 @Composable
-private fun ActionsSheet(m: Community.Msg, me: String?, admin: Boolean, onDismiss: () -> Unit, onReply: () -> Unit, onEdit: () -> Unit, onProfile: () -> Unit, onReport: () -> Unit) {
+private fun ActionsSheet(m: Community.Msg, me: String?, rights: Community.Me, onDismiss: () -> Unit, onReply: () -> Unit, onEdit: () -> Unit, onProfile: () -> Unit, onReport: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
     val scope = rememberCoroutineScope()
     val feedback = LocalFeedback.current
@@ -1499,24 +1499,21 @@ private fun ActionsSheet(m: Community.Msg, me: String?, admin: Boolean, onDismis
             if (me != null && m.login != me) add(ActionItem(AppIcons.Flag, "Пожаловаться", AppColors.Bad, FeedbackSound.Report) { onReport(); onDismiss() })
         }
         ActionGroup(main)
-        if (admin) {
-            ActionGroup(buildList {
-                add(ActionItem(AppIcons.Trash, "Удалить", AppColors.Bad, FeedbackSound.Trash) {
-                    scope.launch { app.community.admin("delete") { put("room", m.room); put("id", m.id) } }
-                    onDismiss()
-                })
-                if (m.login != me) {
-                    add(ActionItem(AppIcons.Mute, "Мут на 24 ч", AppColors.Bad, FeedbackSound.Off) {
-                        scope.launch { app.community.admin("mute") { put("login", m.login); put("hours", 24); put("room", m.room); put("id", m.id); put("reason", "нарушение правил") } }
-                        onDismiss()
-                    })
-                    add(ActionItem(AppIcons.Ban, "Забанить", AppColors.Bad, FeedbackSound.Wipe) {
-                        scope.launch { app.community.admin("ban") { put("login", m.login); put("room", m.room); put("id", m.id) } }
-                        onDismiss()
-                    })
-                }
+        val tools = buildList {
+            if (rights.can("delete")) add(ActionItem(AppIcons.Trash, "Удалить", AppColors.Bad, FeedbackSound.Trash) {
+                scope.launch { app.community.admin("delete") { put("room", m.room); put("id", m.id) } }
+                onDismiss()
+            })
+            if (m.login != me && rights.can("mute")) add(ActionItem(AppIcons.Mute, "Мут на 24 ч", AppColors.Bad, FeedbackSound.Off) {
+                scope.launch { app.community.admin("mute") { put("login", m.login); put("hours", 24); put("room", m.room); put("id", m.id); put("reason", "нарушение правил") } }
+                onDismiss()
+            })
+            if (m.login != me && rights.can("ban")) add(ActionItem(AppIcons.Ban, "Забанить", AppColors.Bad, FeedbackSound.Wipe) {
+                scope.launch { app.community.admin("ban") { put("login", m.login); put("room", m.room); put("id", m.id) } }
+                onDismiss()
             })
         }
+        if (tools.isNotEmpty()) ActionGroup(tools)
     }
 }
 
@@ -1644,6 +1641,9 @@ private fun ModPage() {
     var error by remember { mutableStateOf<String?>(null) }
     var pinEdit by remember { mutableStateOf(false) }
     var wordsEdit by remember { mutableStateOf(false) }
+    var modAdd by remember { mutableStateOf(false) }
+    val community by app.community.state.collectAsStateWithLifecycle()
+    val me = community.me
     fun run(op: String, fill: org.json.JSONObject.() -> Unit = {}) {
         scope.launch { app.community.admin(op, fill).onSuccess { mod = it; app.community.refresh() }.onFailure { Toast.makeText(app, it.message, Toast.LENGTH_LONG).show() } }
     }
@@ -1657,13 +1657,23 @@ private fun ModPage() {
             if (error != null) HintNote(error!!, AppIcons.Alert) else Box(Modifier.fillMaxWidth().padding(top = 60.dp), contentAlignment = Alignment.Center) { KitSpinner(Modifier.size(28.dp)) }
             return@Column
         }
-        SettingsGroup(null) {
+        if (me.admin) SettingsGroup(null) {
             SettingSwitch("Сообщество включено", m.on, hint = "Выключение сразу закрывает чат у всех", icon = AppIcons.Power) { v -> run("power") { put("on", v) } }
             val slows = listOf(0, 5, 10, 30, 60)
             SettingSegmented("Медленный режим", listOf("выкл", "5 с", "10 с", "30 с", "1 м"), slows.indexOf(m.slow).coerceAtLeast(0), help = "Как часто один человек может писать в одну комнату") { i -> run("slow") { put("slow", slows[i]) } }
         }
-        SettingsNavRow(AppIcons.Pin, "Закреп", m.pin.ifBlank { "Нет закреплённого сообщения" }) { pinEdit = true }
-        SettingsNavRow(AppIcons.Ban, "Свои запрещённые слова", if (m.words.isEmpty()) "Только встроенный фильтр" else "${m.words.size} слов") { wordsEdit = true }
+        if (me.can("pin")) SettingsNavRow(AppIcons.Pin, "Закреп", m.pin.ifBlank { "Нет закреплённого сообщения" }) { pinEdit = true }
+        if (me.admin) SettingsNavRow(AppIcons.Ban, "Свои запрещённые слова", if (m.words.isEmpty()) "Только встроенный фильтр" else "${m.words.size} слов") { wordsEdit = true }
+        if (me.admin) {
+            TabbedFrame("Модераторы", icon = AppIcons.Shield, trailing = { CountBadge(m.mods.size) }) {
+                Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    m.mods.forEach { (login, rights) ->
+                        ModRightsCard(login, rights, m.rights) { next -> run("mods") { put("login", login); put("rights", org.json.JSONArray(next)) } }
+                    }
+                    ActionPill("Назначить модератора", AppIcons.Plus) { modAdd = true }
+                }
+            }
+        }
         TitlePill("Жалобы", icon = AppIcons.Flag)
         if (m.reports.isEmpty()) HintNote("Жалоб нет", AppIcons.Check)
         m.reports.forEach { r ->
@@ -1684,11 +1694,11 @@ private fun ModPage() {
                 }
                 Text(r.msg.text.ifBlank { r.msg.quote?.text ?: r.msg.book?.title.orEmpty() }, color = AppColors.Muted, fontSize = 13.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(
-                        Triple("Оставить", AppIcons.Check) { run("keep") { put("id", r.msg.id) } },
-                        Triple("Удалить", AppIcons.Trash) { run("delete") { put("room", r.msg.room); put("id", r.msg.id) } },
-                        Triple("Мут", AppIcons.Mute) { run("mute") { put("login", r.msg.login); put("hours", 24); put("id", r.msg.id); put("room", r.msg.room); put("reason", "нарушение правил") } },
-                        Triple("Бан", AppIcons.Ban) { run("ban") { put("login", r.msg.login); put("id", r.msg.id); put("room", r.msg.room) } },
+                    listOfNotNull(
+                        if (me.can("delete")) Triple("Оставить", AppIcons.Check) { run("keep") { put("id", r.msg.id) } } else null,
+                        if (me.can("delete")) Triple("Удалить", AppIcons.Trash) { run("delete") { put("room", r.msg.room); put("id", r.msg.id) } } else null,
+                        if (me.can("mute")) Triple("Мут", AppIcons.Mute) { run("mute") { put("login", r.msg.login); put("hours", 24); put("id", r.msg.id); put("room", r.msg.room); put("reason", "нарушение правил") } } else null,
+                        if (me.can("ban")) Triple("Бан", AppIcons.Ban) { run("ban") { put("login", r.msg.login); put("id", r.msg.id); put("room", r.msg.room) } } else null,
                     ).forEach { (label, icon, action) ->
                         Column(
                             Modifier.weight(1f).liveClick(appCorner(12), sound = FeedbackSound.Tap, pressedScale = 0.95f, onClick = action).fieldSurface(appCorner(12)).padding(vertical = 8.dp),
@@ -1703,16 +1713,56 @@ private fun ModPage() {
             }
         }
         if (m.mutes.isNotEmpty() || m.bans.isNotEmpty()) TitlePill("Ограничены", icon = AppIcons.Mute)
-        m.mutes.forEach { (login, until, why) ->
+        if (me.can("mute")) m.mutes.forEach { (login, until, why) ->
             LimitRow(login, "Мут до " + SimpleDateFormat("d MMM HH:mm", Locale.forLanguageTag("ru")).format(Date(until)) + (if (why.isNotBlank()) " · $why" else ""), "Снять") { run("unmute") { put("login", login) } }
         }
-        m.bans.forEach { (login, why) -> LimitRow(login, "Бан · $why", "Разбанить") { run("unban") { put("login", login) } } }
+        if (me.can("ban")) m.bans.forEach { (login, why) -> LimitRow(login, "Бан · $why", "Разбанить") { run("unban") { put("login", login) } } }
     }
     val m = mod
     if (pinEdit && m != null) TextInputSheet(title = "Закреп", initial = m.pin, hint = "Текст объявления", onDismiss = { pinEdit = false }, icon = AppIcons.Pin, maxLength = 300, multiline = true) { t -> run("pin") { put("text", t) }; pinEdit = false }
+    if (modAdd && m != null) TextInputSheet(title = "Новый модератор", initial = "", hint = "Логин читателя", onDismiss = { modAdd = false }, icon = AppIcons.Shield, maxLength = 24) { t ->
+        run("mods") { put("login", t.trim().removePrefix("@").lowercase()); put("rights", org.json.JSONArray(listOf("delete"))) }
+        modAdd = false
+    }
     if (wordsEdit && m != null) TextInputSheet(title = "Запрещённые слова", initial = m.words.joinToString(", "), hint = "через запятую", onDismiss = { wordsEdit = false }, icon = AppIcons.Ban, maxLength = 4000, multiline = true) { t ->
         run("words") { put("words", org.json.JSONArray(t.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() })) }
         wordsEdit = false
+    }
+}
+
+private val rightTitles = mapOf("delete" to "Удалять", "mute" to "Мут", "ban" to "Бан", "pin" to "Закреп", "ideas" to "Идеи")
+
+@Composable
+private fun ModRightsCard(login: String, rights: List<String>, all: List<String>, onChange: (List<String>) -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().fieldSurface(appCorner(16)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LetterAvatar(login, 30.dp)
+            Text(login, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Box(Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Close) { onChange(emptyList()) }, contentAlignment = Alignment.Center) {
+                Icon(AppIcons.Close, "Снять модератора", tint = AppColors.Muted, modifier = Modifier.size(16.dp))
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            all.forEach { r ->
+                val on = r in rights
+                val shape = appCorner(12)
+                Row(
+                    Modifier
+                        .heightIn(min = 34.dp)
+                        .liveClick(shape, sound = if (on) FeedbackSound.Uncheck else FeedbackSound.Check) {
+                            onChange(if (on) rights - r else rights + r)
+                        }
+                        .then(if (on) Modifier.accentHighlight(shape) else Modifier.fieldSurface(shape))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(rightTitles[r] ?: r, color = if (on) accentContent else AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
     }
 }
 
@@ -2280,7 +2330,7 @@ private fun IdeasPage(state: Community.State, askRules: () -> Unit) {
                             IdeaCard(
                                 idea,
                                 bump = if (bumped.first == idea.id) bumped.second else 0,
-                                canManage = state.me.admin,
+                                canManage = state.me.can("ideas"),
                                 onVote = {
                                     if (me == null) return@IdeaCard
                                     feedback?.play(if (idea.voted) FeedbackSound.Uncheck else FeedbackSound.React)
