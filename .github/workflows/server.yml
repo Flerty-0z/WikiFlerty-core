@@ -74,6 +74,9 @@ jobs:
           RKT1: ${{ secrets.ROBOKASSA_TEST1 }}
           RKT2: ${{ secrets.ROBOKASSA_TEST2 }}
           GHD: ${{ secrets.NOTIFY_TOKEN }}
+          SMTPH: ${{ secrets.SMTP_HOST }}
+          SMTPU: ${{ secrets.SMTP_USER }}
+          SMTPP: ${{ secrets.SMTP_PASS }}
         run: |
           umask 077
           cat > "$RUNNER_TEMP/s/env" <<EOF
@@ -97,6 +100,10 @@ jobs:
           ROBOKASSA_TEST1=$RKT1
           ROBOKASSA_TEST2=$RKT2
           GH_DISPATCH=$GHD
+          SMTP_HOST=${SMTPH:-smtp.gmail.com}
+          SMTP_PORT=465
+          SMTP_USER=$SMTPU
+          SMTP_PASS=$SMTPP
           EOF
           sed -i 's/^ *//' "$RUNNER_TEMP/s/env"
           cat > "$RUNNER_TEMP/s/wikiflerty.service" <<'EOF'

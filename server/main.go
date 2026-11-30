@@ -88,6 +88,7 @@ type App struct {
 	owner    string
 	kassa    *Robokassa
 	chat     *Chat
+	mailer   Mailer
 }
 
 type Limiter struct {
@@ -282,7 +283,10 @@ func (a *App) view(u *User) map[string]any {
 	out := map[string]any{
 		"login": u.Login, "used": u.Used(), "limit": a.quota(u, now), "base": u.Limit, "plan": plan, "until": until,
 		"books": books, "maxFile": maxFile, "created": u.Created, "pay": a.kassa.open(u.Login), "shop": a.kassa != nil && a.kassa.Login != "",
-		"gifts": gifts, "prices": priceList(),
+		"gifts": gifts, "prices": priceList(), "email": maskEmail(u.Email), "mail": a.mailer != nil,
+	}
+	if u.Email == "" {
+		out["email"] = ""
 	}
 	if f := a.familyView(u, now); f != nil {
 		out["family"] = f
@@ -459,6 +463,8 @@ func (a *App) handle(r *http.Request, ip string) (any, *apiError) {
 		return a.login(r, ip)
 	case "/v1/recover":
 		return a.recover(r, ip)
+	case "/v1/reset":
+		return a.reset(r, ip)
 	}
 	u, e := a.authed(r)
 	if e != nil {
@@ -490,6 +496,8 @@ func (a *App) handle(r *http.Request, ip string) (any, *apiError) {
 		return a.payCreate(r, u)
 	case "/v1/family":
 		return a.familyOp(r, u)
+	case "/v1/email":
+		return a.emailOp(r, u)
 	case "/v1/gifts/seen":
 		return a.giftsSeen(u)
 	case "/v1/backup/list":
@@ -921,6 +929,7 @@ func main() {
 		bot:      os.Getenv("BOT_TOKEN"),
 		owner:    os.Getenv("OWNER_CHAT"),
 		kassa:    robokassaFromEnv(),
+		mailer:   mailerFromEnv(),
 	}
 	app.chat = NewChat(s3, app.notify)
 	go app.chat.Run()

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -409,5 +410,65 @@ func TestFamilyGiftYear(t *testing.T) {
 	kid.call("/v1/family", map[string]any{"op": "remove"})
 	if _, me := kid.call("/v1/me", map[string]any{}); me["limit"].(float64) != float64(5*gb) {
 		t.Fatal("left family", me["limit"])
+	}
+}
+
+type fakeMail struct{ last string }
+
+func (f *fakeMail) Send(to, subject, body string) error {
+	f.last = body
+	return nil
+}
+
+func TestEmailReset(t *testing.T) {
+	fs := fakeS3()
+	defer fs.Close()
+	s3 := &S3{Host: strings.TrimPrefix(fs.URL, "https://"), Region: "ru-3", Access: "a", Secret: "b", Client: fs.Client()}
+	st, _ := NewStore(s3)
+	mail := &fakeMail{}
+	app := &App{presence: &Presence{seen: map[string]time.Time{}}, st: st, pending: map[string]map[string]*pendingUpload{}, limiter: &Limiter{hits: map[string][]time.Time{}, fails: map[string][]time.Time{}}, mailer: mail}
+	srv := httptest.NewServer(http.HandlerFunc(app.route))
+	defer srv.Close()
+	c := &client{t: t, srv: srv}
+	_, out := c.call("/v1/register", map[string]any{"login": "mailer", "password": "secret123", "sync": "ABCDE-FGHJK-MNPQR"})
+	c.token = out["token"].(string)
+	code := func() string {
+		for i := 0; i < 50 && mail.last == ""; i++ {
+			time.Sleep(20 * time.Millisecond)
+		}
+		m := regexp.MustCompile(`\d{6}`).FindString(mail.last)
+		mail.last = ""
+		return m
+	}
+	guest := &client{t: t, srv: srv}
+	if code, _ := guest.call("/v1/reset", map[string]any{"op": "start", "login": "mailer"}); code != 404 {
+		t.Fatal("reset without email", code)
+	}
+	if code, _ := c.call("/v1/email", map[string]any{"op": "set", "email": "bad"}); code != 400 {
+		t.Fatal("bad email", code)
+	}
+	if code, out := c.call("/v1/email", map[string]any{"op": "set", "email": "reader@example.com"}); code != 200 || out["sent"] != "re••••@example.com" {
+		t.Fatal("set", code, out)
+	}
+	k := code()
+	if code, _ := c.call("/v1/email", map[string]any{"op": "confirm", "code": "000000"}); code != 403 && k != "000000" {
+		t.Fatal("wrong code accepted")
+	}
+	if code, out := c.call("/v1/email", map[string]any{"op": "confirm", "code": k}); code != 200 || out["email"] == "" {
+		t.Fatal("confirm", code, out)
+	}
+	if code, _ := guest.call("/v1/reset", map[string]any{"op": "start", "login": "mailer"}); code != 200 {
+		t.Fatal("reset start", code)
+	}
+	k = code()
+	code2, out := guest.call("/v1/reset", map[string]any{"op": "finish", "login": "mailer", "code": k, "password": "newsecret123"})
+	if code2 != 200 || out["token"] == nil {
+		t.Fatal("reset finish", code2, out)
+	}
+	if code, _ := guest.call("/v1/login", map[string]any{"login": "mailer", "password": "newsecret123"}); code != 200 {
+		t.Fatal("login with new password", code)
+	}
+	if code, _ := c.call("/v1/me", map[string]any{}); code != 401 {
+		t.Fatal("old token alive", code)
 	}
 }

@@ -39,6 +39,8 @@ type User struct {
 	Until   int64               `json:"until,omitempty"`
 	Gifts   []Gift              `json:"gifts,omitempty"`
 	Family  string              `json:"family,omitempty"`
+	Email   string              `json:"email,omitempty"`
+	Code    *MailCode           `json:"code,omitempty"`
 	Members []string            `json:"members,omitempty"`
 	Books   map[string]*BookRec `json:"books"`
 	Backups []BackupRec         `json:"backups,omitempty"`

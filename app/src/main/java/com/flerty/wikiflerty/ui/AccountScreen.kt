@@ -164,19 +164,57 @@ fun SignIn(account: Account, showCode: Boolean = true, onLater: (() -> Unit)? = 
         SyncContent()
     }
 
-    if (forgot) RecoverSheet(account, login, onDone = { code -> forgot = false; onRecovery(code) }) { forgot = false }
+    if (forgot) RecoverSheet(account, login, onDone = { code -> forgot = false; onRecovery(code) }, onMail = { forgot = false; toast("Пароль изменён, вход выполнен"); onSigned() }) { forgot = false }
 }
 
 @Composable
-private fun RecoverSheet(account: Account, initial: String, onDone: (String) -> Unit, onDismiss: () -> Unit) {
+private fun RecoverSheet(account: Account, initial: String, onDone: (String) -> Unit, onMail: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var login by remember { mutableStateOf(initial) }
     var code by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var way by remember { mutableStateOf(0) }
+    var sent by remember { mutableStateOf<String?>(null) }
+    fun toast(t: String) = Toast.makeText(context, t, Toast.LENGTH_LONG).show()
     AppSheet(onDismiss = onDismiss, title = "Восстановить пароль") {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingSegmented(null, listOf("По почте", "По коду"), way) { way = it }
+        if (way == 0) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            InputField(login, { v -> login = v.filter { it.isLetterOrDigit() || it == '_' }.take(24) }, "Логин")
+            Appear(sent != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Код отправлен на ${sent.orEmpty()}", color = AppColors.Muted, fontSize = 13.sp)
+                    InputField(code, { v -> code = v.filter { it.isDigit() }.take(6) }, "Код из письма", monospace = true)
+                    InputField(password, { password = it.take(200) }, "Новый пароль", secret = true)
+                }
+            }
+            AppButton(if (busy) "Подожди…" else if (sent == null) "Прислать код" else "Сменить пароль и войти", primary = true, modifier = Modifier.fillMaxWidth()) {
+                if (busy) return@AppButton
+                if (login.trim().length < 3) return@AppButton toast("Впиши логин")
+                if (sent != null && password.length < 8) return@AppButton toast("Пароль должен быть не короче 8 символов")
+                busy = true
+                scope.launch {
+                    if (sent == null) {
+                        account.resetStart(login.trim()).onSuccess { sent = it }.onFailure { toast(it.message ?: "Не получилось") }
+                    } else {
+                        account.resetFinish(login.trim(), code, password).onSuccess { onMail() }.onFailure { toast(it.message ?: "Не получилось") }
+                    }
+                    busy = false
+                }
+            }
+            if (sent != null) {
+                Text(
+                    "Прислать ещё раз",
+                    color = AppColors.Accent,
+                    fontSize = 13.sp,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).liveClick(appCorner(10), sound = FeedbackSound.Tap) {
+                        scope.launch { account.resetStart(login.trim()).onSuccess { sent = it; toast("Новый код отправлен") }.onFailure { toast(it.message ?: "Не получилось") } }
+                    }.padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
+        }
+        if (way == 1) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Нужен код восстановления, который приложение показало при регистрации", color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
             InputField(login, { v -> login = v.filter { it.isLetterOrDigit() || it == '_' }.take(24) }, "Логин")
             InputField(code, { code = it.take(40) }, "Код восстановления", monospace = true)
@@ -245,6 +283,7 @@ private fun SignedIn(account: Account, state: Account.State) {
     var leaving by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var buying by remember { mutableStateOf(false) }
+    var mailing by remember { mutableStateOf(false) }
     val feedback = LocalFeedback.current
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
     androidx.compose.runtime.LaunchedEffect(Unit) { account.refresh() }
@@ -295,6 +334,16 @@ private fun SignedIn(account: Account, state: Account.State) {
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
                 )
+            }
+        }
+        if (state.mailOn && state.email.isEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().clip(appCorner(14)).liveClick(appCorner(14), sound = FeedbackSound.Open) { mailing = true }.background(AppColors.AccentTintStrong).padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(AppIcons.At, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+                Text("Добавь почту — по ней вернёшь пароль, если забудешь", color = AppColors.Text, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
             }
         }
         if (state.payOn || state.shopOn) {
@@ -350,6 +399,10 @@ private fun SignedIn(account: Account, state: Account.State) {
     DevicesPanel(cloud) { device -> removing = device }
 
     SettingsGroup(null) {
+        if (state.mailOn || state.email.isNotEmpty()) {
+            SettingsNavRow(AppIcons.At, "Почта", state.email.ifEmpty { "Не привязана — по ней можно вернуть пароль" }, framed = false) { mailing = true }
+            ListDivider()
+        }
         SettingsNavRow(AppIcons.Lock, "Сменить пароль", "", framed = false) { changing = true }
         ListDivider()
         SettingsNavRow(AppIcons.Person, "Выйти из аккаунта", "Данные на телефоне останутся", framed = false) { leaving = true }
@@ -391,6 +444,7 @@ private fun SignedIn(account: Account, state: Account.State) {
 
     if (buying) PlanSheet(account, state) { buying = false }
 
+    if (mailing) EmailSheet(account, state) { mailing = false }
     if (changing) PasswordSheet(
         title = "Сменить пароль",
         fields = listOf("Текущий пароль", "Новый пароль"),
@@ -688,6 +742,43 @@ private fun FamilyFrame(account: Account, state: Account.State, family: Account.
             }
             if (!owner) {
                 ActionPill("Выйти из семьи", AppIcons.Close) { run("remove", "") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmailSheet(account: Account, state: Account.State, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var email by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    var sent by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    fun toast(t: String) = Toast.makeText(context, t, Toast.LENGTH_LONG).show()
+    AppSheet(onDismiss = onDismiss, title = "Почта") {
+        val close = sheetClose(onDismiss)
+        if (state.email.isNotEmpty()) {
+            Text("Сейчас: ${state.email}", color = AppColors.Muted, fontSize = 13.sp)
+        }
+        InputField(email, { email = it.trim().take(120) }, if (state.email.isEmpty()) "Адрес почты" else "Новый адрес", icon = AppIcons.At)
+        Appear(sent != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Код отправлен на ${sent.orEmpty()}", color = AppColors.Muted, fontSize = 13.sp)
+                InputField(code, { v -> code = v.filter { it.isDigit() }.take(6) }, "Код из письма", monospace = true)
+            }
+        }
+        AppButton(if (busy) "Подожди…" else if (sent == null) "Прислать код" else "Подтвердить", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
+            if (busy) return@AppButton
+            if (!email.contains('@')) return@AppButton toast("Проверь адрес почты")
+            busy = true
+            scope.launch {
+                if (sent == null) {
+                    account.emailSet(email).onSuccess { sent = it }.onFailure { toast(it.message ?: "Не получилось") }
+                } else {
+                    account.emailConfirm(code).onSuccess { toast("Почта подтверждена"); close() }.onFailure { toast(it.message ?: "Не получилось") }
+                }
+                busy = false
             }
         }
     }

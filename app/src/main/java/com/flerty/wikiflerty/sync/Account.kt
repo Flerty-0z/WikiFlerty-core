@@ -62,6 +62,8 @@ class Account(private val app: App) {
         val loaded: Boolean = false,
         val gifts: List<Gift> = emptyList(),
         val family: Family? = null,
+        val email: String = "",
+        val mailOn: Boolean = false,
     ) {
         val signedIn: Boolean get() = login != null
     }
@@ -116,6 +118,8 @@ class Account(private val app: App) {
             gifts = j.optJSONArray("gifts")?.let { arr ->
                 (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { g -> Gift(g.optString("from"), g.optString("plan"), g.optBoolean("year"), g.optLong("at")) } }
             }.orEmpty(),
+            email = j.optString("email"),
+            mailOn = j.optBoolean("mail"),
             family = j.optJSONObject("family")?.let { f ->
                 val list = f.optJSONArray("members")
                 Family(
@@ -466,6 +470,27 @@ class Account(private val app: App) {
             joinSync(json.getString("sync"), created = false)
             poke(1_000)
             json.getString("recovery")
+        }
+    }
+
+    suspend fun emailSet(email: String): Result<String> = withContext(Dispatchers.IO) {
+        runCatching { call("email", JSONObject().put("op", "set").put("email", email)).optString("sent") }
+    }
+
+    suspend fun emailConfirm(code: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching { applyAccount(call("email", JSONObject().put("op", "confirm").put("code", code))) }
+    }
+
+    suspend fun resetStart(login: String): Result<String> = withContext(Dispatchers.IO) {
+        runCatching { call("reset", JSONObject().put("op", "start").put("login", login), auth = false).optString("sent") }
+    }
+
+    suspend fun resetFinish(login: String, code: String, password: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val json = call("reset", JSONObject().put("op", "finish").put("login", login).put("code", code).put("password", password), auth = false)
+            saveSession(json.optJSONObject("account")?.optString("login") ?: login.lowercase(), json)
+            joinSync(json.getString("sync"), created = false)
+            poke(1_000)
         }
     }
 
