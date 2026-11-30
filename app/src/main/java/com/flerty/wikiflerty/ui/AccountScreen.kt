@@ -302,6 +302,8 @@ private fun SignedIn(account: Account, state: Account.State) {
         }
     }
 
+    state.family?.let { FamilyFrame(account, state, it) }
+
     StatusRow(status) { scope.launch { cloud.syncNow(); account.poke(0) } }
 
     SettingsGroup(null) {
@@ -453,6 +455,7 @@ private val dayFormat = java.text.SimpleDateFormat("d MMMM", java.util.Locale("r
 private fun planTitle(plan: String): String = when (plan) {
     "plus" -> "Облако+"
     "plus2" -> "Облако++"
+    "family" -> "Семья"
     else -> "Бесплатно"
 }
 
@@ -494,23 +497,28 @@ private fun CloudBookRow(b: Account.CloudBook, here: Boolean, localId: String?, 
     }
 }
 
-private class Offer(val id: String, val title: String, val size: String, val price: Int, val hint: String, val shelves: Int)
+private class Offer(val id: String, val title: String, val size: String, val price: Int, val year: Int, val hint: String, val shelves: Int)
 
 private val offers = listOf(
-    Offer("plus", "Облако+", "5 ГБ", 79, "одна полка · 3–5 тысяч книг", 1),
-    Offer("plus2", "Облако++", "15 ГБ", 149, "целый шкаф · PDF и комиксы", 3),
+    Offer("plus", "Облако+", "5 ГБ", 79, 790, "одна полка · 3–5 тысяч книг", 1),
+    Offer("plus2", "Облако++", "15 ГБ", 149, 1490, "целый шкаф · PDF и комиксы", 3),
+    Offer("family", "Семья", "30 ГБ", 249, 2490, "общее место для тебя и ещё трёх", 2),
 )
 
 @Composable
 private fun PlanSheet(account: Account, state: Account.State, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var picked by remember { mutableStateOf(if (state.until > 0 && state.plan == "plus2") "plus2" else "plus") }
+    var picked by remember { mutableStateOf(if (state.until > 0 && state.plan in setOf("plus2", "family")) state.plan else "plus") }
     var busy by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
+    var year by remember { mutableStateOf(false) }
+    var gift by remember { mutableStateOf(false) }
+    var to by remember { mutableStateOf("") }
     AppSheet(onDismiss = onDismiss, title = "Больше места", smoothResize = false) {
         val close = sheetClose(onDismiss)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SettingSegmented(null, listOf("Месяц", "Год · дешевле"), if (year) 1 else 0) { year = it == 1 }
             offers.forEach { o ->
                 val shape = appCorner(18)
                 val selected = picked == o.id
@@ -535,7 +543,12 @@ private fun PlanSheet(account: Account, state: Account.State, onDismiss: () -> U
                             }
                             Text(if (current) "твой тариф" else o.hint, color = if (selected || current) AppColors.Accent else AppColors.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text("${o.price} ₽", color = AppColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        Column(horizontalAlignment = Alignment.End) {
+                            androidx.compose.animation.AnimatedContent(if (year) o.year else o.price, transitionSpec = { androidx.compose.animation.fadeIn(Motion.fade(220)) togetherWith androidx.compose.animation.fadeOut(Motion.fade(160)) }, label = "offer-price") { v ->
+                                Text("$v ₽", color = AppColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                            }
+                            if (year) Text("${o.year / 12} ₽ в месяц", color = AppColors.Faint, fontSize = 11.sp)
+                        }
                     }
                     androidx.compose.animation.AnimatedVisibility(
                         visible = selected && help,
@@ -543,7 +556,7 @@ private fun PlanSheet(account: Account, state: Account.State, onDismiss: () -> U
                         exit = androidx.compose.animation.shrinkVertically(Motion.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing), shrinkTowards = Alignment.Top) + androidx.compose.animation.fadeOut(Motion.fade(160)),
                     ) {
                         Box(Modifier.padding(top = 10.dp)) {
-                            HintNote(planExplain(state, o.id), if (state.until > 0) AppIcons.Calendar else AppIcons.Help)
+                            HintNote(planExplain(state, o.id, year), if (state.until > 0) AppIcons.Calendar else AppIcons.Help)
                         }
                     }
                     androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
@@ -556,16 +569,25 @@ private fun PlanSheet(account: Account, state: Account.State, onDismiss: () -> U
                     }
                 }
             }
-            val price = offers.first { it.id == picked }.price
+            val offer = offers.first { it.id == picked }
+            val price = if (year) offer.year else offer.price
+            SettingSwitch("В подарок другому читателю", gift, icon = AppIcons.Heart) { gift = it }
+            Appear(gift) {
+                InputField(to, { to = it.trim().removePrefix("@").take(24) }, "Логин получателя", icon = AppIcons.Person)
+            }
             if (!state.payOn) {
                 LockedPay(price) { Toast.makeText(context, "Оплата откроется совсем скоро", Toast.LENGTH_SHORT).show() }
                 return@Column
             }
-            AppButton(if (busy) "Подожди…" else "Оплатить $price ₽", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Pay) {
+            AppButton(if (busy) "Подожди…" else if (gift) "Подарить за $price ₽" else "Оплатить $price ₽", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Pay) {
                 if (busy) return@AppButton
+                if (gift && to.length < 3) {
+                    Toast.makeText(context, "Впиши логин того, кому даришь", Toast.LENGTH_SHORT).show()
+                    return@AppButton
+                }
                 busy = true
                 scope.launch {
-                    account.pay(picked)
+                    account.pay(picked, year, if (gift) to else "")
                         .onSuccess { url ->
                             runCatching {
                                 context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
@@ -599,10 +621,12 @@ private fun LockedPay(price: Int, onClick: () -> Unit) {
     }
 }
 
-private fun planExplain(state: Account.State, id: String): String {
-    if (state.until <= 0) return "Тариф действует 30 дней и сам не продлевается. Когда срок закончится, книги не удалятся — только новые загрузки встанут на паузу."
+private fun planExplain(state: Account.State, id: String, year: Boolean): String {
+    val span = if (year) "год" else "30 дней"
+    val family = if (id == "family") " В «Семье» 30 ГБ общие: добавишь до трёх читателей по логину." else ""
+    if (state.until <= 0) return "Тариф действует $span и сам не продлевается. Когда срок закончится, книги не удалятся — только новые загрузки встанут на паузу.$family"
     val now = "Сейчас ${planTitle(state.plan)} до ${dayFormat.format(java.util.Date(state.until))}."
-    return if (state.plan == id) "$now Оплата добавит ещё 30 дней." else "$now Оставшиеся дни пересчитаются по цене этого тарифа."
+    return (if (state.plan == id) "$now Оплата добавит ещё ${if (year) "год" else "30 дней"}." else "$now Оставшиеся дни пересчитаются по цене этого тарифа.") + family
 }
 
 @Composable
@@ -616,6 +640,84 @@ private fun PlanHelpFlag(open: Boolean, onClick: () -> Unit) {
             .background(bg, CircleShape),
         contentAlignment = Alignment.Center,
     ) { Icon(AppIcons.Help, if (open) "Скрыть пояснение" else "Пояснение к тарифу", tint = tint, modifier = Modifier.size(16.dp)) }
+}
+
+@Composable
+private fun FamilyFrame(account: Account, state: Account.State, family: Account.Family) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val owner = family.owner == state.login
+    var login by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    fun run(op: String, who: String) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            account.familyOp(op, who).onFailure { Toast.makeText(context, it.message ?: "Не получилось", Toast.LENGTH_LONG).show() }
+            busy = false
+            login = ""
+        }
+    }
+    TabbedFrame("Семья", icon = AppIcons.People, trailing = { CountBadge(family.members.size + 1) }) {
+        Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (family.active && family.pool > 0) {
+                Text("Занято ${cloudSize(family.used)} из ${cloudSize(family.pool)} на всех", color = AppColors.Muted, fontSize = 13.sp)
+            } else if (!family.active) {
+                Text("Тариф «Семья» закончился — общее место вернётся после продления", color = AppColors.Bad, fontSize = 13.sp, lineHeight = 18.sp)
+            }
+            (listOf(family.owner) + family.members).forEach { who ->
+                Row(
+                    Modifier.fillMaxWidth().fieldSurface(appCorner(14)).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp).heightIn(min = 44.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(if (who == family.owner) AppIcons.StarFilled else AppIcons.Person, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+                    Text(who + if (who == state.login) " · ты" else "", color = AppColors.Text, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (owner && who != family.owner) {
+                        Box(Modifier.size(40.dp).liveClick(CircleShape, sound = FeedbackSound.Close) { run("remove", who) }, contentAlignment = Alignment.Center) {
+                            Icon(AppIcons.Close, "Убрать из семьи", tint = AppColors.Muted, modifier = Modifier.size(17.dp))
+                        }
+                    }
+                }
+            }
+            if (owner && family.active && family.members.size < family.seats - 1) {
+                InputField(login, { login = it.trim().removePrefix("@").take(24) }, "Логин читателя", icon = AppIcons.Person)
+                AppButton(if (busy) "Подожди…" else "Добавить в семью", primary = login.length >= 3, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Add) {
+                    if (login.length >= 3) run("add", login)
+                }
+            }
+            if (!owner) {
+                ActionPill("Выйти из семьи", AppIcons.Close) { run("remove", "") }
+            }
+        }
+    }
+}
+
+@Composable
+fun GiftHost() {
+    val app = LocalContext.current.applicationContext as App
+    if (!app.account.available) return
+    val state by app.account.state.collectAsStateWithLifecycle()
+    val gift = state.gifts.firstOrNull() ?: return
+    val scope = rememberCoroutineScope()
+    val feedback = LocalFeedback.current
+    androidx.compose.runtime.LaunchedEffect(gift) {
+        kotlinx.coroutines.delay(260)
+        feedback?.play(FeedbackSound.Grow)
+    }
+    val done: () -> Unit = { scope.launch { app.account.giftsSeen() } }
+    AppSheet(onDismiss = done, title = "Тебе подарок") {
+        val close = sheetClose(done)
+        Column(
+            Modifier.fillMaxWidth().fieldSurface(appCorner(18)).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CloudShelf(0.3f, height = 64.dp, free = "подарок", freeAccent = true, stagger = 45, startDelay = 200)
+            Text("${gift.from} подарил(а) тебе «${planTitle(gift.plan)}» ${if (gift.year) "на год" else "на 30 дней"}", color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 21.sp)
+            if (state.until > 0) Text("Действует до ${dayFormat.format(java.util.Date(state.until))}", color = AppColors.Muted, fontSize = 13.sp)
+        }
+        AppButton("Спасибо", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) { close() }
+    }
 }
 
 @Composable

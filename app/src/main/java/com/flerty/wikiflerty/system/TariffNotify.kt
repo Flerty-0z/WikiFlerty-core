@@ -41,6 +41,7 @@ object TariffNotify {
     fun title(plan: String) = when (plan) {
         "plus" -> "Облако+"
         "plus2" -> "Облако++"
+        "family" -> "Семья"
         else -> "Тариф"
     }
 

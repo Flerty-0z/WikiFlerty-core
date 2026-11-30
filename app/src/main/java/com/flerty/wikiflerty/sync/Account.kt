@@ -41,6 +41,10 @@ class Account(private val app: App) {
 
     data class CloudBook(val fp: String, val size: Long, val name: String, val ext: String, val at: Long, val inbox: Boolean = false)
 
+    data class Gift(val from: String, val plan: String, val year: Boolean, val at: Long)
+
+    data class Family(val owner: String, val members: List<String>, val seats: Int, val active: Boolean, val until: Long, val pool: Long, val used: Long)
+
     data class State(
         val login: String? = null,
         val used: Long = 0,
@@ -56,6 +60,8 @@ class Account(private val app: App) {
         val working: String? = null,
         val notice: String? = null,
         val loaded: Boolean = false,
+        val gifts: List<Gift> = emptyList(),
+        val family: Family? = null,
     ) {
         val signedIn: Boolean get() = login != null
     }
@@ -107,6 +113,21 @@ class Account(private val app: App) {
             shopOn = j.optBoolean("shop"),
             books = books,
             loaded = true,
+            gifts = j.optJSONArray("gifts")?.let { arr ->
+                (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { g -> Gift(g.optString("from"), g.optString("plan"), g.optBoolean("year"), g.optLong("at")) } }
+            }.orEmpty(),
+            family = j.optJSONObject("family")?.let { f ->
+                val list = f.optJSONArray("members")
+                Family(
+                    owner = f.optString("owner"),
+                    members = (0 until (list?.length() ?: 0)).map { list!!.optString(it) },
+                    seats = f.optInt("seats", 4),
+                    active = f.optBoolean("active"),
+                    until = f.optLong("until"),
+                    pool = f.optLong("pool"),
+                    used = f.optLong("used"),
+                )
+            },
         )
     }
 
@@ -454,9 +475,24 @@ class Account(private val app: App) {
 
     private var payWatch: Job? = null
 
-    suspend fun pay(plan: String): Result<String> = withContext(Dispatchers.IO) {
+    suspend fun familyOp(op: String, login: String = ""): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            val url = call("pay/create", JSONObject().put("plan", plan)).getString("url")
+            call("family", JSONObject().put("op", op).put("login", login))
+            applyAccount(call("me"))
+        }
+    }
+
+    suspend fun giftsSeen(): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            call("gifts/seen")
+            _state.value = _state.value.copy(gifts = emptyList())
+        }
+    }
+
+    suspend fun pay(plan: String, year: Boolean = false, to: String = ""): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val url = call("pay/create", JSONObject().put("plan", plan).put("year", year).put("to", to)).getString("url")
+            if (to.isNotBlank()) return@runCatching url
             val before = _state.value.until
             val limitBefore = _state.value.limit
             payWatch?.cancel()

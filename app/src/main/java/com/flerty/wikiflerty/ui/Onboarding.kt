@@ -184,6 +184,7 @@ fun OnboardingHost(libraryEmpty: Boolean, onAddBook: () -> Unit, onTarget: (News
         }
     }
     PlanActivatedHost()
+    GiftHost()
     if (news.isNotEmpty()) {
         WhatsNewSheet(news, onDismiss = { news = emptyList() }) { item ->
             news = emptyList()
