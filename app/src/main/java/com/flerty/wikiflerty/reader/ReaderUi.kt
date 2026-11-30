@@ -231,6 +231,9 @@ class ReaderUiState {
     var ttsSleep by mutableStateOf<com.flerty.wikiflerty.tts.SleepTimer?>(null)
     var askFinished by mutableStateOf(false)
     var nextVolume by mutableStateOf<NextVolume?>(null)
+    var comic by mutableStateOf(false)
+    var comicMode by mutableStateOf("")
+    var onComicMode: (String) -> Unit = {}
     var onOpenNext: (String) -> Unit = {}
     var inkFlash by mutableStateOf(0)
     var chatFromHistory by mutableStateOf(false)
@@ -2048,7 +2051,7 @@ private fun SheetContent(
                 when (sheet) {
                     ReaderSheet.Options -> OptionsHome(onOpen)
                     ReaderSheet.Text -> OptionFrame { TextOptions(settings, fonts, onSettingsChange, onOpen) }
-                    ReaderSheet.Scroll -> OptionFrame { ScrollOptions(settings, onSettingsChange, auto.onStart, auto.onSpeed) }
+                    ReaderSheet.Scroll -> OptionFrame { ScrollOptions(settings, onSettingsChange, auto.onStart, auto.onSpeed, comicMode = state.comicMode.takeIf { state.comic }, onComicMode = state.onComicMode) }
                     ReaderSheet.Theme -> OptionFrame { ThemeOptions(settings, onSettingsChange) }
                     ReaderSheet.Panel -> OptionFrame { PanelOptions(settings, onSettingsChange, onOpen) }
                     ReaderSheet.Flag -> OptionFrame { FlagOptions(settings, onSettingsChange, flag) }
@@ -2359,8 +2362,20 @@ private fun ScrollOptions(
     onSettingsChange: ((ReaderSettings) -> ReaderSettings) -> Unit,
     onAutoStart: (() -> Unit)? = null,
     onSpeed: (() -> Unit)? = null,
+    comicMode: String? = null,
+    onComicMode: (String) -> Unit = {},
 ) {
-    Segmented("Режим", listOf("Страницы", "Лента"), if (settings.scroll) 1 else 0, icon = AppIcons.Scroll) { i ->
+    if (comicMode != null) {
+        val modes = listOf(ComicModes.LTR, ComicModes.RTL, ComicModes.WEBTOON)
+        Segmented("Комикс", listOf("Слева направо", "Манга", "Вебтун"), modes.indexOf(comicMode).coerceAtLeast(0), icon = AppIcons.Comic) { i -> onComicMode(modes[i]) }
+        com.flerty.wikiflerty.ui.Appear(comicMode == ComicModes.RTL) {
+            com.flerty.wikiflerty.ui.HintNote("Листается справа налево, как японская манга. Только для этой книги.", AppIcons.Comic)
+        }
+        com.flerty.wikiflerty.ui.Appear(comicMode == ComicModes.WEBTOON) {
+            com.flerty.wikiflerty.ui.HintNote("Сплошная вертикальная лента без отступов между кадрами. Только для этой книги.", AppIcons.Comic)
+        }
+    }
+    if (comicMode != ComicModes.WEBTOON) Segmented("Режим", listOf("Страницы", "Лента"), if (settings.scroll) 1 else 0, icon = AppIcons.Scroll) { i ->
         onSettingsChange { it.copy(scroll = i == 1) }
     }
     PickerRow(
@@ -3260,6 +3275,19 @@ private fun FinishedPrompt(onMark: () -> Unit, onDismiss: () -> Unit) {
             Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Close, onClick = onDismiss),
             contentAlignment = Alignment.Center,
         ) { Icon(AppIcons.Close, "Закрыть", tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
+    }
+}
+
+object ComicModes {
+    const val LTR = "ltr"
+    const val RTL = "rtl"
+    const val WEBTOON = "webtoon"
+
+    fun get(context: android.content.Context, bookId: String): String =
+        context.getSharedPreferences("comic_modes", android.content.Context.MODE_PRIVATE).getString(bookId, LTR) ?: LTR
+
+    fun set(context: android.content.Context, bookId: String, mode: String) {
+        context.getSharedPreferences("comic_modes", android.content.Context.MODE_PRIVATE).edit().putString(bookId, mode).apply()
     }
 }
 

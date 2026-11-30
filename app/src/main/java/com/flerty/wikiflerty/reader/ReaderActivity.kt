@@ -98,7 +98,9 @@ import org.readium.r2.shared.util.AbsoluteUrl
 
 class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private val app: App get() = application as App
-    private val settings: ReaderSettings get() = app.readerSettings.settings.value
+    private val settings: ReaderSettings get() = local(app.readerSettings.settings.value)
+
+    private fun local(s: ReaderSettings): ReaderSettings = if (ui.comicMode == ComicModes.WEBTOON) s.copy(scroll = true) else s
     private var lastTurnKey: String? = null
     private var tocItems: List<TocItem> = emptyList()
     private var baseToc: List<TocItem> = emptyList()
@@ -1530,6 +1532,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 runCatching { navigator.evaluateJavascript(selectionScript) }
                 runCatching { navigator.evaluateJavascript("window.__wfBionic && window.__wfBionic(${settings.bionic})") }
                 runCatching { navigator.evaluateJavascript(kitCall()) }
+                if (wait == 0L || wait == 700L) applyComicMirror()
                 runCatching { navigator.evaluateJavascript(TextSelection.peopleCall(peopleNow, wordsShown())) }
                 applyColumns(settings)
                 if (wait == 0L) scheduleDual(650)
@@ -2089,6 +2092,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
         bookAuthor = session.publication.metadata.authors.joinToString(", ") { it.name }
         loadHeroes(session.bookId)
+        ui.comicMode = ComicModes.get(this, bookId)
+        ui.onComicMode = ::setComicMode
         val initial = settings
         refreshBoot()
         supportFragmentManager.registerFragmentLifecycleCallbacks(object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
@@ -2266,7 +2271,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         findViewById<ComposeView>(R.id.reader_overlay).setContent {
             CompositionLocalProvider(LocalFeedback provides app.feedback) {
                 WikiFlertyTheme {
-                    val current by app.readerSettings.settings.collectAsState()
+                    val raw by app.readerSettings.settings.collectAsState()
+                    val current = local(raw)
                     val notes by bookNotes.collectAsState(initial = emptyList())
                     val marks by bookMarks.collectAsState(initial = emptyList())
                     val people by bookPeople.collectAsState(initial = emptyList())
@@ -2455,7 +2461,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     app.readAloud.sleep.collect { ui.ttsSleep = it }
                 }
                 launch {
-                    app.readerSettings.settings.collect { s ->
+                    app.readerSettings.settings.collect { raw ->
+                        val s = local(raw)
                         navigator.submitPreferences(s.toEpubPreferences(fonts))
                         applyWindowSettings(s)
                         applyListeningSettings(s)
@@ -3318,8 +3325,9 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
-    private fun stripTurn(left: Boolean) {
+    private fun stripTurn(side: Boolean) {
         val s = settings
+        val left = if (mirrored) !side else side
         if (s.edgeTaps && !s.scroll) {
             manualTurn(forward = !left || s.leftTapForward)
         } else {
@@ -3963,12 +3971,12 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             android.view.MotionEvent.ACTION_DOWN -> {
                 swipeVelocity?.recycle()
                 swipeVelocity = null
-                val area = IntArray(2).also { bookArea.getLocationOnScreen(it) }
+                val area = areaOrigin()
                 val inside = ev.rawX >= area[0] && ev.rawX <= area[0] + bookArea.width && ev.rawY >= area[1] && ev.rawY <= area[1] + bookArea.height
                 swipeState = if (inside && swipeAllowed() && !overPanels(ev) && !TouchShields.hit(ev.x, ev.y)) SwipeState.Watching else SwipeState.Ignored
                 if (swipeState == SwipeState.Watching) {
                     swipeRawX0 = ev.rawX
-                    swipeX0 = ev.rawX - area[0]
+                    swipeX0 = localX(ev.rawX, area)
                     swipeY0 = ev.rawY - area[1]
                     swipeX = swipeX0
                     swipeY = swipeY0
@@ -3982,8 +3990,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             SwipeState.Watching -> {
                 swipeVelocity?.addMovement(ev)
                 if (ev.actionMasked == android.view.MotionEvent.ACTION_MOVE) {
-                    val area = IntArray(2).also { bookArea.getLocationOnScreen(it) }
-                    val x = ev.rawX - area[0]
+                    val area = areaOrigin()
+                    val x = localX(ev.rawX, area)
                     val y = ev.rawY - area[1]
                     val dx = x - swipeX0
                     val dy = y - swipeY0
@@ -4014,8 +4022,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             }
             SwipeState.Dragging -> {
                 swipeVelocity?.addMovement(ev)
-                val area = IntArray(2).also { bookArea.getLocationOnScreen(it) }
-                swipeX = ev.rawX - area[0]
+                val area = areaOrigin()
+                swipeX = localX(ev.rawX, area)
                 swipeY = ev.rawY - area[1]
                 when (ev.actionMasked) {
                     android.view.MotionEvent.ACTION_MOVE -> if (swipeReady) {
@@ -4024,7 +4032,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
                         val tracker = swipeVelocity
                         tracker?.computeCurrentVelocity(1000)
-                        val vx = tracker?.xVelocity ?: 0f
+                        val vx = (tracker?.xVelocity ?: 0f).let { if (mirrored) -it else it }
                         tracker?.recycle()
                         swipeVelocity = null
                         val dist = if (swipeForward) swipeX0 - swipeX else swipeX - swipeX0
@@ -4050,6 +4058,40 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             else -> Unit
         }
         return super.dispatchTouchEvent(ev)
+    }
+
+    private val mirrored: Boolean get() = ::bookArea.isInitialized && bookArea.scaleX < 0f
+
+    private fun areaOrigin(): IntArray {
+        val parent = IntArray(2).also { (bookArea.parent as View).getLocationOnScreen(it) }
+        return intArrayOf(parent[0] + bookArea.left, parent[1] + bookArea.top)
+    }
+
+    private fun localX(rawX: Float, origin: IntArray): Float {
+        val x = rawX - origin[0]
+        return if (mirrored) bookArea.width - x else x
+    }
+
+    private fun applyComicMirror() {
+        val rtl = ui.comicMode == ComicModes.RTL
+        bookArea.scaleX = if (rtl) -1f else 1f
+        findViewById<View>(R.id.chapter_shift)?.scaleX = if (rtl) -1f else 1f
+        if (!::navigator.isInitialized) return
+        lifecycleScope.launch {
+            runCatching {
+                navigator.evaluateJavascript(
+                    "(function(){var r=document.documentElement;r.classList.toggle('wf-rtl',${rtl});r.classList.toggle('wf-webtoon',${ui.comicMode == ComicModes.WEBTOON});return !!document.querySelector('div.page[id^=page]');})()",
+                )
+            }.getOrNull()?.let { if (it.trim() == "true") ui.comic = true }
+        }
+    }
+
+    private fun setComicMode(mode: String) {
+        val before = ui.comicMode
+        if (before == mode) return
+        ComicModes.set(this, bookId, mode)
+        ui.comicMode = mode
+        if (before == ComicModes.WEBTOON || mode == ComicModes.WEBTOON) reboot() else applyComicMirror()
     }
 
     private fun swipeCornerX(): Float {
