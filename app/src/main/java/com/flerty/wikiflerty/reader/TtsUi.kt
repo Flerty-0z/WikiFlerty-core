@@ -21,6 +21,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -405,6 +408,23 @@ fun TtsOptions(
         }
     }
 
+    val audio = androidx.compose.ui.platform.LocalContext.current.getSystemService(android.media.AudioManager::class.java)
+    if (audio != null) {
+        val top = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        var loud by remember { mutableStateOf(audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)) }
+        StepSlider(
+            label = "Громкость",
+            icon = AppIcons.Sound,
+            value = loud.toDouble(),
+            range = 0.0..top.toDouble(),
+            step = 1.0,
+            format = { "${kotlin.math.round(it * 100 / top).toInt()}%" },
+            onCommit = { v ->
+                loud = kotlin.math.round(v).toInt().coerceIn(0, top)
+                runCatching { audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, loud, 0) }
+            },
+        )
+    }
     StepSlider(
         label = "Скорость",
         icon = AppIcons.Speed,

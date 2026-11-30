@@ -5,6 +5,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -278,6 +279,22 @@ private fun SignedIn(account: Account, state: Account.State) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (state.working != null) KitSpinner(Modifier.size(14.dp), AppColors.Accent)
                 Text(line.orEmpty(), color = if (state.working != null) AppColors.Muted else AppColors.Bad, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        val daysLeft = if (state.plan != "free" && state.until > System.currentTimeMillis()) com.flerty.wikiflerty.system.TariffNotify.left(state.until) else 0
+        Appear(daysLeft in 1..3) {
+            Row(
+                Modifier.fillMaxWidth().clip(appCorner(14)).background(AppColors.AccentTintStrong).padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(AppIcons.Clock, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+                Text(
+                    (if (daysLeft <= 1) "${com.flerty.wikiflerty.system.TariffNotify.title(state.plan)} заканчивается завтра" else "${com.flerty.wikiflerty.system.TariffNotify.title(state.plan)} закончится через $daysLeft дн.") + " — продли заранее, дни прибавятся",
+                    color = AppColors.Text,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                )
             }
         }
         if (state.payOn || state.shopOn) {

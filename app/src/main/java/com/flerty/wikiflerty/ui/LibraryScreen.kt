@@ -205,7 +205,9 @@ private fun sorted(books: List<Book>, prefs: LibraryPrefs): List<Book> {
             .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
         LibrarySort.Progress -> compareBy<Book> { if (it.status == ReadStatus.Finished) 1.0 else it.progress }
     }
-    return books.sortedWith(if (prefs.descending) comparator.reversed() else comparator)
+    val ordered = books.sortedWith(if (prefs.descending) comparator.reversed() else comparator)
+    if (!prefs.finishedLast || prefs.view == LibraryView.Shelves || prefs.sort == LibrarySort.Progress) return ordered
+    return ordered.sortedBy { it.status == ReadStatus.Finished }
 }
 
 class LibraryControls {
@@ -263,6 +265,21 @@ fun LibraryScreen(
     val tagFilter = remember(prefs.filter) {
         tagFilterNames(prefs.filter).takeIf { it.isNotEmpty() }?.let { names ->
             LibraryFilter(prefs.filter, names.joinToString(" ") { "#$it" }, AppIcons.Hash) { b -> names.all { n -> b.hasTag(n) } }
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(books, prefs.seriesShelves, prefs.tagShelves) {
+        val series = books.flatMap { b -> b.series.map { it.name.lowercase() } }.toSet()
+        val tags = books.flatMap { b -> b.tags.map { it.removePrefix(SpoilerMark).lowercase() } }.toSet()
+        val staleSeries = prefs.seriesShelves.filter { it.lowercase() !in series }
+        val staleTags = prefs.tagShelves.filter { it.lowercase() !in tags }
+        if (staleSeries.isEmpty() && staleTags.isEmpty()) return@LaunchedEffect
+        val gone = staleSeries.map { SERIES_PLANK + it } + staleTags.map { TagFilterPrefix + it }
+        app.libraryPrefs.update { p ->
+            p.copy(
+                seriesShelves = p.seriesShelves - staleSeries.toSet(),
+                tagShelves = p.tagShelves - staleTags.toSet(),
+                filter = if (gone.any { it.equals(p.filter, true) }) "all" else p.filter,
+            )
         }
     }
     val pinnedFilters = remember(prefs.tagShelves, prefs.seriesShelves) {

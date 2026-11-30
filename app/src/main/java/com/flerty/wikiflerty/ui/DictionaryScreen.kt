@@ -104,6 +104,7 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
     var openId by remember { mutableStateOf<String?>(null) }
     var toDelete by remember { mutableStateOf<DictionaryEntry?>(null) }
     var cardSettings by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf(false) }
     var wordFilter by rememberSaveable { mutableStateOf("all") }
     var filterSheet by remember { mutableStateOf(false) }
@@ -127,7 +128,7 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "study") {
-            StudyCard(entries, onStart = onStudy, onSettings = { cardSettings = true })
+            StudyCard(entries, onStart = onStudy, onSettings = { cardSettings = true }, onAdd = { adding = true })
         }
         item(key = "filters") {
             val shape = appCorner(22)
@@ -265,6 +266,7 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
     }
 
     if (cardSettings) FlashcardSettingsSheet(onDismiss = { cardSettings = false })
+    if (adding) OwnWordSheet(onDismiss = { adding = false })
 
     if (filterSheet) {
         AppSheet(onDismiss = { filterSheet = false }, title = "Показать") {

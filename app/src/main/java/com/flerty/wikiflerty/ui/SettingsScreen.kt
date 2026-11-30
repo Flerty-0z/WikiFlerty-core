@@ -101,6 +101,12 @@ fun SettingsScreen(modifier: Modifier = Modifier, onAbout: (() -> Unit)? = null)
     BackHandler(enabled = page != null) { page = null }
     var tour by remember { mutableStateOf(false) }
     if (tour) WelcomeTour { tour = false }
+    val shown = remember { arrayOfNulls<SettingsPage>(1) }
+    LaunchedEffect(page) {
+        val before = shown[0]
+        if (before != null && before != page) SettingsNav.scrolls.remove(before.name)
+        shown[0] = page
+    }
     val pending = SettingsNav.open
     LaunchedEffect(pending) {
         if (pending != null) {
@@ -166,12 +172,67 @@ private fun SettingsHome(onAbout: (() -> Unit)?, onOpen: (SettingsPage) -> Unit)
         Triple(AppIcons.Backup, "Резервная копия" to "Экспорт и импорт") { onOpen(SettingsPage.Backup) },
         onAbout?.let { Triple(AppIcons.Info, "О приложении" to "Обновления, журнал сбоев", it) },
     )
-    NewsShowcase { SettingsNav.news = true }
-    CommunityShowcase { SettingsNav.community = true }
-    Column(Modifier.fillMaxWidth().scrollReveal().fieldSurface(appCorner(20))) {
-        rows.forEachIndexed { i, (icon, text, action) ->
-            if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(AppColors.PanelBorder))
-            SettingsNavRow(icon, text.first, text.second, framed = false, onClick = action)
+    var query by rememberSaveable { mutableStateOf("") }
+    val q = query.trim().lowercase()
+    SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = "Поиск по настройкам и функциям")
+    androidx.compose.animation.AnimatedContent(q.isEmpty(), transitionSpec = { fadeIn(Motion.fade(200)).togetherWith(fadeOut(Motion.fade(140))) }, label = "settings-search") { idle ->
+        if (idle) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                NewsShowcase { SettingsNav.news = true }
+                CommunityShowcase { SettingsNav.community = true }
+                Column(Modifier.fillMaxWidth().scrollReveal().fieldSurface(appCorner(20))) {
+                    rows.forEachIndexed { i, (icon, text, action) ->
+                        if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(AppColors.PanelBorder))
+                        SettingsNavRow(icon, text.first, text.second, framed = false, onClick = action)
+                    }
+                }
+            }
+        } else {
+            val pages = rows.filter { (_, text, _) -> (text.first + " " + text.second).lowercase().contains(q) }
+            val found = GuideGroups.flatMap { g -> g.entries.map { g to it } }.filter { (_, e) -> (e.title + " " + e.how + " " + e.keys).lowercase().contains(q) }
+            var limit by remember(q) { mutableStateOf(8) }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (pages.isNotEmpty()) {
+                    Column(Modifier.fillMaxWidth().fieldSurface(appCorner(20))) {
+                        pages.forEachIndexed { i, (icon, text, action) ->
+                            if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(AppColors.PanelBorder))
+                            SettingsNavRow(icon, text.first, text.second, framed = false, onClick = action)
+                        }
+                    }
+                }
+                if (found.isNotEmpty()) {
+                    TabbedFrame("Где найти", icon = AppIcons.Help, inset = false) {
+                        found.take(limit).forEachIndexed { i, (group, e) ->
+                            if (i > 0) ListDivider(Modifier.padding(horizontal = 14.dp))
+                            Row(
+                                Modifier.fillMaxWidth().liveClick(appCorner(12), sound = FeedbackSound.Open, pressedScale = 0.98f) {
+                                    SettingsNav.guideQuery = query.trim()
+                                    onOpen(SettingsPage.Guide)
+                                }.padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                SettingIcon(e.icon, 32.dp)
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(markQuery(e.title, q, AppColors.Accent), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(markQuery(e.how, q, AppColors.Accent), color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+                                    Text(group.title, color = AppColors.Faint, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                        if (found.size > limit) {
+                            Text(
+                                "Дальше · ещё ${found.size - limit}",
+                                color = AppColors.Accent,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().liveClick(appCorner(12), sound = FeedbackSound.More) { limit += 8 }.padding(vertical = 12.dp),
+                            )
+                        }
+                    }
+                }
+                if (pages.isEmpty() && found.isEmpty()) HintNote("Ничего не нашлось. Попробуй другое слово, например «озвучка» или «шрифт»", AppIcons.Search)
+            }
         }
     }
 }

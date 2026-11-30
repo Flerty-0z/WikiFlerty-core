@@ -584,7 +584,7 @@ val GuideGroups = listOf(
     ),
 )
 
-private fun markQuery(text: String, q: String, accent: Color): androidx.compose.ui.text.AnnotatedString = androidx.compose.ui.text.buildAnnotatedString {
+internal fun markQuery(text: String, q: String, accent: Color): androidx.compose.ui.text.AnnotatedString = androidx.compose.ui.text.buildAnnotatedString {
     append(text)
     if (q.isEmpty()) return@buildAnnotatedString
     val lower = text.lowercase()

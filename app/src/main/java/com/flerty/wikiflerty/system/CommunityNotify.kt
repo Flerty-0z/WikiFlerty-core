@@ -75,8 +75,13 @@ object CommunityNotify {
 
 class CommunityReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == TariffNotify.ACTION_CHECK) {
+            runCatching { TariffNotify.check(context) }
+            return
+        }
         if (intent.action != CommunityNotify.ACTION_CHECK) {
             runCatching { CommunityNotify.schedule(context) }
+            runCatching { TariffNotify.schedule(context) }
             return
         }
         val done = goAsync()

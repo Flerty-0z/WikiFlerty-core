@@ -901,6 +901,11 @@ fun LibraryViewSheet(prefs: LibraryPrefs, onDismiss: () -> Unit) {
                     app.libraryPrefs.update { it.copy(liveShelf = i > 0, shelfBehavior = i == 2) }
                 }
             }
+            Appear(prefs.view != LibraryView.Shelves) {
+                SettingSwitch("Прочитанные в конце", prefs.finishedLast, hint = "Дочитанные книги стоят после остальных", icon = AppIcons.Check) { v ->
+                    app.libraryPrefs.update { it.copy(finishedLast = v) }
+                }
+            }
             Appear(prefs.view == LibraryView.Grid) {
                 SettingSegmented("Размер обложек", listOf("Мелкие", "Средние", "Крупные"), prefs.coverSize) { i ->
                     app.libraryPrefs.update { it.copy(coverSize = i) }

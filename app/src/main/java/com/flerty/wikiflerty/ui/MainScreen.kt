@@ -119,6 +119,10 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
             SettingsNav.account = false
         }
     }
+    androidx.compose.runtime.LaunchedEffect(section) {
+        if (section != Section.Community) CommunityNav.roomsY = 0
+        if (section != Section.Settings && section != Section.Community && section != Section.About) SettingsNav.scrolls.clear()
+    }
     androidx.compose.runtime.LaunchedEffect(SettingsNav.community) {
         if (SettingsNav.community) {
             CommunityNav.room = null
@@ -270,7 +274,6 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                 },
                 snackbarHost = { SnackbarHost(snackbar) },
             ) { padding ->
-                val sectionStates = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
                 androidx.compose.animation.AnimatedContent(
                     targetState = section,
                     transitionSpec = {
@@ -280,7 +283,6 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                     },
                     label = "section",
                 ) { current ->
-                sectionStates.SaveableStateProvider(current.name) {
                 if (current == Section.Library) {
                     LibraryScreen(
                         viewModel = libraryViewModel,
@@ -301,7 +303,6 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                             Section.Library -> Unit
                         }
                     }
-                }
                 }
                 }
             }

@@ -81,6 +81,7 @@ enum class QuickButton(val id: String, val title: String, val ai: Boolean = fals
     AiHeroes("ai_heroes", "Герои книги", ai = true),
     AiHistory("ai_history", "История ИИ", ai = true),
     Discuss("discuss", "Обсуждение"),
+    Ambience("ambience", "Атмосфера"),
     ;
 
     companion object {

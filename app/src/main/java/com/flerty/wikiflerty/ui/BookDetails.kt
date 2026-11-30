@@ -303,7 +303,14 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
         book.fact(k).takeIf { it.isNotBlank() }?.let { v ->
             FactItem(icons[k] ?: AppIcons.Info, BookFacts.title(k), v, wide = k == BookFacts.Publisher || k == BookFacts.Translator || k == BookFacts.Original)
         }
-    } + listOfNotNull(book.positions.takeIf { it > 0 && !book.paper }?.let { FactItem(AppIcons.Pages, "Объём", "$it стр.", wide = false) })
+    } + listOfNotNull(book.positions.takeIf { it > 0 && !book.paper }?.let { std ->
+        val screens = runCatching {
+            app.getSharedPreferences("reader_screens", android.content.Context.MODE_PRIVATE).getString(book.id, null)
+                ?.let { org.json.JSONObject(it).optInt("total", 0) } ?: 0
+        }.getOrDefault(0)
+        if (screens > 0 && !book.pdf) FactItem(AppIcons.Pages, "Объём", "$screens стр.", wide = false)
+        else FactItem(AppIcons.Pages, "Объём", "≈ $std стр.", wide = false)
+    })
     val finished = book.status == ReadStatus.Finished
     val library by app.library.books.collectAsStateWithLifecycle()
     val sequel = remember(library, book.id, finished) { if (finished) nextInSeries(library, book) else null }

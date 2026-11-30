@@ -636,6 +636,7 @@ fun ReaderOverlay(
             ReaderTimerChip(bookId, hidden = state.panelsVisible, modifier = Modifier.align(Alignment.TopCenter))
         }
 
+        val ambientApp = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.flerty.wikiflerty.App
         val quick: (QuickButton) -> Unit = { button ->
             when (button) {
                 QuickButton.Toc -> state.sheet = ReaderSheet.Toc
@@ -667,6 +668,10 @@ fun ReaderOverlay(
                 QuickButton.AiHeroes -> state.sheet = if (ai.manager.current() == null) ReaderSheet.AiChapter else ReaderSheet.Heroes
                 QuickButton.AiHistory -> state.sheet = ReaderSheet.AiHistory
                 QuickButton.Discuss -> com.flerty.wikiflerty.ui.CommunityNav.readerDiscuss?.invoke()
+                QuickButton.Ambience -> ambientApp.ambient.let { amb ->
+                    if (amb.mix.value.isNotEmpty()) amb.stopAll()
+                    else amb.applyMix(amb.saved.ifEmpty { com.flerty.wikiflerty.system.AmbientPresets.first().mix })
+                }
             }
         }
         val extra = remember(settings.quickButtons) { QuickButton.entries.filter { it.id !in settings.quickButtons } }
@@ -1764,6 +1769,7 @@ private fun quickIconVector(button: QuickButton): ImageVector = when (button) {
     QuickButton.AiHeroes -> AppIcons.Voice
     QuickButton.AiHistory -> AppIcons.Clock
     QuickButton.Discuss -> AppIcons.Chat
+    QuickButton.Ambience -> AppIcons.Sound
 }
 
 @Composable

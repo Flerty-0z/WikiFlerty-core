@@ -71,6 +71,11 @@ class MainActivity : ComponentActivity() {
             intent.setAction(null)
             return
         }
+        if (intent?.action == com.flerty.wikiflerty.system.TariffNotify.ACTION_OPEN) {
+            SettingsNav.account = true
+            intent.setAction(null)
+            return
+        }
         if (intent?.action == com.flerty.wikiflerty.system.CommunityNotify.ACTION_OPEN) {
             SettingsNav.community = true
             intent.getStringExtra(com.flerty.wikiflerty.system.CommunityNotify.EXTRA_ROOM)?.let { CommunityNav.pendingRoom = it }

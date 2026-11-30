@@ -630,7 +630,7 @@ private fun FinishedView(
 }
 
 @Composable
-fun StudyCard(entries: List<DictionaryEntry>, onStart: () -> Unit, onSettings: () -> Unit) {
+fun StudyCard(entries: List<DictionaryEntry>, onStart: () -> Unit, onSettings: () -> Unit, onAdd: (() -> Unit)? = null) {
     val app = LocalContext.current.applicationContext as App
     val prefs by app.flashcards.prefs.collectAsStateWithLifecycle()
     val counts = remember(entries, prefs) { StudyQueue.counts(entries, prefs) }
@@ -665,21 +665,66 @@ fun StudyCard(entries: List<DictionaryEntry>, onStart: () -> Unit, onSettings: (
             CountChip("Повтор", counts.review, AppColors.Good, AppIcons.Rotate, Modifier.weight(1f))
         }
         val button = appCorner(16)
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 50.dp)
-                .liveClick(button, sound = FeedbackSound.Play, pressedScale = 0.97f, onClick = onStart)
-                .accentHighlight(button),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).heightIn(min = 50.dp)
+                    .liveClick(button, sound = FeedbackSound.Play, pressedScale = 0.97f, onClick = onStart)
+                    .accentHighlight(button),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Icon(AppIcons.Play, null, tint = accentContent, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (counts.total > 0) "Учить · ${counts.total}" else "Повторять пока нечего",
+                    color = accentContent,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+            if (onAdd != null) {
+                Box(
+                    Modifier.size(50.dp).liveClick(button, sound = FeedbackSound.Add, pressedScale = 0.92f, onClick = onAdd)
+                        .clip(button).background(AppColors.Accent.copy(alpha = 0.14f)).border(1.dp, AppColors.Accent.copy(alpha = 0.5f), button),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(AppIcons.Plus, "Добавить своё слово", tint = AppColors.Accent, modifier = Modifier.size(22.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+fun OwnWordSheet(initial: String = "", onDismiss: () -> Unit) {
+    val app = LocalContext.current.applicationContext as App
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var word by remember { mutableStateOf(initial) }
+    var meaning by remember { mutableStateOf("") }
+    AppSheet(onDismiss, title = "Своё слово") {
+        val close = sheetClose(onDismiss)
+        InputField(word, { word = it.take(80) }, "Слово или выражение", icon = AppIcons.TextSize)
+        Box(
+            Modifier.fillMaxWidth().heightIn(min = 120.dp).fieldSurface(appCorner(16)).padding(14.dp),
         ) {
-            Icon(AppIcons.Play, null, tint = accentContent, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                if (counts.total > 0) "Учить · ${counts.total}" else "Повторять пока нечего",
-                color = accentContent,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
+            androidx.compose.foundation.text.BasicTextField(
+                meaning,
+                { meaning = it.take(2000) },
+                textStyle = androidx.compose.ui.text.TextStyle(color = AppColors.Text, fontSize = 15.sp, lineHeight = 21.sp),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(AppColors.Accent),
+                modifier = Modifier.fillMaxWidth(),
+                decorationBox = { inner ->
+                    if (meaning.isEmpty()) Text("Определение своими словами", color = AppColors.Faint, fontSize = 15.sp)
+                    inner()
+                },
             )
+        }
+        HintNote("Слово попадёт в словарь и в карточки для повторения, как найденные в книге", AppIcons.Bulb)
+        val ready = word.isNotBlank() && meaning.isNotBlank()
+        AppButton("Добавить", primary = ready, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Success) {
+            if (!ready) return@AppButton
+            scope.launch { app.dictionary.add(word, meaning, "", null, null, null) }
+            close()
         }
     }
 }

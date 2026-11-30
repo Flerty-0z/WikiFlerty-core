@@ -1,6 +1,7 @@
 package com.flerty.wikiflerty
 
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import android.app.Application
 import com.flerty.wikiflerty.data.Book
@@ -162,6 +163,12 @@ class App : Application() {
         flashcards.onChanged = { sync.flashcardsChanged() }
         account.start()
         runCatching { com.flerty.wikiflerty.system.CommunityNotify.schedule(this) }
+        appScope.launch {
+            account.state.map { it.login to (it.plan to it.until) }.distinctUntilChanged().collect {
+                runCatching { com.flerty.wikiflerty.system.TariffNotify.schedule(this@App) }
+                runCatching { com.flerty.wikiflerty.system.TariffNotify.check(this@App) }
+            }
+        }
         appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             kotlinx.coroutines.delay(6_000)
             if (!crashLog.autoSend) return@launch
