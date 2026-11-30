@@ -65,6 +65,23 @@ fun KitTuneSheet(kit: Kit, onDismiss: () -> Unit) {
                 SettingSwitch("Листья, снег и искры", tune.particles, enabled = tune.living, icon = AppIcons.Snow) { v -> set(tune.copy(particles = v)) }
             }
         }
+        if (PageBackgrounds.forKit(kit.id).isNotEmpty()) {
+            val reader by app.readerSettings.settings.collectAsStateWithLifecycle()
+            val pageTheme = reader.pageTheme
+            val light = pageTheme.isLight
+            TabbedFrame("Фон страницы", icon = AppIcons.Image, trailing = { CountBadge(PageBackgrounds.forKit(kit.id).size) }) {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    PageBgRow(
+                        kit.id,
+                        tune.pageBg,
+                        page = pageTheme.background,
+                        text = pageTheme.text,
+                        accent = if (light) kit.accentLight else kit.accent,
+                        light = light,
+                    ) { id -> set(tune.copy(pageBg = id)) }
+                }
+            }
+        }
         if (kit.decor != Decor.None) {
             TabbedFrame("Фактура", icon = AppIcons.Palette) {
                 Column(Modifier.padding(horizontal = 14.dp)) {

@@ -1527,6 +1527,20 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private val bookKit: Boolean get() = com.flerty.wikiflerty.ui.AppStyle.tune.bookStyle
 
+    private fun pageBgCall(): String {
+        val page = settings.pageTheme
+        val bg = if (page == PageTheme.Ink) null else com.flerty.wikiflerty.ui.PageBackgrounds.active()
+        val layers = bg?.let { com.flerty.wikiflerty.ui.PageBackgrounds.css(it, page.text, pageAccent().toLong() and 0xFFFFFFFFL, page.isLight) }.orEmpty()
+        val color = String.format("#%06X", page.background.toInt() and 0xFFFFFF)
+        val css = if (layers.isEmpty()) "" else "html,html:root:not(#wf-z){background:$layers,$color!important;background-attachment:fixed!important}body{background:transparent!important}"
+        return "(function(){var id='wf-page-bg';var st=document.getElementById(id);var css=${org.json.JSONObject.quote(css)};if(!css){if(st)st.remove();return;}if(!st){st=document.createElement('style');st.id=id;(document.head||document.documentElement).appendChild(st);}if(st.textContent!==css)st.textContent=css;})()"
+    }
+
+    private fun applyPageBg() {
+        if (!::navigator.isInitialized) return
+        lifecycleScope.launch { runCatching { navigator.evaluateJavascript(pageBgCall()) } }
+    }
+
     private fun applyKitTexture() {
         val s = settings
         val page = s.pageTheme
@@ -1547,6 +1561,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 runCatching { navigator.evaluateJavascript(selectionScript) }
                 runCatching { navigator.evaluateJavascript("window.__wfBionic && window.__wfBionic(${settings.bionic})") }
                 runCatching { navigator.evaluateJavascript(kitCall()) }
+                runCatching { navigator.evaluateJavascript(pageBgCall()) }
                 if (wait == 0L || wait == 700L) applyComicMirror()
                 runCatching { navigator.evaluateJavascript(TextSelection.peopleCall(peopleNow, wordsShown())) }
                 applyColumns(settings)
@@ -2109,6 +2124,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         bookAuthor = session.publication.metadata.authors.joinToString(", ") { it.name }
         loadHeroes(session.bookId)
         ui.comicMode = ComicModes.get(this, bookId)
+        ReaderPageBg.changed = ::applyPageBg
         ui.onComicMode = ::setComicMode
         val initial = settings
         refreshBoot()
@@ -2489,6 +2505,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                             applyKitTexture()
                             inkSurface()
                             launch { runCatching { navigator.evaluateJavascript(kitCall()) } }
+                            applyPageBg()
                         }
                         if (lastMarkWords != null && s.markWords != lastMarkWords) {
                             lastMarkWords = s.markWords
@@ -4540,6 +4557,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     override fun onDestroy() {
         if (ReaderReveal.run != null) ReaderReveal.run = null
         com.flerty.wikiflerty.ui.CommunityNav.readerDiscuss = null
+        if (ReaderPageBg.changed != null) ReaderPageBg.changed = null
         flushProgress()
         super.onDestroy()
         if (isFinishing && !restarting) {

@@ -370,6 +370,7 @@ data class KitTune(
     val pins: Map<String, List<PropPin>> = emptyMap(),
     val texture: Boolean = true,
     val textureAmount: Float = 0.5f,
+    val pageBg: String = "",
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("bookStyle", bookStyle)
@@ -381,6 +382,7 @@ data class KitTune(
         put("texture", texture)
         put("textureAmount", textureAmount.toDouble())
         put("textureV", 2)
+        put("pageBg", pageBg)
         put("pins", JSONObject().apply {
             pins.forEach { (plank, list) ->
                 put(plank, org.json.JSONArray().apply { list.forEach { pin -> put(JSONObject().put("id", pin.id).put("v", pin.variant).put("a", pin.after)) } })
@@ -401,6 +403,7 @@ data class KitTune(
                 texture = json.optBoolean("texture", d.texture),
                 textureAmount = json.optDouble("textureAmount", d.textureAmount.toDouble()).toFloat().coerceIn(0.1f, 1.5f)
                     .let { if (json.optInt("textureV") < 2 && kotlin.math.abs(it - 1f) < 0.001f) d.textureAmount else it },
+                pageBg = json.optString("pageBg", ""),
                 pins = json.optJSONObject("pins")?.let { obj ->
                     obj.keys().asSequence().associateWith { plank ->
                         val arr = obj.optJSONArray(plank)

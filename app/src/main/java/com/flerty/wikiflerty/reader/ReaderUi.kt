@@ -2447,6 +2447,27 @@ private fun ScrollOptions(
 
 @Composable
 private fun ThemeOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> ReaderSettings) -> Unit) {
+    val styleApp = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.flerty.wikiflerty.App
+    val style by styleApp.style.style.collectAsStateWithLifecycle()
+    val kit = com.flerty.wikiflerty.ui.AppStyle.kit
+    if (com.flerty.wikiflerty.ui.PageBackgrounds.forKit(kit.id).isNotEmpty()) {
+        val tune = style.tune(kit.id)
+        val page = settings.pageTheme
+        Group("Фон · ${kit.title}") {
+            com.flerty.wikiflerty.ui.PageBgRow(
+                kit.id,
+                tune.pageBg,
+                page = page.background,
+                text = page.text,
+                accent = if (page.isLight) kit.accentLight else kit.accent,
+                light = page.isLight,
+                tile = 60.dp,
+            ) { id ->
+                styleApp.style.update { it.withTune(kit.id, tune.copy(pageBg = id)) }
+                ReaderPageBg.changed?.invoke()
+            }
+        }
+    }
     Group(if (settings.autoNight) "Днём" else "Фон страницы") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PageTheme.shown.chunked(3).forEach { row ->
@@ -3271,6 +3292,10 @@ private fun FinishedPrompt(onMark: () -> Unit, onDismiss: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) { Icon(AppIcons.Close, "Закрыть", tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
     }
+}
+
+object ReaderPageBg {
+    var changed: (() -> Unit)? = null
 }
 
 object ComicModes {
