@@ -102,7 +102,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private fun local(s: ReaderSettings): ReaderSettings = when (ui.comicMode) {
         ComicModes.WEBTOON -> s.copy(scroll = true)
-        ComicModes.RTL -> if (s.animation == PageAnimation.None || s.animation == PageAnimation.Fade) s else s.copy(animation = PageAnimation.Fade)
+        ComicModes.RTL -> if (s.animation == PageAnimation.None || s.animation == PageAnimation.Fade) s else s.copy(pageAnimation = PageAnimation.Fade.id)
         else -> s
     }
     private var lastTurnKey: String? = null
