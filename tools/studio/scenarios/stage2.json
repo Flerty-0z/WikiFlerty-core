@@ -8,70 +8,64 @@
    "ms": 2500
   },
   {
-   "do": "tap",
-   "text": "Позже",
-   "timeout": 1500,
-   "optional": true
-  },
-  {
    "do": "wait",
    "text": "Моя полка",
    "timeout": 10000,
-   "after": 2000
+   "after": 1500
   },
   {
    "do": "tap",
-   "text": "Отлично",
-   "timeout": 2000,
-   "optional": true,
-   "after": 800
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
   },
   {
-   "do": "swipe",
-   "x": 0.5,
-   "y": 0.8,
-   "x2": 0.5,
-   "y2": 0.45,
-   "ms": 500,
-   "after": 150
+   "do": "tap",
+   "text": "Дубликаты",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500,
+   "optional": true,
+   "scroll": 3
   },
   {
    "do": "dump",
-   "text": "shelf-reveal"
+   "text": "dups"
   },
   {
-   "do": "swipe",
-   "x": 0.5,
-   "y": 0.45,
-   "x2": 0.5,
-   "y2": 0.8,
-   "ms": 500,
-   "after": 1000
+   "do": "back",
+   "after": 1500
   },
   {
    "do": "tap",
-   "text": "Аудиокнига «Белкин в двух частях",
-   "timeout": 5000,
-   "after": 2000,
+   "text": "Добавить книгу",
    "desc": true,
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Бумажная",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500,
    "optional": true
   },
   {
    "do": "dump",
-   "text": "player"
+   "text": "paper"
   },
   {
    "do": "back",
-   "after": 1200
-  },
-  {
-   "do": "pause",
-   "ms": 1200
+   "after": 1500
   },
   {
    "do": "open",
    "text": "Капитанская дочка",
-   "after": 5000
+   "after": 6000
   },
   {
    "do": "tap",
@@ -81,172 +75,240 @@
    "after": 600
   },
   {
-   "do": "show",
-   "text": "Ещё",
-   "exact": true,
-   "desc": true,
-   "after": 1200,
+   "do": "tapAt",
    "x": 0.5,
-   "y": 0.5
+   "y": 0.5,
+   "after": 1500
   },
   {
    "do": "tap",
-   "text": "Ещё",
+   "text": "Опции",
    "exact": true,
-   "desc": true,
    "timeout": 4000,
-   "after": 1200
-  },
-  {
-   "do": "dump",
-   "text": "more-row"
+   "after": 1500,
+   "optional": true
   },
   {
    "do": "tap",
-   "text": "Закладки",
+   "text": "Перевод абзацев",
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Только перевод",
    "exact": true,
-   "desc": true,
-   "timeout": 3000,
-   "after": 1600
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Двуязычное чтение",
+   "exact": true,
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true
   },
   {
    "do": "dump",
-   "text": "more-bookmarks"
+   "text": "dualsheet"
   },
   {
    "do": "back",
-   "after": 1000
+   "after": 1200
   },
   {
-   "do": "show",
-   "text": "Ещё",
-   "exact": true,
-   "desc": true,
-   "after": 1200,
-   "x": 0.5,
-   "y": 0.5
-  },
-  {
-   "do": "tapAt",
-   "x": 0.45,
-   "y": 0.085,
-   "after": 2000
+   "do": "back",
+   "after": 15000
   },
   {
    "do": "dump",
-   "text": "about"
+   "text": "replaced"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.45,
+   "after": 2500
+  },
+  {
+   "do": "dump",
+   "text": "original"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.45,
+   "after": 2500
+  },
+  {
+   "do": "dump",
+   "text": "again"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "exact": true,
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Перевод абзацев",
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Двуязычное чтение",
+   "exact": true,
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "open",
+   "text": "Тестовая манга",
+   "after": 6000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "exact": true,
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Режим, анимация",
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "comicsheet"
+  },
+  {
+   "do": "tap",
+   "text": "Манга",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 2500
+  },
+  {
+   "do": "dump",
+   "text": "manga1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.2,
+   "y": 0.5,
+   "x2": 0.85,
+   "y2": 0.5,
+   "ms": 450,
+   "after": 2500
+  },
+  {
+   "do": "dump",
+   "text": "manga2"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.06,
+   "y": 0.5,
+   "after": 2500
+  },
+  {
+   "do": "dump",
+   "text": "manga3"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "exact": true,
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Режим, анимация",
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Вебтун",
+   "exact": true,
+   "timeout": 4000,
+   "after": 6000,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "webtoon"
   },
   {
    "do": "swipe",
    "x": 0.5,
    "y": 0.8,
    "x2": 0.5,
-   "y2": 0.35,
-   "ms": 700,
-   "after": 1200
+   "y2": 0.3,
+   "ms": 500,
+   "after": 2000
   },
   {
    "do": "dump",
-   "text": "about-down"
-  },
-  {
-   "do": "back",
-   "after": 1000
-  },
-  {
-   "do": "back",
-   "after": 1000
-  },
-  {
-   "do": "home",
-   "after": 800
-  },
-  {
-   "do": "tap",
-   "text": "Настройки",
-   "desc": true,
-   "timeout": 4000,
-   "after": 300
-  },
-  {
-   "do": "dump",
-   "text": "settings-in"
-  },
-  {
-   "do": "tap",
-   "text": "Звук и отклик",
-   "timeout": 4000,
-   "after": 300
-  },
-  {
-   "do": "dump",
-   "text": "sound-in"
-  },
-  {
-   "do": "pause",
-   "ms": 1200
-  },
-  {
-   "do": "dump",
-   "text": "sound"
-  },
-  {
-   "do": "home",
-   "after": 800
-  },
-  {
-   "do": "tap",
-   "text": "Итоги",
-   "desc": true,
-   "timeout": 4000,
-   "after": 1500
-  },
-  {
-   "do": "dump",
-   "text": "stats"
-  },
-  {
-   "do": "tap",
-   "text": "Настройки",
-   "desc": true,
-   "timeout": 4000,
-   "after": 1500
-  },
-  {
-   "do": "tap",
-   "text": "Режим E-Ink",
-   "timeout": 4000,
-   "after": 1500
-  },
-  {
-   "do": "tap",
-   "text": "Пояснение",
-   "desc": true,
-   "timeout": 3000,
-   "after": 200
-  },
-  {
-   "do": "dump",
-   "text": "eink-help-mid"
-  },
-  {
-   "do": "pause",
-   "ms": 800
-  },
-  {
-   "do": "dump",
-   "text": "eink-help"
-  },
-  {
-   "do": "tap",
-   "text": "Скрыть пояснение",
-   "desc": true,
-   "timeout": 3000,
-   "after": 900
-  },
-  {
-   "do": "dump",
-   "text": "eink-closed"
+   "text": "webtoon2"
   }
  ]
 }
