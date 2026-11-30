@@ -1536,6 +1536,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         return "(function(){var id='wf-page-bg';var st=document.getElementById(id);var css=${org.json.JSONObject.quote(css)};if(!css){if(st)st.remove();return;}if(!st){st=document.createElement('style');st.id=id;(document.head||document.documentElement).appendChild(st);}if(st.textContent!==css)st.textContent=css;})()"
     }
 
+    private val pageBgHook: () -> Unit = { applyPageBg() }
+
     private fun applyPageBg() {
         if (!::navigator.isInitialized) return
         lifecycleScope.launch { runCatching { navigator.evaluateJavascript(pageBgCall()) } }
@@ -2124,7 +2126,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         bookAuthor = session.publication.metadata.authors.joinToString(", ") { it.name }
         loadHeroes(session.bookId)
         ui.comicMode = ComicModes.get(this, bookId)
-        ReaderPageBg.changed = ::applyPageBg
+        ReaderPageBg.changed = pageBgHook
         ui.onComicMode = ::setComicMode
         val initial = settings
         refreshBoot()
@@ -4494,6 +4496,20 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private fun openNext(id: String) {
         flushProgress()
+        val next = app.library.books.value.firstOrNull { it.id == id }
+        if (next != null && !next.isPdf && !next.paper) {
+            lifecycleScope.launch {
+                app.prepareReader(next, null)
+                    .onSuccess {
+                        restarting = true
+                        startActivity(Intent(this@ReaderActivity, ReaderActivity::class.java))
+                        ReaderTransitions.opened(this@ReaderActivity)
+                        finish()
+                    }
+                    .onFailure { Toast.makeText(this@ReaderActivity, it.message ?: "Не удалось открыть книгу", Toast.LENGTH_LONG).show() }
+            }
+            return
+        }
         startActivity(
             Intent(this, com.flerty.wikiflerty.ui.MainActivity::class.java)
                 .setAction(com.flerty.wikiflerty.widget.ReadingWidget.ACTION_OPEN_BOOK)
@@ -4557,7 +4573,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     override fun onDestroy() {
         if (ReaderReveal.run != null) ReaderReveal.run = null
         com.flerty.wikiflerty.ui.CommunityNav.readerDiscuss = null
-        if (ReaderPageBg.changed != null) ReaderPageBg.changed = null
+        if (ReaderPageBg.changed === pageBgHook) ReaderPageBg.changed = null
         flushProgress()
         super.onDestroy()
         if (isFinishing && !restarting) {
