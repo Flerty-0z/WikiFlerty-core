@@ -19,13 +19,6 @@
    "after": 6000
   },
   {
-   "do": "tap",
-   "text": "чтобы начать",
-   "timeout": 1500,
-   "optional": true,
-   "after": 600
-  },
-  {
    "do": "tapAt",
    "x": 0.5,
    "y": 0.5,
@@ -48,16 +41,16 @@
    "optional": true
   },
   {
-   "do": "dump",
-   "text": "theme"
-  },
-  {
    "do": "tap",
-   "text": "Пергамент",
+   "text": "Снегопад",
    "exact": true,
    "timeout": 4000,
    "after": 2500,
    "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "theme"
   },
   {
    "do": "back",
@@ -69,26 +62,20 @@
   },
   {
    "do": "dump",
-   "text": "parchment"
-  },
-  {
-   "do": "tapAt",
-   "x": 0.5,
-   "y": 0.5,
-   "after": 1500
+   "text": "snow"
   },
   {
    "do": "tap",
-   "text": "Опции",
-   "exact": true,
+   "text": "Главы",
+   "desc": true,
    "timeout": 4000,
-   "after": 1500,
+   "after": 2000,
    "optional": true
   },
   {
    "do": "tap",
    "text": "Персонажи",
-   "exact": true,
+   "desc": true,
    "timeout": 4000,
    "after": 2000,
    "optional": true
@@ -123,21 +110,11 @@
   },
   {
    "do": "back",
-   "after": 1200
-  },
-  {
-   "do": "back",
    "after": 3000
   },
   {
    "do": "dump",
    "text": "flagged"
-  },
-  {
-   "do": "tapAt",
-   "x": 0.5,
-   "y": 0.5,
-   "after": 1500
   },
   {
    "do": "swipe",
@@ -166,10 +143,6 @@
    "seek": 40,
    "after": 2500,
    "optional": true
-  },
-  {
-   "do": "dump",
-   "text": "end"
   },
   {
    "do": "dump",
