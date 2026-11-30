@@ -70,7 +70,10 @@ class ReadAloud(private val app: App) : TtsNavigator.Listener {
         runCatching { if (app.audio.state.value.playing) app.audio.pause() }
         scope.launch {
             try {
+                val began = android.os.SystemClock.uptimeMillis()
+                android.util.Log.i("ReadAloud", "start href=${start?.href} prog=${start?.locations?.progression} css=${start?.locations?.otherLocations?.get("cssSelector")} engine=${settings.ttsEngine}")
                 val navigator = open(publication, start, settings) ?: return@launch
+                android.util.Log.i("ReadAloud", "opened ${android.os.SystemClock.uptimeMillis() - began}ms at ${navigator.location.value.utteranceLocator.href} «${navigator.location.value.utterance.take(40)}»")
                 order = publication.readingOrder.map { place(it.url().toString()) }
                 book = publication
                 chapters.clear()
@@ -80,6 +83,7 @@ class ReadAloud(private val app: App) : TtsNavigator.Listener {
                 } finally {
                     _seeking.value = false
                 }
+                android.util.Log.i("ReadAloud", "aligned ${android.os.SystemClock.uptimeMillis() - began}ms at ${navigator.location.value.utteranceLocator.href} «${navigator.location.value.utterance.take(40)}»")
                 _session.value = ReadAloudSession(bookId, navigator)
                 app.achievements.event("tts")
                 runCatching { app.startService(Intent(app, ReadAloudService::class.java)) }
@@ -117,6 +121,7 @@ class ReadAloud(private val app: App) : TtsNavigator.Listener {
             engineFailed = false
             for (place in places) {
                 val attempt = runCatching { factory.createNavigator(this@ReadAloud, place, preferences(settings)) }
+                android.util.Log.i("ReadAloud", "create engine=$engine place=${place?.href} -> ${attempt.exceptionOrNull()?.javaClass?.simpleName ?: attempt.getOrNull()?.failureOrNull()?.javaClass?.simpleName ?: "ok"}")
                 attempt.exceptionOrNull()?.let { e ->
                     android.util.Log.w("ReadAloud", "createNavigator failed", e)
                     if (crash == null) crash = e

@@ -1,0 +1,114 @@
+{
+ "title": "Озвучка с текущего места",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2000
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Главы",
+   "desc": true,
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "VIII",
+   "timeout": 4000,
+   "after": 4000,
+   "scroll": 3,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "chapter"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Ещё",
+   "desc": true,
+   "exact": true,
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Слушать",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Чтение вслух",
+   "exact": true,
+   "index": 1,
+   "timeout": 4000,
+   "after": 12000,
+   "optional": true
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "dump",
+   "text": "listening"
+  },
+  {
+   "do": "wait",
+   "text": "никогда",
+   "timeout": 20000,
+   "optional": true,
+   "after": 20000
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "dump",
+   "text": "later"
+  }
+ ]
+}
