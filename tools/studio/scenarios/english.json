@@ -1,0 +1,493 @@
+{
+ "title": "English UI",
+ "note": "Проверка английского интерфейса",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "tap",
+   "text": "Later",
+   "timeout": 2000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "My shelf",
+   "timeout": 10000,
+   "after": 2500,
+   "mark": "shelf"
+  },
+  {
+   "do": "dump",
+   "text": "shelf"
+  },
+  {
+   "do": "tap",
+   "text": "View & sorting",
+   "desc": true,
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "sort"
+  },
+  {
+   "do": "dump",
+   "text": "sort"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Add book",
+   "desc": true,
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "add"
+  },
+  {
+   "do": "dump",
+   "text": "add"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6000
+  },
+  {
+   "do": "tap",
+   "text": "Tap to start",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1800,
+   "mark": "readermenu"
+  },
+  {
+   "do": "dump",
+   "text": "readermenu"
+  },
+  {
+   "do": "tap",
+   "text": "Options",
+   "exact": true,
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "options"
+  },
+  {
+   "do": "dump",
+   "text": "options"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 700,
+   "after": 1200
+  },
+  {
+   "do": "dump",
+   "text": "options2"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Chapters",
+   "timeout": 3000,
+   "optional": true,
+   "after": 1800,
+   "mark": "chapters"
+  },
+  {
+   "do": "dump",
+   "text": "chapters"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Settings",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800,
+   "optional": true,
+   "mark": "settings"
+  },
+  {
+   "do": "dump",
+   "text": "settings1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "settings2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "settings3"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "settings4"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "settings5"
+  },
+  {
+   "do": "tap",
+   "text": "Language",
+   "timeout": 4000,
+   "optional": true,
+   "after": 1800,
+   "mark": "lang",
+   "scroll": 0
+  },
+  {
+   "do": "dump",
+   "text": "lang"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.3,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 600,
+   "after": 600
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.3,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 600,
+   "after": 600
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.3,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 600,
+   "after": 600
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.3,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 600,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "AI assistant",
+   "timeout": 4000,
+   "optional": true,
+   "after": 1800,
+   "mark": "ai",
+   "scroll": 3
+  },
+  {
+   "do": "dump",
+   "text": "ai"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Appearance",
+   "exact": true,
+   "timeout": 4000,
+   "optional": true,
+   "after": 1800,
+   "mark": "look",
+   "scroll": 3
+  },
+  {
+   "do": "dump",
+   "text": "look"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Backup",
+   "exact": true,
+   "timeout": 4000,
+   "optional": true,
+   "after": 2500,
+   "mark": "backup",
+   "scroll": 4
+  },
+  {
+   "do": "dump",
+   "text": "backup"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Community",
+   "exact": true,
+   "timeout": 4000,
+   "optional": true,
+   "after": 3000,
+   "mark": "community",
+   "scroll": 4
+  },
+  {
+   "do": "dump",
+   "text": "community"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "swipe",
+   "x": 0.01,
+   "y": 0.5,
+   "x2": 0.75,
+   "y2": 0.5,
+   "ms": 500,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Statistics",
+   "exact": true,
+   "timeout": 3000,
+   "optional": true,
+   "after": 2200,
+   "mark": "stats"
+  },
+  {
+   "do": "dump",
+   "text": "stats"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 800,
+   "after": 1200
+  },
+  {
+   "do": "dump",
+   "text": "stats2"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "swipe",
+   "x": 0.01,
+   "y": 0.5,
+   "x2": 0.75,
+   "y2": 0.5,
+   "ms": 500,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Notes",
+   "exact": true,
+   "timeout": 3000,
+   "optional": true,
+   "after": 2200,
+   "mark": "notes"
+  },
+  {
+   "do": "dump",
+   "text": "notes"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 800,
+   "after": 1200
+  },
+  {
+   "do": "dump",
+   "text": "notes2"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "swipe",
+   "x": 0.01,
+   "y": 0.5,
+   "x2": 0.75,
+   "y2": 0.5,
+   "ms": 500,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Dictionary",
+   "exact": true,
+   "timeout": 3000,
+   "optional": true,
+   "after": 2200,
+   "mark": "dict"
+  },
+  {
+   "do": "dump",
+   "text": "dict"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 800,
+   "after": 1200
+  },
+  {
+   "do": "dump",
+   "text": "dict2"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "swipe",
+   "x": 0.01,
+   "y": 0.5,
+   "x2": 0.75,
+   "y2": 0.5,
+   "ms": 500,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Catalogs",
+   "exact": true,
+   "timeout": 3000,
+   "optional": true,
+   "after": 2200,
+   "mark": "catalogs"
+  },
+  {
+   "do": "dump",
+   "text": "catalogs"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 800,
+   "after": 1200
+  },
+  {
+   "do": "dump",
+   "text": "catalogs2"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "pause",
+   "ms": 1500
+  }
+ ]
+}

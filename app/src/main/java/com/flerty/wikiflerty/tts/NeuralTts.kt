@@ -552,7 +552,7 @@ class NeuralTts(
                 .put("input", text)
                 .put("response_format", "pcm")
             if (model != "tts-1") {
-                body.put("instructions", tr("Читай по-русски естественно и выразительно, как профессиональный диктор аудиокниги, в спокойном темпе."))
+                body.put("instructions", ("Читай по-русски естественно и выразительно, как профессиональный диктор аудиокниги, в спокойном темпе."))
             }
             val conn = open("https://api.openai.com/v1/audio/speech", mapOf("Authorization" to "Bearer $key"), body)
             val code = conn.responseCode

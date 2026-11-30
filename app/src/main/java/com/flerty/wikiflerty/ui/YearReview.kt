@@ -176,7 +176,7 @@ class YearData(
 }
 
 private val MonthNames = listOf(tr("Январь"), tr("Февраль"), tr("Март"), tr("Апрель"), tr("Май"), tr("Июнь"), tr("Июль"), tr("Август"), tr("Сентябрь"), tr("Октябрь"), tr("Ноябрь"), tr("Декабрь"))
-private val MonthLetters = listOf(tr("Я"), tr("Ф"), tr("М"), tr("А"), tr("М"), tr("И"), tr("И"), tr("А"), tr("С"), tr("О"), tr("Н"), tr("Д"))
+private val MonthLetters get() = java.text.DateFormatSymbols(com.flerty.wikiflerty.Lang.locale).months.take(12).map { it.take(1).uppercase(com.flerty.wikiflerty.Lang.locale) }
 private val Weekdays = listOf(tr("понедельник"), tr("вторник"), tr("среда"), tr("четверг"), tr("пятница"), tr("суббота"), tr("воскресенье"))
 
 @Composable
