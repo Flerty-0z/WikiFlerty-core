@@ -222,7 +222,6 @@ class OpdsStore(private val context: Context) {
     companion object {
         val suggested = listOf(
             OpdsCatalog("gutenberg", "Project Gutenberg", "https://m.gutenberg.org/ebooks.opds/"),
-            OpdsCatalog("standard", "Standard Ebooks", "https://standardebooks.org/feeds/opds"),
         )
 
         fun parse(xml: String, base: String): OpdsFeed {
