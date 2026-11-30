@@ -1655,6 +1655,7 @@ private fun ModPage() {
     var pinEdit by remember { mutableStateOf(false) }
     var wordsEdit by remember { mutableStateOf(false) }
     var modAdd by remember { mutableStateOf(false) }
+    var modRemove by remember { mutableStateOf<String?>(null) }
     val community by app.community.state.collectAsStateWithLifecycle()
     val me = community.me
     fun run(op: String, fill: org.json.JSONObject.() -> Unit = {}) {
@@ -1679,13 +1680,12 @@ private fun ModPage() {
         if (me.admin) SettingsNavRow(AppIcons.Ban, "Свои запрещённые слова", if (m.words.isEmpty()) "Только встроенный фильтр" else "${m.words.size} слов") { wordsEdit = true }
         if (me.admin) {
             TabbedFrame("Модераторы", icon = AppIcons.Shield, trailing = { CountBadge(m.mods.size) }) {
-                Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    m.mods.forEach { (login, rights) ->
-                        ModRightsCard(login, rights, m.rights) { next -> run("mods") { put("login", login); put("rights", org.json.JSONArray(next)) } }
-                    }
+                Column(Modifier.padding(vertical = 8.dp).animateContentSize(Motion.tween(240)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ModRightsTable(m.mods, m.rights, onChange = { login, next -> run("mods") { put("login", login); put("rights", org.json.JSONArray(next)) } }, onRemove = { modRemove = it })
                     ActionPill("Назначить модератора", AppIcons.Plus) { modAdd = true }
                 }
             }
+            HintNote("Строка — человек, столбец — право. Долгое нажатие на имя — снять модератора.", AppIcons.Grid)
         }
         TitlePill("Жалобы", icon = AppIcons.Flag)
         if (m.reports.isEmpty()) HintNote("Жалоб нет", AppIcons.Check)
@@ -1737,6 +1737,16 @@ private fun ModPage() {
         run("mods") { put("login", t.trim().removePrefix("@").lowercase()); put("rights", org.json.JSONArray(listOf("delete"))) }
         modAdd = false
     }
+    modRemove?.let { login ->
+        ConfirmSheet(
+            title = "Снять модератора",
+            text = "$login больше не сможет модерировать сообщество",
+            confirm = "Снять",
+            icon = AppIcons.Shield,
+            onConfirm = { run("mods") { put("login", login); put("rights", org.json.JSONArray(emptyList<String>())) } },
+            onDismiss = { modRemove = null },
+        )
+    }
     if (wordsEdit && m != null) TextInputSheet(title = "Запрещённые слова", initial = m.words.joinToString(", "), hint = "через запятую", onDismiss = { wordsEdit = false }, icon = AppIcons.Ban, maxLength = 4000, multiline = true) { t ->
         run("words") { put("words", org.json.JSONArray(t.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() })) }
         wordsEdit = false
@@ -1745,35 +1755,73 @@ private fun ModPage() {
 
 private val rightTitles = mapOf("delete" to "Удалять", "mute" to "Мут", "ban" to "Бан", "pin" to "Закреп", "ideas" to "Идеи")
 
+private val rightIcons = mapOf("delete" to AppIcons.Trash, "mute" to AppIcons.Mute, "ban" to AppIcons.Ban, "pin" to AppIcons.Pin, "ideas" to AppIcons.Bulb)
+
 @Composable
-private fun ModRightsCard(login: String, rights: List<String>, all: List<String>, onChange: (List<String>) -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().fieldSurface(appCorner(16)).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            LetterAvatar(login, 30.dp)
-            Text(login, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Box(Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Close) { onChange(emptyList()) }, contentAlignment = Alignment.Center) {
-                Icon(AppIcons.Close, "Снять модератора", tint = AppColors.Muted, modifier = Modifier.size(16.dp))
+private fun rightColor(r: String): Color = when (r) {
+    "delete", "ban" -> AppColors.Bad
+    "mute" -> AppColors.Warn
+    "ideas" -> AppColors.Good
+    else -> AppColors.Accent
+}
+
+@Composable
+private fun ModRightsTable(mods: Map<String, List<String>>, all: List<String>, onChange: (String, List<String>) -> Unit, onRemove: (String) -> Unit) {
+    val cell = 44.dp
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
+            Spacer(Modifier.weight(1f))
+            all.forEach { r ->
+                Column(Modifier.width(cell), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Icon(rightIcons[r] ?: AppIcons.Check, null, tint = rightColor(r), modifier = Modifier.size(16.dp))
+                    Text(
+                        rightTitles[r] ?: r,
+                        color = AppColors.Muted,
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 10.sp, stepSize = 0.5.sp),
+                    )
+                }
             }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            all.forEach { r ->
-                val on = r in rights
-                val shape = appCorner(12)
-                Row(
-                    Modifier
-                        .heightIn(min = 34.dp)
-                        .liveClick(shape, sound = if (on) FeedbackSound.Uncheck else FeedbackSound.Check) {
-                            onChange(if (on) rights - r else rights + r)
+        Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.Line))
+        if (mods.isEmpty()) {
+            Text("Модераторов пока нет", color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp))
+        }
+        mods.forEach { (login, rights) ->
+            androidx.compose.runtime.key(login) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.weight(1f).liveClick(appCorner(10), sound = FeedbackSound.Open, pressedScale = 0.97f, onLongClick = { onRemove(login) }) {}.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        LetterAvatar(login, 28.dp)
+                        Text(login, color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    all.forEach { r ->
+                        val on = r in rights
+                        val fill by androidx.compose.animation.animateColorAsState(if (on) AppColors.Accent else Color.Transparent, Motion.fade(200), label = "mod-cell")
+                        val edge by androidx.compose.animation.animateColorAsState(if (on) AppColors.Accent else AppColors.PanelBorder, Motion.fade(200), label = "mod-edge")
+                        Box(Modifier.width(cell).height(cell), contentAlignment = Alignment.Center) {
+                            Box(
+                                Modifier
+                                    .size(30.dp)
+                                    .liveClick(appCorner(9), sound = if (on) FeedbackSound.Uncheck else FeedbackSound.Check, pressedScale = 0.85f) {
+                                        onChange(login, if (on) rights - r else rights + r)
+                                    }
+                                    .background(fill, appCorner(9))
+                                    .border(1.5.dp, edge, appCorner(9)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                androidx.compose.animation.AnimatedVisibility(on, enter = scaleIn(Motion.tween(180)) + fadeIn(Motion.fade(160)), exit = scaleOut(Motion.tween(140)) + fadeOut(Motion.fade(120))) {
+                                    Icon(AppIcons.Check, rightTitles[r], tint = accentContent, modifier = Modifier.size(16.dp))
+                                }
+                            }
                         }
-                        .then(if (on) Modifier.accentHighlight(shape) else Modifier.fieldSurface(shape))
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(rightTitles[r] ?: r, color = if (on) accentContent else AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
                 }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.Line))
             }
         }
     }

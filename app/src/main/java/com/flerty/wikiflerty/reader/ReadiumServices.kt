@@ -128,4 +128,5 @@ class ReaderSession(
     val bookId: String,
     val publication: Publication,
     val initialLocator: Locator?,
+    val idleSince: Long? = null,
 )

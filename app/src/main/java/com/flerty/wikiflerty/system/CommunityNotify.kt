@@ -79,9 +79,18 @@ class CommunityReceiver : BroadcastReceiver() {
             runCatching { TariffNotify.check(context) }
             return
         }
+        if (intent.action == ReturnNotify.ACTION_CHECK) {
+            val done = goAsync()
+            Thread {
+                runCatching { ReturnNotify.check(context) }
+                done.finish()
+            }.start()
+            return
+        }
         if (intent.action != CommunityNotify.ACTION_CHECK) {
             runCatching { CommunityNotify.schedule(context) }
             runCatching { TariffNotify.schedule(context) }
+            runCatching { ReturnNotify.schedule(context) }
             return
         }
         val done = goAsync()

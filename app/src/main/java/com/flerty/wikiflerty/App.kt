@@ -163,6 +163,7 @@ class App : Application() {
         flashcards.onChanged = { sync.flashcardsChanged() }
         account.start()
         runCatching { com.flerty.wikiflerty.system.CommunityNotify.schedule(this) }
+        runCatching { com.flerty.wikiflerty.system.ReturnNotify.schedule(this) }
         appScope.launch {
             account.state.map { it.login to (it.plan to it.until) }.distinctUntilChanged().collect {
                 runCatching { com.flerty.wikiflerty.system.TariffNotify.schedule(this@App) }
@@ -297,7 +298,7 @@ class App : Application() {
             runCatching { Locator.fromJSON(JSONObject(it)) }.getOrNull()
         }
         val start = locator?.let { if (it.locations.progression != null) it.copy(text = Locator.Text()) else it }
-        readerSession = ReaderSession(book.id, publication, start)
+        readerSession = ReaderSession(book.id, publication, start, book.lastReadAt)
         library.markOpened(book.id)
         return Result.success(Unit)
     }

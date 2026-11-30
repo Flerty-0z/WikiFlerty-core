@@ -140,7 +140,11 @@ fun AiSettingsContent(ai: AiManager, modifier: Modifier = Modifier) {
                 options = TranslateLanguages.map { PickerOption(it, it.replaceFirstChar { c -> c.uppercase() }) },
                 selectedId = settings.translateTo,
             ) { language -> ai.store.update { it.copy(translateTo = language) } }
+            SettingSwitch("Без спойлеров", settings.noSpoilers, hint = "ИИ знает только то, что ты уже прочитал", icon = AppIcons.Lock) { v ->
+                ai.store.update { it.copy(noSpoilers = v) }
+            }
         }
+        ReturnSettings()
     }
 }
 
@@ -719,5 +723,19 @@ fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(label, color = if (selected) AppColors.OnAccent else AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun ReturnSettings() {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(com.flerty.wikiflerty.system.ReturnNotify.enabled(context)) }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+    SettingsGroup("Возврат к книге") {
+        SettingSwitch("Напомнить о книге", on, hint = "Через 7 дней без чтения — на чём ты остановился", icon = AppIcons.Bell) { v ->
+            on = v
+            com.flerty.wikiflerty.system.ReturnNotify.setEnabled(context, v)
+            if (v && android.os.Build.VERSION.SDK_INT >= 33) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 }

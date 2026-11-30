@@ -315,6 +315,7 @@
             <intent-filter>
                 <action android:name="com.flerty.wikiflerty.COMMUNITY_CHECK" />
                 <action android:name="com.flerty.wikiflerty.TARIFF_CHECK" />
+                <action android:name="com.flerty.wikiflerty.RETURN_CHECK" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>

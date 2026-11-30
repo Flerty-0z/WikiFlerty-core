@@ -91,6 +91,7 @@ data class AiSettings(
     val modelLists: Map<String, List<AiModel>> = emptyMap(),
     val translateTo: String = "русский",
     val style: String = "short",
+    val noSpoilers: Boolean = true,
 ) {
     val allProviders: List<AiProvider> get() = AiProvider.builtIn + custom.map { it.provider() }
 
@@ -118,6 +119,7 @@ data class AiSettings(
         })
         put("translateTo", translateTo)
         put("style", style)
+        put("noSpoilers", noSpoilers)
     }
 
     companion object {
@@ -145,6 +147,7 @@ data class AiSettings(
                 modelLists = lists.orEmpty(),
                 translateTo = json.optString("translateTo", "русский"),
                 style = json.optString("style", "short"),
+                noSpoilers = json.optBoolean("noSpoilers", true),
             )
         }
     }

@@ -608,7 +608,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 runCatching { avatarPicker.launch("image/*") }
             },
             onSpoilers = { value ->
-                heroStore.noSpoilers = value
+                app.ai.store.update { it.copy(noSpoilers = value) }
                 heroUi.noSpoilers = value
             },
             onSend = ::sendHeroMessage,
@@ -630,7 +630,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         heroUi.heroes.clear()
         heroUi.heroes.addAll(heroStore.load(id))
         heroUi.searched = heroUi.heroes.any { !it.custom }
-        heroUi.noSpoilers = heroStore.noSpoilers
+        heroUi.noSpoilers = app.ai.settings.value.noSpoilers
     }
 
     private fun findHeroes() {
@@ -813,6 +813,42 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
         val all = parts.joinToString("\n\n").replace(Regex("\\n{3,}"), "\n\n")
         if (all.length <= maxChars) all else all.take(maxChars / 5) + "\n\n[…]\n\n" + all.takeLast(maxChars * 4 / 5)
+    }
+
+    private suspend fun bookTextTail(maxChars: Int): String = withContext(Dispatchers.IO) {
+        val pub = publication ?: return@withContext ""
+        val locator = navigator.currentLocator.value
+        val href = locator.href.toString().substringBefore('#')
+        val order = pub.readingOrder
+        val idx = order.indexOfFirst { it.url().toString().substringBefore('#') == href }.takeIf { it >= 0 } ?: return@withContext ""
+        val parts = ArrayList<String>()
+        var total = 0
+        var i = idx
+        while (i >= 0 && total < maxChars) {
+            val res = pub.get(order[i])
+            val bytes = res?.let { r -> runCatching { r.read().getOrNull() }.getOrNull().also { runCatching { r.close() } } }
+            var text = bytes?.toString(Charsets.UTF_8)?.let(::htmlToText).orEmpty()
+            if (i == idx) {
+                val p = (locator.locations.progression ?: 1.0).coerceIn(0.0, 1.0)
+                text = text.take((text.length * p).toInt() + 200)
+            }
+            if (text.isNotBlank()) {
+                parts.add(0, text)
+                total += text.length
+            }
+            i--
+        }
+        parts.joinToString("\n\n").takeLast(maxChars)
+    }
+
+    private fun saveReturnText() {
+        if (!::navigator.isInitialized || bookId.isEmpty()) return
+        if (!com.flerty.wikiflerty.system.ReturnNotify.enabled(this) || app.ai.current() == null) return
+        val id = bookId
+        app.appScope.launch {
+            val text = runCatching { bookTextTail(7000) }.getOrNull().orEmpty()
+            if (text.isNotBlank()) com.flerty.wikiflerty.system.ReturnNotify.saveText(app, id, text)
+        }
     }
 
     private fun htmlToText(html: String): String {
@@ -2307,6 +2343,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val book = app.library.books.value.firstOrNull { it.id == session.bookId }
         val title = book?.title ?: session.publication.metadata.title.orEmpty()
         bookTitle = title
+        offerPreviously(book, session.idleSince)
         val toc = flattenToc(session.publication.tableOfContents)
         baseToc = toc
         applyToc()
@@ -2892,10 +2929,21 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         chat.bubbles.clear()
         chat.error = null
         chat.action = action
-        chat.fragment = locator.title?.takeIf { it.isNotBlank() } ?: bookTitle
+        chat.fragment = if (action == AiAction.Previously) bookTitle else locator.title?.takeIf { it.isNotBlank() } ?: bookTitle
         chat.context = ""
         chat.streaming = true
         lifecycleScope.launch {
+            if (action == AiAction.Previously) {
+                val text = bookTextSoFar(36_000)
+                chat.streaming = false
+                if (text.isBlank()) {
+                    chat.error = "Не удалось прочитать текст книги"
+                    return@launch
+                }
+                chat.context = text
+                startAi(action, null)
+                return@launch
+            }
             val end = (progression + pageSpan).coerceIn(0.05, 1.0)
             val raw = runCatching { navigator.evaluateJavascript(CHAPTER_TEXT_JS.replace("__END__", end.toString())) }.getOrNull()
             val text = raw?.let { runCatching { org.json.JSONTokener(it).nextValue() as? String }.getOrNull() }.orEmpty()
@@ -2939,7 +2987,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val provider = chat.provider ?: return
         chat.error = null
         val history = trimmedHistory(chat.bubbles.map { ChatMessage(it.fromUser, it.sent) })
-        val system = AiPrompts.system(bookTitle, bookAuthor, app.ai.settings.value)
+        val links = chat.action in setOf(AiAction.Ask, AiAction.Recap, AiAction.Previously, AiAction.Quiz)
+        val system = AiPrompts.system(bookTitle, bookAuthor, app.ai.settings.value, if (::navigator.isInitialized) aiPlace() else null, links)
         chat.bubbles.add(AiBubble(fromUser = false, shown = "", sent = ""))
         chat.streaming = true
         chat.job = lifecycleScope.launch {
@@ -2983,7 +3032,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private fun saveToDictionary() {
-        val answer = chat.lastAnswer ?: return
+        val answer = chat.lastAnswer?.let(::quoteMarks) ?: return
         val word = chat.fragment.trim().let { if (it.length > 80) it.take(80) + "…" else it }
         lifecycleScope.launch {
             app.dictionary.add(word, answer, chat.context.take(400), bookId, bookTitle, chat.locator)
@@ -2993,11 +3042,51 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private fun findQuote(quote: String) {
-        val words = quote.replace(Regex("[«»\"“”„.,!?;:…()\\[\\]—–-]"), " ").split(Regex("\\s+")).filter { it.isNotBlank() }
-        val query = words.take(5).joinToString(" ").ifBlank { return }
-        searchActions.state.query = query
-        searchActions.onSearch(query)
-        ui.sheet = ReaderSheet.Search
+        val segments = quote.split(Regex("[«»\"“”„.,!?;:…()\\[\\]—–]"))
+            .map { seg -> seg.trim().split(Regex("\\s+")).filter { it.isNotBlank() } }
+            .filter { it.size >= 2 || (it.size == 1 && it[0].length >= 7) }
+            .sortedByDescending { it.size }
+        if (segments.isEmpty()) return
+        val here = ui.progression
+        lifecycleScope.launch {
+            for (words in segments.take(3)) {
+                val query = words.take(6).joinToString(" ")
+                search.query = query
+                runSearch(query)
+                searchJob?.join()
+                if (search.results.isEmpty()) continue
+                val before = search.results.withIndex().lastOrNull { (it.value.locator.locations.totalProgression ?: 0.0) <= here + 0.002 }
+                val index = (before ?: search.results.withIndex().first()).index
+                rememberReturn()
+                openSearchHit(index)
+                return@launch
+            }
+            Toast.makeText(this@ReaderActivity, "Не нашёл это место в книге", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun aiPlace(): String {
+        val percent = (ui.progression * 100).toInt().coerceIn(0, 100)
+        val chapter = ui.chapter?.takeIf { it.isNotBlank() }
+        return (if (chapter != null) "глава «$chapter», " else "") + "прочитано $percent% книги"
+    }
+
+    private fun offerPreviously(book: com.flerty.wikiflerty.data.Book?, idleSince: Long?) {
+        if (book == null || idleSince == null || idleSince <= 0) return
+        val days = ((System.currentTimeMillis() - idleSince) / (24 * 60 * 60 * 1000L)).toInt()
+        if (days < 5 || book.progress !in 0.02..0.98) return
+        if (app.ai.current() == null) return
+        ui.onPreviously = {
+            startChapterAi(AiAction.Previously)
+            ui.sheet = ReaderSheet.AiChat
+        }
+        lifecycleScope.launch {
+            delay(2200)
+            if (isFinishing) return@launch
+            ui.previously = days
+            delay(20_000)
+            ui.previously = null
+        }
     }
 
     private fun rememberFact(key: String, fact: String) {
@@ -3008,7 +3097,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private fun saveAnswerAsNote() {
-        val answer = chat.lastAnswer ?: return
+        val answer = chat.lastAnswer?.let(::quoteMarks) ?: return
         val locator = chat.locator ?: return
         lifecycleScope.launch {
             app.notes.create(bookId, locator, chat.fragment, answer, settings.markerColor, ui.chapter)
@@ -4571,6 +4660,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     override fun onStop() {
         flushProgress()
+        saveReturnText()
         super.onStop()
         app.cloud.request(2_000)
     }

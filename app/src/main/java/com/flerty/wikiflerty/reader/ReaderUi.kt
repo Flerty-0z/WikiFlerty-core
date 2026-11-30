@@ -236,6 +236,8 @@ class ReaderUiState {
     var comicMode by mutableStateOf("")
     var onComicMode: (String) -> Unit = {}
     var onOpenNext: (String) -> Unit = {}
+    var previously by mutableStateOf<Int?>(null)
+    var onPreviously: () -> Unit = {}
     var inkFlash by mutableStateOf(0)
     var chatFromHistory by mutableStateOf(false)
     var bookmarked by mutableStateOf(false)
@@ -635,6 +637,17 @@ fun ReaderOverlay(
             val last = remember { arrayOf<NextVolume?>(null) }
             state.nextVolume?.let { last[0] = it }
             last[0]?.let { next -> NextVolumePrompt(next, onOpen = { state.nextVolume = null; state.onOpenNext(next.id) }, onDismiss = { state.nextVolume = null }) }
+        }
+
+        AnimatedVisibility(
+            visible = state.previously != null && state.nextVolume == null && !state.askFinished && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null,
+            enter = fadeIn(Motion.fade(260)) + slideInVertically(Motion.tween(300)) { it / 2 },
+            exit = fadeOut(Motion.fade(180)),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = maxOf(FlagBottom + 44.dp, flagSpace + 8.dp), start = 16.dp, end = 16.dp),
+        ) {
+            val last = remember { intArrayOf(0) }
+            state.previously?.let { last[0] = it }
+            PreviouslyPrompt(last[0], onOpen = { state.previously = null; state.onPreviously() }, onDismiss = { state.previously = null })
         }
 
         InkFlash(state.inkFlash)
@@ -2014,6 +2027,7 @@ private fun SheetContent(
             ReaderSheet.AiChapter -> AiChapterContent(
                 modifier = Modifier.weight(1f, fill = false),
                 hasAi = ai.manager.current() != null,
+                onPreviously = { ai.onChapter(AiAction.Previously); onOpen(ReaderSheet.AiChat) },
                 onRecap = { ai.onChapter(AiAction.Recap); onOpen(ReaderSheet.AiChat) },
                 onQuiz = { ai.onChapter(AiAction.Quiz); onOpen(ReaderSheet.AiChat) },
                 onTeacher = { ai.onChapter(AiAction.Teacher); onOpen(ReaderSheet.AiChat) },
@@ -3353,6 +3367,57 @@ private fun NextVolumePrompt(next: NextVolume, onOpen: () -> Unit, onDismiss: ()
     }
 }
 
+private fun daysWord(n: Int): String {
+    val m10 = n % 10
+    val m100 = n % 100
+    return when {
+        m10 == 1 && m100 != 11 -> "день"
+        m10 in 2..4 && m100 !in 12..14 -> "дня"
+        else -> "дней"
+    }
+}
+
+@Composable
+private fun PreviouslyPrompt(days: Int, onOpen: () -> Unit, onDismiss: () -> Unit) {
+    val shape = appCorner(22)
+    Row(
+        Modifier.fillMaxWidth().blockTaps().panelSurface(shape).padding(start = 8.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.size(40.dp).clip(appCorner(12)).background(AppColors.AccentSoft), contentAlignment = Alignment.Center) {
+            Icon(AppIcons.Clock, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Ранее в книге", color = AppColors.Accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(
+                "Не читал $days ${daysWord(days)} — напомнить?",
+                color = AppColors.Text,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
+            )
+        }
+        val button = appCorner(16)
+        Box(
+            Modifier
+                .heightIn(min = 38.dp)
+                .liveClick(button, sound = FeedbackSound.Open, onClick = onOpen)
+                .accentHighlight(button)
+                .padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("Напомнить", color = accentContent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Box(
+            Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Close, onClick = onDismiss),
+            contentAlignment = Alignment.Center,
+        ) { Icon(AppIcons.Close, "Закрыть", tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
+    }
+}
+
 class AutoActions(
     val onStart: () -> Unit,
     val onToggle: () -> Unit,
@@ -3517,16 +3582,17 @@ private fun JumpContent(jump: JumpInfo, onClose: () -> Unit) {
 }
 
 @Composable
-private fun AiChapterContent(modifier: Modifier, hasAi: Boolean, onRecap: () -> Unit, onQuiz: () -> Unit, onTeacher: () -> Unit, onHeroes: () -> Unit, onHistory: () -> Unit, onSetup: () -> Unit) {
+private fun AiChapterContent(modifier: Modifier, hasAi: Boolean, onPreviously: () -> Unit, onRecap: () -> Unit, onQuiz: () -> Unit, onTeacher: () -> Unit, onHeroes: () -> Unit, onHistory: () -> Unit, onSetup: () -> Unit) {
     Column(modifier.revealScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (hasAi) {
+            AiChapterButton(AppIcons.Clock, "Ранее в книге", "Напомнить, что было до этого места", onPreviously)
             AiChapterButton(AppIcons.Book, "Пересказ главы", "Что было до этого места", onRecap)
             AiChapterButton(AppIcons.Check, "Тест по главе", "5 вопросов, ответы проверит ИИ", onQuiz)
             AiChapterButton(AppIcons.Pencil, "ИИ-Учитель", "Отвечай своими словами, ИИ разберёт", onTeacher)
             AiChapterButton(AppIcons.Voice, "Герои книги", "Поговори с персонажем или автором", onHeroes)
-            AiChapterButton(AppIcons.Clock, "История", "Прошлые чаты с ИИ по этой книге", onHistory)
+            AiChapterButton(AppIcons.Chat, "История", "Прошлые чаты с ИИ по этой книге", onHistory)
             Text(
-                "ИИ видит только прочитанную часть главы",
+                "ИИ видит только прочитанную часть книги",
                 color = AppColors.Faint,
                 fontSize = 12.sp,
                 maxLines = 1,

@@ -154,7 +154,7 @@ private fun com.flerty.wikiflerty.data.AiRecord.matches(q: String): Boolean {
 }
 
 private fun snippet(text: String, q: String): String {
-    val flat = text.replace(Regex("[*#_`>]+"), "").replace(Regex("\\s+"), " ").trim()
+    val flat = quoteMarks(text).replace(Regex("[*#_`>]+"), "").replace(Regex("\\s+"), " ").trim()
     val i = flat.indexOf(q, ignoreCase = true)
     if (i < 0) return flat.take(140)
     val start = (i - 40).coerceAtLeast(0).let { s -> if (s > 0) flat.lastIndexOf(' ', s).let { if (it < 0) s else it + 1 } else 0 }
@@ -492,7 +492,7 @@ fun AiChatContent(bridge: AiBridge, modifier: Modifier = Modifier) {
                         if (chat.action == AiAction.Teacher && !(writing && bubble.shown.isEmpty())) {
                             TeacherBubble(bubble.shown, writing, bridge)
                         } else {
-                            AnswerBubble(bubble.shown, writing = writing, note = if (writing) chat.retryNote else null, debate = chat.action == AiAction.Debate)
+                            AnswerBubble(bubble.shown, writing = writing, note = if (writing) chat.retryNote else null, debate = chat.action == AiAction.Debate, onQuote = bridge.onQuote)
                         }
                     }
                 }
@@ -690,7 +690,9 @@ private fun UserBubble(bubble: AiBubble, first: Boolean, fragment: String) {
 }
 
 @Composable
-private fun AnswerBubble(text: String, writing: Boolean, note: String? = null, debate: Boolean = false) {
+private fun AnswerBubble(raw: String, writing: Boolean, note: String? = null, debate: Boolean = false, onQuote: (String) -> Unit = {}) {
+    val text = remember(raw) { quoteMarks(raw) }
+    val quotes = remember(raw) { quotesIn(raw) }
     val count = rememberRevealCount(text, writing)
     Column(
         Modifier
@@ -710,7 +712,52 @@ private fun AnswerBubble(text: String, writing: Boolean, note: String? = null, d
             SelectionContainer {
                 Text(revealText(text, count, writing, AppColors.Text), color = AppColors.Text, fontSize = 15.sp, lineHeight = 22.sp)
             }
+            AnimatedVisibility(
+                visible = quotes.isNotEmpty() && !writing && count >= text.length,
+                enter = expandVertically(Motion.tween(280)) + fadeIn(Motion.fade(220)),
+                exit = shrinkVertically(Motion.tween(200)) + fadeOut(Motion.fade(140)),
+            ) {
+                Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    quotes.forEach { q -> QuoteLink(q, live = false) { onQuote(q) } }
+                }
+            }
         }
+    }
+}
+
+private val quoteMark = Regex("\\[\\[(.+?)]]", RegexOption.DOT_MATCHES_ALL)
+
+fun quotesIn(text: String): List<String> =
+    quoteMark.findAll(text).map { it.groupValues[1].trim().trim('«', '»', '"', ' ') }.filter { it.length >= 3 }.distinct().take(3).toList()
+
+fun quoteMarks(text: String): String {
+    var t = quoteMark.replace(text) { "«" + it.groupValues[1].trim().trim('«', '»', '"', ' ') + "»" }
+    val open = t.lastIndexOf("[[")
+    if (open >= 0) t = t.substring(0, open) + "«" + t.substring(open + 2)
+    return t.removeSuffix("[").replace("]]", "»")
+}
+
+@Composable
+private fun QuoteLink(quote: String, live: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .clip(appCorner(12))
+            .liveClick(appCorner(12), sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onClick)
+            .background(AppColors.Accent.copy(alpha = 0.07f))
+            .padding(end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(3.dp).fillMaxHeight().background(AppColors.Accent))
+        Text(
+            revealText("«$quote»", quote.length + 2, live, AppColors.Text),
+            color = AppColors.Text,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 8.dp),
+        )
+        Icon(AppIcons.Forward, "К месту в книге", tint = AppColors.Accent, modifier = Modifier.size(16.dp))
     }
 }
 
@@ -885,25 +932,7 @@ private fun TeacherBubble(text: String, writing: Boolean, bridge: AiBridge) {
                 verdict != null -> VerdictPill(verdict, live)
                 line.startsWith("Цитата:", ignoreCase = true) -> {
                     val quote = line.substringAfter(':').trim().trim('«', '»', '"', ' ')
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(IntrinsicSize.Min)
-                            .liveClick(appCorner(12), sound = FeedbackSound.Open, pressedScale = 0.98f) { bridge.onQuote(quote) }
-                            .background(AppColors.Accent.copy(alpha = 0.07f))
-                            .padding(end = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(Modifier.width(3.dp).fillMaxHeight().background(AppColors.Accent))
-                        Text(
-                            revealText("«$quote»", quote.length + 2, last, AppColors.Text),
-                            color = AppColors.Text,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 8.dp),
-                        )
-                        Icon(AppIcons.Search, "Найти в книге", tint = AppColors.Accent, modifier = Modifier.size(16.dp))
-                    }
+                    QuoteLink(quote, last) { bridge.onQuote(quote) }
                 }
                 line.startsWith("Запомни:", ignoreCase = true) -> {
                     val fact = line.substringAfter(':').trim()
