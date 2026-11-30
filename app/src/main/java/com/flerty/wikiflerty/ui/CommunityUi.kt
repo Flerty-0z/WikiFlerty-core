@@ -1766,7 +1766,7 @@ private fun rightColor(r: String): Color = when (r) {
 }
 
 @Composable
-private fun ModRightsTable(mods: Map<String, List<String>>, all: List<String>, onChange: (String, List<String>) -> Unit, onRemove: (String) -> Unit) {
+private fun ModRightsTable(mods: List<Pair<String, List<String>>>, all: List<String>, onChange: (String, List<String>) -> Unit, onRemove: (String) -> Unit) {
     val cell = 44.dp
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
