@@ -1,0 +1,73 @@
+{
+ "title": "Следующий том",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6000
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Главы",
+   "desc": true,
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "toc"
+  },
+  {
+   "do": "tap",
+   "text": "СУД",
+   "exact": true,
+   "timeout": 3000,
+   "scroll": 6,
+   "after": 4000,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Прочитано",
+   "exact": true,
+   "timeout": 1200,
+   "seek": 60,
+   "after": 2500,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "rating"
+  },
+  {
+   "do": "tap",
+   "text": "Герой нашего времени",
+   "timeout": 4000,
+   "after": 7000,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "next"
+  }
+ ]
+}
