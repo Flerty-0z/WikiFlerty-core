@@ -1,0 +1,89 @@
+name: Server backup
+
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+    inputs:
+      open:
+        description: 'Дата копии для расшифровки (ГГГГ-ММ-ДД), пусто — сделать новую копию'
+        required: false
+        default: ''
+
+concurrency:
+  group: server-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KEY: ${{ secrets.SELECTEL_S3_ACCESS }}
+      SECRET: ${{ secrets.SELECTEL_S3_SECRET }}
+      PASS: ${{ secrets.BACKUP_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      OPEN: ${{ github.event.inputs.open }}
+    steps:
+      - name: Copy
+        if: env.OPEN == ''
+        run: |
+          set -e
+          [ -n "$PASS" ] || { echo "::warning::BACKUP_KEY не задан — копия не делается"; exit 0; }
+          base=https://wikiflerty-books.s3.ru-3.storage.selcloud.ru
+          s3() { curl -sS --fail --retry 3 --max-time 120 --aws-sigv4 "aws:amz:ru-3:s3" --user "$KEY:$SECRET" -H "x-amz-content-sha256: UNSIGNED-PAYLOAD" "$@"; }
+          mkdir -p dump
+          token=""
+          : > keys.txt
+          while :; do
+            q="list-type=2&max-keys=1000"
+            [ -n "$token" ] && q="$q&continuation-token=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$token")"
+            s3 "$base/?$q" > list.xml
+            python3 - <<'PY' >> keys.txt
+          import re
+          x = open("list.xml").read()
+          for k in re.findall(r"<Key>(.*?)</Key>", x):
+              print(k)
+          PY
+            token=$(python3 -c 'import re;x=open("list.xml").read();m=re.search(r"<NextContinuationToken>(.*?)</NextContinuationToken>",x);print(m.group(1) if m and "<IsTruncated>true</IsTruncated>" in x else "")')
+            [ -n "$token" ] || break
+          done
+          grep -v -E '^(books/|notify/|health/|tmp/)' keys.txt > take.txt || true
+          echo "всего ключей: $(wc -l < keys.txt), в копию: $(wc -l < take.txt)"
+          while IFS= read -r k; do
+            [ -n "$k" ] || continue
+            mkdir -p "dump/$(dirname "$k")"
+            enc=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$k")
+            s3 -o "dump/$k" "$base/$enc"
+          done < take.txt
+          day=$(date -u +%F)
+          tar -czf "server-$day.tar.gz" -C dump .
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "server-$day.tar.gz" -out "server-$day.tar.gz.enc" -pass env:PASS
+          ls -la "server-$day.tar.gz.enc"
+          gh release view server-backup >/dev/null 2>&1 || gh release create server-backup --draft --title server-backup --notes ""
+          gh release upload server-backup "server-$day.tar.gz.enc" --clobber
+          cutoff=$(date -u -d '14 days ago' +%F)
+          gh release view server-backup --json assets -q '.assets[].name' | while read -r name; do
+            d=${name#server-}; d=${d%%.tar.gz.enc}
+            if [[ "$d" < "$cutoff" ]]; then gh release delete-asset server-backup "$name" -y; fi
+          done
+
+      - name: Open
+        if: env.OPEN != ''
+        run: |
+          set -e
+          [ -n "$PASS" ] || { echo "::error::BACKUP_KEY не задан"; exit 1; }
+          gh release download server-backup -p "server-$OPEN.tar.gz.enc"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "server-$OPEN.tar.gz.enc" -out "server-$OPEN.tar.gz" -pass env:PASS
+          mkdir -p open && tar -xzf "server-$OPEN.tar.gz" -C open && find open -type f | wc -l
+
+      - name: Keep
+        if: env.OPEN != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-${{ github.event.inputs.open }}
+          path: open
+          retention-days: 3

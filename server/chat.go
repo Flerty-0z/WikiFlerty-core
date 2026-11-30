@@ -129,6 +129,27 @@ type ChatConfig struct {
 	Pin   *ChatPin            `json:"pin,omitempty"`
 	Mutes map[string]ChatMute `json:"mutes"`
 	Bans  map[string]string   `json:"bans"`
+	Mods  map[string][]string `json:"mods,omitempty"`
+}
+
+var modRights = []string{"delete", "mute", "ban", "pin", "ideas"}
+
+var opRight = map[string]string{"delete": "delete", "keep": "delete", "mute": "mute", "unmute": "mute", "ban": "ban", "unban": "ban", "pin": "pin", "idea": "ideas"}
+
+func (c *Chat) can(login, right string) bool {
+	if c.admins[login] {
+		return true
+	}
+	for _, r := range c.cfg.Mods[login] {
+		if r == right {
+			return true
+		}
+	}
+	return false
+}
+
+func (c *Chat) staff(login string) bool {
+	return c.admins[login] || len(c.cfg.Mods[login]) > 0
 }
 
 type ChatMember struct {
@@ -658,6 +679,7 @@ type chatReq struct {
 	Pages   int         `json:"pages"`
 	Status  string      `json:"status"`
 	Target  int         `json:"target"`
+	Rights  []string    `json:"rights"`
 }
 
 var reactKinds = map[string]bool{"heart": true, "flame": true, "thumb": true, "smile": true, "mark": true}
@@ -791,12 +813,16 @@ func (c *Chat) handle(op string, b *chatReq, login, viewer string, now time.Time
 	case "report":
 		return c.report(b, login, now)
 	case "reports":
-		if !c.admins[login] {
+		if !c.staff(login) {
 			return nil, fail(403, "admin", "Нет доступа")
 		}
 		return c.reportList(), nil
 	case "admin":
-		if !c.admins[login] {
+		if right, ok := opRight[b.Op]; ok {
+			if !c.can(login, right) {
+				return nil, fail(403, "admin", "Нет доступа")
+			}
+		} else if !c.admins[login] {
 			return nil, fail(403, "admin", "Нет доступа")
 		}
 		return c.admin(b, login, now)
@@ -844,6 +870,9 @@ func (c *Chat) state(b *chatReq, login string, now time.Time) map[string]any {
 		m := c.members[login]
 		me["accepted"] = m != nil && m.Accepted > 0
 		me["admin"] = c.admins[login]
+		if rights := c.cfg.Mods[login]; len(rights) > 0 && !c.admins[login] {
+			me["mod"] = rights
+		}
 		if mu, ok := c.muted(login, now); ok {
 			me["muted"] = mu.Until
 			me["why"] = mu.Why
@@ -859,7 +888,7 @@ func (c *Chat) state(b *chatReq, login string, now time.Time) map[string]any {
 			}
 		}
 		me["mentions"] = ms
-		if c.admins[login] {
+		if c.can(login, "delete") {
 			n := 0
 			for _, r := range c.reports {
 				if r.State == "new" || r.State == "hidden" {
@@ -1192,7 +1221,12 @@ func (c *Chat) reportList() map[string]any {
 	for l, why := range c.cfg.Bans {
 		bans = append(bans, map[string]any{"login": l, "why": why})
 	}
-	return map[string]any{"reports": list, "mutes": mutes, "bans": bans, "words": c.cfg.Words, "rooms": c.cfg.Rooms, "on": c.cfg.On, "slow": c.cfg.Slow, "pin": c.cfg.Pin}
+	mods := []map[string]any{}
+	for l, rights := range c.cfg.Mods {
+		mods = append(mods, map[string]any{"login": l, "rights": rights})
+	}
+	sort.Slice(mods, func(i, j int) bool { return mods[i]["login"].(string) < mods[j]["login"].(string) })
+	return map[string]any{"reports": list, "mutes": mutes, "bans": bans, "words": c.cfg.Words, "rooms": c.cfg.Rooms, "on": c.cfg.On, "slow": c.cfg.Slow, "pin": c.cfg.Pin, "mods": mods, "rights": modRights}
 }
 
 func (c *Chat) remove(m *ChatMsg, by string) {
@@ -1292,6 +1326,30 @@ func (c *Chat) admin(b *chatReq, login string, now time.Time) (any, *apiError) {
 		c.log("ban", map[string]any{"login": target, "why": why})
 	case "unban":
 		delete(c.cfg.Bans, target)
+	case "mods":
+		if target == "" || !loginRe.MatchString(target) {
+			return nil, fail(400, "login", "Нужен логин")
+		}
+		if c.admins[target] {
+			return nil, fail(400, "login", "Это владелец чата")
+		}
+		rights := []string{}
+		for _, r := range modRights {
+			for _, want := range b.Rights {
+				if want == r {
+					rights = append(rights, r)
+				}
+			}
+		}
+		if c.cfg.Mods == nil {
+			c.cfg.Mods = map[string][]string{}
+		}
+		if len(rights) == 0 {
+			delete(c.cfg.Mods, target)
+		} else {
+			c.cfg.Mods[target] = rights
+		}
+		c.log("mods", map[string]any{"login": target, "rights": rights})
 	case "goal":
 		c.rollGoal(now)
 		c.goal.Target = bound(b.Target, 100, 100000000)
@@ -1680,7 +1738,7 @@ func (c *Chat) ideaOp(b *chatReq, login string, now time.Time) (any, *apiError) 
 		}
 	case "delete":
 		for _, i := range c.ideas {
-			if i.ID == b.ID && (c.admins[login] || (i.Login == login && now.UnixMilli()-i.At < editWindow)) {
+			if i.ID == b.ID && (c.can(login, "ideas") || (i.Login == login && now.UnixMilli()-i.At < editWindow)) {
 				i.Status = "gone"
 			}
 		}

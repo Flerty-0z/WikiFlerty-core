@@ -273,10 +273,21 @@ func (a *App) view(u *User) map[string]any {
 	if p, ok := u.active(now); ok {
 		plan, until = p.ID, u.Until
 	}
-	return map[string]any{
-		"login": u.Login, "used": u.Used(), "limit": u.Quota(now), "base": u.Limit, "plan": plan, "until": until,
-		"books": books, "maxFile": maxFile, "created": u.Created, "pay": a.kassa.open(u.Login), "shop": a.kassa != nil && a.kassa.Login != "",
+	gifts := []Gift{}
+	for _, g := range u.Gifts {
+		if !g.Seen {
+			gifts = append(gifts, g)
+		}
 	}
+	out := map[string]any{
+		"login": u.Login, "used": u.Used(), "limit": a.quota(u, now), "base": u.Limit, "plan": plan, "until": until,
+		"books": books, "maxFile": maxFile, "created": u.Created, "pay": a.kassa.open(u.Login), "shop": a.kassa != nil && a.kassa.Login != "",
+		"gifts": gifts, "prices": priceList(),
+	}
+	if f := a.familyView(u, now); f != nil {
+		out["family"] = f
+	}
+	return out
 }
 
 func decode(r *http.Request, v any) *apiError {
@@ -477,6 +488,10 @@ func (a *App) handle(r *http.Request, ip string) (any, *apiError) {
 		return a.deleteBook(r, u)
 	case "/v1/pay/create":
 		return a.payCreate(r, u)
+	case "/v1/family":
+		return a.familyOp(r, u)
+	case "/v1/gifts/seen":
+		return a.giftsSeen(u)
 	case "/v1/backup/list":
 		return map[string]any{"backups": u.Backups}, nil
 	}
@@ -755,7 +770,7 @@ func (a *App) upload(r *http.Request, u *User) (any, *apiError) {
 		return nil, fail(413, "too_big", "Книга больше 200 МБ, в облако её загрузить нельзя")
 	}
 	reserved := a.reserved(u.Login)
-	if u.Used()+reserved+b.Size > u.Quota(time.Now()) {
+	if u.Used()+reserved+b.Size > a.quota(u, time.Now()) {
 		return nil, fail(403, "quota", "Место в облаке закончилось")
 	}
 	if u.UpDay+reserved+b.Size > userUpPerDay {

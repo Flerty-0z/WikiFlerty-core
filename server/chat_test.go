@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -128,6 +129,29 @@ func TestChat(t *testing.T) {
 	_, out = guest.call("/v1/chat/poll", map[string]any{"room": "general", "after": 0})
 	if len(out["msgs"].([]any)) != 1 {
 		t.Fatal("ban cleanup", out)
+	}
+	mod := users["reader_c"]
+	if code, _ := mod.call("/v1/chat/admin", map[string]any{"op": "unmute", "login": "reader_b"}); code != 403 {
+		t.Fatal("mod before rights", code)
+	}
+	if code, out := boss.call("/v1/chat/admin", map[string]any{"op": "mods", "login": "reader_c", "rights": []string{"mute", "nonsense"}}); code != 200 || len(out["mods"].([]any)) != 1 {
+		t.Fatal("mods", code, out)
+	}
+	if _, out := mod.call("/v1/chat/state", map[string]any{}); fmt.Sprint(out["me"].(map[string]any)["mod"]) != "[mute]" {
+		t.Fatal("mod me", out["me"])
+	}
+	if code, _ := mod.call("/v1/chat/admin", map[string]any{"op": "unmute", "login": "reader_b"}); code != 200 {
+		t.Fatal("mod unmute", code)
+	}
+	if code, _ := mod.call("/v1/chat/admin", map[string]any{"op": "ban", "login": "reader_b"}); code != 403 {
+		t.Fatal("mod ban without right", code)
+	}
+	if code, _ := mod.call("/v1/chat/admin", map[string]any{"op": "power", "on": false}); code != 403 {
+		t.Fatal("mod power", code)
+	}
+	boss.call("/v1/chat/admin", map[string]any{"op": "mods", "login": "reader_c", "rights": []string{}})
+	if code, _ := mod.call("/v1/chat/reports", map[string]any{}); code != 403 {
+		t.Fatal("mod removed", code)
 	}
 	boss.call("/v1/chat/admin", map[string]any{"op": "power", "on": false})
 	if _, out := guest.call("/v1/chat/poll", map[string]any{"room": "general", "after": 0}); out["off"] != true {

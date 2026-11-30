@@ -21,16 +21,43 @@ import (
 
 const period = 30 * 24 * time.Hour
 
+const yearPeriod = 365 * 24 * time.Hour
+
 type Plan struct {
 	ID    string
 	Title string
 	Limit int64
 	Price int64
+	Year  int64
+	Seats int
 }
 
 var plans = map[string]Plan{
-	"plus":  {"plus", "Облако+", 5 * gb, 79},
-	"plus2": {"plus2", "Облако++", 15 * gb, 149},
+	"plus":   {"plus", "Облако+", 5 * gb, 79, 790, 1},
+	"plus2":  {"plus2", "Облако++", 15 * gb, 149, 1490, 1},
+	"family": {"family", "Семья", 30 * gb, 249, 2490, 4},
+}
+
+func (p Plan) cost(year bool) int64 {
+	if year {
+		return p.Year
+	}
+	return p.Price
+}
+
+func termText(year bool) string {
+	if year {
+		return "на год"
+	}
+	return "на 30 дней"
+}
+
+type Gift struct {
+	From string `json:"from"`
+	Plan string `json:"plan"`
+	Year bool   `json:"year,omitempty"`
+	At   int64  `json:"at"`
+	Seen bool   `json:"seen,omitempty"`
 }
 
 type Robokassa struct {
@@ -115,6 +142,15 @@ type Order struct {
 	Test    bool   `json:"test"`
 	Created int64  `json:"created"`
 	Paid    int64  `json:"paid"`
+	Year    bool   `json:"year,omitempty"`
+	To      string `json:"to,omitempty"`
+}
+
+func (o *Order) target() string {
+	if o.To != "" {
+		return o.To
+	}
+	return o.Login
 }
 
 func orderKey(inv int64) string { return "orders/" + strconv.FormatInt(inv, 10) + ".json" }
@@ -160,7 +196,7 @@ func (u *User) Quota(now time.Time) int64 {
 	return u.Limit
 }
 
-func (u *User) extend(p Plan, now time.Time) {
+func (u *User) extend(p Plan, now time.Time, year bool) {
 	start := now.UnixMilli()
 	var carry int64
 	if old, ok := u.active(now); ok {
@@ -171,13 +207,17 @@ func (u *User) extend(p Plan, now time.Time) {
 			carry = left * old.Price / p.Price
 		}
 	}
+	span := period
+	if year {
+		span = yearPeriod
+	}
 	u.Paid = p.ID
-	u.Until = start + carry + period.Milliseconds()
+	u.Until = start + carry + span.Milliseconds()
 }
 
-func receipt(p Plan) string {
+func receipt(p Plan, year bool) string {
 	item := map[string]any{
-		"name": "WikiFlerty: " + p.Title + " " + human(p.Limit) + " на 30 дней", "quantity": 1, "sum": p.Price,
+		"name": "WikiFlerty: " + p.Title + " " + human(p.Limit) + " " + termText(year), "quantity": 1, "sum": p.cost(year),
 		"tax": "none", "payment_method": "full_payment", "payment_object": "service",
 	}
 	b, _ := json.Marshal(map[string]any{"items": []any{item}})
@@ -187,6 +227,8 @@ func receipt(p Plan) string {
 func (a *App) payCreate(r *http.Request, u *User) (any, *apiError) {
 	var b struct {
 		Plan string `json:"plan"`
+		Year bool   `json:"year"`
+		To   string `json:"to"`
 	}
 	if e := decode(r, &b); e != nil {
 		return nil, e
@@ -194,6 +236,20 @@ func (a *App) payCreate(r *http.Request, u *User) (any, *apiError) {
 	p, ok := plans[b.Plan]
 	if !ok {
 		return nil, fail(400, "bad_request", "Неизвестный тариф")
+	}
+	to := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(b.To), "@")))
+	if to == u.Login {
+		to = ""
+	}
+	if to != "" {
+		if !loginRe.MatchString(to) {
+			return nil, fail(400, "login", "Такого логина нет")
+		}
+		if _, err := a.st.load(to); err == errNotFound {
+			return nil, fail(404, "login", "Читателя с логином "+to+" нет")
+		} else if err != nil {
+			return nil, fail(503, "storage", "Облако временно недоступно")
+		}
 	}
 	k := a.kassa
 	if !k.open(u.Login) {
@@ -206,7 +262,7 @@ func (a *App) payCreate(r *http.Request, u *User) (any, *apiError) {
 	for i := 0; i < 5; i++ {
 		inv := newInv()
 		if _, err := a.st.loadOrder(inv); err == errNotFound {
-			o = &Order{Inv: inv, Login: u.Login, Plan: p.ID, Price: p.Price, Test: k.Test, Created: time.Now().UnixMilli()}
+			o = &Order{Inv: inv, Login: u.Login, Plan: p.ID, Price: p.cost(b.Year), Test: k.Test, Created: time.Now().UnixMilli(), Year: b.Year, To: to}
 			break
 		} else if err != nil {
 			return nil, fail(503, "storage", "Облако временно недоступно")
@@ -218,14 +274,18 @@ func (a *App) payCreate(r *http.Request, u *User) (any, *apiError) {
 	if err := a.st.saveOrder(o); err != nil {
 		return nil, fail(503, "storage", "Облако временно недоступно")
 	}
-	out := strconv.FormatInt(p.Price, 10)
+	out := strconv.FormatInt(o.Price, 10)
 	inv := strconv.FormatInt(o.Inv, 10)
-	rec := receipt(p)
+	rec := receipt(p, o.Year)
+	desc := "WikiFlerty: " + p.Title + " " + termText(o.Year)
+	if to != "" {
+		desc += " в подарок " + to
+	}
 	q := url.Values{
 		"MerchantLogin":  {k.Login},
 		"OutSum":         {out},
 		"InvId":          {inv},
-		"Description":    {"WikiFlerty: " + p.Title + " на 30 дней"},
+		"Description":    {desc},
 		"Receipt":        {rec},
 		"Culture":        {"ru"},
 		"Encoding":       {"utf-8"},
@@ -285,11 +345,11 @@ func (a *App) payResult(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "plan", 400)
 		return
 	}
-	u, err := a.st.load(o.Login)
+	u, err := a.st.load(o.target())
 	if err == errNotFound {
 		o.Paid = time.Now().UnixMilli()
 		a.st.saveOrder(o)
-		a.notify(fmt.Sprintf("Оплата #%d на %d ₽ пришла, но аккаунт %s уже удалён. Нужен возврат.", o.Inv, o.Price, o.Login))
+		a.notify(fmt.Sprintf("Оплата #%d на %d ₽ пришла, но аккаунт %s уже удалён. Нужен возврат.", o.Inv, o.Price, o.target()))
 		fmt.Fprintf(w, "OK%d", o.Inv)
 		return
 	}
@@ -297,10 +357,16 @@ func (a *App) payResult(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "storage", 503)
 		return
 	}
-	prevPaid, prevUntil := u.Paid, u.Until
-	u.extend(p, time.Now())
+	prevPaid, prevUntil, prevGifts := u.Paid, u.Until, u.Gifts
+	u.extend(p, time.Now(), o.Year)
+	if o.To != "" {
+		u.Gifts = append(u.Gifts, Gift{From: o.Login, Plan: p.ID, Year: o.Year, At: time.Now().UnixMilli()})
+		if len(u.Gifts) > 20 {
+			u.Gifts = u.Gifts[len(u.Gifts)-20:]
+		}
+	}
 	if err := a.st.save(u); err != nil {
-		u.Paid, u.Until = prevPaid, prevUntil
+		u.Paid, u.Until, u.Gifts = prevPaid, prevUntil, prevGifts
 		http.Error(w, "storage", 503)
 		return
 	}
@@ -311,6 +377,12 @@ func (a *App) payResult(w http.ResponseWriter, r *http.Request) {
 	mark := ""
 	if o.Test {
 		mark = " (тест)"
+	}
+	if o.Year {
+		mark += " за год"
+	}
+	if o.To != "" {
+		mark += " в подарок от " + o.Login
 	}
 	a.notify(fmt.Sprintf("Оплата%s: %s — %s, %d ₽", mark, u.Login, p.Title, o.Price))
 	fmt.Fprintf(w, "OK%d", o.Inv)
@@ -339,9 +411,12 @@ func (a *App) payOk(w http.ResponseWriter, r *http.Request) {
 			if o, err := a.st.loadOrder(inv); err == nil {
 				if p, ok := plans[o.Plan]; ok {
 					data.Plan = p.Title + " · " + human(p.Limit)
-					data.Wide = p.ID == "plus2"
+					data.Wide = p.ID != "plus"
 					data.Grow = "+" + human(p.Limit)
-					if u, err := a.st.load(o.Login); err == nil && p.Limit > u.Limit {
+					if o.To != "" {
+						data.Plan += " · подарок для " + o.To
+					}
+					if u, err := a.st.load(o.target()); err == nil && p.Limit > u.Limit {
 						data.Grow = "+" + human(p.Limit-u.Limit)
 					}
 					data.Grow = strings.Replace(data.Grow, ".", ",", 1)

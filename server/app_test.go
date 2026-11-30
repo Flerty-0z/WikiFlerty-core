@@ -336,3 +336,78 @@ func TestPayLocked(t *testing.T) {
 		t.Fatal("locked pay allowed", code)
 	}
 }
+
+func TestFamilyGiftYear(t *testing.T) {
+	fs := fakeS3()
+	defer fs.Close()
+	s3 := &S3{Host: strings.TrimPrefix(fs.URL, "https://"), Region: "ru-3", Access: "a", Secret: "b", Client: fs.Client()}
+	st, _ := NewStore(s3)
+	k := &Robokassa{Login: "wikiflerty", Test1: "t1", Test2: "t2", Hash: "sha256", Test: true, Testers: map[string]bool{"payer": true}}
+	app := &App{presence: &Presence{seen: map[string]time.Time{}}, st: st, pending: map[string]map[string]*pendingUpload{}, limiter: &Limiter{hits: map[string][]time.Time{}, fails: map[string][]time.Time{}}, kassa: k}
+	srv := httptest.NewServer(http.HandlerFunc(app.route))
+	defer srv.Close()
+	reg := func(login string) *client {
+		c := &client{t: t, srv: srv}
+		_, out := c.call("/v1/register", map[string]any{"login": login, "password": "secret123", "sync": "ABCDE-FGHJK-MNPQR"})
+		c.token = out["token"].(string)
+		return c
+	}
+	c := reg("payer")
+	kid := reg("kid")
+	pay := func(body map[string]any) {
+		code, out := c.call("/v1/pay/create", body)
+		if code != 200 {
+			t.Fatal(code, out)
+		}
+		link, _ := url.Parse(out["url"].(string))
+		q := link.Query()
+		inv := q.Get("InvId")
+		sum := q.Get("OutSum") + ".000000"
+		form := url.Values{"OutSum": {sum}, "InvId": {inv}, "IsTest": {"1"}, "SignatureValue": {k.sum(sum + ":" + inv + ":t2")}}
+		r, err := http.PostForm(srv.URL+"/v1/pay/result", form)
+		if err != nil || r.StatusCode != 200 {
+			t.Fatal("result", err)
+		}
+		r.Body.Close()
+	}
+	code, out := c.call("/v1/pay/create", map[string]any{"plan": "plus", "year": true})
+	if code != 200 || !strings.Contains(out["url"].(string), "OutSum=790") {
+		t.Fatal("year price", out)
+	}
+	if code, _ := c.call("/v1/pay/create", map[string]any{"plan": "plus", "to": "nobody_here"}); code != 404 {
+		t.Fatal("gift to missing", code)
+	}
+	pay(map[string]any{"plan": "plus", "to": "kid"})
+	_, me := kid.call("/v1/me", map[string]any{})
+	gifts, _ := me["gifts"].([]any)
+	if me["plan"] != "plus" || len(gifts) != 1 {
+		t.Fatal("gift", me)
+	}
+	kid.call("/v1/gifts/seen", map[string]any{})
+	if _, me := kid.call("/v1/me", map[string]any{}); len(me["gifts"].([]any)) != 0 {
+		t.Fatal("gift seen", me)
+	}
+	if code, _ := c.call("/v1/family", map[string]any{"op": "add", "login": "kid"}); code != 403 {
+		t.Fatal("family without plan", code)
+	}
+	pay(map[string]any{"plan": "family", "year": true})
+	u := st.users["payer"]
+	if left := u.Until - time.Now().UnixMilli(); left < yearPeriod.Milliseconds()-10000 {
+		t.Fatal("year span", left)
+	}
+	if code, out := c.call("/v1/family", map[string]any{"op": "add", "login": "kid"}); code != 200 {
+		t.Fatal("family add", out)
+	}
+	st.users["payer"].Books = map[string]*BookRec{"a": {Size: 10 * gb}}
+	_, me = kid.call("/v1/me", map[string]any{})
+	if me["limit"].(float64) != float64(20*gb) {
+		t.Fatal("shared quota", me["limit"])
+	}
+	if f, ok := me["family"].(map[string]any); !ok || f["owner"] != "payer" {
+		t.Fatal("family view", me)
+	}
+	kid.call("/v1/family", map[string]any{"op": "remove"})
+	if _, me := kid.call("/v1/me", map[string]any{}); me["limit"].(float64) != float64(5*gb) {
+		t.Fatal("left family", me["limit"])
+	}
+}
