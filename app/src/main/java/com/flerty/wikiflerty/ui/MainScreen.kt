@@ -105,6 +105,7 @@ enum class Section(val title: String, val icon: ImageVector) {
     Settings("Настройки", AppIcons.Options),
     About("О приложении", AppIcons.Info),
     Community("Сообщество", AppIcons.Chat),
+    Catalogs("Каталоги", AppIcons.Globe),
 }
 
 @Composable
@@ -181,7 +182,13 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
     }
 
     BackHandler(enabled = drawerOpen || section != Section.Library) {
-        if (drawerOpen) drawerOpen = false else section = if (section == Section.Community) Section.Settings else Section.Library
+        if (drawerOpen) {
+            drawerOpen = false
+        } else if (section == Section.Catalogs) {
+            if (!OpdsNav.back()) section = Section.Library
+        } else {
+            section = if (section == Section.Community) Section.Settings else Section.Library
+        }
     }
 
     val bottomNav = AppStyle.bottomNav
@@ -237,6 +244,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                                 Section.Settings -> { { section = Section.Library } }
                                 Section.About -> { { section = Section.Settings } }
                                 Section.Community -> { { if (!CommunityNav.back()) section = Section.Settings } }
+                                Section.Catalogs -> { { if (!OpdsNav.back()) section = Section.Library } }
                                 else -> null
                             },
                         ) {
@@ -300,6 +308,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                             Section.Settings -> SettingsScreen(modifier, onAbout = if (bottomNav) { { section = Section.About } } else null)
                             Section.About -> AboutScreen(modifier)
                             Section.Community -> CommunityScreen(modifier)
+                            Section.Catalogs -> CatalogsScreen(modifier) { book -> libraryViewModel.open(book) }
                             Section.Library -> Unit
                         }
                     }
@@ -308,6 +317,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
             }
             if (addMenu) AddBookSheet(
                 onDismiss = { addMenu = false },
+                onCatalog = { section = Section.Catalogs },
                 onFile = { pickBook.launch(arrayOf("*/*")) },
                 onScan = {
                     section = Section.Library
@@ -752,7 +762,7 @@ private fun BottomItem(item: Section, label: String, current: Section, onSelect:
 }
 
 @Composable
-private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -> Unit, onPaper: () -> Unit, onAudio: () -> Unit) {
+private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -> Unit, onPaper: () -> Unit, onAudio: () -> Unit, onCatalog: () -> Unit) {
     val pending = remember { arrayOfNulls<() -> Unit>(1) }
     AppSheet(onDismiss = {
         onDismiss()
@@ -770,11 +780,12 @@ private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -
             Spine(AppIcons.FolderSearch, "Скан", accent.copy(alpha = 0.34f).compositeOver(panel), accent.copy(alpha = 0.2f).compositeOver(panel), AppColors.Text, 146, 0f, onScan),
             Spine(AppIcons.Pages, "Бумажная", accent.copy(alpha = 0.62f).compositeOver(panel), accent.copy(alpha = 0.44f).compositeOver(panel), AppColors.Text, 156, 4f, onPaper),
             Spine(AppIcons.Headphones, "Аудио", accent.copy(alpha = 0.48f).compositeOver(panel), accent.copy(alpha = 0.3f).compositeOver(panel), AppColors.Text, 162, -2f, onAudio),
+            Spine(AppIcons.Globe, "Каталог", accent.copy(alpha = 0.4f).compositeOver(panel), accent.copy(alpha = 0.24f).compositeOver(panel), AppColors.Text, 150, 3f, onCatalog),
         )
         Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(
                 Modifier.fillMaxWidth().height(188.dp).padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.Bottom,
             ) {
                 spines.forEachIndexed { i, sp ->
@@ -860,6 +871,7 @@ private fun sectionTitle(section: Section): String = when (section) {
     Section.Library -> "Моя полка"
     Section.Stats -> "Итоги"
     Section.Community -> CommunityNav.title
+    Section.Catalogs -> OpdsNav.title
     else -> section.title
 }
 

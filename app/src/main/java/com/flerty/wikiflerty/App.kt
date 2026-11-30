@@ -89,6 +89,7 @@ class App : Application() {
     val libraryPrefs: com.flerty.wikiflerty.data.LibraryPrefsStore by lazy { com.flerty.wikiflerty.data.LibraryPrefsStore(this) }
 
     val ai: AiManager by lazy { AiManager(this) }
+    val opds: com.flerty.wikiflerty.data.OpdsStore by lazy { com.flerty.wikiflerty.data.OpdsStore(this) }
 
     val crashLog: com.flerty.wikiflerty.system.CrashLog by lazy { com.flerty.wikiflerty.system.CrashLog(this) }
 
