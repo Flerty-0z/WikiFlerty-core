@@ -1,0 +1,30 @@
+name: Translate
+
+on:
+  workflow_dispatch:
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Translate
+        env:
+          S: ${{ toJSON(secrets) }}
+          GH_TOKEN: ${{ github.token }}
+          BUDGET: "2400"
+        timeout-minutes: 45
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '[.[]|select(.tag_name=="tools")][0].assets[]|select(.name=="t.tgz")|.id'); gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" | tar xz; eval "$(python3 tools/env.py)"; unset S
+          cp app/src/main/assets/i18n/en.json en.json
+          timeout 2600 python3 -u tools/i18n/translate.py tools/i18n/keys.json en.json || true
+      - name: Hand over
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f en.json ] || exit 0
+          gh release delete i18n --cleanup-tag -y --repo "${{ github.repository }}" 2>/dev/null || true
+          sleep 3
+          gh release create i18n en.json --draft --title "i18n ${{ github.run_number }}" --notes "" --repo "${{ github.repository }}"
