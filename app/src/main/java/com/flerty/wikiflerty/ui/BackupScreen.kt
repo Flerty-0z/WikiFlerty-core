@@ -6,6 +6,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.Icon
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -100,6 +103,8 @@ fun BackupContent() {
 
     CloudBackupGroup()
 
+    OtherReadersGroup()
+
     AutoBackupGroup()
 
     SettingsGroup("В файле") {
@@ -108,6 +113,151 @@ fun BackupContent() {
         }
         SettingSwitch("Переносить настройки", state.syncSettings, hint = "Оформление и опции чтения", icon = AppIcons.Options) { v ->
             app.sync.store.update { it.copy(syncSettings = v) }
+        }
+    }
+}
+
+@Composable
+private fun OtherReadersGroup() {
+    val context = LocalContext.current
+    val app = context.applicationContext as App
+    val scope = rememberCoroutineScope()
+    var reading by remember { mutableStateOf(false) }
+    var found by remember { mutableStateOf<Pair<com.flerty.wikiflerty.sync.OtherReaders.Backup, List<com.flerty.wikiflerty.sync.OtherReaders.Match>>?>(null) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        reading = true
+        scope.launch {
+            com.flerty.wikiflerty.sync.OtherReaders.read(context, uri)
+                .onSuccess { b -> found = b to com.flerty.wikiflerty.sync.OtherReaders.match(app, b) }
+                .onFailure { Toast.makeText(context, it.message ?: "Не удалось прочитать копию", Toast.LENGTH_LONG).show() }
+            reading = false
+        }
+    }
+    TabbedFrame("Из другой читалки", icon = AppIcons.Download) {
+        Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Moon+ Reader" to ".mrstd · .mrpro", "ReadEra" to ".bak").forEach { (name, ext) ->
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .liveClick(appCorner(14), sound = FeedbackSound.Open, pressedScale = 0.96f, enabled = !reading) { pick.launch(arrayOf("*/*")) }
+                            .fieldSurface(appCorner(14))
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        SettingIcon(AppIcons.Book, 32.dp)
+                        Text(name, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text(ext, color = AppColors.Faint, fontSize = 11.5.sp, maxLines = 1)
+                    }
+                }
+            }
+            Appear(reading) {
+                Row(Modifier.padding(start = 4.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    KitSpinner(Modifier.size(16.dp), AppColors.Accent)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Читаю копию…", color = AppColors.Muted, fontSize = 13.sp)
+                }
+            }
+            HintNote("Перенесутся прогресс, выделения, заметки, закладки, оценки и статусы. Сами книги в копиях этих читалок не хранятся — добавь их файлы в библиотеку заранее.", AppIcons.Info)
+        }
+    }
+    found?.let { (backup, matches) -> OtherReadersSheet(backup, matches) { found = null } }
+}
+
+@Composable
+private fun OtherReadersSheet(backup: com.flerty.wikiflerty.sync.OtherReaders.Backup, matches: List<com.flerty.wikiflerty.sync.OtherReaders.Match>, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val app = context.applicationContext as App
+    val scope = rememberCoroutineScope()
+    var step by remember { mutableStateOf<String?>(null) }
+    var report by remember { mutableStateOf<com.flerty.wikiflerty.sync.OtherReaders.Report?>(null) }
+    val have = matches.filter { it.book != null }
+    val lost = matches.filter { it.book == null }
+    AppSheet(onDismiss = onDismiss, title = backup.source.title) {
+        val close = sheetClose(onDismiss)
+        Column(Modifier.animateContentSize(Motion.tween(260)), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val notes = have.sumOf { m -> m.item.marks.count { !it.bookmark } }
+            val marks = have.sumOf { m -> m.item.marks.count { it.bookmark } }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("${have.size}" to "книг", "$notes" to "выделений", "$marks" to "закладок").forEach { (v, t) ->
+                    Column(Modifier.weight(1f).fieldSurface(appCorner(14)).padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(v, color = AppColors.Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(t, color = AppColors.Muted, fontSize = 11.sp, maxLines = 1)
+                    }
+                }
+            }
+            if (have.isNotEmpty()) {
+                TabbedFrame("Найдены в библиотеке", icon = AppIcons.Check, trailing = { CountBadge(have.size) }) {
+                    Ribbon(have, key = { it.item.title + it.item.file }, modifier = Modifier.padding(vertical = 8.dp), preview = 4, spacing = 6.dp) { _, m ->
+                        OtherBookRow(m, true)
+                    }
+                }
+            }
+            if (lost.isNotEmpty()) {
+                TabbedFrame("Нет в библиотеке", icon = AppIcons.Alert, trailing = { CountBadge(lost.size) }) {
+                    Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Ribbon(lost, key = { it.item.title + it.item.file }, preview = 3, spacing = 6.dp) { _, m -> OtherBookRow(m, false) }
+                        HintNote("Добавь файлы этих книг через «+» → «Скан» или «Файл» и перенеси копию ещё раз — повторов не будет.", AppIcons.FolderSearch)
+                    }
+                }
+            }
+            val done = report
+            Crossfade(done != null, animationSpec = Motion.fade(220), label = "other-done") { finished ->
+                if (finished && done != null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HintNote(
+                            buildString {
+                                append("Готово: книг ${done.books}, прогресс у ${done.progress}, выделений ${done.notes}, закладок ${done.bookmarks}.")
+                                if (done.skipped > 0) append(" Не нашлись в тексте: ${done.skipped}.")
+                            },
+                            AppIcons.Check,
+                        )
+                        AppButton("Закрыть", primary = false, modifier = Modifier.fillMaxWidth()) { close() }
+                    }
+                } else if (step != null) {
+                    Row(
+                        Modifier.fillMaxWidth().height(48.dp).fieldSurface(appCorner(12)).padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        KitSpinner(Modifier.size(18.dp), AppColors.Accent)
+                        Text(step.orEmpty(), color = AppColors.Muted, fontSize = 14.sp)
+                    }
+                } else {
+                    AppButton(if (have.isEmpty()) "Нечего переносить" else "Перенести", primary = have.isNotEmpty(), modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Download) {
+                        if (have.isEmpty()) return@AppButton
+                        step = "Переношу…"
+                        scope.launch {
+                            runCatching {
+                                com.flerty.wikiflerty.sync.OtherReaders.apply(app, matches) { i, n -> step = "Переношу книгу ${i + 1} из $n…" }
+                            }.onSuccess { report = it }
+                                .onFailure { Toast.makeText(context, it.message ?: "Не получилось", Toast.LENGTH_LONG).show() }
+                            step = null
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OtherBookRow(m: com.flerty.wikiflerty.sync.OtherReaders.Match, found: Boolean) {
+    Row(
+        Modifier.fillMaxWidth().fieldSurface(appCorner(12)).padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(if (found) AppIcons.Check else AppIcons.Book, null, tint = if (found) AppColors.Good else AppColors.Faint, modifier = Modifier.size(18.dp))
+        Column(Modifier.weight(1f)) {
+            Text(m.item.title, color = AppColors.Text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            val extra = listOfNotNull(
+                m.item.author.takeIf { it.isNotBlank() },
+                m.item.ratio?.let { "${(it * 100).toInt()}%" },
+                m.item.marks.size.takeIf { it > 0 }?.let { "отметок: $it" },
+            ).joinToString(" · ")
+            if (extra.isNotBlank()) Text(extra, color = AppColors.Faint, fontSize = 11.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }
