@@ -652,7 +652,6 @@ fun ReaderOverlay(
             ReaderTimerChip(bookId, hidden = state.panelsVisible, modifier = Modifier.align(Alignment.TopCenter))
         }
 
-        val ambientApp = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.flerty.wikiflerty.App
         val quick: (QuickButton) -> Unit = { button ->
             when (button) {
                 QuickButton.Toc -> state.sheet = ReaderSheet.Toc
@@ -684,10 +683,7 @@ fun ReaderOverlay(
                 QuickButton.AiHeroes -> state.sheet = if (ai.manager.current() == null) ReaderSheet.AiChapter else ReaderSheet.Heroes
                 QuickButton.AiHistory -> state.sheet = ReaderSheet.AiHistory
                 QuickButton.Discuss -> com.flerty.wikiflerty.ui.CommunityNav.readerDiscuss?.invoke()
-                QuickButton.Ambience -> ambientApp.ambient.let { amb ->
-                    if (amb.mix.value.isNotEmpty()) amb.stopAll()
-                    else amb.applyMix(amb.saved.ifEmpty { com.flerty.wikiflerty.system.AmbientPresets.first().mix })
-                }
+                QuickButton.Ambience -> state.sheet = ReaderSheet.Atmosphere
             }
         }
         val extra = remember(settings.quickButtons) { QuickButton.entries.filter { it.id !in settings.quickButtons } }
@@ -1787,7 +1783,7 @@ private fun quickIconVector(button: QuickButton): ImageVector = when (button) {
     QuickButton.AiHeroes -> AppIcons.Voice
     QuickButton.AiHistory -> AppIcons.Clock
     QuickButton.Discuss -> AppIcons.Chat
-    QuickButton.Ambience -> AppIcons.Sound
+    QuickButton.Ambience -> AppIcons.Fire
 }
 
 @Composable
@@ -2371,13 +2367,7 @@ private fun ScrollOptions(
 ) {
     if (comicMode != null) {
         val modes = listOf(ComicModes.LTR, ComicModes.RTL, ComicModes.WEBTOON)
-        Segmented("Комикс", listOf("Слева направо", "Манга", "Вебтун"), modes.indexOf(comicMode).coerceAtLeast(0), icon = AppIcons.Comic) { i -> onComicMode(modes[i]) }
-        com.flerty.wikiflerty.ui.Appear(comicMode == ComicModes.RTL) {
-            com.flerty.wikiflerty.ui.HintNote("Листается справа налево, как японская манга: свайп вправо и нажатие слева — дальше. Только для этой книги.", AppIcons.Comic)
-        }
-        com.flerty.wikiflerty.ui.Appear(comicMode == ComicModes.WEBTOON) {
-            com.flerty.wikiflerty.ui.HintNote("Сплошная вертикальная лента без отступов между кадрами. Только для этой книги.", AppIcons.Comic)
-        }
+        Segmented("Комикс", listOf("Обычный", "Манга", "Вебтун"), modes.indexOf(comicMode).coerceAtLeast(0), icon = AppIcons.Comic) { i -> onComicMode(modes[i]) }
     }
     if (comicMode != ComicModes.WEBTOON) Segmented("Режим", listOf("Страницы", "Лента"), if (settings.scroll) 1 else 0, icon = AppIcons.Scroll) { i ->
         onSettingsChange { it.copy(scroll = i == 1) }
@@ -2591,12 +2581,10 @@ private fun DualOptions(
         options = Translator.languages.map { PickerOption(it.code, it.title) },
         selectedId = settings.translateTo,
     ) { code -> onSettingsChange { it.copy(translateTo = code) } }
-    Segmented("Показ", listOf("Под абзацем", "По нажатию", "Только перевод"), when (settings.dualMode) { "tap" -> 1; "replace" -> 2; else -> 0 }, icon = AppIcons.Pages) { i ->
+    Segmented("Показ", listOf("Снизу", "Нажатие", "Замена"), when (settings.dualMode) { "tap" -> 1; "replace" -> 2; else -> 0 }, icon = AppIcons.Pages) { i ->
         onSettingsChange { it.copy(dualMode = when (i) { 1 -> "tap"; 2 -> "replace"; else -> "under" }) }
     }
-    com.flerty.wikiflerty.ui.Appear(settings.dualMode == "replace") {
-        com.flerty.wikiflerty.ui.HintNote("Текст книги заменяется переводом. Нажми на абзац — покажется оригинал, ещё раз — снова перевод.", AppIcons.Translate)
-    }
+
     Segmented("Переводчик", listOf("ИИ", "Google"), if (settings.dualEngine == "google") 1 else 0, icon = AppIcons.Sparkle) { i ->
         onSettingsChange { it.copy(dualEngine = if (i == 1) "google" else "auto") }
     }

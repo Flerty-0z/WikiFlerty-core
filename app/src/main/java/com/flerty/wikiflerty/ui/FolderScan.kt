@@ -112,6 +112,10 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
     var tree by remember { mutableStateOf<Uri?>(null) }
     val found = remember { mutableStateListOf<FoundBook>() }
     val checked = remember { mutableStateListOf<Uri>() }
+    val saved = remember { ScanKinds.load(context) }
+    var preset by remember { mutableStateOf(saved.first) }
+    var kinds by remember { mutableStateOf(saved.second) }
+    var tune by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             runCatching {
@@ -128,7 +132,7 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
         found.clear()
         found.addAll(list)
         checked.clear()
-        checked.addAll(list.filter { !it.known }.map { it.uri })
+        checked.addAll(list.filter { !it.known && formatLabel(it.name) in kinds }.map { it.uri })
         stage = ScanStage.Found(folderLabel(t))
     }
 
@@ -148,35 +152,73 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
                 Text("Ищу книги…", color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.padding(start = 12.dp))
             }
             is ScanStage.Found -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val formats = remember(found.size) { found.groupingBy { formatLabel(it.name) }.eachCount() }
+                val shown = found.filter { formatLabel(it.name) in kinds }
+                LaunchedEffect(kinds) {
+                    checked.clear()
+                    checked.addAll(shown.filter { !it.known }.map { it.uri })
+                }
                 TabbedFrame(s.folder, icon = AppIcons.Folder, trailing = { CountBadge(found.size) }) {
                     Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (found.isNotEmpty()) {
-                                val all = checked.size == found.size
-                                ActionPill(if (all) "Снять все" else "Выбрать все", AppIcons.Check) {
-                                    checked.clear()
-                                    if (!all) checked.addAll(found.map { it.uri })
-                                }
-                            }
-                            ActionPill("Другая папка", AppIcons.FolderSearch) { launcher.launch(null) }
-                        }
                         if (found.isEmpty()) {
                             Text("Книг в этой папке не нашлось", color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 12.dp))
                         } else {
-                            val fresh = found.filter { !it.known }
-                            if (fresh.size != found.size) InfoChip("Уже есть: ${found.size - fresh.size}", AppColors.Muted, AppIcons.Book)
-                            LazyColumn(Modifier.heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                items(found, key = { it.uri.toString() }) { book ->
-                                    Reveal {
-                                        FoundRow(book, book.uri in checked) {
-                                            if (book.uri in checked) checked.remove(book.uri) else checked.add(book.uri)
+                            val count = { set: Set<String> -> formats.filterKeys { it in set }.values.sum() }
+                            SettingSegmented(
+                                null,
+                                listOf("Книги · ${count(ScanKinds.books)}", "Документы · ${count(ScanKinds.docs)}", "Всё · ${found.size}"),
+                                ScanKinds.presets.indexOf(preset).coerceAtLeast(0),
+                            ) { i ->
+                                preset = ScanKinds.presets[i]
+                                kinds = ScanKinds.of(preset)
+                                ScanKinds.save(context, preset, kinds)
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    formats.keys.filter { it in kinds }.sortedByDescending { formats[it] }.joinToString(" · ").ifEmpty { "Нет файлов этого вида" },
+                                    color = AppColors.Muted,
+                                    fontSize = 12.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Row(
+                                    Modifier.liveClick(appCorner(10), sound = FeedbackSound.Expand) { tune = !tune }.padding(horizontal = 6.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Icon(AppIcons.Sliders, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
+                                    Text("Настроить", color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                            Appear(tune) {
+                                androidx.compose.foundation.layout.FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    formats.entries.sortedByDescending { it.value }.forEach { (f, n) ->
+                                        FormatChip(f, n, f in kinds) {
+                                            kinds = if (f in kinds) kinds - f else kinds + f
+                                            preset = ScanKinds.presets.firstOrNull { ScanKinds.of(it).intersect(formats.keys) == kinds.intersect(formats.keys) } ?: "custom"
+                                            ScanKinds.save(context, preset, kinds)
                                         }
                                     }
                                 }
                             }
+                            if (shown.isEmpty()) {
+                                Text("Нет файлов выбранного вида", color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 8.dp))
+                            } else {
+                                Ribbon(shown, key = { it.uri.toString() }, preview = 6, maxHeight = 380.dp, spacing = 6.dp) { _, book ->
+                                    FoundRow(book, book.uri in checked) {
+                                        if (book.uri in checked) checked.remove(book.uri) else checked.add(book.uri)
+                                    }
+                                }
+                            }
+                            ActionPill("Другая папка", AppIcons.FolderSearch) { launcher.launch(null) }
                         }
                     }
                 }
+                HintNote("«Книги» — это EPUB, FB2, MOBI, AZW3, TXT, CBZ. «Документы» — PDF, DOCX, RTF, ODT. Выбор запоминается.", AppIcons.Bulb)
                 AppButton(
                     if (checked.isEmpty()) "Ничего не выбрано" else "Добавить: ${checked.size}",
                     primary = checked.isNotEmpty(),
@@ -189,6 +231,46 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
                 }
             }
         }
+    }
+}
+
+object ScanKinds {
+    val books = setOf("EPUB", "FB2", "MOBI", "AZW3", "TXT", "CBZ", "CBR", "HTML", "MD")
+    val docs = setOf("PDF", "DOCX", "RTF", "ODT")
+    val presets = listOf("books", "docs", "all")
+
+    fun of(preset: String): Set<String> = when (preset) {
+        "books" -> books
+        "docs" -> docs
+        else -> books + docs
+    }
+
+    fun load(context: Context): Pair<String, Set<String>> {
+        val p = context.getSharedPreferences("folder_scan", Context.MODE_PRIVATE)
+        val preset = p.getString("preset", "books") ?: "books"
+        val kinds = p.getStringSet("kinds", null)?.toSet() ?: of(preset)
+        return preset to kinds
+    }
+
+    fun save(context: Context, preset: String, kinds: Set<String>) {
+        context.getSharedPreferences("folder_scan", Context.MODE_PRIVATE).edit().putString("preset", preset).putStringSet("kinds", kinds).apply()
+    }
+}
+
+@Composable
+private fun FormatChip(name: String, count: Int, on: Boolean, onClick: () -> Unit) {
+    val shape = appCorner(12)
+    Row(
+        Modifier
+            .heightIn(min = 34.dp)
+            .liveClick(shape, sound = if (on) FeedbackSound.Uncheck else FeedbackSound.Check, onClick = onClick)
+            .then(if (on) Modifier.accentHighlight(shape) else Modifier.fieldSurface(shape))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(name, color = if (on) accentContent else AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text("$count", color = if (on) accentContent.copy(alpha = 0.75f) else AppColors.Faint, fontSize = 12.sp)
     }
 }
 

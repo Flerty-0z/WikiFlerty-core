@@ -434,6 +434,7 @@ internal fun InputField(
     secret: Boolean = false,
     monospace: Boolean = false,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    multiline: Boolean = false,
 ) {
     var show by remember { mutableStateOf(false) }
     Row(
@@ -448,8 +449,9 @@ internal fun InputField(
     ) {
         BasicTextField(
             value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
+            onValueChange = { v -> onValueChange(if (multiline) v.replace("\n", " ") else v) },
+            singleLine = !multiline,
+            maxLines = 1,
             textStyle = TextStyle(
                 color = AppColors.Text,
                 fontSize = 14.sp,

@@ -130,7 +130,6 @@ private fun CloudBackupGroup() {
     val shown = remember { SimpleDateFormat("d MMMM", Locale("ru")) }
     TabbedFrame("Облачные копии", icon = AppIcons.Cloud, trailing = { CountBadge(list?.size ?: 0) }) {
         Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            HintNote("Каждый день копия заметок, закладок, словаря, персонажей и статистики сама сохраняется в облако. Хранятся 7 последних дней", AppIcons.Cloud)
             list?.forEach { b ->
                 val label = runCatching { shown.format(day.parse(b.day)!!) }.getOrDefault(b.day)
                 Row(

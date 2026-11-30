@@ -703,7 +703,7 @@ fun OwnWordSheet(initial: String = "", onDismiss: () -> Unit) {
     var meaning by remember { mutableStateOf("") }
     AppSheet(onDismiss, title = "Своё слово") {
         val close = sheetClose(onDismiss)
-        InputField(word, { word = it.take(80) }, "Слово или выражение", icon = AppIcons.TextSize)
+        InputField(word, { word = it.take(80) }, "Слово или выражение", icon = AppIcons.TextSize, multiline = true)
         Box(
             Modifier.fillMaxWidth().heightIn(min = 120.dp).fieldSurface(appCorner(16)).padding(14.dp),
         ) {

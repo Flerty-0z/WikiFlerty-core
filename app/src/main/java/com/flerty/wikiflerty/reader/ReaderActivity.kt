@@ -287,7 +287,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (!askedFinished && wasNear && ui.returnTo == null) {
             val book = app.library.books.value.firstOrNull { it.id == bookId } ?: return
             askedFinished = true
-            if (book.status != ReadStatus.Finished) ui.askFinished = true else offerNext(book)
+            if (book.status != ReadStatus.Finished) ui.askFinished = true
+            offerNext(book)
         }
     }
 
@@ -4450,7 +4451,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (ui.returnTo != null || before < 0 || progression - before > 0.03) return
         val book = app.library.books.value.firstOrNull { it.id == bookId } ?: return
         askedFinished = true
-        if (book.status != ReadStatus.Finished) ui.askFinished = true else offerNext(book)
+        if (book.status != ReadStatus.Finished) ui.askFinished = true
+        offerNext(book)
     }
 
     private fun offerNext(book: com.flerty.wikiflerty.data.Book) {

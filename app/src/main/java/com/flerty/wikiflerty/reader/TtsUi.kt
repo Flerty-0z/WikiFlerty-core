@@ -476,8 +476,6 @@ fun TtsOptions(
         onCommit = { v -> onSettingsChange { it.copy(ttsStrength = kotlin.math.round(v * 20) / 20.0) } },
     )
 
-    SwitchRow("Листать за голосом", settings.ttsFollow, icon = AppIcons.Pages) { v -> onSettingsChange { it.copy(ttsFollow = v) } }
-    SwitchRow("Голос за листанием", settings.ttsJump, icon = AppIcons.Voice) { v -> onSettingsChange { it.copy(ttsJump = v) } }
 
     com.flerty.wikiflerty.ui.Appear(active) {
         PickerRow(
