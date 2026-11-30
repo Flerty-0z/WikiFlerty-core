@@ -797,6 +797,7 @@ fun ReaderOverlay(
                         illustrationActions = illustrationActions,
                         optionsScroll = state.optionsScroll,
                         onPerson = { state.personDraft = it },
+                        onFlag = { state.flagStyle = true },
                         quote = state.quote,
                         quoteActions = quoteActions,
                         editor = state.editor,
@@ -1925,6 +1926,7 @@ private fun SheetContent(
     chapter: String? = null,
     comicMode: String? = null,
     onComicMode: (String) -> Unit = {},
+    onFlag: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
@@ -1999,6 +2001,7 @@ private fun SheetContent(
                         focus = peopleFocus,
                         onAdd = { onPerson(PersonDraft(null, "", "")) },
                         onEdit = { onPerson(PersonDraft(it.id, it.name, it.note)) },
+                        onFlag = onFlag,
                     )
                     else -> TocList(toc, onTocSelect, Modifier, currentHref, chapter, tocActions)
                 }

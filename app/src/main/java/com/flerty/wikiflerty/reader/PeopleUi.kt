@@ -8,6 +8,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -92,7 +94,7 @@ class PeopleActions(
 )
 
 @Composable
-internal fun PeopleList(people: List<BookCharacter>, focus: String?, onAdd: () -> Unit, onEdit: (BookCharacter) -> Unit, modifier: Modifier = Modifier) {
+internal fun PeopleList(people: List<BookCharacter>, focus: String?, onAdd: () -> Unit, onEdit: (BookCharacter) -> Unit, modifier: Modifier = Modifier, onFlag: () -> Unit = {}) {
     val list = rememberLazyListState()
     LaunchedEffect(focus, people.size) {
         val index = people.indexOfFirst { it.id == focus }
@@ -101,9 +103,10 @@ internal fun PeopleList(people: List<BookCharacter>, focus: String?, onAdd: () -
     LazyColumn(modifier, state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item(key = "add") {
             val shape = appCorner(16)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 Modifier
-                    .fillMaxWidth()
+                    .weight(1f)
                     .height(52.dp)
                     .liveClick(shape, sound = FeedbackSound.Add, pressedScale = 0.98f, onClick = onAdd)
                     .accentHighlight(shape)
@@ -113,6 +116,17 @@ internal fun PeopleList(people: List<BookCharacter>, focus: String?, onAdd: () -
             ) {
                 Icon(AppIcons.Plus, null, tint = accentContent, modifier = Modifier.size(20.dp))
                 Text("Добавить персонажа", color = accentContent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(start = 10.dp))
+            }
+            Box(
+                Modifier
+                    .size(52.dp)
+                    .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.94f, onClick = onFlag)
+                    .fieldSurface(shape)
+                    .semantics { contentDescription = "Флажок персонажа" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(AppIcons.Flag, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
+            }
             }
         }
         if (people.isEmpty()) {

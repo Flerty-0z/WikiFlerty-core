@@ -1,5 +1,5 @@
 {
- "title": "Этап 2: о книге и теги",
+ "title": "Этап 2 правки",
  "lenient": true,
  "steps": [
   {
@@ -8,51 +8,15 @@
    "ms": 2500
   },
   {
-   "do": "tap",
-   "text": "Позже",
-   "timeout": 1500,
-   "optional": true
-  },
-  {
    "do": "wait",
    "text": "Моя полка",
    "timeout": 10000,
-   "after": 2000
-  },
-  {
-   "do": "tap",
-   "text": "Все книги",
-   "timeout": 4000,
    "after": 1500
-  },
-  {
-   "do": "tap",
-   "text": "Теги",
-   "timeout": 3000,
-   "after": 1500
-  },
-  {
-   "do": "long",
-   "text": "любимое",
-   "timeout": 3000,
-   "after": 1800
-  },
-  {
-   "do": "dump",
-   "text": "tag-edit"
-  },
-  {
-   "do": "pause",
-   "ms": 1500
-  },
-  {
-   "do": "home",
-   "after": 800
   },
   {
    "do": "open",
    "text": "Капитанская дочка",
-   "after": 5000
+   "after": 6000
   },
   {
    "do": "tap",
@@ -62,44 +26,165 @@
    "after": 600
   },
   {
-   "do": "show",
-   "text": "Ещё",
-   "exact": true,
-   "desc": true,
-   "after": 1200,
-   "x": 0.5,
-   "y": 0.5
-  },
-  {
    "do": "tapAt",
-   "x": 0.4,
-   "y": 0.042,
-   "after": 2500
-  },
-  {
-   "do": "dump",
-   "text": "about"
-  },
-  {
-   "do": "swipe",
    "x": 0.5,
-   "y": 0.8,
-   "x2": 0.5,
-   "y2": 0.4,
-   "ms": 700,
+   "y": 0.5,
    "after": 1500
   },
   {
-   "do": "pause",
-   "ms": 1500
+   "do": "tap",
+   "text": "Опции",
+   "exact": true,
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Тема",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
   },
   {
    "do": "dump",
-   "text": "about-down"
+   "text": "theme"
   },
   {
-   "do": "pause",
-   "ms": 1500
+   "do": "tap",
+   "text": "Пергамент",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500,
+   "optional": true
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 3000
+  },
+  {
+   "do": "dump",
+   "text": "parchment"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "exact": true,
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Персонажи",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Флажок персонажа",
+   "desc": true,
+   "timeout": 4000,
+   "after": 2500,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "flag"
+  },
+  {
+   "do": "tap",
+   "text": "Цвет 3",
+   "desc": true,
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Готово",
+   "exact": true,
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 3000
+  },
+  {
+   "do": "dump",
+   "text": "flagged"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "swipe",
+   "x": 0.12,
+   "y": 0.087,
+   "x2": 0.985,
+   "y2": 0.087,
+   "ms": 1200,
+   "after": 3000
+  },
+  {
+   "do": "dump",
+   "text": "slider"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Прочитано",
+   "exact": true,
+   "timeout": 1500,
+   "seek": 40,
+   "after": 2500,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "end"
+  },
+  {
+   "do": "dump",
+   "text": "rating"
+  },
+  {
+   "do": "tap",
+   "text": "Герой нашего времени",
+   "timeout": 4000,
+   "after": 7000,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "next"
   }
  ]
 }
