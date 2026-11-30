@@ -1019,6 +1019,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 feedJump(false)
             }
             else -> when {
+                type.startsWith("flagstyle:") -> {
+                    app.feedback.play(FeedbackSound.Open)
+                    ui.flagStyle = true
+                }
                 type.startsWith("person:w:") -> {
                     app.feedback.play(FeedbackSound.Open)
                     showWord(type.removePrefix("person:w:"))
@@ -1136,6 +1140,12 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     val saved = app.characters.save(bookId, draft.id, draft.name, draft.note)
                     if (ui.person?.id == saved.id) ui.person = saved
                     if (ui.sheet == ReaderSheet.People) ui.peopleFocus = saved.id
+                    val intro = getSharedPreferences("hero_flag", MODE_PRIVATE)
+                    if (!intro.getBoolean("shown", false)) {
+                        intro.edit().putBoolean("shown", true).apply()
+                        kotlinx.coroutines.delay(450)
+                        ui.flagStyle = true
+                    }
                 }
             },
             onDelete = { id ->
@@ -2486,6 +2496,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                             applyPeople()
                         }
                         lastMarkWords = s.markWords
+                        val flag = s.heroFlag.takeIf { it != 0L }?.let { c -> "rgb(${(c shr 16) and 0xFF}, ${(c shr 8) and 0xFF}, ${c and 0xFF})" }
+                        if (flag != TextSelection.flagColor) {
+                            TextSelection.flagColor = flag
+                            launch { runCatching { navigator.evaluateJavascript(TextSelection.flagCall()) } }
+                        }
                         applyDual(s)
                         if (s.bionic != lastBionic) {
                             lastBionic = s.bionic

@@ -232,6 +232,7 @@ class ReaderUiState {
     var askFinished by mutableStateOf(false)
     var nextVolume by mutableStateOf<NextVolume?>(null)
     var comic by mutableStateOf(false)
+    var flagStyle by mutableStateOf(false)
     var comicMode by mutableStateOf("")
     var onComicMode: (String) -> Unit = {}
     var onOpenNext: (String) -> Unit = {}
@@ -970,6 +971,8 @@ fun ReaderOverlay(
             ) { text -> bookmarkActions.onName(mark.id, text.trim()) }
         }
     }
+
+    if (state.flagStyle) FlagSheet(settings, onSettingsChange, onDismiss = { state.flagStyle = false })
 
     val draft = state.personDraft
     if (draft != null && peopleActions != null) {

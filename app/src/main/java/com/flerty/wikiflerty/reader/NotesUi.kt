@@ -633,7 +633,7 @@ fun NoteEditor(
     }
 }
 
-private fun Modifier.dashedCircle(color: Color): Modifier = drawBehind {
+internal fun Modifier.dashedCircle(color: Color): Modifier = drawBehind {
     drawCircle(
         color,
         radius = size.minDimension / 2f - 1.dp.toPx(),
@@ -646,11 +646,11 @@ private fun Modifier.dashedCircle(color: Color): Modifier = drawBehind {
 
 private const val MAX_PALETTE = 12
 
-private fun hsvColor(hue: Float, saturation: Float, value: Float): Long =
+internal fun hsvColor(hue: Float, saturation: Float, value: Float): Long =
     Color.hsv(((hue % 360f) + 360f) % 360f, saturation.coerceIn(0f, 1f), value.coerceIn(0f, 1f)).toArgb().toLong() and 0xFFFFFFFFL
 
 @Composable
-private fun ColorSettings(
+internal fun ColorSettings(
     isNew: Boolean,
     canDelete: Boolean,
     hue: Float,
@@ -774,7 +774,7 @@ private fun GradientSlider(
 }
 
 @Composable
-private fun PaletteDot(value: Long, name: String, selected: Boolean, showSettings: Boolean, onClick: () -> Unit) {
+internal fun PaletteDot(value: Long, name: String, selected: Boolean, showSettings: Boolean, onClick: () -> Unit) {
     val ring by animateColorAsState(if (selected) AppColors.Text else Color.Transparent, label = "ring")
     Box(
         Modifier

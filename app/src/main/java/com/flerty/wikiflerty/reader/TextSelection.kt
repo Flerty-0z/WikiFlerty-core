@@ -40,6 +40,12 @@ internal object TextSelection {
         return if (end != null) w.dropLast(end.length) else w
     }
 
+    @Volatile var flagColor: String? = null
+
+    private fun flagPrefix(): String = "window.__wfFlagColor=" + (flagColor?.let { org.json.JSONObject.quote(it) } ?: "null") + ";"
+
+    fun flagCall(): String = flagPrefix() + "window.__wfPeople && window.__wfPeopleLast && window.__wfPeople(window.__wfPeopleLast, true)"
+
     fun peopleCall(people: List<com.flerty.wikiflerty.data.BookCharacter>, words: List<com.flerty.wikiflerty.data.DictionaryEntry> = emptyList()): String {
         fun stem(word: String): Pair<String, Int> {
             var stem = word.lowercase().replace('ё', 'е').replace("\u00AD", "")
@@ -93,7 +99,7 @@ internal object TextSelection {
                 marks.put(org.json.JSONArray().put(list).put("w:" + e.id))
             }
         val data = org.json.JSONObject().put("p", phrases).put("s", singles).put("w", marks)
-        return "window.__wfPeople && window.__wfPeople($data)"
+        return flagPrefix() + "window.__wfPeople && window.__wfPeople($data)"
     }
 
     private val AUTO = """
@@ -552,19 +558,22 @@ internal object TextSelection {
             st.textContent =
               "#wf-hero-flags,#wf-hero-flags i{margin:0!important;padding:0!important;border:0!important;background-color:transparent!important;pointer-events:none!important;-webkit-user-select:none;user-select:none}" +
               "#wf-hero-flags{position:absolute!important;left:0;top:0;width:0;height:0;z-index:2;transition:opacity .3s ease}" +
-              "#wf-hero-flags i{position:absolute!important;display:block!important;background-repeat:no-repeat!important;background-size:100% 100%!important;background-image:" + flag + "!important;transform-origin:15% 95%;transition:transform .16s ease,left .28s cubic-bezier(.2,.85,.25,1),top .28s cubic-bezier(.2,.85,.25,1),opacity .25s ease}" +
+              "#wf-hero-flags i{position:absolute!important;display:block!important;background-repeat:no-repeat!important;background-size:100% 100%!important;background-image:" + flagImg() + "!important;transform-origin:15% 95%;transition:transform .16s ease,left .28s cubic-bezier(.2,.85,.25,1),top .28s cubic-bezier(.2,.85,.25,1),opacity .25s ease}" +
               "#wf-hero-flags.trk i{transition:transform .16s ease,opacity .25s ease}" +
               "#wf-hero-flags i.n{animation:wfFlagIn .34s cubic-bezier(.2,.85,.25,1) both}" +
               "@keyframes wfFlagIn{from{opacity:0;transform:translateY(-4px) scale(.7)}to{opacity:1;transform:none}}" +
               "#wf-hero-flags i.q{background-image:" + qmark + "!important;transform-origin:50% 90%}";
             place();
           };
-          var flag = 'url("data:image/svg+xml,' + encodeURIComponent(
+          function flagImg() {
+            var c = window.__wfFlagColor || '__ACCENT__';
+            return 'url("data:image/svg+xml,' + encodeURIComponent(
             "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 30'>" +
-            "<rect x='1' y='1' width='2.6' height='28' rx='1.3' fill='__ACCENT__'/>" +
-            "<path d='M3.6 2.2h18.2c1.5 0 2.3 1.6 1.4 2.8l-2.9 4 2.9 4c.9 1.2.1 2.8-1.4 2.8H3.6z' fill='__ACCENT__'/>" +
+            "<rect x='1' y='1' width='2.6' height='28' rx='1.3' fill='" + c + "'/>" +
+            "<path d='M3.6 2.2h18.2c1.5 0 2.3 1.6 1.4 2.8l-2.9 4 2.9 4c.9 1.2.1 2.8-1.4 2.8H3.6z' fill='" + c + "'/>" +
             "<path d='M10.6 6.6c.3-1.5 1.6-2.4 3.2-2.4 1.9 0 3.2 1.1 3.2 2.7 0 1.2-.7 1.9-1.6 2.5-.8.5-1 .8-1 1.6' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round'/>" +
             "<circle cx='14.4' cy='13.3' r='1.05' fill='white'/></svg>") + '")';
+          }
           var qmark = 'url("data:image/svg+xml,' + encodeURIComponent(
             "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 30'>" +
             "<path d='M5.2 9.2c.5-3 2.8-4.9 5.6-4.9 3.2 0 5.6 2 5.6 4.9 0 2.2-1.2 3.5-2.9 4.6-1.5 1-2 1.6-2 3.2v1' fill='none' stroke='white' stroke-opacity='.55' stroke-width='5.2' stroke-linecap='round' stroke-linejoin='round'/>" +
@@ -676,6 +685,36 @@ internal object TextSelection {
             bounce(i);
             return hits[i].id;
           };
+          var press = null;
+          document.addEventListener("touchstart", function (e) {
+            if (!hits.length || e.touches.length !== 1) return;
+            var t = e.touches[0];
+            var i = flagAt(t.clientX, t.clientY);
+            if (i < 0) return;
+            e.preventDefault();
+            var p = { i: i, x: t.clientX, y: t.clientY, long: false };
+            p.timer = setTimeout(function () {
+              p.long = true;
+              bounce(p.i);
+              try { window.${BRIDGE}.onEvent("flagstyle:" + hits[p.i].id); } catch (x) {}
+            }, 450);
+            press = p;
+          }, { passive: false, capture: true });
+          document.addEventListener("touchmove", function (e) {
+            if (!press || !e.touches.length) return;
+            var t = e.touches[0];
+            if (Math.abs(t.clientX - press.x) > 12 || Math.abs(t.clientY - press.y) > 12) { clearTimeout(press.timer); press = null; }
+          }, { passive: true, capture: true });
+          document.addEventListener("touchend", function (e) {
+            if (!press) return;
+            var p = press;
+            press = null;
+            clearTimeout(p.timer);
+            e.preventDefault();
+            if (p.long || !hits[p.i]) return;
+            bounce(p.i);
+            try { window.${BRIDGE}.onEvent("person:" + hits[p.i].id); } catch (x) {}
+          }, { passive: false, capture: true });
           window.addEventListener("click", function (e) {
             if (!hits.length || e.defaultPrevented) return;
             var sel = window.getSelection && window.getSelection();

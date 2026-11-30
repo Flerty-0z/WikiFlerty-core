@@ -1,0 +1,209 @@
+package com.flerty.wikiflerty.reader
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.flerty.wikiflerty.ui.AppButton
+import com.flerty.wikiflerty.ui.AppColors
+import com.flerty.wikiflerty.ui.AppIcons
+import com.flerty.wikiflerty.ui.AppSheet
+import com.flerty.wikiflerty.ui.FeedbackSound
+import com.flerty.wikiflerty.ui.Motion
+import com.flerty.wikiflerty.ui.appCorner
+import com.flerty.wikiflerty.ui.fieldSurface
+import com.flerty.wikiflerty.ui.liveClick
+import com.flerty.wikiflerty.ui.sheetClose
+
+private const val PREVIEW = "Гринёв поднял глаза: перед ним стоял Пугачёв. За его спиной Швабрин молча отвёл взгляд."
+private val NAMES = listOf("Гринёв", "Пугачёв", "Швабрин")
+
+@Composable
+fun FlagSheet(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> ReaderSettings) -> Unit, onDismiss: () -> Unit) {
+    val accent = AppColors.Accent
+    val palette = settings.noteColors
+    var custom by remember { mutableStateOf(false) }
+    var hue by remember { mutableFloatStateOf(30f) }
+    var saturation by remember { mutableFloatStateOf(0.7f) }
+    var brightness by remember { mutableFloatStateOf(0.9f) }
+    val chosen = settings.heroFlag
+    val edited = hsvColor(hue, saturation, brightness)
+    val shown = if (custom) edited else chosen
+    val flagColor by animateColorAsState(if (shown == 0L) accent else Color(shown), Motion.fade(220), label = "flag-color")
+    fun pick(value: Long) = onSettingsChange { it.copy(heroFlag = value) }
+    AppSheet(onDismiss, title = "Флажок персонажа") {
+        val close = sheetClose(onDismiss)
+        FlagPreview(settings, flagColor)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.fillMaxWidth().fieldSurface(appCorner(20)).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AccentDot(accent, selected = chosen == 0L && !custom) {
+                    custom = false
+                    pick(0L)
+                }
+                if (chosen != 0L && chosen !in palette) {
+                    PaletteDot(chosen, "Свой цвет", selected = !custom, showSettings = false) { custom = false }
+                }
+                palette.forEachIndexed { i, value ->
+                    PaletteDot(value, "Цвет ${i + 1}", selected = chosen == value && !custom, showSettings = false) {
+                        custom = false
+                        pick(value)
+                    }
+                }
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .liveClick(CircleShape, sound = FeedbackSound.Add) {
+                            if (!custom) {
+                                val base = Color(if (chosen == 0L) accent.toArgb().toLong() and 0xFFFFFFFFL else chosen)
+                                val hsv = FloatArray(3)
+                                android.graphics.Color.colorToHSV(base.toArgb(), hsv)
+                                hue = hsv[0]
+                                saturation = hsv[1].coerceIn(0.1f, 1f)
+                                brightness = hsv[2].coerceIn(0.35f, 1f)
+                            }
+                            custom = !custom
+                        }
+                        .dashedCircle(if (custom) AppColors.Accent else AppColors.Faint)
+                        .semantics { contentDescription = "Свой цвет" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (custom) Box(Modifier.size(28.dp).clip(CircleShape).background(Color(edited)))
+                    else Icon(AppIcons.Plus, null, tint = AppColors.Muted, modifier = Modifier.size(16.dp))
+                }
+            }
+            AnimatedVisibility(
+                visible = custom,
+                enter = expandVertically(Motion.tween(260)) + fadeIn(Motion.fade(220)),
+                exit = shrinkVertically(Motion.tween(220)) + fadeOut(Motion.fade(160)),
+            ) {
+                ColorSettings(
+                    isNew = true,
+                    canDelete = false,
+                    hue = hue,
+                    saturation = saturation,
+                    brightness = brightness,
+                    onHue = { hue = it },
+                    onSaturation = { saturation = it },
+                    onBrightness = { brightness = it },
+                    onDelete = {},
+                    onDone = {
+                        pick(edited)
+                        custom = false
+                    },
+                )
+            }
+        }
+        AppButton("Готово", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Confirm) {
+            if (custom) pick(edited)
+            close()
+        }
+    }
+}
+
+@Composable
+private fun AccentDot(accent: Color, selected: Boolean, onClick: () -> Unit) {
+    val ring by animateColorAsState(if (selected) AppColors.Text else Color.Transparent, label = "accent-ring")
+    Box(
+        Modifier
+            .size(40.dp)
+            .liveClick(CircleShape, sound = FeedbackSound.Color, pressedScale = 0.85f, onClick = onClick)
+            .border(2.dp, ring, CircleShape)
+            .semantics { contentDescription = "Акцент темы" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(28.dp).clip(CircleShape).background(accent), contentAlignment = Alignment.Center) {
+            Text("А", color = AppColors.OnAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun FlagPreview(settings: ReaderSettings, flag: Color) {
+    val theme = settings.pageTheme
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val starts = remember { NAMES.map { PREVIEW.indexOf(it) } }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(appCorner(16))
+            .background(Color(theme.background))
+            .border(1.dp, AppColors.Line, appCorner(16))
+            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 14.dp),
+    ) {
+        Text(
+            PREVIEW,
+            color = Color(theme.text),
+            fontSize = 17.sp,
+            lineHeight = 30.sp,
+            fontFamily = FontFamily.Serif,
+            onTextLayout = { layout = it },
+            modifier = Modifier.drawWithContent {
+                drawContent()
+                val l = layout ?: return@drawWithContent
+                val h = 15.dp.toPx()
+                val w = h * 26f / 30f
+                starts.forEach { at ->
+                    if (at < 0) return@forEach
+                    val box = l.getBoundingBox(at)
+                    translate(box.left - w * 0.12f, box.top - h * 0.62f) {
+                        val k = h / 30f
+                        drawRect(flag, topLeft = Offset(1f * k, 1f * k), size = androidx.compose.ui.geometry.Size(2.6f * k, 28f * k))
+                        val p = Path().apply {
+                            moveTo(3.6f * k, 2.2f * k)
+                            lineTo(21.8f * k, 2.2f * k)
+                            lineTo(23.2f * k, 5f * k)
+                            lineTo(20.3f * k, 9f * k)
+                            lineTo(23.2f * k, 13f * k)
+                            lineTo(21.8f * k, 15.8f * k)
+                            lineTo(3.6f * k, 15.8f * k)
+                            close()
+                        }
+                        drawPath(p, flag)
+                    }
+                }
+            },
+        )
+    }
+}

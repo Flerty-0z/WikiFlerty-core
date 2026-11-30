@@ -163,6 +163,7 @@ data class ReaderSettings(
     val markerColor: Long = 0xFFE9C84A,
     val handleStyle: String = "drop",
     val noteColors: List<Long> = com.flerty.wikiflerty.data.NoteColors.presets.map { it.second },
+    val heroFlag: Long = 0L,
     val ttsEngine: String = "",
     val ttsVoice: String = "",
     val ttsVoiceLanguage: String = "",
@@ -267,6 +268,7 @@ data class ReaderSettings(
         put("markerColor", String.format("#%08X", markerColor))
         put("handleStyle", handleStyle)
         put("noteColors", JSONArray(noteColors.map { String.format("#%08X", it) }))
+        put("heroFlag", heroFlag)
         put("ttsEngine", ttsEngine)
         put("ttsVoice", ttsVoice)
         put("ttsVoiceLanguage", ttsVoiceLanguage)
@@ -351,6 +353,7 @@ data class ReaderSettings(
                 markerColor = runCatching { json.getString("markerColor").removePrefix("#").toLong(16) }
                     .getOrDefault(d.markerColor),
                 handleStyle = json.optString("handleStyle", d.handleStyle).ifBlank { d.handleStyle },
+                heroFlag = json.optLong("heroFlag", 0L),
                 noteColors = json.optJSONArray("noteColors")?.let { arr ->
                     (0 until arr.length()).mapNotNull { i ->
                         runCatching { arr.getString(i).removePrefix("#").toLong(16) }.getOrNull()
