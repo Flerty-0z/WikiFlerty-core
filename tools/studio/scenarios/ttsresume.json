@@ -41,11 +41,11 @@
   },
   {
    "do": "tap",
-   "text": "VIII",
+   "text": "НЕЗВАНЫЙ ГОСТЬ",
    "timeout": 4000,
    "after": 4000,
-   "scroll": 3,
-   "optional": true
+   "optional": true,
+   "exact": true
   },
   {
    "do": "dump",
