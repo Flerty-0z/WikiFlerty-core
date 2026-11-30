@@ -213,6 +213,32 @@
    "after": 600
   },
   {
+   "do": "swipe",
+   "x": 0.85,
+   "y": 0.5,
+   "x2": 0.2,
+   "y2": 0.5,
+   "ms": 450,
+   "after": 4000
+  },
+  {
+   "do": "dump",
+   "text": "ltr2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.2,
+   "y": 0.5,
+   "x2": 0.85,
+   "y2": 0.5,
+   "ms": 450,
+   "after": 4000
+  },
+  {
+   "do": "dump",
+   "text": "ltr1"
+  },
+  {
    "do": "tapAt",
    "x": 0.5,
    "y": 0.5,
@@ -232,10 +258,6 @@
    "timeout": 4000,
    "after": 2000,
    "optional": true
-  },
-  {
-   "do": "dump",
-   "text": "comicsheet"
   },
   {
    "do": "tap",
@@ -251,7 +273,7 @@
   },
   {
    "do": "back",
-   "after": 2500
+   "after": 3000
   },
   {
    "do": "dump",
@@ -264,17 +286,20 @@
    "x2": 0.85,
    "y2": 0.5,
    "ms": 450,
-   "after": 2500
+   "after": 4000
   },
   {
    "do": "dump",
    "text": "manga2"
   },
   {
-   "do": "tapAt",
-   "x": 0.06,
+   "do": "swipe",
+   "x": 0.2,
    "y": 0.5,
-   "after": 2500
+   "x2": 0.85,
+   "y2": 0.5,
+   "ms": 450,
+   "after": 4000
   },
   {
    "do": "dump",
@@ -282,49 +307,23 @@
   },
   {
    "do": "tapAt",
-   "x": 0.5,
+   "x": 0.06,
    "y": 0.5,
-   "after": 1500
-  },
-  {
-   "do": "tap",
-   "text": "Опции",
-   "exact": true,
-   "timeout": 4000,
-   "after": 1500,
-   "optional": true
-  },
-  {
-   "do": "tap",
-   "text": "Режим, анимация",
-   "timeout": 4000,
-   "after": 2000,
-   "optional": true
-  },
-  {
-   "do": "tap",
-   "text": "Вебтун",
-   "exact": true,
-   "timeout": 4000,
-   "after": 6000,
-   "optional": true
+   "after": 4000
   },
   {
    "do": "dump",
-   "text": "webtoon"
+   "text": "manga4"
   },
   {
-   "do": "swipe",
-   "x": 0.5,
-   "y": 0.8,
-   "x2": 0.5,
-   "y2": 0.3,
-   "ms": 500,
-   "after": 2000
+   "do": "tapAt",
+   "x": 0.94,
+   "y": 0.5,
+   "after": 4000
   },
   {
    "do": "dump",
-   "text": "webtoon2"
+   "text": "manga3b"
   }
  ]
 }

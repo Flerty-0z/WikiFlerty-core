@@ -1621,7 +1621,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 }
                 batch.forEach { p -> got[p.key]?.let { cache[DualCache.key(p.text)] = it } }
                 dualCache.save(href, target, cache)
-                runCatching { navigator.evaluateJavascript(DualTranslate.putCall(got, shown, accent)) }
+                val put = runCatching { navigator.evaluateJavascript(DualTranslate.putCall(got, shown, accent)) }.getOrNull()
+                android.util.Log.i("Dual", "batch=${batch.size} got=${got.size} mode=$shown put=$put")
                 done += batch.size
             }
             ui.dualStatus = null

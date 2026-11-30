@@ -120,7 +120,7 @@ object DualTranslate {
         val o = JSONObject()
         map.forEach { (k, v) -> o.put(k.toString(), v) }
         val color = String.format("#%06X", accent and 0xFFFFFF)
-        return "window.__wfDual && window.__wfDual.put(${o}, ${JSONObject.quote(mode)}, ${JSONObject.quote(color)})"
+        return "(function(){try{if(!window.__wfDual)return 'none';window.__wfDual.put(${o}, ${JSONObject.quote(mode)}, ${JSONObject.quote(color)});return 'ok '+document.querySelectorAll('[data-wftr]').length;}catch(e){return 'err '+e;}})()"
     }
 
     val SCRIPT = """
