@@ -148,8 +148,7 @@ object DualTranslate {
               ".wf-dual-tap.busy>span{animation:wfDualSpin .8s linear infinite}" +
               "@keyframes wfDualSpin{to{transform:rotate(360deg)}}" +
               ".wf-dual-tap.n{animation:wfTapIn .42s cubic-bezier(.2,.85,.25,1) both}" +
-              "@keyframes wfTapIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}" +
-;
+              "@keyframes wfTapIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}";
             if (st.textContent !== css) st.textContent = css;
           }
           function pick(sel) {

@@ -166,41 +166,44 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
                             val count = { set: Set<String> -> formats.filterKeys { it in set }.values.sum() }
                             SettingSegmented(
                                 null,
-                                listOf("Книги · ${count(ScanKinds.books)}", "Документы · ${count(ScanKinds.docs)}", "Всё · ${found.size}"),
+                                listOf("Книги · ${count(ScanKinds.books)}", "Всё · ${found.size}"),
                                 ScanKinds.presets.indexOf(preset).coerceAtLeast(0),
                             ) { i ->
                                 preset = ScanKinds.presets[i]
                                 kinds = ScanKinds.of(preset)
                                 ScanKinds.save(context, preset, kinds)
                             }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    formats.keys.filter { it in kinds }.sortedByDescending { formats[it] }.joinToString(" · ").ifEmpty { "Нет файлов этого вида" },
-                                    color = AppColors.Muted,
-                                    fontSize = 12.5.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Row(
-                                    Modifier.liveClick(appCorner(10), sound = FeedbackSound.Expand) { tune = !tune }.padding(horizontal = 6.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Icon(AppIcons.Sliders, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
-                                    Text("Настроить", color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        formats.keys.filter { it in kinds }.sortedByDescending { formats[it] }.joinToString(" · ").ifEmpty { "Нет файлов этого вида" },
+                                        color = AppColors.Muted,
+                                        fontSize = 12.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Row(
+                                        Modifier.liveClick(appCorner(10), sound = FeedbackSound.Expand) { tune = !tune }.padding(horizontal = 6.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Icon(AppIcons.Sliders, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
+                                        Text("Настроить", color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    }
                                 }
-                            }
-                            Appear(tune) {
-                                androidx.compose.foundation.layout.FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    formats.entries.sortedByDescending { it.value }.forEach { (f, n) ->
-                                        FormatChip(f, n, f in kinds) {
-                                            kinds = if (f in kinds) kinds - f else kinds + f
-                                            preset = ScanKinds.presets.firstOrNull { ScanKinds.of(it).intersect(formats.keys) == kinds.intersect(formats.keys) } ?: "custom"
-                                            ScanKinds.save(context, preset, kinds)
+                                Appear(tune) {
+                                    androidx.compose.foundation.layout.FlowRow(
+                                        modifier = Modifier.padding(top = 10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        formats.entries.sortedByDescending { it.value }.forEach { (f, n) ->
+                                            FormatChip(f, n, f in kinds) {
+                                                kinds = if (f in kinds) kinds - f else kinds + f
+                                                preset = ScanKinds.presets.firstOrNull { ScanKinds.of(it).intersect(formats.keys) == kinds.intersect(formats.keys) } ?: "custom"
+                                                ScanKinds.save(context, preset, kinds)
+                                            }
                                         }
                                     }
                                 }
@@ -218,7 +221,7 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
                         }
                     }
                 }
-                HintNote("«Книги» — это EPUB, FB2, MOBI, AZW3, TXT, CBZ. «Документы» — PDF, DOCX, RTF, ODT. Выбор запоминается.", AppIcons.Bulb)
+                HintNote("«Книги» — это EPUB, FB2, MOBI, AZW3, TXT, CBZ. «Всё» — ещё и PDF, DOCX, RTF, ODT. Выбор запоминается.", AppIcons.Bulb)
                 AppButton(
                     if (checked.isEmpty()) "Ничего не выбрано" else "Добавить: ${checked.size}",
                     primary = checked.isNotEmpty(),
@@ -237,7 +240,7 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
 object ScanKinds {
     val books = setOf("EPUB", "FB2", "MOBI", "AZW3", "TXT", "CBZ", "CBR", "HTML", "MD")
     val docs = setOf("PDF", "DOCX", "RTF", "ODT")
-    val presets = listOf("books", "docs", "all")
+    val presets = listOf("books", "all")
 
     fun of(preset: String): Set<String> = when (preset) {
         "books" -> books
@@ -247,7 +250,7 @@ object ScanKinds {
 
     fun load(context: Context): Pair<String, Set<String>> {
         val p = context.getSharedPreferences("folder_scan", Context.MODE_PRIVATE)
-        val preset = p.getString("preset", "books") ?: "books"
+        val preset = (p.getString("preset", "books") ?: "books").let { if (it == "docs") "all" else it }
         val kinds = p.getStringSet("kinds", null)?.toSet() ?: of(preset)
         return preset to kinds
     }

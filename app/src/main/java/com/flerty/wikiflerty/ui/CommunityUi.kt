@@ -907,10 +907,12 @@ private fun SearchPanel(roomId: String, upto: Int, onPick: (Community.Msg) -> Un
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         InputField(q, { q = it.take(60) }, "Поиск по комнате", icon = AppIcons.Search)
-        val list = found
-        if (list != null) {
+        var last by remember { mutableStateOf<List<Community.Msg>>(emptyList()) }
+        found?.let { last = it }
+        AnimatedVisibility(found != null, enter = expandVertically(Motion.tween(260)) + fadeIn(Motion.fade(220)), exit = shrinkVertically(Motion.tween(200)) + fadeOut(Motion.fade(140))) {
+            val list = last
             Column(
-                Modifier.fillMaxWidth().heightIn(max = 280.dp).fieldSurface(appCorner(16)).verticalScroll(rememberScrollState()).padding(6.dp),
+                Modifier.fillMaxWidth().animateContentSize(Motion.tween(240)).heightIn(max = 280.dp).fieldSurface(appCorner(16)).verticalScroll(rememberScrollState()).padding(6.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 if (list.isEmpty()) Text("Ничего не нашлось", color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(10.dp))
@@ -1534,12 +1536,23 @@ private fun ReportSheet(m: Community.Msg, onDismiss: () -> Unit) {
     }
 }
 
+private val profileCache = mutableMapOf<String, Community.Profile>()
+
 @Composable
 private fun ProfileSheet(login: String, canMention: Boolean, onDismiss: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
     var p by remember { mutableStateOf<Community.Profile?>(null) }
     var failed by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(login) { app.community.profile(login).onSuccess { p = it }.onFailure { failed = it.message } }
+    var slow by remember { mutableStateOf(false) }
+    var settled by remember { mutableStateOf(false) }
+    LaunchedEffect(login) {
+        launch { kotlinx.coroutines.delay(260); settled = true }
+        val cached = profileCache[login]
+        if (cached != null) p = cached
+        launch { kotlinx.coroutines.delay(1500); slow = true }
+        app.community.profile(login).onSuccess { profileCache[login] = it; p = it }.onFailure { if (p == null) failed = it.message }
+    }
+    if (!settled || (p == null && failed == null && !slow)) return
     AppSheet(onDismiss = onDismiss) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             LetterAvatar(login, 60.dp)

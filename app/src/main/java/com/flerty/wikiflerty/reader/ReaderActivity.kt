@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -1530,7 +1531,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private fun pageBgCall(): String {
         val page = settings.pageTheme
         val bg = if (page == PageTheme.Ink) null else com.flerty.wikiflerty.ui.PageBackgrounds.active()
-        val layers = bg?.let { com.flerty.wikiflerty.ui.PageBackgrounds.css(it, page.text, pageAccent().toLong() and 0xFFFFFFFFL, page.isLight) }.orEmpty()
+        val density = resources.displayMetrics.density
+        val margins = if (::bookArea.isInitialized) bookArea.layoutParams as? ViewGroup.MarginLayoutParams else null
+        val top = (margins?.topMargin ?: 0) / density
+        val extra = top + (margins?.bottomMargin ?: 0) / density
+        val layers = bg?.let { com.flerty.wikiflerty.ui.PageBackgrounds.css(it, page.text, pageAccent().toLong() and 0xFFFFFFFFL, page.isLight, top, extra) }.orEmpty()
         val color = String.format("#%06X", page.background.toInt() and 0xFFFFFF)
         val css = if (layers.isEmpty()) "" else "html,html:root:not(#wf-z){background:$layers,$color!important;background-attachment:fixed!important}body{background:transparent!important}"
         return "(function(){var id='wf-page-bg';var st=document.getElementById(id);var css=${org.json.JSONObject.quote(css)};if(!css){if(st)st.remove();return;}if(!st){st=document.createElement('style');st.id=id;(document.head||document.documentElement).appendChild(st);}if(st.textContent!==css)st.textContent=css;})()"
@@ -1538,7 +1543,24 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private val pageBgHook: () -> Unit = { applyPageBg() }
 
+    private val pageBgTick = androidx.compose.runtime.mutableIntStateOf(0)
+
+    private fun setupFullPageBg() {
+        findViewById<ComposeView>(R.id.page_bg_full)?.setContent {
+            pageBgTick.intValue
+            val page = settings.pageTheme
+            val bg = if (page == PageTheme.Ink) null else com.flerty.wikiflerty.ui.PageBackgrounds.active()
+            if (bg != null) {
+                val accent = pageAccent().toLong() and 0xFFFFFFFFL
+                androidx.compose.foundation.Canvas(androidx.compose.ui.Modifier.fillMaxSize()) {
+                    com.flerty.wikiflerty.ui.PageBackgrounds.draw(this, bg, page.text, accent, page.isLight, density)
+                }
+            }
+        }
+    }
+
     private fun applyPageBg() {
+        pageBgTick.intValue++
         if (!::navigator.isInitialized) return
         lifecycleScope.launch { runCatching { navigator.evaluateJavascript(pageBgCall()) } }
     }
@@ -2127,6 +2149,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         loadHeroes(session.bookId)
         ui.comicMode = ComicModes.get(this, bookId)
         ReaderPageBg.changed = pageBgHook
+        setupFullPageBg()
         ui.onComicMode = ::setComicMode
         val initial = settings
         refreshBoot()
@@ -4421,6 +4444,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             params.topMargin = top
             params.bottomMargin = bottom
             bookArea.layoutParams = params
+            applyPageBg()
         }
     }
 

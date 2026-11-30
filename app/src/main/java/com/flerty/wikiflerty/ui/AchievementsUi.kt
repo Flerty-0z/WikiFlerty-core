@@ -631,23 +631,26 @@ fun AchievementsPage(modifier: Modifier = Modifier, onBack: () -> Unit) {
                         }
                     }
                     val shown = picked ?: next
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp).animateContentSize(Motion.tween(220)), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         if (shown != null) {
                             val at = unlocked[shown.id]
-                            Text(
-                                if (picked != null) shown.hint else "Дальше: ${shown.title}",
-                                color = AppColors.Faint,
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                if (at != null) "${MetalNames[medalTier(shown)]} · ${earnedDate(at)}" else progressLabel(shown, progress),
-                                color = if (at != null) MetalRims[medalTier(shown)] else Color(style.from),
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                            )
+                            Text(shown.hint, color = AppColors.Muted, fontSize = 11.5.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(
+                                    if (picked != null) shown.title else "Дальше: ${shown.title}",
+                                    color = AppColors.Faint,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    if (at != null) "${MetalNames[medalTier(shown)]} · ${earnedDate(at)}" else progressLabel(shown, progress),
+                                    color = if (at != null) MetalRims[medalTier(shown)] else Color(style.from),
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                )
+                            }
                         } else {
                             Text("Все получены", color = Color(style.from), fontSize = 11.sp, maxLines = 1)
                         }

@@ -69,24 +69,20 @@ fun AccountContent() {
     val account = app.account
     val state by account.state.collectAsStateWithLifecycle()
     if (!account.available) {
-        HintNote("Аккаунт появится после обновления приложения. Пока можно синхронизироваться по коду.", AppIcons.Cloud)
-        SyncContent()
+        HintNote("Аккаунт появится после обновления приложения.", AppIcons.Cloud)
         return
     }
-    var recovery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     androidx.compose.animation.Crossfade(state.signedIn, animationSpec = Motion.fade(260), label = "account") { signed ->
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (signed) SignedIn(account, state) else SignIn(account) { recovery = it }
+            if (signed) SignedIn(account, state) else SignIn(account)
         }
     }
-    recovery?.let { code -> RecoveryCodeSheet(code) { recovery = null } }
 }
 
 @Composable
-fun SignIn(account: Account, showCode: Boolean = true, onLater: (() -> Unit)? = null, onSigned: () -> Unit = {}, onRecovery: (String) -> Unit) {
+fun SignIn(account: Account, onLater: (() -> Unit)? = null, onSigned: () -> Unit = {}) {
     val context = LocalContext.current
     val app = context.applicationContext as App
-    val cloud by app.cloud.status.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var mode by remember { mutableStateOf(0) }
     var login by remember { mutableStateOf("") }
@@ -107,7 +103,7 @@ fun SignIn(account: Account, showCode: Boolean = true, onLater: (() -> Unit)? = 
         busy = true
         scope.launch {
             if (mode == 1) {
-                account.register(name, password).onSuccess { feedback?.play(FeedbackSound.SignUp); onRecovery(it) }.onFailure { feedback?.play(FeedbackSound.Deny); toast(it.message ?: "Не получилось") }
+                account.register(name, password).onSuccess { feedback?.play(FeedbackSound.SignUp); toast("Аккаунт создан. Добавь почту — по ней восстанавливается пароль"); onSigned() }.onFailure { feedback?.play(FeedbackSound.Deny); toast(it.message ?: "Не получилось") }
             } else {
                 account.login(name, password).onSuccess { feedback?.play(FeedbackSound.SignIn); toast("Вход выполнен"); onSigned() }.onFailure { feedback?.play(FeedbackSound.Deny); toast(it.message ?: "Не получилось") }
             }
@@ -130,11 +126,14 @@ fun SignIn(account: Account, showCode: Boolean = true, onLater: (() -> Unit)? = 
     ) {
         SettingSegmented(null, listOf("Вход", "Регистрация"), mode) { mode = it }
         InputField(login, { v -> login = v.filter { it.isLetterOrDigit() || it == '_' }.take(24) }, "Логин")
-        InputField(password, { password = it.take(200) }, "Пароль", secret = true)
-        if (mode == 1) {
-            InputField(repeat, { repeat = it.take(200) }, "Пароль ещё раз", secret = true)
-            Text("Логин: латиница, цифры и _. Пароль: от 8 символов", color = AppColors.Faint, fontSize = 12.sp)
-            if (cloud.enabled) Text("Синхронизация по коду перейдёт в аккаунт со всеми данными", color = AppColors.Faint, fontSize = 12.sp)
+        Column {
+            InputField(password, { password = it.take(200) }, "Пароль", secret = true)
+            Appear(mode == 1) {
+                Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    InputField(repeat, { repeat = it.take(200) }, "Пароль ещё раз", secret = true)
+                    HintNote("Логин — латиница, цифры и «_». Пароль — от 8 символов.", AppIcons.Lock)
+                }
+            }
         }
         AppButton(if (busy) "Подожди…" else if (mode == 1) "Создать аккаунт" else "Войти", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Tap) {
             if (!busy) submit()
@@ -159,28 +158,21 @@ fun SignIn(account: Account, showCode: Boolean = true, onLater: (() -> Unit)? = 
             )
         }
     }
-    if (showCode) {
-        TitlePill("Синхронизация по коду", icon = AppIcons.Lock, modifier = Modifier.padding(top = 6.dp))
-        SyncContent()
-    }
-
-    if (forgot) RecoverSheet(account, login, onDone = { code -> forgot = false; onRecovery(code) }, onMail = { forgot = false; toast("Пароль изменён, вход выполнен"); onSigned() }) { forgot = false }
+    if (forgot) RecoverSheet(account, login, onMail = { forgot = false; toast("Пароль изменён, вход выполнен"); onSigned() }) { forgot = false }
 }
 
 @Composable
-private fun RecoverSheet(account: Account, initial: String, onDone: (String) -> Unit, onMail: () -> Unit, onDismiss: () -> Unit) {
+private fun RecoverSheet(account: Account, initial: String, onMail: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var login by remember { mutableStateOf(initial) }
     var code by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var way by remember { mutableStateOf(0) }
     var sent by remember { mutableStateOf<String?>(null) }
     fun toast(t: String) = Toast.makeText(context, t, Toast.LENGTH_LONG).show()
     AppSheet(onDismiss = onDismiss, title = "Восстановить пароль") {
-        SettingSegmented(null, listOf("По почте", "По коду"), way) { way = it }
-        if (way == 0) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             InputField(login, { v -> login = v.filter { it.isLetterOrDigit() || it == '_' }.take(24) }, "Логин")
             Appear(sent != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -214,56 +206,6 @@ private fun RecoverSheet(account: Account, initial: String, onDone: (String) -> 
                 )
             }
         }
-        if (way == 1) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Нужен код восстановления, который приложение показало при регистрации", color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
-            InputField(login, { v -> login = v.filter { it.isLetterOrDigit() || it == '_' }.take(24) }, "Логин")
-            InputField(code, { code = it.take(40) }, "Код восстановления", monospace = true)
-            InputField(password, { password = it.take(200) }, "Новый пароль", secret = true)
-            AppButton(if (busy) "Подожди…" else "Сменить пароль и войти", primary = true, modifier = Modifier.fillMaxWidth()) {
-                if (busy) return@AppButton
-                if (password.length < 8) {
-                    Toast.makeText(context, "Пароль должен быть не короче 8 символов", Toast.LENGTH_LONG).show()
-                    return@AppButton
-                }
-                busy = true
-                scope.launch {
-                    account.recover(login.trim(), code, password)
-                        .onSuccess { onDone(it) }
-                        .onFailure { Toast.makeText(context, it.message ?: "Не получилось", Toast.LENGTH_LONG).show() }
-                    busy = false
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun RecoveryCodeSheet(code: String, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    AppSheet(onDismiss = onDismiss, title = "Код восстановления") {
-        val close = sheetClose(onDismiss)
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(
-                "Если забудешь пароль, войти получится только с этим кодом. Сохрани его в надёжном месте — показываем один раз.",
-                color = AppColors.Muted,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-            )
-            Box(
-                Modifier.fillMaxWidth().background(AppColors.Background, appCorner(14)).border(1.dp, AppColors.Accent.copy(alpha = 0.45f), appCorner(14)).padding(vertical = 16.dp, horizontal = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(code, color = AppColors.Text, fontSize = 17.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AppButton("Скопировать", primary = false, modifier = Modifier.weight(1f)) {
-                    val clip = context.getSystemService(android.content.ClipboardManager::class.java)
-                    clip?.setPrimaryClip(android.content.ClipData.newPlainText("WikiFlerty", code))
-                    Toast.makeText(context, "Код скопирован", Toast.LENGTH_SHORT).show()
-                }
-                AppButton("Я сохранил", primary = true, modifier = Modifier.weight(1f)) { close() }
-            }
-        }
     }
 }
 
@@ -287,24 +229,17 @@ private fun SignedIn(account: Account, state: Account.State) {
     val feedback = LocalFeedback.current
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
     androidx.compose.runtime.LaunchedEffect(Unit) { account.refresh() }
-    val avatarPick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) scope.launch {
-            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AccountAvatar.set(context, uri) }
-            if (!ok) Toast.makeText(context, "Не удалось открыть картинку", Toast.LENGTH_SHORT).show()
-        }
-    }
 
     Column(
         Modifier.fillMaxWidth().scrollReveal().fieldSurface(appCorner(20)).animateContentSize(Motion.tween(260)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            AccountAvatarBox(52.dp, onClick = { avatarPick.launch("image/*") })
+            AccountAvatarBox(52.dp)
             Column(Modifier.weight(1f)) {
                 Text(state.login.orEmpty(), color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(planLine(state), color = if (state.until > 0) AppColors.Accent else AppColors.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            AvatarEditMarker(Modifier.align(Alignment.Top))
         }
         val limit = state.limit.takeIf { it > 0 } ?: (500L shl 20)
         val fraction = if (state.used > 0) (state.used.toFloat() / limit).coerceIn(0.02f, 1f) else 0f
@@ -572,7 +507,7 @@ private fun PlanSheet(account: Account, state: Account.State, onDismiss: () -> U
     AppSheet(onDismiss = onDismiss, title = "Больше места", smoothResize = false) {
         val close = sheetClose(onDismiss)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SettingSegmented(null, listOf("Месяц", "Год · дешевле"), if (year) 1 else 0) { year = it == 1 }
+            SettingSegmented(null, listOf("Ежемесячно", "Ежегодно"), if (year) 1 else 0) { year = it == 1 }
             offers.forEach { o ->
                 val shape = appCorner(18)
                 val selected = picked == o.id
@@ -588,20 +523,14 @@ private fun PlanSheet(account: Account, state: Account.State, onDismiss: () -> U
                         .padding(14.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Row(Modifier.height(28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("${o.title} · ${o.size}", color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                Box(Modifier.size(28.dp).graphicsLayer { alpha = flag; scaleX = 0.4f + 0.6f * flag; scaleY = 0.4f + 0.6f * flag }) {
-                                    if (flag > 0.01f) PlanHelpFlag(help && selected) { if (selected) help = !help }
-                                }
+                        Row(Modifier.weight(1f).height(28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("${o.title} · ${o.size}", color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Box(Modifier.size(28.dp).graphicsLayer { alpha = flag; scaleX = 0.4f + 0.6f * flag; scaleY = 0.4f + 0.6f * flag }) {
+                                if (flag > 0.01f) PlanHelpFlag(help && selected) { if (selected) help = !help }
                             }
-                            Text(if (current) "твой тариф" else o.hint, color = if (selected || current) AppColors.Accent else AppColors.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Column(horizontalAlignment = Alignment.End) {
-                            androidx.compose.animation.AnimatedContent(if (year) o.year else o.price, transitionSpec = { androidx.compose.animation.fadeIn(Motion.fade(220)) togetherWith androidx.compose.animation.fadeOut(Motion.fade(160)) }, label = "offer-price") { v ->
-                                Text("$v ₽", color = AppColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                            }
-                            if (year) Text("${o.year / 12} ₽ в месяц", color = AppColors.Faint, fontSize = 11.sp)
+                        androidx.compose.animation.AnimatedContent(if (year) o.year else o.price, transitionSpec = { androidx.compose.animation.fadeIn(Motion.fade(220)) togetherWith androidx.compose.animation.fadeOut(Motion.fade(160)) }, label = "offer-price") { v ->
+                            Text("$v ₽", color = AppColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                         }
                     }
                     androidx.compose.animation.AnimatedVisibility(
@@ -621,13 +550,27 @@ private fun PlanSheet(account: Account, state: Account.State, onDismiss: () -> U
                             }
                         }
                     }
+                    Row(
+                        Modifier.padding(top = 8.dp).fillMaxWidth().fieldSurface(appCorner(12)).padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(if (current) "твой тариф" else o.hint, color = if (selected || current) AppColors.Accent else AppColors.Faint, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        androidx.compose.animation.AnimatedVisibility(year, enter = androidx.compose.animation.fadeIn(Motion.fade(220)) + androidx.compose.animation.expandHorizontally(Motion.tween(260), expandFrom = Alignment.End), exit = androidx.compose.animation.fadeOut(Motion.fade(160)) + androidx.compose.animation.shrinkHorizontally(Motion.tween(220), shrinkTowards = Alignment.End)) {
+                            Text("${o.year / 12} ₽ в месяц", color = AppColors.Muted, fontSize = 12.sp, maxLines = 1)
+                        }
+                    }
                 }
             }
             val offer = offers.first { it.id == picked }
             val price = if (year) offer.year else offer.price
-            SettingSwitch("В подарок другому читателю", gift, icon = AppIcons.Heart) { gift = it }
-            Appear(gift) {
-                InputField(to, { to = it.trim().removePrefix("@").take(24) }, "Логин получателя", icon = AppIcons.Person)
+            Column {
+                SettingSwitch("Подарок другу", gift, icon = AppIcons.Heart) { gift = it }
+                Appear(gift) {
+                    Box(Modifier.padding(top = 10.dp)) {
+                        InputField(to, { to = it.trim().removePrefix("@").take(24) }, "Логин получателя", icon = AppIcons.Person)
+                    }
+                }
             }
             if (!state.payOn) {
                 LockedPay(price) { Toast.makeText(context, "Оплата откроется совсем скоро", Toast.LENGTH_SHORT).show() }
@@ -903,9 +846,8 @@ fun AccountWelcome(onDone: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
     val account = app.account
     val state by account.state.collectAsStateWithLifecycle()
-    var recovery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
-    androidx.compose.runtime.LaunchedEffect(state.signedIn, recovery) {
-        if (state.signedIn && recovery == null) onDone()
+    androidx.compose.runtime.LaunchedEffect(state.signedIn) {
+        if (state.signedIn) onDone()
     }
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onDone,
@@ -927,9 +869,8 @@ fun AccountWelcome(onDone: () -> Unit) {
                 Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
                     HeaderLabel("Аккаунт", icon = AppIcons.Person, size = 18.sp)
                 }
-                SignIn(account, showCode = false, onLater = onDone, onSigned = onDone) { recovery = it }
+                SignIn(account, onLater = onDone, onSigned = onDone)
             }
         }
     }
-    recovery?.let { code -> RecoveryCodeSheet(code) { recovery = null } }
 }

@@ -692,6 +692,7 @@ internal object TextSelection {
             var i = flagAt(t.clientX, t.clientY);
             if (i < 0) return;
             e.preventDefault();
+            window.__wfFlagPress = true;
             var p = { i: i, x: t.clientX, y: t.clientY, long: false };
             p.timer = setTimeout(function () {
               p.long = true;
@@ -703,18 +704,24 @@ internal object TextSelection {
           document.addEventListener("touchmove", function (e) {
             if (!press || !e.touches.length) return;
             var t = e.touches[0];
-            if (Math.abs(t.clientX - press.x) > 12 || Math.abs(t.clientY - press.y) > 12) { clearTimeout(press.timer); press = null; }
+            if (Math.abs(t.clientX - press.x) > 12 || Math.abs(t.clientY - press.y) > 12) { clearTimeout(press.timer); press = null; window.__wfFlagPress = false; }
           }, { passive: true, capture: true });
           document.addEventListener("touchend", function (e) {
             if (!press) return;
             var p = press;
             press = null;
             clearTimeout(p.timer);
+            setTimeout(function () { window.__wfFlagPress = false; }, 60);
             e.preventDefault();
             if (p.long || !hits[p.i]) return;
             bounce(p.i);
             try { window.${BRIDGE}.onEvent("person:" + hits[p.i].id); } catch (x) {}
           }, { passive: false, capture: true });
+          document.addEventListener("touchcancel", function () {
+            if (press) clearTimeout(press.timer);
+            press = null;
+            window.__wfFlagPress = false;
+          }, { passive: true, capture: true });
           window.addEventListener("click", function (e) {
             if (!hits.length || e.defaultPrevented) return;
             var sel = window.getSelection && window.getSelection();
@@ -1476,6 +1483,7 @@ internal object TextSelection {
           }
           function longPress() {
             st.pressing = false;
+            if (window.__wfFlagPress) return;
             var w = wordAt(st.startX, st.startY);
             if (!w) return;
             lock();

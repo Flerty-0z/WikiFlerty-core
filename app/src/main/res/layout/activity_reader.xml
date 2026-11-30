@@ -5,6 +5,12 @@
     android:layout_height="match_parent"
     android:background="@color/background">
 
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/page_bg_full"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
+
     <com.flerty.wikiflerty.reader.StableFrameLayout
         android:id="@+id/book_area"
         android:layout_width="match_parent"

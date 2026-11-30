@@ -137,48 +137,49 @@ object PageBackgrounds {
     private fun rgba(c: Long, a: Float): String =
         "rgba(${(c shr 16) and 0xFF},${(c shr 8) and 0xFF},${c and 0xFF},${"%.3f".format(java.util.Locale.US, a.coerceIn(0f, 1f))})"
 
-    fun css(bg: PageBg, fg: Long, acc: Long, light: Boolean): String {
+    fun css(bg: PageBg, fg: Long, acc: Long, light: Boolean, top: Float = 0f, extra: Float = 0f): String {
         val k = if (light) 0.85f else 1f
         val layers = mutableListOf<String>()
+        val box = if (top == 0f && extra == 0f) "0 0/100% 100%" else "0 ${px(-top)}/100% calc(100% + ${px(extra)})"
         bg.layers.forEach { l ->
             when (l) {
                 is BgLayer.Glow -> {
                     val c = resolve(l.color, fg, acc, light)
-                    layers += "radial-gradient(circle at ${pct(l.x)} ${pct(l.y)},${rgba(c, l.alpha * k)} ${pct(l.inner)},${rgba(c, 0f)} ${(l.r * 100).toInt()}vmax) 0 0/100% 100% no-repeat"
+                    layers += "radial-gradient(circle at ${pct(l.x)} ${pct(l.y)},${rgba(c, l.alpha * k)} ${pct(l.inner)},${rgba(c, 0f)} ${(l.r * 100).toInt()}vmax) $box no-repeat"
                 }
                 is BgLayer.Vignette -> {
                     val c = resolve(l.color, fg, acc, light)
-                    layers += "radial-gradient(ellipse at 50% 50%,${rgba(c, 0f)} ${pct(l.inner)},${rgba(c, l.alpha * k)} 100%) 0 0/100% 100% no-repeat"
+                    layers += "radial-gradient(ellipse at 50% 50%,${rgba(c, 0f)} ${pct(l.inner)},${rgba(c, l.alpha * k)} 100%) $box no-repeat"
                 }
                 is BgLayer.Fade -> {
                     val a = resolve(l.from, fg, acc, light)
                     val b = resolve(l.to, fg, acc, light)
-                    layers += "linear-gradient(${l.angle}deg,${rgba(a, l.fromAlpha * k)} ${pct(l.start)},${rgba(b, l.toAlpha * k)} 100%) 0 0/100% 100% no-repeat"
+                    layers += "linear-gradient(${l.angle}deg,${rgba(a, l.fromAlpha * k)} ${pct(l.start)},${rgba(b, l.toAlpha * k)} 100%) $box no-repeat"
                 }
                 is BgLayer.Dots -> {
                     val c = resolve(l.color, fg, acc, light)
-                    layers += "radial-gradient(circle,${rgba(c, l.alpha * k)} ${px(l.size)},${rgba(c, 0f)} ${px(l.size + 0.6f)}) ${px(l.dx)} ${px(l.dy)}/${px(l.step)} ${px(l.step)} repeat"
+                    layers += "radial-gradient(circle,${rgba(c, l.alpha * k)} ${px(l.size)},${rgba(c, 0f)} ${px(l.size + 0.6f)}) ${px(l.dx)} ${px(l.dy - top)}/${px(l.step)} ${px(l.step)} repeat"
                 }
                 is BgLayer.Lines -> {
                     val c = resolve(l.color, fg, acc, light)
-                    layers += "repeating-linear-gradient(${l.angle}deg,${rgba(c, 0f)} 0,${rgba(c, 0f)} ${px(l.step - l.width)},${rgba(c, l.alpha * k)} ${px(l.step - l.width)},${rgba(c, l.alpha * k)} ${px(l.step)}) 0 0/100% 100% no-repeat"
+                    layers += "repeating-linear-gradient(${l.angle}deg,${rgba(c, 0f)} 0,${rgba(c, 0f)} ${px(l.step - l.width)},${rgba(c, l.alpha * k)} ${px(l.step - l.width)},${rgba(c, l.alpha * k)} ${px(l.step)}) $box no-repeat"
                 }
                 is BgLayer.Rings -> {
                     val c = resolve(l.color, fg, acc, light)
-                    layers += "repeating-radial-gradient(circle at ${pct(l.x)} ${pct(l.y)},${rgba(c, 0f)} 0,${rgba(c, 0f)} ${px(l.step - l.width)},${rgba(c, l.alpha * k)} ${px(l.step - l.width)},${rgba(c, l.alpha * k)} ${px(l.step)}) 0 0/100% 100% no-repeat"
+                    layers += "repeating-radial-gradient(circle at ${pct(l.x)} ${pct(l.y)},${rgba(c, 0f)} 0,${rgba(c, 0f)} ${px(l.step - l.width)},${rgba(c, l.alpha * k)} ${px(l.step - l.width)},${rgba(c, l.alpha * k)} ${px(l.step)}) $box no-repeat"
                 }
                 is BgLayer.Rays -> {
                     val c = resolve(l.color, fg, acc, light)
                     val deg = 360f / l.count
-                    layers += "repeating-conic-gradient(from 0deg at ${pct(l.x)} ${pct(l.y)},${rgba(c, l.alpha * k)} 0deg ${"%.2f".format(java.util.Locale.US, deg / 2)}deg,${rgba(c, 0f)} ${"%.2f".format(java.util.Locale.US, deg / 2)}deg ${"%.2f".format(java.util.Locale.US, deg)}deg) 0 0/100% 100% no-repeat"
+                    layers += "repeating-conic-gradient(from 0deg at ${pct(l.x)} ${pct(l.y)},${rgba(c, l.alpha * k)} 0deg ${"%.2f".format(java.util.Locale.US, deg / 2)}deg,${rgba(c, 0f)} ${"%.2f".format(java.util.Locale.US, deg / 2)}deg ${"%.2f".format(java.util.Locale.US, deg)}deg) $box no-repeat"
                 }
                 is BgLayer.Spots -> l.spots.forEach { s ->
                     val c = resolve(s.color, fg, acc, light)
                     val a = l.alpha * k
                     layers += if (l.ring) {
-                        "radial-gradient(circle at ${pct(s.x)} ${pct(s.y)},${rgba(c, 0f)} ${px(s.r - 1.2f)},${rgba(c, a)} ${px(s.r - 0.6f)},${rgba(c, a)} ${px(s.r)},${rgba(c, 0f)} ${px(s.r + 0.6f)}) 0 0/100% 100% no-repeat"
+                        "radial-gradient(circle at ${pct(s.x)} ${pct(s.y)},${rgba(c, 0f)} ${px(s.r - 1.2f)},${rgba(c, a)} ${px(s.r - 0.6f)},${rgba(c, a)} ${px(s.r)},${rgba(c, 0f)} ${px(s.r + 0.6f)}) $box no-repeat"
                     } else {
-                        "radial-gradient(circle at ${pct(s.x)} ${pct(s.y)},${rgba(c, a)} ${px(s.r)},${rgba(c, 0f)} ${px(s.r + 0.8f)}) 0 0/100% 100% no-repeat"
+                        "radial-gradient(circle at ${pct(s.x)} ${pct(s.y)},${rgba(c, a)} ${px(s.r)},${rgba(c, 0f)} ${px(s.r + 0.8f)}) $box no-repeat"
                     }
                 }
             }

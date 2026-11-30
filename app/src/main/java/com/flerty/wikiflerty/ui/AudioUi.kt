@@ -1261,14 +1261,12 @@ fun AudioGridCell(b: com.flerty.wikiflerty.audio.Audiobook, modifier: Modifier =
             .semantics(mergeDescendants = true) { contentDescription = "Аудиокнига «${b.title}»" },
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f), contentAlignment = Alignment.BottomCenter) {
-            Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(shape)) {
-                AudioCover(b.id, b.title, Modifier.fillMaxSize(), 10.dp)
-                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color.Black.copy(alpha = 0.35f))) {
-                    Box(Modifier.fillMaxWidth(b.progress.coerceAtLeast(0.03f)).height(3.dp).background(AppColors.Accent))
-                }
-                AudioBadge(playing, 22.dp, Modifier.align(Alignment.TopEnd).padding(5.dp))
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(shape)) {
+            AudioCover(b.id, b.title, Modifier.fillMaxSize(), 10.dp)
+            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color.Black.copy(alpha = 0.35f))) {
+                Box(Modifier.fillMaxWidth(b.progress.coerceAtLeast(0.03f)).height(3.dp).background(AppColors.Accent))
             }
+            AudioBadge(playing, 22.dp, Modifier.align(Alignment.TopEnd).padding(5.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             ProgressRing(b.progress)

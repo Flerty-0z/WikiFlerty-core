@@ -73,7 +73,7 @@ object AccountAvatar {
 }
 
 @Composable
-fun AccountAvatarBox(size: Dp, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
+fun AccountAvatarBox(size: Dp, onClick: (() -> Unit)? = null, onLongClick: (() -> Unit)? = null) {
     val context = LocalContext.current
     val version by AccountAvatar.version.collectAsStateWithLifecycle()
     var image by remember { mutableStateOf<ImageBitmap?>(null) }
@@ -87,7 +87,7 @@ fun AccountAvatarBox(size: Dp, onClick: () -> Unit, onLongClick: (() -> Unit)? =
     Box(
         Modifier
             .size(size)
-            .liveClick(CircleShape, sound = FeedbackSound.Photo, pressedScale = 0.92f, onLongClick = onLongClick, onClick = onClick),
+            .then(if (onClick != null) Modifier.liveClick(CircleShape, sound = FeedbackSound.Photo, pressedScale = 0.92f, onLongClick = onLongClick, onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(image, animationSpec = Motion.fade(260), label = "account-avatar") { bmp ->
