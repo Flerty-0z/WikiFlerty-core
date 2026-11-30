@@ -782,6 +782,8 @@ fun ReaderOverlay(
                         flag = state.flagInfo(),
                         currentHref = state.currentHref,
                         chapter = state.chapter,
+                        comicMode = state.comicMode.takeIf { state.comic },
+                        onComicMode = state.onComicMode,
                         sheet = sheet,
                         settings = settings,
                         fonts = fonts,
@@ -1922,6 +1924,8 @@ private fun SheetContent(
     flag: FlagInfo = FlagInfo(),
     currentHref: String? = null,
     chapter: String? = null,
+    comicMode: String? = null,
+    onComicMode: (String) -> Unit = {},
 ) {
     Column(
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
@@ -2051,7 +2055,7 @@ private fun SheetContent(
                 when (sheet) {
                     ReaderSheet.Options -> OptionsHome(onOpen)
                     ReaderSheet.Text -> OptionFrame { TextOptions(settings, fonts, onSettingsChange, onOpen) }
-                    ReaderSheet.Scroll -> OptionFrame { ScrollOptions(settings, onSettingsChange, auto.onStart, auto.onSpeed, comicMode = state.comicMode.takeIf { state.comic }, onComicMode = state.onComicMode) }
+                    ReaderSheet.Scroll -> OptionFrame { ScrollOptions(settings, onSettingsChange, auto.onStart, auto.onSpeed, comicMode = comicMode, onComicMode = onComicMode) }
                     ReaderSheet.Theme -> OptionFrame { ThemeOptions(settings, onSettingsChange) }
                     ReaderSheet.Panel -> OptionFrame { PanelOptions(settings, onSettingsChange, onOpen) }
                     ReaderSheet.Flag -> OptionFrame { FlagOptions(settings, onSettingsChange, flag) }
