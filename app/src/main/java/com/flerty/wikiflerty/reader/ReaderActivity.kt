@@ -281,7 +281,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (!askedFinished && wasNear && ui.returnTo == null) {
             val book = app.library.books.value.firstOrNull { it.id == bookId } ?: return
             askedFinished = true
-            if (book.status != ReadStatus.Finished) ui.askFinished = true
+            if (book.status != ReadStatus.Finished) ui.askFinished = true else offerNext(book)
         }
     }
 
@@ -2336,7 +2336,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     )
                     com.flerty.wikiflerty.ui.AchievementToast()
                     com.flerty.wikiflerty.ui.ChatShareHost()
-                    if (rateBook) com.flerty.wikiflerty.ui.RatingSheet(session.bookId, celebrate = true) { rateBook = false }
+                    if (rateBook) com.flerty.wikiflerty.ui.RatingSheet(session.bookId, celebrate = true, onOpenNext = { next -> rateBook = false; openNext(next.id) }) { rateBook = false }
                 }
             }
         }
@@ -2445,6 +2445,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 }
                 launch { followListening() }
                 ui.onAudioHere = { audioFromPage() }
+                ui.onOpenNext = { id -> openNext(id) }
                 launch { followAudio() }
                 launch {
                     app.readAloud.problems.collect { problem -> ui.ttsProblem = problem }
@@ -4404,7 +4405,23 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (ui.returnTo != null || before < 0 || progression - before > 0.03) return
         val book = app.library.books.value.firstOrNull { it.id == bookId } ?: return
         askedFinished = true
-        if (book.status != ReadStatus.Finished) ui.askFinished = true
+        if (book.status != ReadStatus.Finished) ui.askFinished = true else offerNext(book)
+    }
+
+    private fun offerNext(book: com.flerty.wikiflerty.data.Book) {
+        val (next, series) = com.flerty.wikiflerty.ui.nextInSeries(app.library.books.value, book) ?: return
+        ui.nextVolume = NextVolume(next.id, next.title, series.numberLabel, app.library.coverFile(next))
+    }
+
+    private fun openNext(id: String) {
+        flushProgress()
+        startActivity(
+            Intent(this, com.flerty.wikiflerty.ui.MainActivity::class.java)
+                .setAction(com.flerty.wikiflerty.widget.ReadingWidget.ACTION_OPEN_BOOK)
+                .putExtra(com.flerty.wikiflerty.widget.ReadingWidget.EXTRA_BOOK_ID, id)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
+        finish()
     }
 
     override fun onResume() {

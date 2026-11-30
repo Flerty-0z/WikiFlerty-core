@@ -214,6 +214,7 @@ class LibraryControls {
     var showViewSheet by mutableStateOf(false)
     var shelfDialog by mutableStateOf<ShelfDialog?>(null)
     var scanFolder by mutableStateOf(false)
+    var duplicates by mutableStateOf(false)
     var searchOpen by mutableStateOf(false)
 }
 
@@ -571,7 +572,8 @@ fun LibraryScreen(
     }
 
     if (controls.scanFolder) FolderScanSheet(onDismiss = { controls.scanFolder = false }, onImport = viewModel::importAll)
-    if (controls.showViewSheet) LibraryViewSheet(prefs, onDismiss = { controls.showViewSheet = false })
+    if (controls.showViewSheet) LibraryViewSheet(prefs, onDuplicates = { controls.duplicates = true }, onDismiss = { controls.showViewSheet = false })
+    if (controls.duplicates) DuplicatesSheet(onDismiss = { controls.duplicates = false })
 
     val groupPages: @Composable () -> Unit = {
         if (showTags) {

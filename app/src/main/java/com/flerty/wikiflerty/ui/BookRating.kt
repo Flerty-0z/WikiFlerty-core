@@ -209,7 +209,7 @@ fun RatingBadge(rating: Float, modifier: Modifier = Modifier, small: Boolean = f
 }
 
 @Composable
-fun RatingSheet(bookId: String, celebrate: Boolean, onDismiss: () -> Unit) {
+fun RatingSheet(bookId: String, celebrate: Boolean, onOpenNext: ((Book) -> Unit)? = null, onDismiss: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
     val context = LocalContext.current
     val books by app.library.books.collectAsStateWithLifecycle()
@@ -301,7 +301,11 @@ fun RatingSheet(bookId: String, celebrate: Boolean, onDismiss: () -> Unit) {
         )
         if (celebrate) {
             remember(books, book.id) { nextInSeries(books, book.copy(status = com.flerty.wikiflerty.data.ReadStatus.Finished)) }?.let { (next, s) ->
-                NextInSeriesCard(next, s, app.library.coverFile(next), onClick = null)
+                NextInSeriesCard(next, s, app.library.coverFile(next), onClick = onOpenNext?.let { go -> {
+                    val r = rating.takeIf { it > 0f || review.isNotBlank() }
+                    app.appScope.launch { app.library.setRating(book.id, r, review) }
+                    go(next)
+                } })
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -839,9 +839,13 @@ private fun BookStatsContent(app: App, book: Book, onBack: () -> Unit) {
 }
 
 @Composable
-fun LibraryViewSheet(prefs: LibraryPrefs, onDismiss: () -> Unit) {
-    val app = LocalContext.current.applicationContext as App
+fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val app = context.applicationContext as App
+    val books by app.library.books.collectAsStateWithLifecycle()
+    val dups = remember(books) { Duplicates.find(context, books).size }
     AppSheet(onDismiss, title = "Вид и сортировка") {
+        val close = sheetClose(onDismiss)
         SettingsGroup(null) {
             LibrarySort.entries.forEachIndexed { index, sort ->
                 if (index > 0) ListDivider()
@@ -906,6 +910,10 @@ fun LibraryViewSheet(prefs: LibraryPrefs, onDismiss: () -> Unit) {
                     app.libraryPrefs.update { it.copy(coverSize = i) }
                 }
             }
+        }
+        SettingsNavRow(AppIcons.Copy, "Дубликаты", if (dups > 0) "Повторов: $dups — можно объединить" else "Повторов не нашлось") {
+            onDuplicates()
+            close()
         }
     }
 }

@@ -230,6 +230,8 @@ class ReaderUiState {
     var ttsProblem by mutableStateOf<com.flerty.wikiflerty.tts.ReadAloud.Problem?>(null)
     var ttsSleep by mutableStateOf<com.flerty.wikiflerty.tts.SleepTimer?>(null)
     var askFinished by mutableStateOf(false)
+    var nextVolume by mutableStateOf<NextVolume?>(null)
+    var onOpenNext: (String) -> Unit = {}
     var inkFlash by mutableStateOf(0)
     var chatFromHistory by mutableStateOf(false)
     var bookmarked by mutableStateOf(false)
@@ -618,6 +620,17 @@ fun ReaderOverlay(
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = maxOf(FlagBottom + 44.dp, flagSpace + 8.dp), start = 16.dp, end = 16.dp),
         ) {
             FinishedPrompt(onMark = onMarkFinished, onDismiss = { state.askFinished = false })
+        }
+
+        AnimatedVisibility(
+            visible = state.nextVolume != null && !state.askFinished && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null,
+            enter = fadeIn(Motion.fade(260)) + slideInVertically(Motion.tween(300)) { it / 2 },
+            exit = fadeOut(Motion.fade(180)),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = maxOf(FlagBottom + 44.dp, flagSpace + 8.dp), start = 16.dp, end = 16.dp),
+        ) {
+            val last = remember { arrayOf<NextVolume?>(null) }
+            state.nextVolume?.let { last[0] = it }
+            last[0]?.let { next -> NextVolumePrompt(next, onOpen = { state.nextVolume = null; state.onOpenNext(next.id) }, onDismiss = { state.nextVolume = null }) }
         }
 
         InkFlash(state.inkFlash)
@@ -3239,6 +3252,45 @@ private fun FinishedPrompt(onMark: () -> Unit, onDismiss: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Text("Прочитано", color = accentContent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Box(
+            Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Close, onClick = onDismiss),
+            contentAlignment = Alignment.Center,
+        ) { Icon(AppIcons.Close, "Закрыть", tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
+    }
+}
+
+class NextVolume(val id: String, val title: String, val number: String?, val cover: java.io.File?)
+
+@Composable
+private fun NextVolumePrompt(next: NextVolume, onOpen: () -> Unit, onDismiss: () -> Unit) {
+    val shape = appCorner(22)
+    Row(
+        Modifier.fillMaxWidth().blockTaps().panelSurface(shape).padding(start = 8.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        com.flerty.wikiflerty.ui.SmallCover(next.cover, Modifier.size(width = 30.dp, height = 44.dp).clip(appCorner(5)), title = next.title, author = "")
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                next.number?.let { "Следующий том · $it" } ?: "Следующий том",
+                color = AppColors.Accent,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+            Text(next.title, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        val button = appCorner(16)
+        Box(
+            Modifier
+                .heightIn(min = 38.dp)
+                .liveClick(button, sound = FeedbackSound.Open, onClick = onOpen)
+                .accentHighlight(button)
+                .padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("Открыть", color = accentContent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
         Box(
             Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Close, onClick = onDismiss),
