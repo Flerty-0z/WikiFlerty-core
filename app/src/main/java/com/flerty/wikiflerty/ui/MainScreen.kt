@@ -67,6 +67,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.animation.togetherWith
 import kotlinx.coroutines.flow.map
 import androidx.compose.foundation.shape.CircleShape
@@ -776,11 +777,11 @@ private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -
         val accent = AppColors.Accent
         val panel = AppColors.Panel
         val spines = listOf(
-            Spine(AppIcons.Book, "Файл", AppColors.AccentLight, accent, AppColors.OnAccent, 168, -3f, onFile),
-            Spine(AppIcons.FolderSearch, "Скан", accent.copy(alpha = 0.34f).compositeOver(panel), accent.copy(alpha = 0.2f).compositeOver(panel), AppColors.Text, 146, 0f, onScan),
-            Spine(AppIcons.Pages, "Бумажная", accent.copy(alpha = 0.62f).compositeOver(panel), accent.copy(alpha = 0.44f).compositeOver(panel), AppColors.Text, 156, 4f, onPaper),
-            Spine(AppIcons.Headphones, "Аудио", accent.copy(alpha = 0.48f).compositeOver(panel), accent.copy(alpha = 0.3f).compositeOver(panel), AppColors.Text, 162, -2f, onAudio),
-            Spine(AppIcons.Globe, "Каталог", accent.copy(alpha = 0.4f).compositeOver(panel), accent.copy(alpha = 0.24f).compositeOver(panel), AppColors.Text, 150, 3f, onCatalog),
+            Spine(AppIcons.Book, "Файл", AppColors.AccentLight, accent, AppColors.OnAccent, 168, -2.5f, onFile),
+            Spine(AppIcons.FolderSearch, "Скан", accent.copy(alpha = 0.34f).compositeOver(panel), accent.copy(alpha = 0.2f).compositeOver(panel), AppColors.Text, 148, 0f, onScan),
+            Spine(AppIcons.Pages, "Бумажная", accent.copy(alpha = 0.62f).compositeOver(panel), accent.copy(alpha = 0.44f).compositeOver(panel), AppColors.Text, 160, 1.2f, onPaper),
+            Spine(AppIcons.Headphones, "Аудио", accent.copy(alpha = 0.48f).compositeOver(panel), accent.copy(alpha = 0.3f).compositeOver(panel), AppColors.Text, 154, 0f, onAudio),
+            Spine(AppIcons.Globe, "Каталоги", accent.copy(alpha = 0.4f).compositeOver(panel), accent.copy(alpha = 0.24f).compositeOver(panel), AppColors.Text, 164, 2.5f, onCatalog),
         )
         Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(
@@ -831,16 +832,24 @@ private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -
                         verticalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Box(Modifier.width(44.dp).height(2.dp).clip(appCorner(1)).background(sp.ink.copy(alpha = 0.4f)))
-                        Icon(sp.icon, null, tint = sp.ink, modifier = Modifier.size(28.dp))
-                        Text(
-                            sp.title,
-                            color = sp.ink,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            softWrap = false,
-                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
-                            modifier = Modifier.padding(horizontal = 6.dp),
-                        )
+                        Icon(sp.icon, null, tint = sp.ink, modifier = Modifier.size(24.dp))
+                        Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                            Text(
+                                sp.title,
+                                color = sp.ink,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier
+                                    .layout { measurable, constraints ->
+                                        val placeable = measurable.measure(androidx.compose.ui.unit.Constraints(maxWidth = constraints.maxHeight.coerceAtLeast(1)))
+                                        layout(placeable.height, placeable.width) {
+                                            placeable.placeWithLayer(-(placeable.width - placeable.height) / 2, (placeable.width - placeable.height) / 2) { rotationZ = 90f }
+                                        }
+                                    },
+                            )
+                        }
                         Box(Modifier.width(44.dp).height(2.dp).clip(appCorner(1)).background(sp.ink.copy(alpha = 0.4f)))
                     }
                 }

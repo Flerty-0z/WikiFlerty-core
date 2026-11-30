@@ -1569,8 +1569,16 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val bg = if (page == PageTheme.Ink) null else com.flerty.wikiflerty.ui.PageBackgrounds.active()
         val density = resources.displayMetrics.density
         val margins = if (::bookArea.isInitialized) bookArea.layoutParams as? ViewGroup.MarginLayoutParams else null
-        val top = (margins?.topMargin ?: 0) / density
-        val extra = top + (margins?.bottomMargin ?: 0) / density
+        var top = (margins?.topMargin ?: 0) / density
+        var extra = top + (margins?.bottomMargin ?: 0) / density
+        val web = pageWebView()
+        val root = findViewById<View>(R.id.reader_root)
+        if (web != null && root != null && web.height > 0 && root.height > 0) {
+            val w = IntArray(2).also { web.getLocationInWindow(it) }
+            val r = IntArray(2).also { root.getLocationInWindow(it) }
+            top = (w[1] - r[1]) / density
+            extra = (root.height - web.height) / density
+        }
         val layers = bg?.let { com.flerty.wikiflerty.ui.PageBackgrounds.css(it, page.text, pageAccent().toLong() and 0xFFFFFFFFL, page.isLight, top, extra) }.orEmpty()
         val color = String.format("#%06X", page.background.toInt() and 0xFFFFFF)
         val css = if (layers.isEmpty()) "" else "html,html:root:not(#wf-z){background:$layers,$color!important;background-attachment:fixed!important}body{background:transparent!important}"
@@ -1578,6 +1586,42 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private val pageBgHook: () -> Unit = { applyPageBg() }
+
+    private fun pageWebView(): android.webkit.WebView? {
+        if (!::bookArea.isInitialized) return null
+        var found: android.webkit.WebView? = null
+        fun walk(v: View) {
+            if (found != null) return
+            if (v is android.webkit.WebView) {
+                if (v.isShown && v.height > 0) found = v
+                return
+            }
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(bookArea)
+        return found
+    }
+
+    private val clearedBacks = java.util.WeakHashMap<View, android.graphics.drawable.Drawable>()
+
+    private fun clearPageBacks(root: View?) {
+        val container = findViewById<View>(R.id.navigator_container) ?: return
+        val on = settings.pageTheme != PageTheme.Ink && com.flerty.wikiflerty.ui.PageBackgrounds.active() != null
+        if (!on) {
+            clearedBacks.entries.toList().forEach { (v, d) -> v.background = d }
+            clearedBacks.clear()
+            return
+        }
+        fun walk(v: View) {
+            if (v is android.webkit.WebView) return
+            v.background?.let { d ->
+                clearedBacks[v] = d
+                v.background = null
+            }
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(root ?: container)
+    }
 
     private val pageBgTick = androidx.compose.runtime.mutableIntStateOf(0)
 
@@ -1597,6 +1641,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private fun applyPageBg() {
         pageBgTick.intValue++
+        clearPageBacks(null)
+        if (::bookArea.isInitialized) bookArea.postDelayed({ clearPageBacks(null) }, 450)
         if (!::navigator.isInitialized) return
         lifecycleScope.launch { runCatching { navigator.evaluateJavascript(pageBgCall()) } }
     }
@@ -2191,6 +2237,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         supportFragmentManager.registerFragmentLifecycleCallbacks(object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
             override fun onFragmentViewCreated(fm: androidx.fragment.app.FragmentManager, f: androidx.fragment.app.Fragment, v: View, savedInstanceState: Bundle?) {
                 rasterWebViews(v)
+                clearPageBacks(v)
             }
         }, true)
 

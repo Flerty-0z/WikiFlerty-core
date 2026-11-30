@@ -81,7 +81,8 @@ class OpdsStore(private val context: Context) {
         val arr = JSONArray(prefs.getString("catalogs", "[]"))
         (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
-            OpdsCatalog(o.getString("id"), o.getString("title"), o.getString("url"), o.optString("user"), o.optString("pass"))
+            val url = o.getString("url").replace("://m.gutenberg.org/", "://www.gutenberg.org/")
+            OpdsCatalog(o.getString("id"), o.getString("title"), url, o.optString("user"), o.optString("pass"))
         }
     }.getOrElse { emptyList() }
 
@@ -167,12 +168,13 @@ class OpdsStore(private val context: Context) {
 
     private fun get(catalog: OpdsCatalog, url: String, accept: String, limit: Long = 8L * 1024 * 1024): Pair<ByteArray, String> {
         var current = url
-        repeat(6) {
+        var retried = false
+        repeat(7) {
             val conn = (URL(current).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000
                 readTimeout = 40_000
                 instanceFollowRedirects = false
-                setRequestProperty("User-Agent", "WikiFlerty OPDS")
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) WikiFlerty/1.0")
                 setRequestProperty("Accept", accept)
                 if (catalog.user.isNotBlank() && URL(current).host == URL(catalog.url).host) {
                     val token = Base64.encodeToString("${catalog.user}:${catalog.pass}".toByteArray(), Base64.NO_WRAP)
@@ -198,6 +200,13 @@ class OpdsStore(private val context: Context) {
                 }
                 if (code == 401 || code == 403) throw OpdsException(if (catalog.user.isBlank()) "Каталог просит логин и пароль" else "Логин или пароль не подошли")
                 if (code == 404) throw OpdsException("Страница каталога не найдена")
+                if ((code == 503 || code == 429 || code == 502) && !retried) {
+                    retried = true
+                    Thread.sleep(1500)
+                    return@repeat
+                }
+                if (code == 503 || code == 502) throw OpdsException("Каталог сейчас недоступен — попробуй позже")
+                if (code == 429) throw OpdsException("Каталог просит подождать — слишком много запросов")
                 if (code !in 200..299) throw OpdsException("Каталог ответил ошибкой $code")
                 val out = java.io.ByteArrayOutputStream()
                 conn.inputStream.use { input ->
@@ -221,7 +230,7 @@ class OpdsStore(private val context: Context) {
 
     companion object {
         val suggested = listOf(
-            OpdsCatalog("gutenberg", "Project Gutenberg", "https://m.gutenberg.org/ebooks.opds/"),
+            OpdsCatalog("gutenberg", "Project Gutenberg", "https://www.gutenberg.org/ebooks.opds/"),
         )
 
         fun parse(xml: String, base: String): OpdsFeed {

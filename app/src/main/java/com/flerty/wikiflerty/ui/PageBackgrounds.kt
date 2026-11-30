@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -325,19 +326,29 @@ private fun PageBgTile(title: String, bg: PageBg?, selected: Boolean, page: Long
         if (bg == null) {
             Icon(AppIcons.Close, null, tint = Color(text).copy(alpha = 0.4f), modifier = Modifier.align(Alignment.Center).size(18.dp))
         }
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val weight = if (selected) FontWeight.Bold else FontWeight.Medium
+        val room = with(density) { (width - 12.dp).toPx() }
+        val nameSize = remember(title, width, selected) {
+            val longest = title.split(' ').maxByOrNull { it.length }.orEmpty()
+            var s = 10f
+            while (s > 6.5f && measurer.measure(longest, androidx.compose.ui.text.TextStyle(fontSize = s.sp, fontWeight = weight), softWrap = false).size.width > room) s -= 0.5f
+            s
+        }
         Text(
             title,
             color = Color(text),
-            fontSize = 9.5.sp,
-            lineHeight = 11.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            textAlign = TextAlign.Center,
+            fontSize = nameSize.sp,
+            lineHeight = (nameSize + 2f).sp,
+            fontWeight = weight,
+            textAlign = TextAlign.Start,
             maxLines = 2,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .background(Color(page).copy(alpha = 0.72f))
-                .padding(horizontal = 4.dp, vertical = 5.dp),
+                .padding(horizontal = 6.dp, vertical = 5.dp),
         )
     }
 }

@@ -689,10 +689,24 @@ private fun RoomPage(roomId: String, state: Community.State, askRules: () -> Uni
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            when {
-                view.off -> Box(Modifier.padding(16.dp)) { OffCard() }
-                !view.loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { KitSpinner(Modifier.size(28.dp)) }
-                msgs.isEmpty() && view.locked.isEmpty() -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            val stage = when {
+                view.off -> 0
+                !view.loaded || view.room != roomId -> 1
+                msgs.isEmpty() && view.locked.isEmpty() -> 2
+                else -> 3
+            }
+            AnimatedContent(
+                stage,
+                transitionSpec = {
+                    (fadeIn(Motion.tween(280, 60)) + androidx.compose.animation.slideInVertically(Motion.tween(320)) { it / 30 }) togetherWith fadeOut(Motion.fade(140))
+                },
+                modifier = Modifier.fillMaxSize(),
+                label = "room-stage",
+            ) { st ->
+            when (st) {
+                0 -> Box(Modifier.padding(16.dp)) { OffCard() }
+                1 -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { KitSpinner(Modifier.size(28.dp)) }
+                2 -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                     Tile(if (book) AppIcons.Book else AppIcons.Chat, 60.dp)
                     Spacer(Modifier.height(12.dp))
                     Text(if (book) "Обсуждение пока пустое" else "Здесь пока тихо", color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -747,6 +761,7 @@ private fun RoomPage(roomId: String, state: Community.State, askRules: () -> Uni
                         }
                     }
                 }
+            }
             }
             ReturnButton(backStack.isNotEmpty(), Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 14.dp)) {
                 if (backStack.isNotEmpty()) jumpTo = backStack.removeAt(backStack.lastIndex)

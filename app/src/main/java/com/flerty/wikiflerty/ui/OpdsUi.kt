@@ -116,22 +116,27 @@ private fun CatalogList() {
     var editing by remember { mutableStateOf<OpdsCatalog?>(null) }
     var removing by remember { mutableStateOf<OpdsCatalog?>(null) }
     val free = OpdsStore.suggested.filter { s -> catalogs.none { it.url == s.url } }
+    var lastFree by remember { mutableStateOf(free) }
+    if (free.isNotEmpty()) lastFree = free
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp).navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TabbedFrame("Мои каталоги", icon = AppIcons.Globe, trailing = { CountBadge(catalogs.size) }) {
             Column(Modifier.padding(vertical = 8.dp).animateContentSize(Motion.tween(240)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (catalogs.isEmpty()) {
+                AnimatedVisibility(catalogs.isEmpty(), enter = expandVertically(Motion.tween(260)) + fadeIn(Motion.fade(200)), exit = shrinkVertically(Motion.tween(220)) + fadeOut(Motion.fade(120))) {
                     Text("Пока пусто — добавь адрес каталога", color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
                 }
                 catalogs.forEach { c ->
                     androidx.compose.runtime.key(c.id) {
+                        val shown = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
+                        AnimatedVisibility(shown, enter = expandVertically(Motion.tween(280)) + fadeIn(Motion.tween(240, 60))) {
                         CatalogRow(c, trailing = {
                             Box(Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Open) { editing = c }, contentAlignment = Alignment.Center) {
                                 Icon(AppIcons.Pencil, "Изменить", tint = AppColors.Muted, modifier = Modifier.size(17.dp))
                             }
                         }) { OpdsNav.open(c) }
+                        }
                     }
                 }
                 ActionPill("Добавить каталог", AppIcons.Plus) { adding = true }
@@ -140,7 +145,7 @@ private fun CatalogList() {
         AnimatedVisibility(free.isNotEmpty(), enter = expandVertically(Motion.tween(260)) + fadeIn(Motion.fade(200)), exit = shrinkVertically(Motion.tween(220)) + fadeOut(Motion.fade(140))) {
             TabbedFrame("Свободные библиотеки", icon = AppIcons.Book) {
                 Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    free.forEach { s ->
+                    lastFree.forEach { s ->
                         CatalogRow(s, trailing = {
                             Box(Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Add) { app.opds.add(s) }, contentAlignment = Alignment.Center) {
                                 Icon(AppIcons.Plus, "Добавить", tint = AppColors.Accent, modifier = Modifier.size(18.dp))
