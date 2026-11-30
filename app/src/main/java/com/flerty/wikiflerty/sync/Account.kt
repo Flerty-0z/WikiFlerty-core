@@ -235,7 +235,7 @@ class Account(private val app: App) {
     private fun relayError(c: HttpsURLConnection, fallback: String): ServerError {
         val text = runCatching { c.errorStream?.use { it.readBytes().decodeToString() } }.getOrNull().orEmpty()
         val json = runCatching { JSONObject(text) }.getOrElse { JSONObject() }
-        return ServerError(json.optString("error", "network"), json.optString("message").ifBlank { fallback })
+        return ServerError(json.optString("error", "network"), json.optString("message").takeIf { it.isNotBlank() }?.let { tr(it) } ?: fallback)
     }
 
     private fun putRelay(fp: String, file: File, mime: String) {
@@ -293,7 +293,7 @@ class Account(private val app: App) {
             if (code !in 200..299) {
                 val err = json.optString("error", "server")
                 if (err == "auth") forgetLocal()
-                throw ServerError(err, json.optString("message").ifBlank { tr("Сервер не ответил, попробуй позже") })
+                throw ServerError(err, json.optString("message").takeIf { it.isNotBlank() }?.let { tr(it) } ?: tr("Сервер не ответил, попробуй позже"))
             }
             return json
         } catch (e: ServerError) {

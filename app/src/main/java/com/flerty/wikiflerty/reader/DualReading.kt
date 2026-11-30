@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import com.flerty.wikiflerty.ai.AiException
 import com.flerty.wikiflerty.ai.AiManager
@@ -79,7 +80,7 @@ object DualTranslate {
     }
 
     suspend fun ai(manager: AiManager, batch: List<DualPara>, target: String, title: String): Map<Int, String> {
-        val provider = manager.current() ?: throw AiException("Нет ключа ИИ")
+        val provider = manager.current() ?: throw AiException(tr("Нет ключа ИИ"))
         val model = manager.settings.value.modelFor(provider)
         val lang = Translator.title(target)
         val body = batch.mapIndexed { i, p -> "[${i + 1}] " + p.text.replace(Regex("\\s+"), " ").trim() }.joinToString("\n")
@@ -100,7 +101,7 @@ object DualTranslate {
             val t = m.groupValues[2].trim()
             if (t.isNotEmpty()) found[p.key] = t
         }
-        if (found.isEmpty()) throw AiException("ИИ ответил не по форме")
+        if (found.isEmpty()) throw AiException(tr("ИИ ответил не по форме"))
         return found
     }
 

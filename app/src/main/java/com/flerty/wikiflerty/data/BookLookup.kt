@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.data
 
+import com.flerty.wikiflerty.tr
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -24,10 +25,10 @@ class LookupResult(
 
     val brings: List<String>
         get() = buildList {
-            if (description.isNotBlank()) add("Описание")
-            if (series.isNotEmpty()) add("Серия")
+            if (description.isNotBlank()) add(tr("Описание"))
+            if (series.isNotEmpty()) add(tr("Серия"))
             BookFacts.Shown.forEach { if (!facts[it].isNullOrBlank()) add(BookFacts.title(it)) }
-            if (genres.isNotEmpty()) add("Жанры")
+            if (genres.isNotEmpty()) add(tr("Жанры"))
         }
 }
 

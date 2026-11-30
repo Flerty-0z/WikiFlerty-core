@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.sync
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.net.Uri
 import com.flerty.wikiflerty.App
@@ -61,15 +62,15 @@ object OtherReaders {
                         if (e.isDirectory) continue
                         val bytes = zip.readBytes()
                         total += bytes.size
-                        if (total > 200L * 1024 * 1024) throw IllegalStateException("Файл копии слишком большой")
+                        if (total > 200L * 1024 * 1024) throw IllegalStateException(tr("Файл копии слишком большой"))
                         entries[e.name] = bytes
                     }
                 }
-            } ?: throw IllegalStateException("Не удалось открыть файл")
+            } ?: throw IllegalStateException(tr("Не удалось открыть файл"))
             when {
                 entries.keys.any { it.endsWith("_names.list") } -> moon(context, entries)
                 entries.containsKey("docs_1.json") || entries.keys.any { it.startsWith("docs_") && it.endsWith(".json") } -> readEra(entries)
-                else -> throw IllegalStateException("Это не резервная копия Moon+ Reader или ReadEra")
+                else -> throw IllegalStateException(tr("Это не резервная копия Moon+ Reader или ReadEra"))
             }
         }
     }
@@ -84,7 +85,7 @@ object OtherReaders {
             val key = (if (folder.isEmpty()) "" else "$folder/") + "${i + 1}.tag"
             return entries[key]
         }
-        val dbBytes = tag("databases/mrbooks.db") ?: throw IllegalStateException("В копии Moon+ нет базы книг")
+        val dbBytes = tag("databases/mrbooks.db") ?: throw IllegalStateException(tr("В копии Moon+ нет базы книг"))
         val tmp = File(context.cacheDir, "moon-import.db")
         tmp.writeBytes(dbBytes)
         File(tmp.path + "-journal").delete()
