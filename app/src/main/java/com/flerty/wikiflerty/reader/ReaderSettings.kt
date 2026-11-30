@@ -304,7 +304,7 @@ data class ReaderSettings(
                 bold = json.optBoolean("bold", d.bold),
                 bionic = json.optBoolean("bionic", d.bionic),
                 dual = json.optBoolean("dual", d.dual),
-                dualMode = json.optString("dualMode", d.dualMode).takeIf { it == "under" || it == "tap" } ?: d.dualMode,
+                dualMode = json.optString("dualMode", d.dualMode).takeIf { it == "under" || it == "tap" || it == "replace" } ?: d.dualMode,
                 dualEngine = json.optString("dualEngine", d.dualEngine).takeIf { it == "auto" || it == "ai" || it == "google" } ?: d.dualEngine,
                 markWords = true,
                 kitStyle = json.optBoolean("kitStyle", d.kitStyle),

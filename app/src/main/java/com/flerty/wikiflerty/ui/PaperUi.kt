@@ -130,6 +130,41 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
 
     var editing by remember { mutableIntStateOf(-1) }
     var searching by remember { mutableStateOf(false) }
+    var facts by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var looking by remember { mutableStateOf<String?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val scan = rememberLauncherForActivityResult(com.journeyapps.barcodescanner.ScanContract()) { result ->
+        val raw = result.contents ?: return@rememberLauncherForActivityResult
+        val code = com.flerty.wikiflerty.data.BookMetaReader.isbn(raw)
+        if (code == null) {
+            android.widget.Toast.makeText(context, "Это не ISBN. Наведи камеру на штрихкод на обороте книги", android.widget.Toast.LENGTH_LONG).show()
+            return@rememberLauncherForActivityResult
+        }
+        looking = code
+        scope.launch {
+            val found = com.flerty.wikiflerty.data.BookLookup.isbn(code)
+            if (found == null) {
+                looking = null
+                facts = mapOf(com.flerty.wikiflerty.data.BookFacts.Isbn to code)
+                android.widget.Toast.makeText(context, "Книга с ISBN $code не нашлась — заполни вручную", android.widget.Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            title = found.title
+            author = found.author
+            found.pages?.let { pages = it.toString() }
+            facts = found.facts
+            found.cover?.let { url ->
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        val file = java.io.File(context.cacheDir, "isbn-cover-${System.currentTimeMillis()}.jpg")
+                        java.net.URL(url).openStream().use { input -> file.outputStream().use { input.copyTo(it) } }
+                        if (file.length() > 2048) Uri.fromFile(file) else null
+                    }.getOrNull()
+                }?.let { cover = it; removeCover = false }
+            }
+            looking = null
+        }
+    }
 
     AppSheet(onDismiss, title = if (book == null) "Бумажная книга" else "Изменить книгу") {
         val close = sheetClose(onDismiss)
@@ -162,6 +197,33 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
                 }
             }
         }
+        if (book == null) {
+            val shape = appCorner(14)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .liveClick(shape, sound = FeedbackSound.Open, enabled = looking == null) {
+                        scan.launch(
+                            com.journeyapps.barcodescanner.ScanOptions()
+                                .setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.EAN_13)
+                                .setPrompt("Наведи камеру на штрихкод ISBN на обороте книги")
+                                .setBeepEnabled(false)
+                                .setOrientationLocked(false),
+                        )
+                    }
+                    .fieldSurface(shape, selected = true)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (looking != null) KitSpinner(Modifier.size(22.dp), AppColors.Accent) else Icon(AppIcons.Barcode, null, tint = AppColors.Accent, modifier = Modifier.size(24.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(if (looking != null) "Ищу книгу…" else "Сканировать штрихкод", color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(looking?.let { "ISBN $it" } ?: "Название, автор, страницы и обложка заполнятся сами", color = AppColors.Faint, fontSize = 12.sp)
+                }
+            }
+        }
         PaperField(title, "Название", AppIcons.Book) { editing = 0 }
         PaperField(author, "Автор", AppIcons.Pencil) { editing = 1 }
         PaperField(pages, "Сколько страниц в книге", AppIcons.Pages) { editing = 2 }
@@ -169,7 +231,8 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
             if (!ready) return@AppButton
             app.appScope.launch {
                 if (book == null) {
-                    app.library.addPaper(title, author, total!!, cover)
+                    val added = app.library.addPaper(title, author, total!!, cover)
+                    if (facts.isNotEmpty()) app.library.editDetails(added.id, facts, emptyList())
                 } else {
                     app.library.editPaper(book.id, title, author, total!!, cover)
                     if (cover == null && removeCover) app.library.removeCover(book.id)

@@ -2572,8 +2572,11 @@ private fun DualOptions(
         options = Translator.languages.map { PickerOption(it.code, it.title) },
         selectedId = settings.translateTo,
     ) { code -> onSettingsChange { it.copy(translateTo = code) } }
-    Segmented("Показ", listOf("Под абзацем", "По нажатию"), if (settings.dualMode == "tap") 1 else 0, icon = AppIcons.Pages) { i ->
-        onSettingsChange { it.copy(dualMode = if (i == 1) "tap" else "under") }
+    Segmented("Показ", listOf("Под абзацем", "По нажатию", "Только перевод"), when (settings.dualMode) { "tap" -> 1; "replace" -> 2; else -> 0 }, icon = AppIcons.Pages) { i ->
+        onSettingsChange { it.copy(dualMode = when (i) { 1 -> "tap"; 2 -> "replace"; else -> "under" }) }
+    }
+    com.flerty.wikiflerty.ui.Appear(settings.dualMode == "replace") {
+        com.flerty.wikiflerty.ui.HintNote("Текст книги заменяется переводом. Нажми на абзац — покажется оригинал, ещё раз — снова перевод.", AppIcons.Translate)
     }
     Segmented("Переводчик", listOf("ИИ", "Google"), if (settings.dualEngine == "google") 1 else 0, icon = AppIcons.Sparkle) { i ->
         onSettingsChange { it.copy(dualEngine = if (i == 1) "google" else "auto") }

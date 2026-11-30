@@ -1596,7 +1596,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 ui.dualStatus = null
                 return@launch
             }
-            if (known.isNotEmpty()) runCatching { navigator.evaluateJavascript(DualTranslate.putCall(known, "under", accent)) }
+            val shown = if (s.dualMode == "replace") "replace" else "under"
+            if (known.isNotEmpty()) runCatching { navigator.evaluateJavascript(DualTranslate.putCall(known, shown, accent)) }
             val missing = scan.items.filter { cache[DualCache.key(it.text)] == null }
             if (missing.isEmpty()) {
                 ui.dualStatus = null
@@ -1617,7 +1618,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 }
                 batch.forEach { p -> got[p.key]?.let { cache[DualCache.key(p.text)] = it } }
                 dualCache.save(href, target, cache)
-                runCatching { navigator.evaluateJavascript(DualTranslate.putCall(got, "under", accent)) }
+                runCatching { navigator.evaluateJavascript(DualTranslate.putCall(got, shown, accent)) }
                 done += batch.size
             }
             ui.dualStatus = null

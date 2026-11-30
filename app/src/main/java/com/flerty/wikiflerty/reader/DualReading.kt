@@ -148,7 +148,10 @@ object DualTranslate {
               ".wf-dual-tap.busy>span{animation:wfDualSpin .8s linear infinite}" +
               "@keyframes wfDualSpin{to{transform:rotate(360deg)}}" +
               ".wf-dual-tap.n{animation:wfTapIn .42s cubic-bezier(.2,.85,.25,1) both}" +
-              "@keyframes wfTapIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}";
+              "@keyframes wfTapIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}" +
+              "[data-wftr]{transition:opacity .16s ease}" +
+              "[data-wftr].wf-out{opacity:0}" +
+              "[data-wftr=\"o\"]{box-shadow:inset 2px 0 0 " + color + "88;padding-left:.5em!important}";
             if (st.textContent !== css) st.textContent = css;
           }
           function pick(sel) {
@@ -165,6 +168,7 @@ object DualTranslate {
             return list.length >= 3 ? list : pick(SEL + ",div");
           }
           function textOf(el) {
+            if (el.__wfOrigText) return el.__wfOrigText;
             var c = el.cloneNode(true);
             Array.prototype.forEach.call(c.querySelectorAll(".wf-dual,.wf-dual-tap,sup,rt"), function (x) { x.remove(); });
             return (c.textContent || "").replace(/\s+/g, " ").trim();
@@ -314,6 +318,40 @@ object DualTranslate {
             if (el.tagName === "LI") { var d = el.querySelector(":scope > .wf-dual"); el.insertBefore(b, d); } else el.appendChild(b);
             return b;
           }
+          function swapText(el, show) {
+            el.classList.add("wf-out");
+            setTimeout(function () {
+              if (show === "o") el.innerHTML = el.__wfOrigHtml;
+              else el.textContent = el.__wfTr;
+              el.setAttribute("data-wftr", show);
+              el.classList.remove("wf-out");
+              soft();
+            }, 160);
+          }
+          function replaceText(el, text) {
+            if (!el.__wfOrigHtml) {
+              el.__wfOrigHtml = el.innerHTML;
+              el.__wfOrigText = textOf(el);
+            }
+            el.__wfTr = text;
+            if (el.getAttribute("data-wftr") === "o") return false;
+            var fresh = !el.hasAttribute("data-wftr");
+            el.textContent = text;
+            el.setAttribute("data-wftr", "t");
+            return fresh;
+          }
+          document.addEventListener("click", function (e) {
+            if (mode !== "replace" || e.defaultPrevented) return;
+            var sel = window.getSelection && window.getSelection();
+            if (sel && !sel.isCollapsed) return;
+            if (e.target && e.target.closest && e.target.closest("a[href]")) return;
+            var el = e.target && e.target.closest ? e.target.closest("[data-wftr]") : null;
+            if (!el) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            track();
+            swapText(el, el.getAttribute("data-wftr") === "o" ? "t" : "o");
+          }, true);
           window.__wfDual = {
             scan: function () {
               var list = blocks(), items = [], first = -1;
@@ -331,6 +369,10 @@ object DualTranslate {
               Object.keys(map).forEach(function (k) {
                 var el = find(k);
                 if (!el) return;
+                if (mode === "replace") {
+                  if (replaceText(el, map[k])) changed = true;
+                  return;
+                }
                 var d = holder(el, k);
                 var inner = d.firstElementChild;
                 var fresh = !inner.textContent;
@@ -373,7 +415,12 @@ object DualTranslate {
               if (b) b.classList.remove("busy", "on");
             },
             off: function () {
-              var any = document.querySelector(".wf-dual,.wf-dual-tap");
+              var any = document.querySelector(".wf-dual,.wf-dual-tap,[data-wftr]");
+              document.querySelectorAll("[data-wftr]").forEach(function (el) {
+                if (el.__wfOrigHtml != null) el.innerHTML = el.__wfOrigHtml;
+                el.removeAttribute("data-wftr");
+                el.__wfOrigHtml = null; el.__wfOrigText = null; el.__wfTr = null;
+              });
               document.querySelectorAll(".wf-dual,.wf-dual-tap").forEach(function (x) { x.remove(); });
               if (any) relayout();
             }

@@ -31,8 +31,41 @@ class LookupResult(
         }
 }
 
+class IsbnBook(val isbn: String, val title: String, val author: String, val pages: Int?, val cover: String?, val facts: Map<String, String>)
+
 object BookLookup {
     class Outcome(val items: List<LookupResult>, val offline: Boolean)
+
+    suspend fun isbn(code: String): IsbnBook? = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        runCatching { isbnGoogle(code) }.getOrNull() ?: runCatching { isbnOpenLibrary(code) }.getOrNull()
+    }
+
+    private fun isbnGoogle(code: String): IsbnBook? {
+        val info = JSONObject(get("https://www.googleapis.com/books/v1/volumes?maxResults=1&q=isbn:" + enc(code)))
+            .optJSONArray("items").objects().firstOrNull()?.optJSONObject("volumeInfo") ?: return null
+        val title = listOf(info.text("title"), info.text("subtitle")).filter { it.isNotEmpty() }.joinToString(". ")
+        if (title.isBlank()) return null
+        val authors = info.optJSONArray("authors")?.let { a -> (0 until a.length()).joinToString(", ") { a.optString(it) } }.orEmpty()
+        val image = info.optJSONObject("imageLinks")?.let { l -> l.text("thumbnail").ifBlank { l.text("smallThumbnail") } }?.takeIf { it.isNotEmpty() }
+            ?.replace("http://", "https://")?.replace("&edge=curl", "")?.replace("zoom=1", "zoom=2")
+        val facts = LinkedHashMap<String, String>()
+        facts[BookFacts.Isbn] = code
+        info.text("publisher").takeIf { it.isNotEmpty() }?.let { facts[BookFacts.Publisher] = it }
+        BookMetaReader.year(info.text("publishedDate"))?.let { facts[BookFacts.Year] = it }
+        return IsbnBook(code, title, authors, info.optInt("pageCount").takeIf { it > 0 }, image, facts)
+    }
+
+    private fun isbnOpenLibrary(code: String): IsbnBook? {
+        val o = JSONObject(get("https://openlibrary.org/api/books?format=json&jscmd=data&bibkeys=ISBN:" + enc(code))).optJSONObject("ISBN:$code") ?: return null
+        val title = o.text("title").takeIf { it.isNotBlank() } ?: return null
+        val authors = o.optJSONArray("authors").objects().joinToString(", ") { it.text("name") }
+        val cover = o.optJSONObject("cover")?.let { c -> c.text("large").ifBlank { c.text("medium") } }?.takeIf { it.isNotEmpty() }
+        val facts = LinkedHashMap<String, String>()
+        facts[BookFacts.Isbn] = code
+        o.optJSONArray("publishers").objects().firstOrNull()?.text("name")?.takeIf { it.isNotEmpty() }?.let { facts[BookFacts.Publisher] = it }
+        BookMetaReader.year(o.text("publish_date"))?.let { facts[BookFacts.Year] = it }
+        return IsbnBook(code, title, authors, o.optInt("number_of_pages").takeIf { it > 0 }, cover, facts)
+    }
 
     private fun get(url: String): String {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
