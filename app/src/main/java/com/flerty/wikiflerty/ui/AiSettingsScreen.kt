@@ -66,11 +66,11 @@ private val Good get() = AppColors.Good
 private val Bad get() = AppColors.Bad
 
 private val TranslateLanguages = listOf(
-    tr("русский"), tr("английский"), tr("немецкий"), tr("французский"), tr("испанский"), tr("итальянский"), tr("португальский"),
-    tr("польский"), tr("чешский"), tr("украинский"), tr("белорусский"), tr("казахский"), tr("узбекский"), tr("киргизский"),
-    tr("татарский"), tr("азербайджанский"), tr("армянский"), tr("грузинский"), tr("турецкий"), tr("арабский"), tr("персидский"),
-    tr("иврит"), tr("хинди"), tr("китайский"), tr("японский"), tr("корейский"), tr("вьетнамский"), tr("индонезийский"),
-    tr("нидерландский"), tr("шведский"), tr("норвежский"), tr("финский"), tr("греческий"), tr("латинский"),
+    "русский", "английский", "немецкий", "французский", "испанский", "итальянский", "португальский",
+    "польский", "чешский", "украинский", "белорусский", "казахский", "узбекский", "киргизский",
+    "татарский", "азербайджанский", "армянский", "грузинский", "турецкий", "арабский", "персидский",
+    "иврит", "хинди", "китайский", "японский", "корейский", "вьетнамский", "индонезийский",
+    "нидерландский", "шведский", "норвежский", "финский", "греческий", "латинский",
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -138,7 +138,7 @@ fun AiSettingsContent(ai: AiManager, modifier: Modifier = Modifier) {
             PickerRow(
                 label = tr("Переводить на"),
                 icon = AppIcons.Translate,
-                options = TranslateLanguages.map { PickerOption(it, it.replaceFirstChar { c -> c.uppercase() }) },
+                options = TranslateLanguages.map { PickerOption(it, tr(it).replaceFirstChar { c -> c.uppercase() }) },
                 selectedId = settings.translateTo,
             ) { language -> ai.store.update { it.copy(translateTo = language) } }
             SettingSwitch(tr("Без спойлеров"), settings.noSpoilers, hint = tr("ИИ знает только то, что ты уже прочитал"), icon = AppIcons.Lock) { v ->

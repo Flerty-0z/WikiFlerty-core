@@ -90,7 +90,7 @@ data class AiSettings(
     val custom: List<CustomAi> = emptyList(),
     val models: Map<String, String> = emptyMap(),
     val modelLists: Map<String, List<AiModel>> = emptyMap(),
-    val translateTo: String = tr("русский"),
+    val translateTo: String = if (com.flerty.wikiflerty.Lang.en) "английский" else "русский",
     val style: String = "short",
     val noSpoilers: Boolean = true,
 ) {
@@ -146,7 +146,7 @@ data class AiSettings(
                 custom = custom.orEmpty(),
                 models = models.orEmpty(),
                 modelLists = lists.orEmpty(),
-                translateTo = json.optString("translateTo", tr("русский")),
+                translateTo = json.optString("translateTo", if (com.flerty.wikiflerty.Lang.en) "английский" else "русский"),
                 style = json.optString("style", "short"),
                 noSpoilers = json.optBoolean("noSpoilers", true),
             )

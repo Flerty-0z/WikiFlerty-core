@@ -177,7 +177,7 @@ class Community(private val app: App) {
     private fun parseState(j: JSONObject): State {
         val rooms = j.optJSONArray("rooms").objects().map { r ->
             val last = r.optJSONObject("last")?.let { Preview(it.optLong("id"), it.optString("login"), it.optString("text"), it.optLong("at")) }
-            Room(r.optString("id"), r.optString("title"), r.optString("icon"), r.optInt("online"), last)
+            Room(r.optString("id"), com.flerty.wikiflerty.tr(r.optString("title")), r.optString("icon"), r.optInt("online"), last)
         }
         val me = j.optJSONObject("me")?.let { m ->
             Me(
@@ -187,12 +187,12 @@ class Community(private val app: App) {
                 muted = m.optLong("muted"),
                 banned = m.optBoolean("banned"),
                 why = m.optString("why"),
-                mentions = m.optJSONArray("mentions").objects().map { Mention(it.optLong("id"), it.optString("room"), it.optString("from"), it.optString("text"), it.optLong("at"), it.optString("title")) },
+                mentions = m.optJSONArray("mentions").objects().map { Mention(it.optLong("id"), it.optString("room"), it.optString("from"), it.optString("text"), it.optLong("at"), com.flerty.wikiflerty.tr(it.optString("title"))) },
                 reports = m.optInt("reports"),
                 rights = m.optJSONArray("mod").strings(),
             )
         } ?: Me()
-        val latest = j.optJSONObject("latest")?.let { Preview(it.optLong("id"), it.optString("login"), it.optString("text"), it.optLong("at"), it.optString("room"), it.optString("roomTitle")) }
+        val latest = j.optJSONObject("latest")?.let { Preview(it.optLong("id"), it.optString("login"), it.optString("text"), it.optLong("at"), it.optString("room"), com.flerty.wikiflerty.tr(it.optString("roomTitle"))) }
         return State(
             loaded = true,
             on = j.optBoolean("on", true),
@@ -514,7 +514,7 @@ class Community(private val app: App) {
         if (account.state.value.login == null) return emptyList()
         val after = maxOf(mentionSeen, prefs.getLong("notified", 0L))
         val j = account.chat("state", base().put("mention", after), timeout = 15_000)
-        val list = j.optJSONObject("me")?.optJSONArray("mentions").objects().map { Mention(it.optLong("id"), it.optString("room"), it.optString("from"), it.optString("text"), it.optLong("at"), it.optString("title")) }
+        val list = j.optJSONObject("me")?.optJSONArray("mentions").objects().map { Mention(it.optLong("id"), it.optString("room"), it.optString("from"), it.optString("text"), it.optLong("at"), com.flerty.wikiflerty.tr(it.optString("title"))) }
         list.maxOfOrNull { it.id }?.let { prefs.edit().putLong("notified", it).apply() }
         return list
     }
