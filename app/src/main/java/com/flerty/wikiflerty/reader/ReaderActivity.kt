@@ -2185,7 +2185,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         loadHeroes(session.bookId)
         ui.comicMode = ComicModes.get(this, bookId)
         ReaderPageBg.changed = pageBgHook
-        setupFullPageBg()
         ui.onComicMode = ::setComicMode
         val initial = settings
         refreshBoot()
@@ -2228,6 +2227,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         super.onCreate(savedInstanceState)
         com.flerty.wikiflerty.ui.HighRefresh.apply(window)
         setContentView(R.layout.activity_reader)
+        setupFullPageBg()
         ui.handleColor = selectionAccent()
         ui.onHandleDrag = { phase, start, x, y -> onHandleDrag(phase, start, x, y) }
         ui.onSelectionNext = { selectionNextPage() }

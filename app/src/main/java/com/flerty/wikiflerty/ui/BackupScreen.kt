@@ -112,6 +112,8 @@ fun BackupContent() {
     }
 }
 
+private var cloudBackupsCache: List<com.flerty.wikiflerty.sync.Account.CloudBackup>? = null
+
 @Composable
 private fun CloudBackupGroup() {
     val context = LocalContext.current
@@ -120,17 +122,22 @@ private fun CloudBackupGroup() {
     val state by account.state.collectAsStateWithLifecycle()
     if (!account.available || !state.signedIn) return
     val scope = rememberCoroutineScope()
-    var list by remember { mutableStateOf<List<com.flerty.wikiflerty.sync.Account.CloudBackup>?>(null) }
+    var list by remember { mutableStateOf(cloudBackupsCache) }
     var busy by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf<com.flerty.wikiflerty.sync.Account.CloudBackup?>(null) }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
-    fun reload() = scope.launch { account.backups().onSuccess { list = it } }
+    fun reload() = scope.launch { account.backups().onSuccess { cloudBackupsCache = it; list = it } }
     LaunchedEffect(Unit) { reload() }
     val day = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
     val shown = remember { SimpleDateFormat("d MMMM", Locale("ru")) }
     TabbedFrame("Облачные копии", icon = AppIcons.Cloud, trailing = { CountBadge(list?.size ?: 0) }) {
-        Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            list?.forEach { b ->
+        Column(Modifier.padding(vertical = 8.dp)) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !list.isNullOrEmpty(),
+                enter = androidx.compose.animation.expandVertically(Motion.tween(320), expandFrom = Alignment.Top) + androidx.compose.animation.fadeIn(Motion.tween(260, 80)),
+                exit = androidx.compose.animation.shrinkVertically(Motion.tween(240)) + androidx.compose.animation.fadeOut(Motion.fade(160)),
+            ) {
+            Ribbon(list.orEmpty(), key = { it.day }, modifier = Modifier.padding(bottom = 8.dp), preview = 3, spacing = 8.dp) { _, b ->
                 val label = runCatching { shown.format(day.parse(b.day)!!) }.getOrDefault(b.day)
                 Row(
                     Modifier
@@ -151,6 +158,7 @@ private fun CloudBackupGroup() {
                         contentAlignment = Alignment.Center,
                     ) { Icon(AppIcons.Rotate, "Восстановить", tint = AppColors.Accent, modifier = Modifier.size(19.dp)) }
                 }
+            }
             }
             AppButton(if (busy) "Подожди…" else "Сохранить копию сейчас", primary = false, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Sync) {
                 if (busy) return@AppButton

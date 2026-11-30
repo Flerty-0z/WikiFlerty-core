@@ -122,8 +122,7 @@ fun YearHeatmapCard(days: Map<String, Map<String, DayEntry>>, perDay: Map<LocalD
             YearGrid(y, perDay, frozen, selected) { selected = it }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            Spacer(Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally)) {
             if (frozen.any { it.year == year }) {
                 Icon(AppIcons.Snow, "Заморозка", tint = IceColor, modifier = Modifier.padding(end = 4.dp).size(13.dp))
             }

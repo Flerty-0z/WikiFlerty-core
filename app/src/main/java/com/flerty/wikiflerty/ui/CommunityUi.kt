@@ -1685,7 +1685,6 @@ private fun ModPage() {
                     ActionPill("Назначить модератора", AppIcons.Plus) { modAdd = true }
                 }
             }
-            HintNote("Строка — человек, столбец — право. Долгое нажатие на имя — снять модератора.", AppIcons.Grid)
         }
         TitlePill("Жалобы", icon = AppIcons.Flag)
         if (m.reports.isEmpty()) HintNote("Жалоб нет", AppIcons.Check)
@@ -1767,20 +1766,13 @@ private fun rightColor(r: String): Color = when (r) {
 
 @Composable
 private fun ModRightsTable(mods: List<Pair<String, List<String>>>, all: List<String>, onChange: (String, List<String>) -> Unit, onRemove: (String) -> Unit) {
-    val cell = 44.dp
+    val cell = 30.dp
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.weight(1f))
             all.forEach { r ->
-                Column(Modifier.width(cell), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Icon(rightIcons[r] ?: AppIcons.Check, null, tint = rightColor(r), modifier = Modifier.size(16.dp))
-                    Text(
-                        rightTitles[r] ?: r,
-                        color = AppColors.Muted,
-                        maxLines = 1,
-                        softWrap = false,
-                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 10.sp, stepSize = 0.5.sp),
-                    )
+                Box(Modifier.width(cell), contentAlignment = Alignment.Center) {
+                    Icon(rightIcons[r] ?: AppIcons.Check, rightTitles[r], tint = rightColor(r), modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -1803,19 +1795,18 @@ private fun ModRightsTable(mods: List<Pair<String, List<String>>>, all: List<Str
                         val on = r in rights
                         val fill by androidx.compose.animation.animateColorAsState(if (on) AppColors.Accent else Color.Transparent, Motion.fade(200), label = "mod-cell")
                         val edge by androidx.compose.animation.animateColorAsState(if (on) AppColors.Accent else AppColors.PanelBorder, Motion.fade(200), label = "mod-edge")
-                        Box(Modifier.width(cell).height(cell), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier.width(cell).height(40.dp).liveClick(appCorner(8), sound = if (on) FeedbackSound.Uncheck else FeedbackSound.Check, pressedScale = 0.85f) {
+                                onChange(login, if (on) rights - r else rights + r)
+                            },
+                            contentAlignment = Alignment.Center,
+                        ) {
                             Box(
-                                Modifier
-                                    .size(30.dp)
-                                    .liveClick(appCorner(9), sound = if (on) FeedbackSound.Uncheck else FeedbackSound.Check, pressedScale = 0.85f) {
-                                        onChange(login, if (on) rights - r else rights + r)
-                                    }
-                                    .background(fill, appCorner(9))
-                                    .border(1.5.dp, edge, appCorner(9)),
+                                Modifier.size(20.dp).background(fill, appCorner(6)).border(1.5.dp, edge, appCorner(6)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 androidx.compose.animation.AnimatedVisibility(on, enter = scaleIn(Motion.tween(180)) + fadeIn(Motion.fade(160)), exit = scaleOut(Motion.tween(140)) + fadeOut(Motion.fade(120))) {
-                                    Icon(AppIcons.Check, rightTitles[r], tint = accentContent, modifier = Modifier.size(16.dp))
+                                    Icon(AppIcons.Check, rightTitles[r], tint = accentContent, modifier = Modifier.size(13.dp))
                                 }
                             }
                         }
