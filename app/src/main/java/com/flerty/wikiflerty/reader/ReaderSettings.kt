@@ -157,7 +157,7 @@ data class ReaderSettings(
     val quickButtons: List<String> = QuickButton.defaults.map { it.id },
     val selectionButtons: List<String> = SelectionButton.defaults.map { it.id },
     val selectionMore: List<String> = SelectionButton.defaultMore.map { it.id },
-    val translateTo: String = "ru",
+    val translateTo: String = if (com.flerty.wikiflerty.Lang.en) "en" else "ru",
     val sounds: Boolean = true,
     val soundVolume: Double = 0.35,
     val haptics: Boolean = true,
