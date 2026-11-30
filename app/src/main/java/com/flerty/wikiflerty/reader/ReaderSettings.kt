@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,12 +21,12 @@ enum class PageTheme(
     val text: Long,
     val readiumBase: ReadiumTheme,
 ) {
-    Dark("dark", "Тёмная", 0xFF101113, 0xFFD6D4CE, ReadiumTheme.DARK),
-    Black("black", "Чёрная", 0xFF000000, 0xFFC2C2CA, ReadiumTheme.DARK),
-    Night("night", "Ночь", 0xFF0E1420, 0xFFC9D1E0, ReadiumTheme.DARK),
-    Sepia("sepia", "Сепия", 0xFF231D16, 0xFFE0D3BC, ReadiumTheme.DARK),
-    Paper("paper", "Бумага", 0xFFEFE6D2, 0xFF3B3328, ReadiumTheme.LIGHT),
-    Light("light", "Светлая", 0xFFF6F3EC, 0xFF2A2724, ReadiumTheme.LIGHT),
+    Dark("dark", tr("Тёмная"), 0xFF101113, 0xFFD6D4CE, ReadiumTheme.DARK),
+    Black("black", tr("Чёрная"), 0xFF000000, 0xFFC2C2CA, ReadiumTheme.DARK),
+    Night("night", tr("Ночь"), 0xFF0E1420, 0xFFC9D1E0, ReadiumTheme.DARK),
+    Sepia("sepia", tr("Сепия"), 0xFF231D16, 0xFFE0D3BC, ReadiumTheme.DARK),
+    Paper("paper", tr("Бумага"), 0xFFEFE6D2, 0xFF3B3328, ReadiumTheme.LIGHT),
+    Light("light", tr("Светлая"), 0xFFF6F3EC, 0xFF2A2724, ReadiumTheme.LIGHT),
     Ink("ink", "E-Ink", 0xFFFFFFFF, 0xFF000000, ReadiumTheme.LIGHT),
     ;
 
@@ -39,12 +40,12 @@ enum class PageTheme(
 }
 
 enum class PageAnimation(val id: String, val title: String) {
-    Curl("curl", "Загиб"),
-    Flip("flip", "3D-поворот"),
-    Cover("cover", "Накрытие"),
-    Depth("depth", "Глубина"),
-    Fade("fade", "Плавно"),
-    None("none", "Нет"),
+    Curl("curl", tr("Загиб")),
+    Flip("flip", tr("3D-поворот")),
+    Cover("cover", tr("Накрытие")),
+    Depth("depth", tr("Глубина")),
+    Fade("fade", tr("Плавно")),
+    None("none", tr("Нет")),
     ;
 
     companion object {
@@ -53,9 +54,9 @@ enum class PageAnimation(val id: String, val title: String) {
 }
 
 enum class ScreenOrientation(val id: String, val title: String) {
-    Auto("auto", "Авто"),
-    Portrait("portrait", "Книжный"),
-    Landscape("landscape", "Альбомный"),
+    Auto("auto", tr("Авто")),
+    Portrait("portrait", tr("Книжный")),
+    Landscape("landscape", tr("Альбомный")),
     ;
 
     companion object {
@@ -64,24 +65,24 @@ enum class ScreenOrientation(val id: String, val title: String) {
 }
 
 enum class QuickButton(val id: String, val title: String, val ai: Boolean = false) {
-    Toc("toc", "Главы"),
-    Font("font", "Шрифт"),
-    Theme("theme", "Тема"),
-    Scroll("scroll", "Листание"),
-    Screen("screen", "Экран"),
-    Notes("notes", "Заметки"),
-    Bookmarks("bookmarks", "Закладки"),
-    People("people", "Персонажи"),
-    Listen("listen", "Слушать"),
-    Search("search", "Поиск"),
-    Auto("auto", "Авто"),
-    AiRecap("ai_recap", "Пересказ главы", ai = true),
-    AiQuiz("ai_quiz", "Тест по главе", ai = true),
-    AiTeacher("ai_teacher", "ИИ-Учитель", ai = true),
-    AiHeroes("ai_heroes", "Герои книги", ai = true),
-    AiHistory("ai_history", "История ИИ", ai = true),
-    Discuss("discuss", "Обсуждение"),
-    Ambience("ambience", "Атмосфера"),
+    Toc("toc", tr("Главы")),
+    Font("font", tr("Шрифт")),
+    Theme("theme", tr("Тема")),
+    Scroll("scroll", tr("Листание")),
+    Screen("screen", tr("Экран")),
+    Notes("notes", tr("Заметки")),
+    Bookmarks("bookmarks", tr("Закладки")),
+    People("people", tr("Персонажи")),
+    Listen("listen", tr("Слушать")),
+    Search("search", tr("Поиск")),
+    Auto("auto", tr("Авто")),
+    AiRecap("ai_recap", tr("Пересказ главы"), ai = true),
+    AiQuiz("ai_quiz", tr("Тест по главе"), ai = true),
+    AiTeacher("ai_teacher", tr("ИИ-Учитель"), ai = true),
+    AiHeroes("ai_heroes", tr("Герои книги"), ai = true),
+    AiHistory("ai_history", tr("История ИИ"), ai = true),
+    Discuss("discuss", tr("Обсуждение")),
+    Ambience("ambience", tr("Атмосфера")),
     ;
 
     companion object {
@@ -92,17 +93,17 @@ enum class QuickButton(val id: String, val title: String, val ai: Boolean = fals
 }
 
 enum class SelectionButton(val id: String, val title: String) {
-    Note("note", "Заметка"),
-    Marker("marker", "Маркер"),
-    Translate("translate", "Перевод"),
-    Dictionary("dictionary", "В словарь"),
-    Ai("ai", "Спросить ИИ"),
-    Quote("quote", "Цитата"),
-    Person("person", "Персонаж"),
-    Copy("copy", "Копировать"),
-    Chapter("chapter", "Глава"),
-    Listen("listen", "Слушать отсюда"),
-    Chat("chat", "В чат"),
+    Note("note", tr("Заметка")),
+    Marker("marker", tr("Маркер")),
+    Translate("translate", tr("Перевод")),
+    Dictionary("dictionary", tr("В словарь")),
+    Ai("ai", tr("Спросить ИИ")),
+    Quote("quote", tr("Цитата")),
+    Person("person", tr("Персонаж")),
+    Copy("copy", tr("Копировать")),
+    Chapter("chapter", tr("Глава")),
+    Listen("listen", tr("Слушать отсюда")),
+    Chat("chat", tr("В чат")),
     ;
 
     companion object {
@@ -432,7 +433,7 @@ object AutoScroll {
     fun pageDelayMs(speed: Int): Long = pageSeconds[(speed - 1).coerceIn(0, 9)] * 1000L
     fun pixelsPerSecond(speed: Int): Int = pixels[(speed - 1).coerceIn(0, 9)]
     fun label(speed: Int, scroll: Boolean): String =
-        if (scroll) "Скорость $speed" else "${pageSeconds[(speed - 1).coerceIn(0, 9)]} с/стр"
+        if (scroll) tr("Скорость {0}", speed) else tr("{0} с/стр", pageSeconds[(speed - 1).coerceIn(0, 9)])
 }
 
 fun ReaderSettings.selectionLayout(): Pair<List<SelectionButton>, List<SelectionButton>> {

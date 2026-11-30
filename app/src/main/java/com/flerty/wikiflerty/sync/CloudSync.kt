@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.sync
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.util.Base64
 import com.flerty.wikiflerty.App
@@ -42,10 +43,10 @@ class CloudSync(private val app: App) {
 
     data class Device(val id: String, val name: String, val seen: Long, val self: Boolean)
 
-    class WrongCode : Exception("Код не подходит")
-    class UnknownCode : Exception("Такого кода нет. Проверь, что он введён без ошибок")
+    class WrongCode : Exception(tr("Код не подходит"))
+    class UnknownCode : Exception(tr("Такого кода нет. Проверь, что он введён без ошибок"))
     private class Conflict : Exception()
-    class Removed : Exception("Этот телефон удалили из синхронизации на другом устройстве")
+    class Removed : Exception(tr("Этот телефон удалили из синхронизации на другом устройстве"))
 
     private val prefs = app.getSharedPreferences("cloud_sync", Context.MODE_PRIVATE)
     private val _status = MutableStateFlow(
@@ -98,7 +99,7 @@ class CloudSync(private val app: App) {
             val d = list.optJSONObject(id) ?: return@mapNotNull null
             val seen = d.optLong("seen")
             if (id != deviceId && removed.optLong(id, -1) >= seen) return@mapNotNull null
-            Device(id, d.optString("name").ifBlank { "Устройство" }, seen, id == deviceId)
+            Device(id, d.optString("name").ifBlank { tr("Устройство") }, seen, id == deviceId)
         }.toMutableList()
         if (_status.value.enabled && out.none { it.self }) out += Device(deviceId, deviceName, prefs.getLong("lastSync", 0), true)
         return out.sortedWith(compareByDescending<Device> { it.self }.thenByDescending { it.seen })
@@ -230,7 +231,7 @@ class CloudSync(private val app: App) {
     }
 
     private suspend fun runSync(requireExisting: Boolean): Result<MergeReport> = withContext(Dispatchers.IO) {
-        val code = _status.value.code ?: return@withContext Result.failure(IllegalStateException("Синхронизация выключена"))
+        val code = _status.value.code ?: return@withContext Result.failure(IllegalStateException(tr("Синхронизация выключена")))
         _status.value = _status.value.copy(running = true)
         val push = wantPush || requireExisting || System.currentTimeMillis() - prefs.getLong("lastPush", 0) >= PUSH_EVERY
         wantPush = false
@@ -249,8 +250,8 @@ class CloudSync(private val app: App) {
 
     private fun describe(e: Throwable): String = when (e) {
         is WrongCode, is UnknownCode, is Removed -> e.message.orEmpty()
-        is IOException -> "Нет связи с сервером. Попробую позже"
-        else -> "Не получилось синхронизировать"
+        is IOException -> tr("Нет связи с сервером. Попробую позже")
+        else -> tr("Не получилось синхронизировать")
     }
 
     private class PartRef(val gen: String, val n: Int)

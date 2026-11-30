@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.widget
 
+import com.flerty.wikiflerty.tr
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -83,9 +84,9 @@ class WordWidget : AppWidgetProvider() {
         private const val KEY_LAST = "last"
 
         private val stopWords = setOf(
-            "это", "и", "в", "на", "не", "что", "как", "он", "она", "они", "мы", "вы", "я", "ты", "но", "да", "же", "бы",
-            "ли", "то", "так", "уже", "ещё", "еще", "вот", "там", "тут", "был", "была", "было", "были", "есть", "его", "её",
-            "ее", "их", "мне", "меня", "тебя", "себя", "для", "при", "про", "под", "над", "из", "за", "от", "до", "по", "со",
+            tr("это"), tr("и"), tr("в"), tr("на"), tr("не"), tr("что"), tr("как"), tr("он"), tr("она"), tr("они"), tr("мы"), tr("вы"), tr("я"), tr("ты"), tr("но"), tr("да"), tr("же"), tr("бы"),
+            tr("ли"), tr("то"), tr("так"), tr("уже"), tr("ещё"), tr("еще"), tr("вот"), tr("там"), tr("тут"), tr("был"), tr("была"), tr("было"), tr("были"), tr("есть"), tr("его"), tr("её"),
+            tr("ее"), tr("их"), tr("мне"), tr("меня"), tr("тебя"), tr("себя"), tr("для"), tr("при"), tr("про"), tr("под"), tr("над"), tr("из"), tr("за"), tr("от"), tr("до"), tr("по"), tr("со"),
             "the", "a", "an", "and", "or", "of", "to", "in", "is", "it",
         )
 
@@ -113,7 +114,7 @@ class WordWidget : AppWidgetProvider() {
         fun preview(context: Context, art: WidgetArt, skin: WidgetSkin): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_word)
             val c = art.base(280, 280)
-            paint(art, skin, c, 280, "Безмятежность", "Состояние полного спокойствия, когда ничто не тревожит", "Евгений Онегин", "", true)
+            paint(art, skin, c, 280, tr("Безмятежность"), tr("Состояние полного спокойствия, когда ничто не тревожит"), tr("Евгений Онегин"), "", true)
             views.setImageViewBitmap(R.id.word_art, c.bitmap)
             views.setViewVisibility(R.id.word_buttons, View.GONE)
             return views
@@ -185,7 +186,7 @@ class WordWidget : AppWidgetProvider() {
         private fun paint(art: WidgetArt, skin: WidgetSkin, c: WidgetArt.Canvased, hDp: Int, wordText: String, meaningText: String, book: String?, context: String, shown: Boolean) {
             val d = skin.density
             val pad = 18 * d
-            art.label(c, "Повтори слово", pad, pad + 4 * d)
+            art.label(c, tr("Повтори слово"), pad, pad + 4 * d)
             val top = pad + art.labelHeight() + 14 * d
             val textW = c.w - pad * 2
             val buttonsH = 40 * d
@@ -209,11 +210,11 @@ class WordWidget : AppWidgetProvider() {
                 val gap = 8 * d
                 val bw = (textW - gap) / 2f
                 val by = c.h - pad - buttonsH
-                art.pill(c, RectF(pad, by, pad + bw, by + buttonsH), "↻ Не помню", filled = false)
-                art.pill(c, RectF(pad + bw + gap, by, pad + bw * 2 + gap, by + buttonsH), "✓ Помню", filled = true)
+                art.pill(c, RectF(pad, by, pad + bw, by + buttonsH), tr("↻ Не помню"), filled = false)
+                art.pill(c, RectF(pad + bw + gap, by, pad + bw * 2 + gap, by + buttonsH), tr("✓ Помню"), filled = true)
             } else {
                 book?.takeIf { it.isNotBlank() }?.let { title ->
-                    val src = art.layout("из «$title»", art.paint(art.monoFace, 11.5f, skin.faint), textW, maxLines = 1, align = Layout.Alignment.ALIGN_NORMAL)
+                    val src = art.layout(tr("из «{0}»", title), art.paint(art.monoFace, 11.5f, skin.faint), textW, maxLines = 1, align = Layout.Alignment.ALIGN_NORMAL)
                     art.draw(c, src, pad, y)
                     y += src.height + 16 * d
                 }
@@ -225,7 +226,7 @@ class WordWidget : AppWidgetProvider() {
                     art.draw(c, art.layout(highlight(l.text.toString(), wordText, skin.accent), l.paint, textW - 12 * d, 1.22f, l.lineCount), pad + 12 * d, y)
                 }
                 val by = c.h - pad - buttonsH
-                art.pill(c, RectF(pad, by, c.w - pad, by + buttonsH), "Показать значение", filled = false)
+                art.pill(c, RectF(pad, by, c.w - pad, by + buttonsH), tr("Показать значение"), filled = false)
             }
         }
 
@@ -238,9 +239,9 @@ class WordWidget : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.word_root, flip)
 
             if (entry == null) {
-                art.label(c, "Повтори слово", pad, pad + 4 * d)
+                art.label(c, tr("Повтори слово"), pad, pad + 4 * d)
                 val top = pad + art.labelHeight() + 14 * d
-                val t = art.fit("Выдели незнакомое слово в книге и нажми «Словарь» — оно будет появляться здесь для повторения", art.serifFace, skin.text, c.w - pad * 2, c.h - top - pad, 17f, 12.5f)
+                val t = art.fit(tr("Выдели незнакомое слово в книге и нажми «Словарь» — оно будет появляться здесь для повторения"), art.serifFace, skin.text, c.w - pad * 2, c.h - top - pad, 17f, 12.5f)
                 art.draw(c, t, pad, top)
                 views.setViewVisibility(R.id.word_buttons, View.GONE)
                 views.setImageViewBitmap(R.id.word_art, c.bitmap)

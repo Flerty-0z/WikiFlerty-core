@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import com.flerty.wikiflerty.ui.revealScroll
 import com.flerty.wikiflerty.ui.Reveal
 import kotlinx.coroutines.launch
@@ -193,7 +194,7 @@ private fun HistoryChip(label: String, mark: String?, selected: Boolean, onClick
     }
 }
 
-private val historyDate = java.time.format.DateTimeFormatter.ofPattern("d MMM, HH:mm", java.util.Locale.forLanguageTag("ru"))
+private val historyDate = java.time.format.DateTimeFormatter.ofPattern("d MMM, HH:mm", com.flerty.wikiflerty.Lang.locale)
 
 @Composable
 fun AiHistoryContent(bridge: HistoryBridge, modifier: Modifier = Modifier) {
@@ -223,13 +224,13 @@ fun AiHistoryContent(bridge: HistoryBridge, modifier: Modifier = Modifier) {
         }
         if (all.isNotEmpty()) {
             item(key = "search") {
-                com.flerty.wikiflerty.ui.SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = "Поиск по истории")
+                com.flerty.wikiflerty.ui.SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = tr("Поиск по истории"))
             }
         }
         if (actions.size > 1) {
             item(key = "actions") {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    HistoryChip("Все", null, actionFilter == null) { actionFilter = null }
+                    HistoryChip(tr("Все"), null, actionFilter == null) { actionFilter = null }
                     actions.forEach { id ->
                         val a = AiAction.entries.firstOrNull { it.id == id } ?: return@forEach
                         HistoryChip(a.title, a.mark, actionFilter == id) { actionFilter = if (actionFilter == id) null else id }
@@ -239,14 +240,14 @@ fun AiHistoryContent(bridge: HistoryBridge, modifier: Modifier = Modifier) {
         }
         if (q.isNotEmpty() && records.isNotEmpty()) {
             item(key = "found") {
-                Text("Найдено: ${records.size}", color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
+                Text(tr("Найдено: {0}", records.size), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
             }
         }
         if (records.isEmpty() && all.isNotEmpty()) {
             item(key = "nothing") {
                 Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(AppIcons.Search, null, tint = AppColors.Faint, modifier = Modifier.size(28.dp))
-                    Text("Ничего не найдено", color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Ничего не найдено"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -254,8 +255,8 @@ fun AiHistoryContent(bridge: HistoryBridge, modifier: Modifier = Modifier) {
             item(key = "empty") {
                 Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(AppIcons.Clock, null, tint = AppColors.Faint, modifier = Modifier.size(28.dp))
-                    Text("Пока пусто", color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Здесь появятся чаты с ИИ", color = AppColors.Muted, fontSize = 13.sp)
+                    Text(tr("Пока пусто"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Здесь появятся чаты с ИИ"), color = AppColors.Muted, fontSize = 13.sp)
                 }
             }
         }
@@ -291,7 +292,7 @@ fun AiHistoryContent(bridge: HistoryBridge, modifier: Modifier = Modifier) {
                             )
                         }
                         Text(
-                            highlighted(record.fragment.ifBlank { "Без отрывка" }, q),
+                            highlighted(record.fragment.ifBlank { tr("Без отрывка") }, q),
                             color = AppColors.Text,
                         
                             fontSize = 14.sp,
@@ -326,7 +327,7 @@ fun AiHistoryContent(bridge: HistoryBridge, modifier: Modifier = Modifier) {
         }
         if (all.isNotEmpty() && q.isEmpty() && actionFilter == null) item(key = "clear") {
             Text(
-                if (state.book == null) "Очистить всю историю" else "Очистить историю книги",
+                if (state.book == null) tr("Очистить всю историю") else tr("Очистить историю книги"),
                 color = AppColors.Bad,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -336,16 +337,16 @@ fun AiHistoryContent(bridge: HistoryBridge, modifier: Modifier = Modifier) {
     }
     toDelete?.let { r ->
         com.flerty.wikiflerty.ui.ConfirmSheet(
-            title = "Удалить чат?",
+            title = tr("Удалить чат?"),
             text = "«${r.fragment.take(100)}»",
-            confirm = "Удалить",
+            confirm = tr("Удалить"),
             onConfirm = { bridge.onDelete(r) },
             onDismiss = { toDelete = null },
         )
     }
     if (picking) {
         com.flerty.wikiflerty.ui.BookPickerSheet(
-            title = "Книги",
+            title = tr("Книги"),
             choices = state.choices.toList(),
             total = state.total,
             selectedId = state.book,
@@ -355,9 +356,9 @@ fun AiHistoryContent(bridge: HistoryBridge, modifier: Modifier = Modifier) {
     }
     if (clearing) {
         com.flerty.wikiflerty.ui.ConfirmSheet(
-            title = "Очистить историю?",
-            text = if (state.book == null) "Все чаты с ИИ по всем книгам удалятся." else "Все чаты с ИИ по этой книге удалятся.",
-            confirm = "Очистить",
+            title = tr("Очистить историю?"),
+            text = if (state.book == null) tr("Все чаты с ИИ по всем книгам удалятся.") else tr("Все чаты с ИИ по этой книге удалятся."),
+            confirm = tr("Очистить"),
             onConfirm = bridge.onClear,
             onDismiss = { clearing = false },
         )
@@ -380,14 +381,14 @@ fun AiMenuContent(bridge: AiBridge, onSetup: () -> Unit, onStarted: () -> Unit, 
                 Modifier.fillMaxWidth().fieldSurface(appCorner(16)).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("Нейросеть не подключена", color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("Нейросеть не подключена"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "Добавь ключ Claude, ChatGPT, Gemini или DeepSeek.",
+                    tr("Добавь ключ Claude, ChatGPT, Gemini или DeepSeek."),
                     color = AppColors.Muted,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
                 )
-                AccentButton("Подключить нейросеть", onClick = onSetup)
+                AccentButton(tr("Подключить нейросеть"), onClick = onSetup)
             }
             return@Column
         }
@@ -429,7 +430,7 @@ fun AiMenuContent(bridge: AiBridge, onSetup: () -> Unit, onStarted: () -> Unit, 
                     MessageInput(
                         value = question,
                         onChange = { question = it },
-                        placeholder = "Твой вопрос об этом отрывке…",
+                        placeholder = tr("Твой вопрос об этом отрывке…"),
                         streaming = false,
                         onSend = {
                             if (question.isNotBlank()) {
@@ -459,7 +460,7 @@ fun AiMenuContent(bridge: AiBridge, onSetup: () -> Unit, onStarted: () -> Unit, 
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(AppIcons.Clock, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
-                Text("История", color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(tr("История"), color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
     }
@@ -507,14 +508,14 @@ fun AiChatContent(bridge: AiBridge, modifier: Modifier = Modifier) {
                         Text(error, color = AppColors.Bad, fontSize = 13.sp, lineHeight = 18.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                             Text(
-                                "Повторить",
+                                tr("Повторить"),
                                 color = AppColors.Accent,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.liveClick(appCorner(8), onClick = bridge.onRetry).padding(vertical = 4.dp),
                             )
                             Text(
-                                "Другая модель",
+                                tr("Другая модель"),
                                 color = AppColors.Accent,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -554,20 +555,20 @@ fun AiChatContent(bridge: AiBridge, modifier: Modifier = Modifier) {
                 }
                 if (chat.action == AiAction.Debate) {
                     OutlineButton(
-                        if (chat.savedToNotes) "✓ В заметках" else "Сохранить спор в заметку",
+                        if (chat.savedToNotes) tr("✓ В заметках") else tr("Сохранить спор в заметку"),
                         enabled = !chat.savedToNotes,
                         modifier = Modifier.fillMaxWidth(),
                         onClick = bridge.onSaveNote,
                     )
                 } else if (chat.action.forSelection) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AccentButton(
-                        if (chat.savedToDictionary) "✓ В словаре" else "В словарь",
+                        if (chat.savedToDictionary) tr("✓ В словаре") else tr("В словарь"),
                         enabled = !chat.savedToDictionary,
                         modifier = Modifier.weight(1f),
                         onClick = bridge.onSaveDictionary,
                     )
                     OutlineButton(
-                        if (chat.savedToNotes) "✓ В заметках" else "В заметку",
+                        if (chat.savedToNotes) tr("✓ В заметках") else tr("В заметку"),
                         enabled = !chat.savedToNotes,
                         modifier = Modifier.weight(1f),
                         onClick = bridge.onSaveNote,
@@ -579,7 +580,7 @@ fun AiChatContent(bridge: AiBridge, modifier: Modifier = Modifier) {
         MessageInput(
             value = input,
             onChange = { input = it },
-            placeholder = if (chat.action == AiAction.Teacher) "Твой ответ…" else "Спросить ещё…",
+            placeholder = if (chat.action == AiAction.Teacher) tr("Твой ответ…") else tr("Спросить ещё…"),
             streaming = chat.streaming,
             onSend = {
                 if (input.isNotBlank()) {
@@ -609,7 +610,7 @@ private fun ModelChip(bridge: AiBridge) {
         ) {
             Text("✦", color = AppColors.Accent, fontSize = 12.sp)
             Text(
-                "${chat.provider?.title ?: "ИИ"} · ${chat.model}",
+                "${chat.provider?.title ?: tr("ИИ")} · ${chat.model}",
                 color = AppColors.Muted,
                 fontSize = 12.sp,
                 maxLines = 1,
@@ -672,7 +673,7 @@ private fun UserBubble(bubble: AiBubble, first: Boolean, fragment: String) {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (first) {
-                Text("Из книги", color = AppColors.Faint, fontSize = 11.sp)
+                Text(tr("Из книги"), color = AppColors.Faint, fontSize = 11.sp)
                 Text(
                     fragment,
                     color = AppColors.Text,
@@ -757,7 +758,7 @@ private fun QuoteLink(quote: String, live: Boolean, onClick: () -> Unit) {
             lineHeight = 20.sp,
             modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 8.dp),
         )
-        Icon(AppIcons.Forward, "К месту в книге", tint = AppColors.Accent, modifier = Modifier.size(16.dp))
+        Icon(AppIcons.Forward, tr("К месту в книге"), tint = AppColors.Accent, modifier = Modifier.size(16.dp))
     }
 }
 
@@ -833,7 +834,7 @@ fun FollowBottom(listState: androidx.compose.foundation.lazy.LazyListState, item
 
 private val numbered = Regex("^\\s*(\\d{1,2})[.)]\\s*(.*)$")
 
-private enum class Verdict(val mark: String, val label: String) { Good("✅", "Верно"), Part("🟡", "Частично"), Bad("❌", "Мимо") }
+private enum class Verdict(val mark: String, val label: String) { Good("✅", tr("Верно")), Part("🟡", tr("Частично")), Bad("❌", tr("Мимо")) }
 
 private fun verdictOf(line: String): Verdict? = Verdict.entries.firstOrNull { line.startsWith(it.mark) }
 
@@ -945,10 +946,10 @@ private fun TeacherBubble(text: String, writing: Boolean, bridge: AiBridge) {
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(AppIcons.Sparkle, null, tint = AppColors.Warn, modifier = Modifier.size(14.dp))
-                            Text("Запомни", color = AppColors.Warn, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text(tr("Запомни"), color = AppColors.Warn, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                             if (!live) {
                                 Text(
-                                    if (saved) "✓ В карточках" else "В карточки",
+                                    if (saved) tr("✓ В карточках") else tr("В карточки"),
                                     color = if (saved) AppColors.Good else AppColors.Accent,
                                     fontSize = 12.5.sp,
                                     fontWeight = FontWeight.Bold,
@@ -971,7 +972,7 @@ private fun TeacherBubble(text: String, writing: Boolean, bridge: AiBridge) {
                         Modifier.fillMaxWidth().clip(appCorner(14)).background(AppColors.AccentTint).border(1.dp, AppColors.Accent.copy(alpha = 0.35f), appCorner(14)).padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(if (num != null) "Вопрос $num" else "Вопрос", color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(if (num != null) tr("Вопрос {0}", num) else tr("Вопрос"), color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                         Text(revealText(q, q.length, last, AppColors.Text), color = AppColors.Text, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
@@ -1011,7 +1012,7 @@ private fun DebateBody(raw: String, writing: Boolean) {
                     val rest = line.substringAfter(':', "").trim()
                     Text(
                         androidx.compose.ui.text.buildAnnotatedString {
-                            withStyle(androidx.compose.ui.text.SpanStyle(color = AppColors.Accent, fontWeight = FontWeight.Bold)) { append("Вопрос тебе: ") }
+                            withStyle(androidx.compose.ui.text.SpanStyle(color = AppColors.Accent, fontWeight = FontWeight.Bold)) { append(tr("Вопрос тебе: ")) }
                             append(revealText(rest, rest.length, last, AppColors.Text))
                         },
                         color = AppColors.Text,
@@ -1086,7 +1087,7 @@ private fun MessageInput(
                 .size(40.dp)
                 .liveClick(CircleShape, sound = FeedbackSound.Go, pressedScale = 0.88f) { if (streaming) onStop() else onSend() }
                 .background(if (streaming || value.isNotBlank()) AppColors.Accent else AppColors.Line)
-                .semantics { contentDescription = if (streaming) "Остановить" else "Отправить" },
+                .semantics { contentDescription = if (streaming) tr("Остановить") else tr("Отправить") },
             contentAlignment = Alignment.Center,
         ) {
             if (streaming) {

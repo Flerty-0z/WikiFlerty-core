@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.geometry.Offset
@@ -86,13 +87,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private enum class SettingsPage(val title: String) {
-    Ai("ИИ-помощник"),
-    Custom("Кастомизация"),
-    Ink("Режим E-Ink"),
-    Sound("Звук и отклик"),
-    Backup("Резервная копия"),
-    Sync("Аккаунт"),
-    Guide("Подсказки"),
+    Ai(tr("ИИ-помощник")),
+    Custom(tr("Кастомизация")),
+    Ink(tr("Режим E-Ink")),
+    Sound(tr("Звук и отклик")),
+    Backup(tr("Резервная копия")),
+    Sync(tr("Аккаунт")),
+    Guide(tr("Подсказки")),
 }
 
 @Composable
@@ -161,20 +162,23 @@ private fun SettingsHome(onAbout: (() -> Unit)?, onOpen: (SettingsPage) -> Unit)
     val studioContext = LocalContext.current
     val accountState by (studioContext.applicationContext as App).account.state.collectAsStateWithLifecycle()
     val accountLogin = accountState.login
+    var languageSheet by remember { mutableStateOf(false) }
     val rows = listOfNotNull<Triple<androidx.compose.ui.graphics.vector.ImageVector, Pair<String, String>, () -> Unit>>(
-        if (com.flerty.wikiflerty.BuildConfig.BUILD_TYPE == "studio") Triple(AppIcons.Video, "Сценарий" to "Съёмка роликов") { studioContext?.let { c -> runCatching { c.startActivity(android.content.Intent().setClassName(c, "com.flerty.wikiflerty.studio.StudioActivity")) } } } else null,
-        Triple(AppIcons.Person, "Аккаунт" to (accountLogin ?: "Вход, синхронизация и книги в облаке")) { onOpen(SettingsPage.Sync) },
-        Triple(AppIcons.Sparkle, "ИИ-помощник" to "Ключи, модели, перевод") { onOpen(SettingsPage.Ai) },
-        Triple(AppIcons.Theme, "Кастомизация" to "Цвета, форма, фон") { onOpen(SettingsPage.Custom) },
-        Triple(AppIcons.Ereader, "Режим E-Ink" to if (EInk.on) "Включён" else "Для электронных книг") { onOpen(SettingsPage.Ink) },
-        Triple(AppIcons.Sound, "Звук и отклик" to "Звуки и вибрация") { onOpen(SettingsPage.Sound) },
-        Triple(AppIcons.Help, "Подсказки" to "Все функции и где их найти") { onOpen(SettingsPage.Guide) },
-        Triple(AppIcons.Backup, "Резервная копия" to "Экспорт и импорт") { onOpen(SettingsPage.Backup) },
-        onAbout?.let { Triple(AppIcons.Info, "О приложении" to "Обновления, журнал сбоев", it) },
+        if (com.flerty.wikiflerty.BuildConfig.BUILD_TYPE == "studio") Triple(AppIcons.Video, tr("Сценарий") to tr("Съёмка роликов")) { studioContext?.let { c -> runCatching { c.startActivity(android.content.Intent().setClassName(c, "com.flerty.wikiflerty.studio.StudioActivity")) } } } else null,
+        Triple(AppIcons.Person, tr("Аккаунт") to (accountLogin ?: tr("Вход, синхронизация и книги в облаке"))) { onOpen(SettingsPage.Sync) },
+        Triple(AppIcons.Sparkle, tr("ИИ-помощник") to tr("Ключи, модели, перевод")) { onOpen(SettingsPage.Ai) },
+        Triple(AppIcons.Theme, tr("Кастомизация") to tr("Цвета, форма, фон")) { onOpen(SettingsPage.Custom) },
+        Triple(AppIcons.Globe, tr("Язык") to languageLabel(com.flerty.wikiflerty.Lang.choice)) { languageSheet = true },
+        Triple(AppIcons.Ereader, tr("Режим E-Ink") to if (EInk.on) tr("Включён") else tr("Для электронных книг")) { onOpen(SettingsPage.Ink) },
+        Triple(AppIcons.Sound, tr("Звук и отклик") to tr("Звуки и вибрация")) { onOpen(SettingsPage.Sound) },
+        Triple(AppIcons.Help, tr("Подсказки") to tr("Все функции и где их найти")) { onOpen(SettingsPage.Guide) },
+        Triple(AppIcons.Backup, tr("Резервная копия") to tr("Экспорт и импорт")) { onOpen(SettingsPage.Backup) },
+        onAbout?.let { Triple(AppIcons.Info, tr("О приложении") to tr("Обновления, журнал сбоев"), it) },
     )
     var query by rememberSaveable { mutableStateOf("") }
     val q = query.trim().lowercase()
-    SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = "Поиск по настройкам и функциям")
+    if (languageSheet) LanguageSheet { languageSheet = false }
+    SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = tr("Поиск по настройкам и функциям"))
     androidx.compose.animation.AnimatedContent(q.isEmpty(), transitionSpec = { fadeIn(Motion.fade(200)).togetherWith(fadeOut(Motion.fade(140))) }, label = "settings-search") { idle ->
         if (idle) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -201,7 +205,7 @@ private fun SettingsHome(onAbout: (() -> Unit)?, onOpen: (SettingsPage) -> Unit)
                     }
                 }
                 if (found.isNotEmpty()) {
-                    TabbedFrame("Где найти", icon = AppIcons.Help, inset = false) {
+                    TabbedFrame(tr("Где найти"), icon = AppIcons.Help, inset = false) {
                         found.take(limit).forEachIndexed { i, (group, e) ->
                             if (i > 0) ListDivider(Modifier.padding(horizontal = 14.dp))
                             Row(
@@ -221,7 +225,7 @@ private fun SettingsHome(onAbout: (() -> Unit)?, onOpen: (SettingsPage) -> Unit)
                         }
                         if (found.size > limit) {
                             Text(
-                                "Дальше · ещё ${found.size - limit}",
+                                tr("Дальше · ещё {0}", found.size - limit),
                                 color = AppColors.Accent,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -231,7 +235,7 @@ private fun SettingsHome(onAbout: (() -> Unit)?, onOpen: (SettingsPage) -> Unit)
                         }
                     }
                 }
-                if (pages.isEmpty() && found.isEmpty()) HintNote("Ничего не нашлось. Попробуй другое слово, например «озвучка» или «шрифт»", AppIcons.Search)
+                if (pages.isEmpty() && found.isEmpty()) HintNote(tr("Ничего не нашлось. Попробуй другое слово, например «озвучка» или «шрифт»"), AppIcons.Search)
             }
         }
     }
@@ -270,7 +274,7 @@ private fun NewsShowcase(onClick: () -> Unit) {
                     rotationZ = 12f * pulse
                 },
             )
-            Text("Что нового?", color = AppColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
+            Text(tr("Что нового?"), color = AppColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
             if (version.isNotBlank()) {
                 Box(
                     Modifier
@@ -342,12 +346,12 @@ private fun PageHeader(title: String, onBack: () -> Unit) {
 @Composable
 private fun InkContent() {
     SettingsGroup(null) {
-        SettingSwitch("Режим E-Ink", EInk.on, hint = "Чёрное на белом, без анимаций и декора", icon = AppIcons.Ereader) { v -> EInk.turn(v) }
+        SettingSwitch(tr("Режим E-Ink"), EInk.on, hint = tr("Чёрное на белом, без анимаций и декора"), icon = AppIcons.Ereader) { v -> EInk.turn(v) }
         SettingSegmented(
-            "Очистка экрана",
-            EInk.refreshChoices.map { if (it == 0) "Нет" else "$it стр." },
+            tr("Очистка экрана"),
+            EInk.refreshChoices.map { if (it == 0) tr("Нет") else tr("{0} стр.", it) },
             EInk.refreshChoices.indexOf(EInk.refresh).coerceAtLeast(0),
-            help = "Очистка мигает чёрным раз в несколько страниц и убирает следы на экране. Режим работает только на этом устройстве — шаблон и тема вернутся, когда выключишь",
+            help = tr("Очистка мигает чёрным раз в несколько страниц и убирает следы на экране. Режим работает только на этом устройстве — шаблон и тема вернутся, когда выключишь"),
         ) { i -> EInk.refreshEvery(EInk.refreshChoices[i]) }
     }
 }
@@ -357,11 +361,11 @@ private fun SoundContent() {
     val app = LocalContext.current.applicationContext as App
     val settings by app.readerSettings.settings.collectAsStateWithLifecycle()
     SettingsGroup(null) {
-        SettingSwitch("Звуки кнопок", settings.sounds, hint = null, icon = AppIcons.Sound) { v ->
+        SettingSwitch(tr("Звуки кнопок"), settings.sounds, hint = null, icon = AppIcons.Sound) { v ->
             app.readerSettings.update { it.copy(sounds = v) }
         }
         SettingSlider(
-            label = "Громкость",
+            label = tr("Громкость"),
             icon = AppIcons.Sound,
             value = settings.soundVolume.toFloat(),
             range = 0.1f..1f,
@@ -371,7 +375,7 @@ private fun SoundContent() {
             app.readerSettings.update { it.copy(soundVolume = v.toDouble()) }
             app.feedback.play(FeedbackSound.Tap)
         }
-        SettingSwitch("Лёгкая вибрация", settings.haptics, hint = null, icon = AppIcons.Vibration) { v ->
+        SettingSwitch(tr("Лёгкая вибрация"), settings.haptics, hint = null, icon = AppIcons.Vibration) { v ->
             app.readerSettings.update { it.copy(haptics = v) }
         }
     }
@@ -399,7 +403,7 @@ private fun CustomizationContent(header: @Composable () -> Unit) {
                 if (ok) {
                     store.update { it.copy(background = BackgroundKind.Image.id) }
                 } else {
-                    Toast.makeText(context, "Не удалось открыть картинку", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, tr("Не удалось открыть картинку"), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -413,7 +417,7 @@ private fun CustomizationContent(header: @Composable () -> Unit) {
                 if (ok) {
                     store.update { it.copy(background = BackgroundKind.Video.id) }
                 } else {
-                    Toast.makeText(context, "Не удалось открыть видео", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, tr("Не удалось открыть видео"), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -427,11 +431,11 @@ private fun CustomizationContent(header: @Composable () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
     revealItem(key = "header") { header() }
-    if (EInk.on) revealItem(key = "ink-note") { HintNote("Включён режим E-Ink — оформление упрощено", AppIcons.Ereader) }
+    if (EInk.on) revealItem(key = "ink-note") { HintNote(tr("Включён режим E-Ink — оформление упрощено"), AppIcons.Ereader) }
     revealItem(key = "preview") { StylePreview() }
 
     revealItem(key = "templates") {
-    TabbedFrame("Шаблоны оформления", icon = AppIcons.Palette, inset = false) {
+    TabbedFrame(tr("Шаблоны оформления"), icon = AppIcons.Palette, inset = false) {
         val current = Kit.of(style.kit)
         val start = Kit.shown.indexOf(current).coerceAtLeast(0)
         Kit.shown.forEach { rememberKitThumb(it, AppStyle.light, 124.dp, 176.dp) }
@@ -464,7 +468,7 @@ private fun CustomizationContent(header: @Composable () -> Unit) {
         val modeBox = androidx.compose.runtime.remember { arrayOf<androidx.compose.ui.geometry.Rect?>(null) }
         Box(Modifier.padding(horizontal = 14.dp, vertical = 8.dp).onGloballyPositioned { c -> modeBox[0] = c.boundsInWindow() }) {
             val modes = ThemeMode.entries
-            SettingSegmented(null, listOf("☀ Светлая", "☾ Тёмная", "◐ Система"), modes.indexOf(ThemeMode.of(style.mode))) { idx ->
+            SettingSegmented(null, listOf(tr("☀ Светлая"), tr("☾ Тёмная"), tr("◐ Система")), modes.indexOf(ThemeMode.of(style.mode))) { idx ->
                 if (modes[idx].id == style.mode) return@SettingSegmented
                 val b = modeBox[0]
                 val at = b?.let { Offset(it.left + it.width * (idx + 0.5f) / modes.size, it.center.y) }
@@ -480,8 +484,8 @@ private fun CustomizationContent(header: @Composable () -> Unit) {
     revealItem(key = "app-icon") { AppIconGroup() }
 
     revealItem(key = "colors") {
-    SettingsGroup("Цвета") {
-        Text("Акцентный цвет", color = AppColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+    SettingsGroup(tr("Цвета")) {
+        Text(tr("Акцентный цвет"), color = AppColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         FlowRow(
             Modifier.padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -527,59 +531,59 @@ private fun CustomizationContent(header: @Composable () -> Unit) {
     }
 
     revealItem(key = "shape") {
-    SettingsGroup("Форма и кнопки") {
+    SettingsGroup(tr("Форма и кнопки")) {
         SettingSlider(
-            label = "Скругление углов",
+            label = tr("Скругление углов"),
             icon = AppIcons.Corners,
             value = style.corners,
             range = 0f..1.6f,
-            format = { if (it < 0.05f) "Квадратные" else "${(it * 100).roundToInt()}%" },
+            format = { if (it < 0.05f) tr("Квадратные") else "${(it * 100).roundToInt()}%" },
         ) { v -> store.update { it.copy(corners = v) } }
         PickerRow(
-            label = "Вид активных кнопок",
+            label = tr("Вид активных кнопок"),
             icon = AppIcons.Press,
             options = ButtonLook.entries.map { look ->
                 PickerOption(
                     look.id,
                     look.title,
                     when (look) {
-                        ButtonLook.Soft -> "Полупрозрачный цветной фон"
-                        ButtonLook.Outline -> "Только цветная рамка"
-                        ButtonLook.Filled -> "Сплошной акцентный цвет"
+                        ButtonLook.Soft -> tr("Полупрозрачный цветной фон")
+                        ButtonLook.Outline -> tr("Только цветная рамка")
+                        ButtonLook.Filled -> tr("Сплошной акцентный цвет")
                     },
                 )
             },
             selectedId = ButtonLook.of(style.buttons).id,
         ) { id -> store.update { it.copy(buttons = id) } }
-        SettingSwitch("Контур панелей", style.outline, hint = null, icon = AppIcons.Outline) { v ->
+        SettingSwitch(tr("Контур панелей"), style.outline, hint = null, icon = AppIcons.Outline) { v ->
             store.update { it.copy(outline = v) }
         }
     }
     }
 
     revealItem(key = "motion") {
-    SettingsGroup("Анимации") {
+    SettingsGroup(tr("Анимации")) {
         SettingSwitch(
-            "Анимации",
+            tr("Анимации"),
             style.animations,
-            hint = if (style.animations) "Плавные переходы окон и кнопок" else "Всё появляется мгновенно",
+            hint = if (style.animations) tr("Плавные переходы окон и кнопок") else tr("Всё появляется мгновенно"),
             icon = AppIcons.Animation,
         ) { v -> store.update { it.copy(animations = v) } }
         Appear(style.animations) {
             PickerRow(
-                label = "Скорость",
+                label = tr("Скорость"),
                 icon = AppIcons.Speed,
                 options = MotionSpeed.entries.map { PickerOption(it.id, it.title, it.hint) },
                 selectedId = MotionSpeed.of(style.motionSpeed).id,
             ) { id -> store.update { it.copy(motionSpeed = id) } }
             PickerRow(
-                label = "Характер",
+                label = tr("Характер"),
                 icon = AppIcons.Sparkle,
                 options = MotionStyle.entries.map { PickerOption(it.id, it.title, it.hint) },
                 selectedId = MotionStyle.of(style.motionStyle).id,
             ) { id -> store.update { it.copy(motionStyle = id) } }
             PickerRow(
-                label = "Отклик кнопок",
+                label = tr("Отклик кнопок"),
                 icon = AppIcons.Gesture,
                 options = PressStrength.entries.map { PickerOption(it.id, it.title, it.hint) },
                 selectedId = PressStrength.of(style.press).id,
@@ -590,9 +594,9 @@ private fun CustomizationContent(header: @Composable () -> Unit) {
     }
 
     revealItem(key = "font") {
-    SettingsGroup("Текст интерфейса") {
+    SettingsGroup(tr("Текст интерфейса")) {
         SettingSlider(
-            label = "Размер текста",
+            label = tr("Размер текста"),
             icon = AppIcons.LineHeight,
             value = style.textScale,
             range = 0.85f..1.25f,
@@ -603,18 +607,18 @@ private fun CustomizationContent(header: @Composable () -> Unit) {
     }
 
     revealItem(key = "background") {
-    SettingsGroup("Фон приложения") {
+    SettingsGroup(tr("Фон приложения")) {
         PickerRow(
-            label = "Фон",
+            label = tr("Фон"),
             icon = AppIcons.Image,
             options = BackgroundKind.entries.map { kind ->
                 PickerOption(
                     kind.id,
                     kind.title,
                     when (kind) {
-                        BackgroundKind.None -> "Однотонный фон темы"
-                        BackgroundKind.Image -> "Своя картинка из галереи"
-                        BackgroundKind.Video -> "Своё видео со звуком"
+                        BackgroundKind.None -> tr("Однотонный фон темы")
+                        BackgroundKind.Image -> tr("Своя картинка из галереи")
+                        BackgroundKind.Video -> tr("Своё видео со звуком")
                     },
                     icon = when (kind) {
                         BackgroundKind.None -> AppIcons.Close
@@ -646,7 +650,7 @@ private fun CustomizationContent(header: @Composable () -> Unit) {
             Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 com.flerty.wikiflerty.ui.KitSpinner(Modifier.size(18.dp), AppColors.Accent)
                 Spacer(Modifier.width(10.dp))
-                Text("Загружаю…", color = AppColors.Muted, fontSize = 14.sp)
+                Text(tr("Загружаю…"), color = AppColors.Muted, fontSize = 14.sp)
             }
         }
         Appear(kind != BackgroundKind.None) {
@@ -662,21 +666,21 @@ private fun CustomizationContent(header: @Composable () -> Unit) {
                     .border(1.dp, AppColors.Accent.copy(alpha = 0.33f), shape),
                 contentAlignment = Alignment.Center,
             ) {
-                ActionLabel(if (kind == BackgroundKind.Image) "Выбрать другую картинку" else "Выбрать другое видео", AppColors.Accent, fontSize = 14.sp, iconSize = 20.dp, icon = if (kind == BackgroundKind.Image) AppIcons.Image else AppIcons.Video)
+                ActionLabel(if (kind == BackgroundKind.Image) tr("Выбрать другую картинку") else tr("Выбрать другое видео"), AppColors.Accent, fontSize = 14.sp, iconSize = 20.dp, icon = if (kind == BackgroundKind.Image) AppIcons.Image else AppIcons.Video)
             }
-            SettingSlider("Приглушение", style.backgroundDim, 0f..0.9f, ::percent, icon = AppIcons.Moon) { v ->
+            SettingSlider(tr("Приглушение"), style.backgroundDim, 0f..0.9f, ::percent, icon = AppIcons.Moon) { v ->
                 store.update { it.copy(backgroundDim = v) }
             }
             Appear(kind == BackgroundKind.Video) {
                 SettingSlider(
-                    "Звук видео",
+                    tr("Звук видео"),
                     style.videoVolume,
                     0f..1f,
-                    { if (it < 0.01f) "Без звука" else percent(it) },
+                    { if (it < 0.01f) tr("Без звука") else percent(it) },
                     icon = AppIcons.Sound,
                 ) { v -> store.update { it.copy(videoVolume = v) } }
                 PickerRow(
-                    label = "Во время чтения",
+                    label = tr("Во время чтения"),
                     icon = AppIcons.Book,
                     options = ReadingSound.entries.map {
                         PickerOption(
@@ -694,7 +698,7 @@ private fun CustomizationContent(header: @Composable () -> Unit) {
                 ) { id -> store.update { it.copy(readingSound = id) } }
             }
             Appear(kind == BackgroundKind.Image && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                SettingSlider("Размытие", style.backgroundBlur, 0f..30f, { if (it < 0.5f) "Нет" else "${it.roundToInt()}" }, icon = AppIcons.Drop) { v ->
+                SettingSlider(tr("Размытие"), style.backgroundBlur, 0f..30f, { if (it < 0.5f) tr("Нет") else "${it.roundToInt()}" }, icon = AppIcons.Drop) { v ->
                     store.update { it.copy(backgroundBlur = v) }
                 }
             }
@@ -714,7 +718,7 @@ private fun CustomizationContent(header: @Composable () -> Unit) {
             }
             .border(1.dp, Color(0x55F08A8A), resetShape),
         contentAlignment = Alignment.Center,
-    ) { ActionLabel("Сбросить оформление", AppColors.Bad, fontSize = 15.sp) }
+    ) { ActionLabel(tr("Сбросить оформление"), AppColors.Bad, fontSize = 15.sp) }
     }
     }
 }
@@ -730,7 +734,7 @@ private fun StylePreview() {
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Предпросмотр", color = AppColors.Muted, fontSize = 12.sp)
+        Text(tr("Предпросмотр"), color = AppColors.Muted, fontSize = 12.sp)
         Row(
             Modifier.fillMaxWidth().height(60.dp).panelSurface(appCorner(20)).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -753,9 +757,9 @@ private fun StylePreview() {
             Box(
                 Modifier.weight(1f).height(34.dp).clip(appCorner(9)).background(AppColors.AccentTintStrong),
                 contentAlignment = Alignment.Center,
-            ) { Text("Страницы", color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+            ) { Text(tr("Страницы"), color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             Box(Modifier.weight(1f).height(34.dp), contentAlignment = Alignment.Center) {
-                Text("Лента", color = AppColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("Лента"), color = AppColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(AppColors.Line)) {
@@ -812,7 +816,7 @@ private fun MotionPreview() {
                     .background(AppColors.Accent),
             )
         }
-        AppButton("Проверить", primary = true, modifier = Modifier.width(120.dp)) { on = !on }
+        AppButton(tr("Проверить"), primary = true, modifier = Modifier.width(120.dp)) { on = !on }
     }
 }
 
@@ -928,7 +932,7 @@ private fun KitCard(kit: Kit, selected: Boolean, onClick: () -> Unit) {
                     ) {
                         Icon(
                             AppIcons.Options,
-                            "Настроить шаблон",
+                            tr("Настроить шаблон"),
                             tint = ink,
                             modifier = Modifier.size(17.dp).graphicsLayer { rotationZ = -150f * (1f - strip.value) },
                         )
@@ -945,7 +949,7 @@ private fun AppIconGroup() {
     val context = LocalContext.current
     var current by remember { mutableStateOf(AppIconStyle.current(context)) }
     var asking by remember { mutableStateOf<AppIconStyle?>(null) }
-    TabbedFrame("Иконка приложения", icon = AppIcons.Grid, inset = false) {
+    TabbedFrame(tr("Иконка приложения"), icon = AppIcons.Grid, inset = false) {
         val styles = AppIconStyle.entries
         val start = styles.indexOf(current).coerceAtLeast(0)
         androidx.compose.foundation.lazy.LazyRow(
@@ -974,9 +978,9 @@ private fun AppIconGroup() {
     }
     asking?.let { style ->
         ConfirmSheet(
-            title = "Сменить иконку?",
-            text = "Иконка обновится через пару секунд. На некоторых телефонах ярлык пропадёт с рабочего стола — его нужно будет заново вынести из меню приложений.",
-            confirm = "Сменить",
+            title = tr("Сменить иконку?"),
+            text = tr("Иконка обновится через пару секунд. На некоторых телефонах ярлык пропадёт с рабочего стола — его нужно будет заново вынести из меню приложений."),
+            confirm = tr("Сменить"),
             danger = false,
             onConfirm = {
                 AppIconStyle.apply(context, style)
@@ -984,5 +988,45 @@ private fun AppIconGroup() {
             },
             onDismiss = { asking = null },
         )
+    }
+}
+
+private fun languageLabel(choice: String): String = when (choice) {
+    "ru" -> "Русский"
+    "en" -> "English"
+    else -> tr("Как в телефоне") + " · " + if (com.flerty.wikiflerty.Lang.en) "English" else "Русский"
+}
+
+@Composable
+private fun LanguageSheet(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val current = com.flerty.wikiflerty.Lang.choice
+    AppSheet(onDismiss = onDismiss, title = tr("Язык")) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("auto" to tr("Как в телефоне"), "ru" to "Русский", "en" to "English").forEach { (id, title) ->
+                val on = id == current
+                val shape = appCorner(14)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .liveClick(shape, sound = FeedbackSound.Segment, pressedScale = 0.98f) {
+                            if (on) return@liveClick
+                            com.flerty.wikiflerty.Lang.set(context, id)
+                            val restart = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                                ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                            if (restart != null) context.startActivity(restart)
+                            Runtime.getRuntime().exit(0)
+                        }
+                        .then(if (on) Modifier.accentHighlight(shape) else Modifier.fieldSurface(shape))
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(title, color = if (on) accentContent else AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    if (on) Icon(AppIcons.Check, null, tint = accentContent, modifier = Modifier.size(18.dp))
+                }
+            }
+            HintNote(tr("После выбора приложение перезапустится"), AppIcons.Info)
+        }
     }
 }

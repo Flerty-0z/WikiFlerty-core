@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
 import android.content.Context
@@ -104,11 +105,11 @@ object StudyQueue {
 }
 
 fun srsBadge(s: SrsState, now: Long = System.currentTimeMillis()): Pair<String, Color> = when {
-    s.isNew -> "Новое" to AppColors.Info
-    s.isLearning -> "Учу" to AppColors.Warn
-    s.isMastered -> "Выучено" to AppColors.Good
-    s.due <= now -> "Повторить" to AppColors.Warn
-    else -> "через ${Srs.wait(s.due - now)}" to AppColors.Muted
+    s.isNew -> tr("Новое") to AppColors.Info
+    s.isLearning -> tr("Учу") to AppColors.Warn
+    s.isMastered -> tr("Выучено") to AppColors.Good
+    s.due <= now -> tr("Повторить") to AppColors.Warn
+    else -> tr("через {0}", Srs.wait(s.due - now)) to AppColors.Muted
 }
 
 fun srsIcon(s: SrsState, now: Long = System.currentTimeMillis()): ImageVector = when {
@@ -152,7 +153,7 @@ private class WordSpeaker(context: Context, engine: String) {
     fun speak(text: String) {
         if (!ready) return
         val cyrillic = text.any { it in 'Ѐ'..'ӿ' }
-        runCatching { tts.language = if (cyrillic) Locale("ru") else Locale.ENGLISH }
+        runCatching { tts.language = if (cyrillic) Locale.forLanguageTag("ru") else Locale.ENGLISH }
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "word")
     }
 
@@ -230,15 +231,15 @@ fun FlashcardSession(onClose: () -> Unit, modifier: Modifier = Modifier) {
 
     Column(modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RoundButton(AppIcons.Close, "Закончить", onClose)
+            RoundButton(AppIcons.Close, tr("Закончить"), onClose)
             Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                Text("Карточки", color = AppColors.Text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                RollingText(if (queue.isEmpty()) "Готово" else "Осталось ${queue.size}") {
+                Text(tr("Карточки"), color = AppColors.Text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                RollingText(if (queue.isEmpty()) tr("Готово") else tr("Осталось {0}", queue.size)) {
                     Text(it, color = AppColors.Muted, fontSize = 12.sp)
                 }
             }
             AnimatedVisibility(visible = undo != null) {
-                RoundButton(AppIcons.Back, "Отменить последний ответ") { undoLast() }
+                RoundButton(AppIcons.Back, tr("Отменить последний ответ")) { undoLast() }
             }
         }
 
@@ -307,9 +308,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.StudyBody(
 ) {
     run {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            CountChip("Новые", newLeft, AppColors.Info, AppIcons.Sparkle, Modifier.weight(1f))
-            CountChip("Учу", learnLeft, AppColors.Warn, AppIcons.Bulb, Modifier.weight(1f))
-            CountChip("Повтор", reviewLeft, AppColors.Good, AppIcons.Rotate, Modifier.weight(1f))
+            CountChip(tr("Новые"), newLeft, AppColors.Info, AppIcons.Sparkle, Modifier.weight(1f))
+            CountChip(tr("Учу"), learnLeft, AppColors.Warn, AppIcons.Bulb, Modifier.weight(1f))
+            CountChip(tr("Повтор"), reviewLeft, AppColors.Good, AppIcons.Rotate, Modifier.weight(1f))
         }
         val total = answered + queue.size
         val done by animateFloatAsState(if (total == 0) 0f else answered.toFloat() / total, Motion.tween(420), label = "study-progress")
@@ -361,13 +362,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.StudyBody(
                     .liveClick(shape, sound = FeedbackSound.Page, pressedScale = 0.97f) { onFlip(current.id) }
                     .accentHighlight(shape),
                 contentAlignment = Alignment.Center,
-            ) { ActionLabel("Показать ответ", accentContent, fontSize = 16.sp) }
+            ) { ActionLabel(tr("Показать ответ"), accentContent, fontSize = 16.sp) }
         } else {
             Row(Modifier.fillMaxWidth().padding(bottom = 40.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GradeButton("Снова", Srs.label(current.srs, Grade.Again, now), AppColors.Bad, Modifier.weight(1f)) { onAnswer(current, Grade.Again) }
-                GradeButton("Трудно", Srs.label(current.srs, Grade.Hard, now), AppColors.Warn, Modifier.weight(1f)) { onAnswer(current, Grade.Hard) }
-                GradeButton("Хорошо", Srs.label(current.srs, Grade.Good, now), AppColors.Good, Modifier.weight(1f)) { onAnswer(current, Grade.Good) }
-                GradeButton("Легко", Srs.label(current.srs, Grade.Easy, now), AppColors.Accent, Modifier.weight(1f), filled = true) { onAnswer(current, Grade.Easy) }
+                GradeButton(tr("Снова"), Srs.label(current.srs, Grade.Again, now), AppColors.Bad, Modifier.weight(1f)) { onAnswer(current, Grade.Again) }
+                GradeButton(tr("Трудно"), Srs.label(current.srs, Grade.Hard, now), AppColors.Warn, Modifier.weight(1f)) { onAnswer(current, Grade.Hard) }
+                GradeButton(tr("Хорошо"), Srs.label(current.srs, Grade.Good, now), AppColors.Good, Modifier.weight(1f)) { onAnswer(current, Grade.Good) }
+                GradeButton(tr("Легко"), Srs.label(current.srs, Grade.Easy, now), AppColors.Accent, Modifier.weight(1f), filled = true) { onAnswer(current, Grade.Easy) }
             }
         }
         }
@@ -439,7 +440,7 @@ private fun SpeakButton(onSpeak: () -> Unit) {
     Box(
         Modifier.size(44.dp).liveClick(CircleShape, sound = FeedbackSound.Voice, onClick = onSpeak).background(AppColors.Accent.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center,
-    ) { Icon(AppIcons.Sound, "Произнести", tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
+    ) { Icon(AppIcons.Sound, tr("Произнести"), tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
 }
 
 @Composable
@@ -451,7 +452,7 @@ private fun CardFront(entry: DictionaryEntry, reverse: Boolean, onSpeak: () -> U
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text(
-            if (reverse) "Какое это слово?" else "Что это значит?",
+            if (reverse) tr("Какое это слово?") else tr("Что это значит?"),
             color = AppColors.Muted,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
@@ -475,7 +476,7 @@ private fun CardFront(entry: DictionaryEntry, reverse: Boolean, onSpeak: () -> U
                     )
                     if (hint) {
                         Text(
-                            "${entry.word.trim().take(1)}… · букв: ${entry.word.trim().length}",
+                            tr("{0}… · букв: {1}", entry.word.trim().take(1), entry.word.trim().length),
                             color = AppColors.Accent,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -514,7 +515,7 @@ private fun CardFront(entry: DictionaryEntry, reverse: Boolean, onSpeak: () -> U
             ) {
                 Icon(if (reverse) AppIcons.Bulb else AppIcons.Eye, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
                 Text(
-                    if (reverse) "Подсказка" else "Показать в книге",
+                    if (reverse) tr("Подсказка") else tr("Показать в книге"),
                     color = AppColors.Accent,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -590,13 +591,13 @@ private fun FinishedView(
             contentAlignment = Alignment.Center,
         ) { Icon(AppIcons.Check, null, tint = AppColors.Good, modifier = Modifier.size(40.dp)) }
         Text(
-            if (answered > 0) "На сегодня всё!" else "Повторять пока нечего",
+            if (answered > 0) tr("На сегодня всё!") else tr("Повторять пока нечего"),
             color = AppColors.Text,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
         )
         Text(
-            next?.let { "Следующие слова — через ${Srs.wait(it - System.currentTimeMillis())}" } ?: "Добавляй слова из книг — они появятся здесь",
+            next?.let { tr("Следующие слова — через {0}", Srs.wait(it - System.currentTimeMillis())) } ?: tr("Добавляй слова из книг — они появятся здесь"),
             color = AppColors.Muted,
             fontSize = 14.sp,
             textAlign = TextAlign.Center,
@@ -604,9 +605,9 @@ private fun FinishedView(
         StatPanel(
             null,
             listOf(
-                StatCell("Ответов", answered.toString(), icon = AppIcons.Check),
-                StatCell("Верно", if (answered > 0) "${correct * 100 / answered}%" else "—", icon = AppIcons.Target),
-                StatCell("Выучено", mastered.toString(), icon = AppIcons.StarFilled),
+                StatCell(tr("Ответов"), answered.toString(), icon = AppIcons.Check),
+                StatCell(tr("Верно"), if (answered > 0) "${correct * 100 / answered}%" else "—", icon = AppIcons.Target),
+                StatCell(tr("Выучено"), mastered.toString(), icon = AppIcons.StarFilled),
             ),
             columns = 3,
         )
@@ -617,7 +618,7 @@ private fun FinishedView(
                     .liveClick(shape, sound = FeedbackSound.Open, onClick = onMoreNew)
                     .border(1.dp, AppColors.Accent.copy(alpha = 0.4f), shape),
                 contentAlignment = Alignment.Center,
-            ) { ActionLabel("Ещё 10 новых слов", AppColors.Accent, fontSize = 15.sp) }
+            ) { ActionLabel(tr("Ещё 10 новых слов"), AppColors.Accent, fontSize = 15.sp) }
         }
         val shape = appCorner(16)
         Box(
@@ -625,7 +626,7 @@ private fun FinishedView(
                 .liveClick(shape, sound = FeedbackSound.Close, onClick = onClose)
                 .accentHighlight(shape),
             contentAlignment = Alignment.Center,
-        ) { ActionLabel("К словарю", accentContent, fontSize = 16.sp) }
+        ) { ActionLabel(tr("К словарю"), accentContent, fontSize = 16.sp) }
     }
 }
 
@@ -646,9 +647,9 @@ fun StudyCard(entries: List<DictionaryEntry>, onStart: () -> Unit, onSettings: (
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Сегодня повторить", color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                Text(tr("Сегодня повторить"), color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                 Text(
-                    "Выучено $mastered/${entries.size}" + if (today > 0) " · сегодня $today" else "",
+                    tr("Выучено {0}/{1}", mastered, entries.size) + if (today > 0) tr(" · сегодня {0}", today) else "",
                     color = AppColors.Muted,
                     fontSize = 12.sp,
                     maxLines = 1,
@@ -657,12 +658,12 @@ fun StudyCard(entries: List<DictionaryEntry>, onStart: () -> Unit, onSettings: (
             Box(
                 Modifier.size(40.dp).liveClick(CircleShape, sound = FeedbackSound.Sheet, onClick = onSettings).background(AppColors.Shade.copy(alpha = 0.07f)),
                 contentAlignment = Alignment.Center,
-            ) { Icon(AppIcons.Options, "Настройки карточек", tint = AppColors.Text, modifier = Modifier.size(18.dp)) }
+            ) { Icon(AppIcons.Options, tr("Настройки карточек"), tint = AppColors.Text, modifier = Modifier.size(18.dp)) }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CountChip("Новые", counts.new, AppColors.Info, AppIcons.Sparkle, Modifier.weight(1f))
-            CountChip("Учу", counts.learning, AppColors.Warn, AppIcons.Bulb, Modifier.weight(1f))
-            CountChip("Повтор", counts.review, AppColors.Good, AppIcons.Rotate, Modifier.weight(1f))
+            CountChip(tr("Новые"), counts.new, AppColors.Info, AppIcons.Sparkle, Modifier.weight(1f))
+            CountChip(tr("Учу"), counts.learning, AppColors.Warn, AppIcons.Bulb, Modifier.weight(1f))
+            CountChip(tr("Повтор"), counts.review, AppColors.Good, AppIcons.Rotate, Modifier.weight(1f))
         }
         val button = appCorner(16)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -676,7 +677,7 @@ fun StudyCard(entries: List<DictionaryEntry>, onStart: () -> Unit, onSettings: (
                 Icon(AppIcons.Play, null, tint = accentContent, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    if (counts.total > 0) "Учить · ${counts.total}" else "Повторять пока нечего",
+                    if (counts.total > 0) tr("Учить · {0}", counts.total) else tr("Повторять пока нечего"),
                     color = accentContent,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -689,7 +690,7 @@ fun StudyCard(entries: List<DictionaryEntry>, onStart: () -> Unit, onSettings: (
                     Modifier.size(50.dp).liveClick(button, sound = FeedbackSound.Add, pressedScale = 0.92f, onClick = onAdd)
                         .clip(button).background(AppColors.Accent.copy(alpha = 0.14f)).border(1.dp, AppColors.Accent.copy(alpha = 0.5f), button),
                     contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.Plus, "Добавить своё слово", tint = AppColors.Accent, modifier = Modifier.size(22.dp)) }
+                ) { Icon(AppIcons.Plus, tr("Добавить своё слово"), tint = AppColors.Accent, modifier = Modifier.size(22.dp)) }
             }
         }
     }
@@ -701,9 +702,9 @@ fun OwnWordSheet(initial: String = "", onDismiss: () -> Unit) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var word by remember { mutableStateOf(initial) }
     var meaning by remember { mutableStateOf("") }
-    AppSheet(onDismiss, title = "Своё слово") {
+    AppSheet(onDismiss, title = tr("Своё слово")) {
         val close = sheetClose(onDismiss)
-        InputField(word, { word = it.take(80) }, "Слово или выражение", icon = AppIcons.TextSize, multiline = true)
+        InputField(word, { word = it.take(80) }, tr("Слово или выражение"), icon = AppIcons.TextSize, multiline = true)
         Box(
             Modifier.fillMaxWidth().heightIn(min = 120.dp).fieldSurface(appCorner(16)).padding(14.dp),
         ) {
@@ -714,14 +715,14 @@ fun OwnWordSheet(initial: String = "", onDismiss: () -> Unit) {
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(AppColors.Accent),
                 modifier = Modifier.fillMaxWidth(),
                 decorationBox = { inner ->
-                    if (meaning.isEmpty()) Text("Определение своими словами", color = AppColors.Faint, fontSize = 15.sp)
+                    if (meaning.isEmpty()) Text(tr("Определение своими словами"), color = AppColors.Faint, fontSize = 15.sp)
                     inner()
                 },
             )
         }
-        HintNote("Слово попадёт в словарь и в карточки для повторения, как найденные в книге", AppIcons.Bulb)
+        HintNote(tr("Слово попадёт в словарь и в карточки для повторения, как найденные в книге"), AppIcons.Bulb)
         val ready = word.isNotBlank() && meaning.isNotBlank()
-        AppButton("Добавить", primary = ready, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Success) {
+        AppButton(tr("Добавить"), primary = ready, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Success) {
             if (!ready) return@AppButton
             scope.launch { app.dictionary.add(word, meaning, "", null, null, null) }
             close()
@@ -739,23 +740,23 @@ private fun Color.compositeOverField(): Color = androidx.compose.ui.graphics.Col
 fun FlashcardSettingsSheet(onDismiss: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
     val prefs by app.flashcards.prefs.collectAsStateWithLifecycle()
-    AppSheet(onDismiss, title = "Карточки") {
+    AppSheet(onDismiss, title = tr("Карточки")) {
         SettingsGroup(null) {
-            NumberRow("Новых слов в день", prefs.newPerDay, "сл.", 1..300, AppIcons.Plus) { v -> app.flashcards.update { it.copy(newPerDay = v) } }
+            NumberRow(tr("Новых слов в день"), prefs.newPerDay, tr("сл."), 1..300, AppIcons.Plus) { v -> app.flashcards.update { it.copy(newPerDay = v) } }
             PickerRow(
-                label = "Направление",
+                label = tr("Направление"),
                 icon = AppIcons.Translate,
                 options = listOf(
-                    PickerOption("word", "Слово → значение", "Видишь слово, вспоминаешь смысл"),
-                    PickerOption("meaning", "Значение → слово", "Видишь объяснение, вспоминаешь слово"),
-                    PickerOption("mixed", "Вперемешку", "Оба способа по очереди"),
+                    PickerOption("word", tr("Слово → значение"), tr("Видишь слово, вспоминаешь смысл")),
+                    PickerOption("meaning", tr("Значение → слово"), tr("Видишь объяснение, вспоминаешь слово")),
+                    PickerOption("mixed", tr("Вперемешку"), tr("Оба способа по очереди")),
                 ),
                 selectedId = prefs.direction,
             ) { id -> app.flashcards.update { it.copy(direction = id) } }
-            SettingSwitch("Произносить слово", prefs.autoSpeak, hint = "Голосом из «Чтения вслух»", icon = AppIcons.Sound) { v ->
+            SettingSwitch(tr("Произносить слово"), prefs.autoSpeak, hint = tr("Голосом из «Чтения вслух»"), icon = AppIcons.Sound) { v ->
                 app.flashcards.update { it.copy(autoSpeak = v) }
             }
         }
-        HintNote("«Снова» — слово вернётся через минуту. «Хорошо» — через всё более длинные промежутки: день, неделя, месяц. Так слова запоминаются надолго.", AppIcons.Clock)
+        HintNote(tr("«Снова» — слово вернётся через минуту. «Хорошо» — через всё более длинные промежутки: день, неделя, месяц. Так слова запоминаются надолго."), AppIcons.Clock)
     }
 }

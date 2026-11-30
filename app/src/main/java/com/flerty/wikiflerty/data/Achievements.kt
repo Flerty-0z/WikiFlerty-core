@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.data
 
+import com.flerty.wikiflerty.tr
 import com.flerty.wikiflerty.App
 import com.flerty.wikiflerty.ui.StatsCalc
 import java.io.File
@@ -99,61 +100,61 @@ data class AchievementProgress(val metrics: Map<String, Long> = emptyMap()) {
 }
 
 object Achievements {
-    private fun n(v: Long): String = String.format(java.util.Locale.forLanguageTag("ru"), "%,d", v).replace('\u00A0', ' ')
+    private fun n(v: Long): String = String.format(com.flerty.wikiflerty.Lang.locale, "%,d", v).replace('\u00A0', ' ')
 
     private fun streak(d: Long) = Achievement(
         "streak$d",
         AchievementKind.Streak,
         d,
         when (d) {
-            7L -> "Неделя подряд"
-            14L -> "Две недели"
-            30L -> "Месяц подряд"
-            365L -> "Год подряд"
-            else -> "${n(d)} " + StatsCalc.plural(d.toInt(), "день", "дня", "дней") + " подряд"
+            7L -> tr("Неделя подряд")
+            14L -> tr("Две недели")
+            30L -> tr("Месяц подряд")
+            365L -> tr("Год подряд")
+            else -> "${n(d)} " + StatsCalc.plural(d.toInt(), tr("день"), tr("дня"), tr("дней")) + tr(" подряд")
         },
-        "Читай ${n(d)} " + StatsCalc.plural(d.toInt(), "день", "дня", "дней") + " подряд",
+        tr("Читай {0} ", n(d)) + StatsCalc.plural(d.toInt(), tr("день"), tr("дня"), tr("дней")) + tr(" подряд"),
     )
 
     private fun books(c: Long) = Achievement(
         "books$c",
         AchievementKind.Books,
         c,
-        if (c == 1L) "Первая книга" else "${n(c)} " + StatsCalc.plural(c.toInt(), "книга", "книги", "книг"),
-        "Дочитай ${n(c)} " + StatsCalc.plural(c.toInt(), "книгу", "книги", "книг"),
+        if (c == 1L) tr("Первая книга") else "${n(c)} " + StatsCalc.plural(c.toInt(), tr("книга"), tr("книги"), tr("книг")),
+        tr("Дочитай {0} ", n(c)) + StatsCalc.plural(c.toInt(), tr("книгу"), tr("книги"), tr("книг")),
     )
 
     private fun pages(c: Long) = Achievement(
         "pages$c",
         AchievementKind.Pages,
         c,
-        "${n(c)} " + StatsCalc.plural(c.toInt(), "страница", "страницы", "страниц"),
-        "Прочитай ${n(c)} " + StatsCalc.plural(c.toInt(), "страницу", "страницы", "страниц"),
+        "${n(c)} " + StatsCalc.plural(c.toInt(), tr("страница"), tr("страницы"), tr("страниц")),
+        tr("Прочитай {0} ", n(c)) + StatsCalc.plural(c.toInt(), tr("страницу"), tr("страницы"), tr("страниц")),
     )
 
     private fun hours(h: Long) = Achievement(
         "hours$h",
         AchievementKind.Time,
         h,
-        if (h == 1L) "Первый час" else "${n(h)} " + StatsCalc.plural(h.toInt(), "час", "часа", "часов"),
-        "Читай в сумме ${n(h)} " + StatsCalc.plural(h.toInt(), "час", "часа", "часов"),
-        unit = "ч",
+        if (h == 1L) tr("Первый час") else "${n(h)} " + StatsCalc.plural(h.toInt(), tr("час"), tr("часа"), tr("часов")),
+        tr("Читай в сумме {0} ", n(h)) + StatsCalc.plural(h.toInt(), tr("час"), tr("часа"), tr("часов")),
+        unit = tr("ч"),
     )
 
     private fun notes(c: Long) = Achievement(
         "notes$c",
         AchievementKind.Notes,
         c,
-        if (c == 1L) "Первая заметка" else "${n(c)} " + StatsCalc.plural(c.toInt(), "заметка", "заметки", "заметок"),
-        "Сделай ${n(c)} " + StatsCalc.plural(c.toInt(), "заметку", "заметки", "заметок"),
+        if (c == 1L) tr("Первая заметка") else "${n(c)} " + StatsCalc.plural(c.toInt(), tr("заметка"), tr("заметки"), tr("заметок")),
+        tr("Сделай {0} ", n(c)) + StatsCalc.plural(c.toInt(), tr("заметку"), tr("заметки"), tr("заметок")),
     )
 
     private fun words(c: Long) = Achievement(
         "words$c",
         AchievementKind.Words,
         c,
-        if (c == 1L) "Первое слово" else "${n(c)} " + StatsCalc.plural(c.toInt(), "слово", "слова", "слов"),
-        "Добавь в словарь ${n(c)} " + StatsCalc.plural(c.toInt(), "слово", "слова", "слов"),
+        if (c == 1L) tr("Первое слово") else "${n(c)} " + StatsCalc.plural(c.toInt(), tr("слово"), tr("слова"), tr("слов")),
+        tr("Добавь в словарь {0} ", n(c)) + StatsCalc.plural(c.toInt(), tr("слово"), tr("слова"), tr("слов")),
     )
 
     private fun rhythm(id: String, metric: String, target: Long, tier: Int, title: String, hint: String) =
@@ -169,64 +170,64 @@ object Achievements {
         Achievement("first_$id", AchievementKind.Discovery, 1, title, hint, metric, 1)
 
     private val rhythm = listOf(
-        rhythm("morning5", "morning", 5, 0, "Жаворонок", "Читай до 8 утра в 5 разных дней"),
-        rhythm("night5", "night", 5, 0, "Сова", "Читай после 23:00 в 5 разных дней"),
-        rhythm("run10", "run10", 7, 0, "Неделя по 10 минут", "Читай 7 дней подряд хотя бы по 10 минут"),
-        rhythm("comeback", "comeback", 1, 1, "С возвращением", "Вернись к чтению после двух недель перерыва"),
-        rhythm("run30", "run30", 7, 1, "Неделя по 30 минут", "Читай 7 дней подряд хотя бы по 30 минут"),
-        rhythm("month20", "monthDays", 20, 1, "20 дней за месяц", "Читай 20 дней в одном месяце"),
-        rhythm("year200", "yearDays", 200, 1, "200 дней за год", "Читай 200 дней за один год"),
-        rhythm("morning20", "morning", 20, 2, "Ранняя пташка", "Читай до 8 утра в 20 разных дней"),
-        rhythm("night20", "night", 20, 2, "Ночной читатель", "Читай после 23:00 в 20 разных дней"),
-        rhythm("run60", "run60", 7, 2, "Неделя по часу", "Читай 7 дней подряд хотя бы по часу"),
-        rhythm("perfectMonth", "perfectMonth", 1, 2, "Идеальный месяц", "Читай каждый день календарного месяца"),
-        rhythm("year300", "yearDays", 300, 2, "300 дней за год", "Читай 300 дней за один год"),
+        rhythm("morning5", "morning", 5, 0, tr("Жаворонок"), tr("Читай до 8 утра в 5 разных дней")),
+        rhythm("night5", "night", 5, 0, tr("Сова"), tr("Читай после 23:00 в 5 разных дней")),
+        rhythm("run10", "run10", 7, 0, tr("Неделя по 10 минут"), tr("Читай 7 дней подряд хотя бы по 10 минут")),
+        rhythm("comeback", "comeback", 1, 1, tr("С возвращением"), tr("Вернись к чтению после двух недель перерыва")),
+        rhythm("run30", "run30", 7, 1, tr("Неделя по 30 минут"), tr("Читай 7 дней подряд хотя бы по 30 минут")),
+        rhythm("month20", "monthDays", 20, 1, tr("20 дней за месяц"), tr("Читай 20 дней в одном месяце")),
+        rhythm("year200", "yearDays", 200, 1, tr("200 дней за год"), tr("Читай 200 дней за один год")),
+        rhythm("morning20", "morning", 20, 2, tr("Ранняя пташка"), tr("Читай до 8 утра в 20 разных дней")),
+        rhythm("night20", "night", 20, 2, tr("Ночной читатель"), tr("Читай после 23:00 в 20 разных дней")),
+        rhythm("run60", "run60", 7, 2, tr("Неделя по часу"), tr("Читай 7 дней подряд хотя бы по часу")),
+        rhythm("perfectMonth", "perfectMonth", 1, 2, tr("Идеальный месяц"), tr("Читай каждый день календарного месяца")),
+        rhythm("year300", "yearDays", 300, 2, tr("300 дней за год"), tr("Читай 300 дней за один год")),
     )
 
     private val marathon = listOf(
-        marathon("day1h", "dayHours", 1, 0, "Час за день", "Прочитай час за один день", "ч"),
-        marathon("day100p", "dayPages", 100, 0, "100 страниц за день", "Прочитай 100 страниц за один день"),
-        marathon("day2h", "dayHours", 2, 1, "Два часа за день", "Прочитай два часа за один день", "ч"),
-        marathon("month3", "monthBooks", 3, 1, "3 книги за месяц", "Дочитай 3 книги в одном месяце"),
-        marathon("brick", "brick", 1, 1, "Кирпич", "Дочитай книгу от 800 страниц"),
-        marathon("day4h", "dayHours", 4, 2, "Четыре часа за день", "Прочитай четыре часа за один день", "ч"),
-        marathon("day300p", "dayPages", 300, 2, "300 страниц за день", "Прочитай 300 страниц за один день"),
-        marathon("month5", "monthBooks", 5, 2, "5 книг за месяц", "Дочитай 5 книг в одном месяце"),
+        marathon("day1h", "dayHours", 1, 0, tr("Час за день"), tr("Прочитай час за один день"), tr("ч")),
+        marathon("day100p", "dayPages", 100, 0, tr("100 страниц за день"), tr("Прочитай 100 страниц за один день")),
+        marathon("day2h", "dayHours", 2, 1, tr("Два часа за день"), tr("Прочитай два часа за один день"), tr("ч")),
+        marathon("month3", "monthBooks", 3, 1, tr("3 книги за месяц"), tr("Дочитай 3 книги в одном месяце")),
+        marathon("brick", "brick", 1, 1, tr("Кирпич"), tr("Дочитай книгу от 800 страниц")),
+        marathon("day4h", "dayHours", 4, 2, tr("Четыре часа за день"), tr("Прочитай четыре часа за один день"), tr("ч")),
+        marathon("day300p", "dayPages", 300, 2, tr("300 страниц за день"), tr("Прочитай 300 страниц за один день")),
+        marathon("month5", "monthBooks", 5, 2, tr("5 книг за месяц"), tr("Дочитай 5 книг в одном месяце")),
     )
 
     private val library = listOf(
-        library("shelf1", "shelfSize", 1, 0, "Новоселье", "Добавь первую книгу"),
-        library("shelf10", "shelfSize", 10, 0, "10 книг на полке", "Собери 10 книг в библиотеке"),
-        library("authors5", "authors", 5, 0, "5 авторов", "Дочитай книги 5 разных авторов"),
-        library("rated5", "rated", 5, 0, "Критик", "Оцени 5 книг"),
-        library("shelf50", "shelfSize", 50, 1, "50 книг на полке", "Собери 50 книг в библиотеке"),
-        library("authors15", "authors", 15, 1, "15 авторов", "Дочитай книги 15 разных авторов"),
-        library("series3", "seriesDone", 1, 1, "Верность циклу", "Дочитай 3 книги одного цикла"),
-        library("rated25", "rated", 25, 1, "Строгий критик", "Оцени 25 книг"),
-        library("shelf100", "shelfSize", 100, 1, "100 книг на полке", "Собери 100 книг в библиотеке"),
-        library("authors30", "authors", 30, 2, "30 авторов", "Дочитай книги 30 разных авторов"),
-        library("shelf250", "shelfSize", 250, 2, "Своя библиотека", "Собери 250 книг в библиотеке"),
+        library("shelf1", "shelfSize", 1, 0, tr("Новоселье"), tr("Добавь первую книгу")),
+        library("shelf10", "shelfSize", 10, 0, tr("10 книг на полке"), tr("Собери 10 книг в библиотеке")),
+        library("authors5", "authors", 5, 0, tr("5 авторов"), tr("Дочитай книги 5 разных авторов")),
+        library("rated5", "rated", 5, 0, tr("Критик"), tr("Оцени 5 книг")),
+        library("shelf50", "shelfSize", 50, 1, tr("50 книг на полке"), tr("Собери 50 книг в библиотеке")),
+        library("authors15", "authors", 15, 1, tr("15 авторов"), tr("Дочитай книги 15 разных авторов")),
+        library("series3", "seriesDone", 1, 1, tr("Верность циклу"), tr("Дочитай 3 книги одного цикла")),
+        library("rated25", "rated", 25, 1, tr("Строгий критик"), tr("Оцени 25 книг")),
+        library("shelf100", "shelfSize", 100, 1, tr("100 книг на полке"), tr("Собери 100 книг в библиотеке")),
+        library("authors30", "authors", 30, 2, tr("30 авторов"), tr("Дочитай книги 30 разных авторов")),
+        library("shelf250", "shelfSize", 250, 2, tr("Своя библиотека"), tr("Собери 250 книг в библиотеке")),
     )
 
     private val discovery = listOf(
-        first("half", "d:half", "Экватор", "Дочитай книгу до середины"),
-        first("tts", "ev:tts", "Голос книги", "Включи чтение вслух"),
-        first("search", "ev:search", "Поиск", "Найди фразу поиском по книге"),
-        first("quote", "ev:quote", "Цитата", "Поделись цитатой картинкой"),
-        first("tag", "d:tag", "Первый тег", "Добавь книге тег"),
-        first("shelf", "d:shelf", "Своя полка", "Поставь книгу на свою полку"),
-        first("props", "ev:props", "Декоратор", "Передвинь предмет на полке"),
-        first("random", "ev:random", "Бросок кубика", "Выбери случайную книгу кубиком"),
-        first("timer", "ev:timer", "Секундомер", "Запусти таймер сеанса чтения"),
-        first("cover", "ev:cover", "Новая обложка", "Смени обложку книги"),
-        first("edit", "d:edit", "Редактор", "Измени данные о книге"),
-        first("review", "d:review", "Отзыв", "Напиши отзыв о книге"),
-        first("cards", "ev:cards", "Карточки", "Повтори слова на карточках"),
-        first("ai", "ev:ai", "Собеседник", "Спроси ИИ о книге"),
-        first("kit", "ev:kit", "Новый облик", "Смени шаблон оформления"),
-        first("background", "ev:background", "Свой фон", "Поставь свою картинку или видео на фон"),
-        first("ambient", "ev:ambient", "Атмосфера", "Включи звуки для атмосферы"),
-        first("freeze", "d:freeze", "Заморозка", "Заморозь серию"),
+        first("half", "d:half", tr("Экватор"), tr("Дочитай книгу до середины")),
+        first("tts", "ev:tts", tr("Голос книги"), tr("Включи чтение вслух")),
+        first("search", "ev:search", tr("Поиск"), tr("Найди фразу поиском по книге")),
+        first("quote", "ev:quote", tr("Цитата"), tr("Поделись цитатой картинкой")),
+        first("tag", "d:tag", tr("Первый тег"), tr("Добавь книге тег")),
+        first("shelf", "d:shelf", tr("Своя полка"), tr("Поставь книгу на свою полку")),
+        first("props", "ev:props", tr("Декоратор"), tr("Передвинь предмет на полке")),
+        first("random", "ev:random", tr("Бросок кубика"), tr("Выбери случайную книгу кубиком")),
+        first("timer", "ev:timer", tr("Секундомер"), tr("Запусти таймер сеанса чтения")),
+        first("cover", "ev:cover", tr("Новая обложка"), tr("Смени обложку книги")),
+        first("edit", "d:edit", tr("Редактор"), tr("Измени данные о книге")),
+        first("review", "d:review", tr("Отзыв"), tr("Напиши отзыв о книге")),
+        first("cards", "ev:cards", tr("Карточки"), tr("Повтори слова на карточках")),
+        first("ai", "ev:ai", tr("Собеседник"), tr("Спроси ИИ о книге")),
+        first("kit", "ev:kit", tr("Новый облик"), tr("Смени шаблон оформления")),
+        first("background", "ev:background", tr("Свой фон"), tr("Поставь свою картинку или видео на фон")),
+        first("ambient", "ev:ambient", tr("Атмосфера"), tr("Включи звуки для атмосферы")),
+        first("freeze", "d:freeze", tr("Заморозка"), tr("Заморозь серию")),
     )
 
     val all: List<Achievement> =

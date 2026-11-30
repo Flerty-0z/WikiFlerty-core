@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.graphics.Typeface
 import android.net.Uri
@@ -72,23 +73,23 @@ object UserFonts {
                 val n = input.read(buf)
                 if (n < 0) break
                 total += n
-                if (total > LIMIT) throw IllegalArgumentException("Файл шрифта слишком большой")
+                if (total > LIMIT) throw IllegalArgumentException(tr("Файл шрифта слишком большой"))
                 out.write(buf, 0, n)
             }
             out.toByteArray()
-        } ?: throw IllegalArgumentException("Не удалось прочитать файл")
-        val ext = kindOf(bytes) ?: throw IllegalArgumentException("Это не шрифт. Подойдут файлы TTF и OTF")
+        } ?: throw IllegalArgumentException(tr("Не удалось прочитать файл"))
+        val ext = kindOf(bytes) ?: throw IllegalArgumentException(tr("Это не шрифт. Подойдут файлы TTF и OTF"))
         val id = java.lang.Long.toHexString(System.currentTimeMillis()) + Integer.toHexString((bytes.contentHashCode() and 0xFFFF))
         val file = File(dir(context), "$id.$ext")
         file.writeBytes(bytes)
         val ok = runCatching { Typeface.createFromFile(file) }.getOrNull()
         if (ok == null || ok == Typeface.DEFAULT) {
             file.delete()
-            throw IllegalArgumentException("Шрифт повреждён или не поддерживается")
+            throw IllegalArgumentException(tr("Шрифт повреждён или не поддерживается"))
         }
         val title = nameOf(bytes)
             ?: shownName?.substringBeforeLast('.')?.replace('_', ' ')?.replace('-', ' ')?.trim()?.takeIf { it.isNotEmpty() }
-            ?: "Мой шрифт"
+            ?: tr("Мой шрифт")
         val same = _entries.value.firstOrNull { it.title.equals(title, true) && File(it.file!!).length() == file.length() }
         if (same != null) {
             file.delete()

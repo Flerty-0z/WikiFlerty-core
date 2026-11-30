@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.widget
 
+import com.flerty.wikiflerty.tr
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -88,7 +89,7 @@ class QuoteWidget : AppWidgetProvider() {
             val c = art.base(wDp, hDp)
             val d = skin.density
             val pad = 18 * d
-            art.label(c, "Цитата дня", pad, pad + 4 * d)
+            art.label(c, tr("Цитата дня"), pad, pad + 4 * d)
             val top = pad + art.labelHeight() + 14 * d
             val footH = 34 * d
             val textW = c.w - pad * 2
@@ -110,7 +111,7 @@ class QuoteWidget : AppWidgetProvider() {
             skin.icon(views, R.id.quote_next, skin.muted)
 
             if (note == null) {
-                val t = art.fit("Выдели в книге фразу, которая зацепила, — и она будет появляться здесь", art.serifFace, skin.text, textW, textH + footH, 17f, 13f)
+                val t = art.fit(tr("Выдели в книге фразу, которая зацепила, — и она будет появляться здесь"), art.serifFace, skin.text, textW, textH + footH, 17f, 13f)
                 art.draw(c, t, pad, top)
                 views.setViewVisibility(R.id.quote_next, View.GONE)
                 views.setImageViewBitmap(R.id.quote_art, c.bitmap)
@@ -118,9 +119,9 @@ class QuoteWidget : AppWidgetProvider() {
             }
             views.setViewVisibility(R.id.quote_next, if (list.size > 1) View.VISIBLE else View.GONE)
             val book = app.library.books.value.firstOrNull { it.id == note.bookId }
-            val title = book?.title ?: app.syncedTitle(note.bookId) ?: "Удалённая книга"
+            val title = book?.title ?: app.syncedTitle(note.bookId) ?: tr("Удалённая книга")
             val place = if (book != null && book.positions > 0) {
-                "стр. ${(note.progression * book.positions).roundToInt().coerceIn(1, book.positions)}"
+                tr("стр. {0}", (note.progression * book.positions).roundToInt().coerceIn(1, book.positions))
             } else {
                 "${(note.progression * 100).roundToInt()}%"
             }
@@ -134,8 +135,8 @@ class QuoteWidget : AppWidgetProvider() {
             val c = art.base(280, 280)
             val d = skin.density
             val pad = 18 * d
-            art.label(c, "Цитата дня", pad, pad + 4 * d)
-            paint(art, skin, c, 280, "«Мы все учились понемногу чему-нибудь и как-нибудь»", "Евгений Онегин · стр. 14")
+            art.label(c, tr("Цитата дня"), pad, pad + 4 * d)
+            paint(art, skin, c, 280, tr("«Мы все учились понемногу чему-нибудь и как-нибудь»"), tr("Евгений Онегин · стр. 14"))
             views.setImageViewBitmap(R.id.quote_art, c.bitmap)
             views.setViewVisibility(R.id.quote_next, View.VISIBLE)
             skin.icon(views, R.id.quote_next, skin.muted)

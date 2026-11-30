@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.union
@@ -321,7 +322,7 @@ private fun OptionTile(option: PickerOption, fallbackIcon: ImageVector?, size: a
         }
         option.icon != null -> SettingIcon(option.icon, size)
         option.font != null || option.fontLoader != null -> Box(tile, contentAlignment = Alignment.Center) {
-            Text("Аа", color = AppColors.Accent, fontSize = (size.value * 0.4f).sp, fontFamily = option.typeface, maxLines = 1, softWrap = false)
+            Text(tr("Аа"), color = AppColors.Accent, fontSize = (size.value * 0.4f).sp, fontFamily = option.typeface, maxLines = 1, softWrap = false)
         }
         fallbackIcon != null -> SettingIcon(fallbackIcon, size)
         else -> Box(tile, contentAlignment = Alignment.Center) {
@@ -506,7 +507,7 @@ fun PickerSheet(
                         Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
                             Icon(AppIcons.Search, null, tint = AppColors.Muted, modifier = Modifier.size(18.dp))
                             Box(Modifier.padding(start = 10.dp).weight(1f)) {
-                                if (query.isEmpty()) Text("Поиск", color = AppColors.Faint, fontSize = 15.sp)
+                                if (query.isEmpty()) Text(tr("Поиск"), color = AppColors.Faint, fontSize = 15.sp)
                                 inner()
                             }
                         }
@@ -545,12 +546,12 @@ fun ColorPicker(initial: Long, onChange: (Long) -> Unit) {
     fun emit() = onChange(Color.hsv(hue % 360f, saturation, value).toArgb().toLong() and 0xFFFFFFFFL)
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        GradientTrack("Оттенок", hue, 0f..360f, (0..6).map { Color.hsv((it * 60f) % 360f, 0.6f, 0.95f) }) { hue = it; emit() }
-        GradientTrack("Насыщенность", saturation, 0.05f..1f, listOf(Color.hsv(hue % 360f, 0.05f, value), Color.hsv(hue % 360f, 1f, value))) {
+        GradientTrack(tr("Оттенок"), hue, 0f..360f, (0..6).map { Color.hsv((it * 60f) % 360f, 0.6f, 0.95f) }) { hue = it; emit() }
+        GradientTrack(tr("Насыщенность"), saturation, 0.05f..1f, listOf(Color.hsv(hue % 360f, 0.05f, value), Color.hsv(hue % 360f, 1f, value))) {
             saturation = it
             emit()
         }
-        GradientTrack("Яркость", value, 0.3f..1f, listOf(Color.hsv(hue % 360f, saturation, 0.3f), Color.hsv(hue % 360f, saturation, 1f))) {
+        GradientTrack(tr("Яркость"), value, 0.3f..1f, listOf(Color.hsv(hue % 360f, saturation, 0.3f), Color.hsv(hue % 360f, saturation, 1f))) {
             value = it
             emit()
         }
@@ -594,7 +595,7 @@ fun SheetHeader(title: String, onClose: () -> Unit) {
             Box(
                 Modifier.align(Alignment.CenterEnd).size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Close, onClick = onClose),
                 contentAlignment = Alignment.Center,
-            ) { Icon(AppIcons.Close, "Закрыть", tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
+            ) { Icon(AppIcons.Close, tr("Закрыть"), tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
         }
         SheetDivider()
     }
@@ -670,7 +671,7 @@ fun NumberInputSheet(
             }
         }
         Text(
-            if (ok || text.isEmpty()) "От ${range.first} до ${range.last}" else "Нужно число от ${range.first} до ${range.last}",
+            if (ok || text.isEmpty()) tr("От {0} до {1}", range.first, range.last) else tr("Нужно число от {0} до {1}", range.first, range.last),
             color = if (ok || text.isEmpty()) AppColors.Faint else AppColors.Bad,
             fontSize = 12.sp,
             modifier = Modifier.padding(start = 4.dp),
@@ -686,7 +687,7 @@ fun NumberInputSheet(
                 }
                 .then(if (ok) Modifier.accentHighlight(shape) else Modifier.border(1.dp, AppColors.Line, shape)),
             contentAlignment = Alignment.Center,
-        ) { ActionLabel("Сохранить", if (ok) accentContent else AppColors.Faint) }
+        ) { ActionLabel(tr("Сохранить"), if (ok) accentContent else AppColors.Faint) }
         if (onClear != null) {
             Box(
                 Modifier
@@ -698,7 +699,7 @@ fun NumberInputSheet(
                     }
                     .border(1.dp, AppColors.Line, shape),
                 contentAlignment = Alignment.Center,
-            ) { ActionLabel("Без цели", AppColors.Muted, fontSize = 14.sp, iconSize = 20.dp) }
+            ) { ActionLabel(tr("Без цели"), AppColors.Muted, fontSize = 14.sp, iconSize = 20.dp) }
         }
     }
 }
@@ -798,7 +799,7 @@ fun TextInputSheet(
                     .liveClick(shape, sound = FeedbackSound.Confirm) { save() }
                     .accentHighlight(shape),
                 contentAlignment = Alignment.Center,
-            ) { ActionLabel("Сохранить", accentContent) }
+            ) { ActionLabel(tr("Сохранить"), accentContent) }
         }
     }
 }
@@ -807,39 +808,39 @@ fun actionIcon(label: String): ImageVector? {
     val l = label.trim().lowercase()
     fun starts(vararg p: String) = p.any { l.startsWith(it) }
     return when {
-        starts("удалить", "очистить", "стереть") -> AppIcons.Trash
-        starts("сохранить в галерею") -> AppIcons.Image
-        starts("сохранить", "готово", "применить", "отлично", "понятно", "принять") -> AppIcons.Check
-        starts("создать", "добавить", "ещё", "новая", "новый") -> AppIcons.Plus
-        starts("отмена", "не сейчас", "закрыть", "без цели", "пропустить") -> AppIcons.Close
-        starts("отправить", "экспорт", "telegram") -> AppIcons.Send
-        starts("импорт", "установить", "скачать", "rustore", "обновить", "сайт") -> AppIcons.Download
-        starts("повторить", "сбросить", "пройти", "заново", "вернуть") -> AppIcons.Rotate
-        starts("позже") -> AppIcons.Clock
-        starts("копировать") -> AppIcons.Copy
-        starts("поделиться") -> AppIcons.Share
-        starts("подключить") -> AppIcons.Cloud
-        starts("проверить") -> AppIcons.Search
-        starts("сделать основн") -> AppIcons.StarFilled
-        starts("выбрать папку", "папка") -> AppIcons.Folder
-        starts("выбрать другое видео", "видео") -> AppIcons.Video
-        starts("выбрать", "картинк") -> AppIcons.Image
+        starts(tr("удалить"), tr("очистить"), tr("стереть")) -> AppIcons.Trash
+        starts(tr("сохранить в галерею")) -> AppIcons.Image
+        starts(tr("сохранить"), tr("готово"), tr("применить"), tr("отлично"), tr("понятно"), tr("принять")) -> AppIcons.Check
+        starts(tr("создать"), tr("добавить"), tr("ещё"), tr("новая"), tr("новый")) -> AppIcons.Plus
+        starts(tr("отмена"), tr("не сейчас"), tr("закрыть"), tr("без цели"), tr("пропустить")) -> AppIcons.Close
+        starts(tr("отправить"), tr("экспорт"), "telegram") -> AppIcons.Send
+        starts(tr("импорт"), tr("установить"), tr("скачать"), "rustore", tr("обновить"), tr("сайт")) -> AppIcons.Download
+        starts(tr("повторить"), tr("сбросить"), tr("пройти"), tr("заново"), tr("вернуть")) -> AppIcons.Rotate
+        starts(tr("позже")) -> AppIcons.Clock
+        starts(tr("копировать")) -> AppIcons.Copy
+        starts(tr("поделиться")) -> AppIcons.Share
+        starts(tr("подключить")) -> AppIcons.Cloud
+        starts(tr("проверить")) -> AppIcons.Search
+        starts(tr("сделать основн")) -> AppIcons.StarFilled
+        starts(tr("выбрать папку"), tr("папка")) -> AppIcons.Folder
+        starts(tr("выбрать другое видео"), tr("видео")) -> AppIcons.Video
+        starts(tr("выбрать"), tr("картинк")) -> AppIcons.Image
         starts("qr") -> AppIcons.Qr
-        starts("показать") -> AppIcons.Eye
-        starts("отметь") -> AppIcons.Hash
-        starts("открыть", "к словарю", "читать") -> AppIcons.Book
-        starts("назад") -> AppIcons.Back
-        starts("далее", "дальше") -> AppIcons.Forward
-        starts("начать", "продолжить", "слушать") -> AppIcons.Play
-        starts("пауза") -> AppIcons.Pause
-        starts("стоп", "остановить") -> AppIcons.Stop
-        starts("оценить") -> AppIcons.Star
-        starts("поддержать") -> AppIcons.Heart
-        starts("в словарь") -> AppIcons.Translate
-        starts("в заметк") -> AppIcons.Note
-        starts("войти") -> AppIcons.Lock
-        starts("оплатить") -> AppIcons.Card
-        starts("расширить", "продлить") -> AppIcons.ShelfAdd
+        starts(tr("показать")) -> AppIcons.Eye
+        starts(tr("отметь")) -> AppIcons.Hash
+        starts(tr("открыть"), tr("к словарю"), tr("читать")) -> AppIcons.Book
+        starts(tr("назад")) -> AppIcons.Back
+        starts(tr("далее"), tr("дальше")) -> AppIcons.Forward
+        starts(tr("начать"), tr("продолжить"), tr("слушать")) -> AppIcons.Play
+        starts(tr("пауза")) -> AppIcons.Pause
+        starts(tr("стоп"), tr("остановить")) -> AppIcons.Stop
+        starts(tr("оценить")) -> AppIcons.Star
+        starts(tr("поддержать")) -> AppIcons.Heart
+        starts(tr("в словарь")) -> AppIcons.Translate
+        starts(tr("в заметк")) -> AppIcons.Note
+        starts(tr("войти")) -> AppIcons.Lock
+        starts(tr("оплатить")) -> AppIcons.Card
+        starts(tr("расширить"), tr("продлить")) -> AppIcons.ShelfAdd
         else -> null
     }
 }
@@ -893,7 +894,7 @@ fun HelpFlag(open: Boolean, onClick: () -> Unit) {
             .liveClick(androidx.compose.foundation.shape.CircleShape, sound = if (open) FeedbackSound.Collapse else FeedbackSound.Expand, pressedScale = 0.86f, onClick = onClick)
             .background(bg, androidx.compose.foundation.shape.CircleShape),
         contentAlignment = Alignment.Center,
-    ) { Icon(AppIcons.Help, if (open) "Скрыть пояснение" else "Пояснение", tint = tint, modifier = Modifier.size(16.dp)) }
+    ) { Icon(AppIcons.Help, if (open) tr("Скрыть пояснение") else tr("Пояснение"), tint = tint, modifier = Modifier.size(16.dp)) }
 }
 
 @Composable

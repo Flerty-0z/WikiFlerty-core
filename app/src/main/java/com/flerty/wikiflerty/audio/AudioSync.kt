@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.audio
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.media.MediaCodec
 import android.media.MediaExtractor
@@ -59,7 +60,7 @@ object AsrModel {
                 readTimeout = 60_000
                 instanceFollowRedirects = true
             }
-            if (conn.responseCode !in 200..299) throw IllegalStateException("Модель недоступна (${conn.responseCode})")
+            if (conn.responseCode !in 200..299) throw IllegalStateException(tr("Модель недоступна ({0})", conn.responseCode))
             conn.inputStream.use { input ->
                 tmp.outputStream().use { output ->
                     val buf = ByteArray(64 * 1024)
@@ -623,7 +624,7 @@ class AudioSync(private val app: App) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                set(id, SyncState("error", 0f, if (e is LinkageError) "Распознавание речи не работает на этом телефоне" else e.message ?: "Не получилось"))
+                set(id, SyncState("error", 0f, if (e is LinkageError) tr("Распознавание речи не работает на этом телефоне") else e.message ?: tr("Не получилось")))
             } finally {
                 runCatching { if (lock.isHeld) lock.release() }
                 jobs.remove(id)
@@ -633,8 +634,8 @@ class AudioSync(private val app: App) {
 
     private suspend fun run(id: String) {
         val book = app.audiobooks.find(id) ?: return
-        val textId = book.bookId ?: throw IllegalStateException("Сначала свяжи аудиокнигу с книгой")
-        if (!com.flerty.wikiflerty.tts.PiperVoices.supported()) throw IllegalStateException("Распознавание речи не работает на этом телефоне")
+        val textId = book.bookId ?: throw IllegalStateException(tr("Сначала свяжи аудиокнигу с книгой"))
+        if (!com.flerty.wikiflerty.tts.PiperVoices.supported()) throw IllegalStateException(tr("Распознавание речи не работает на этом телефоне"))
         if (!AsrModel.ready(app)) {
             set(id, SyncState("model", 0f))
             AsrModel.download(app) { p -> set(id, SyncState("model", p)) }
@@ -642,8 +643,8 @@ class AudioSync(private val app: App) {
         set(id, SyncState("listen", 0f))
         val heard = transcribe(book)
         set(id, SyncState("match", 0f))
-        val text = app.library.find(textId) ?: throw IllegalStateException("Книга не найдена в библиотеке")
-        val publication = app.readium.open(app.library.bookFile(text)).getOrElse { throw IllegalStateException("Не удалось открыть книгу") }
+        val text = app.library.find(textId) ?: throw IllegalStateException(tr("Книга не найдена в библиотеке"))
+        val publication = app.readium.open(app.library.bookFile(text)).getOrElse { throw IllegalStateException(tr("Не удалось открыть книгу")) }
         try {
             buildMap(id, publication, heard)
         } finally {
@@ -711,7 +712,7 @@ class AudioSync(private val app: App) {
 
     @OptIn(org.readium.r2.shared.ExperimentalReadiumApi::class)
     private suspend fun buildMap(id: String, publication: org.readium.r2.shared.publication.Publication, heard: List<Pair<String, Long>>) {
-        val content = publication.findService(ContentService::class)?.content(null) ?: throw IllegalStateException("В книге не нашёлся текст")
+        val content = publication.findService(ContentService::class)?.content(null) ?: throw IllegalStateException(tr("В книге не нашёлся текст"))
         val iterator = content.iterator()
         val words = ArrayList<String>()
         val owners = ArrayList<Int>()
@@ -755,7 +756,7 @@ class AudioSync(private val app: App) {
             out.put(JSONObject().put("l", locators[si].toJSON()).put("ms", st).put("e", timing.end[si]))
         }
         val coverage = if (rec.isEmpty()) 0f else matched.toFloat() / rec.size
-        if (out.length() == 0) throw IllegalStateException("Текст не совпал с аудио. Проверь, что выбрана та же книга")
+        if (out.length() == 0) throw IllegalStateException(tr("Текст не совпал с аудио. Проверь, что выбрана та же книга"))
         val tmp = File(mapFile(id).path + ".tmp")
         tmp.writeText(JSONObject().put("v", 2).put("coverage", coverage.toDouble()).put("points", out).toString())
         tmp.renameTo(mapFile(id))

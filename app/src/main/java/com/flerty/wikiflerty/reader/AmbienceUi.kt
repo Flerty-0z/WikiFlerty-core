@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.size
 import androidx.compose.animation.core.animateFloat
@@ -47,7 +48,7 @@ import com.flerty.wikiflerty.ui.fieldSurface
 import com.flerty.wikiflerty.ui.liveClick
 
 @Composable
-fun AmbienceOptions(title: String = "Атмосфера") {
+fun AmbienceOptions(title: String = tr("Атмосфера")) {
     val app = LocalContext.current.applicationContext as App
     val player = app.ambient
     val mix by player.mix.collectAsStateWithLifecycle()
@@ -66,7 +67,7 @@ fun AmbienceOptions(title: String = "Атмосфера") {
                     .background(AppColors.Field, androidx.compose.foundation.shape.CircleShape)
                     .border(1.dp, AppColors.PanelBorder, androidx.compose.foundation.shape.CircleShape),
                 contentAlignment = Alignment.Center,
-            ) { androidx.compose.material3.Icon(com.flerty.wikiflerty.ui.AppIcons.Stop, "Выключить всё", tint = AppColors.Muted, modifier = Modifier.size(16.dp)) }
+            ) { androidx.compose.material3.Icon(com.flerty.wikiflerty.ui.AppIcons.Stop, tr("Выключить всё"), tint = AppColors.Muted, modifier = Modifier.size(16.dp)) }
         },
     ) {
         androidx.compose.foundation.lazy.LazyRow(
@@ -77,7 +78,7 @@ fun AmbienceOptions(title: String = "Атмосфера") {
         }
     }
 
-    SettingsGroup("Громкость") {
+    SettingsGroup(tr("Громкость")) {
         Column(Modifier.padding(vertical = 4.dp)) {
             AmbientSound.entries.forEachIndexed { index, sound ->
                 if (index > 0) com.flerty.wikiflerty.ui.ListDivider()
@@ -86,10 +87,10 @@ fun AmbienceOptions(title: String = "Атмосфера") {
         }
     }
 
-    SettingsGroup("Готовые миксы") {
+    SettingsGroup(tr("Готовые миксы")) {
         Row(Modifier.padding(vertical = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val saved = player.saved
-            if (mix.isEmpty() && saved.isNotEmpty()) MixChip("Мой микс", "▶", false) { player.applyMix(saved) }
+            if (mix.isEmpty() && saved.isNotEmpty()) MixChip(tr("Мой микс"), "▶", false) { player.applyMix(saved) }
             AmbientPresets.forEach { preset ->
                 MixChip(preset.title, preset.emoji, preset.mix.keys == mix.keys) { player.preset(preset) }
             }
@@ -126,7 +127,7 @@ private fun AmbientTile(sound: AmbientSound, volume: Float?, player: com.flerty.
             AmbientEmoji(sound.emoji, on)
             com.flerty.wikiflerty.ui.FitText(sound.title, if (on) AppColors.Accent else AppColors.Text, 12.5.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Normal)
             Text(
-                if (on) "${(level * 100).roundToInt()}%" else "выкл",
+                if (on) "${(level * 100).roundToInt()}%" else tr("выкл"),
                 color = if (on) AppColors.Accent else AppColors.Faint,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,

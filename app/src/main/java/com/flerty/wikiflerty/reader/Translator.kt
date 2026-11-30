@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -51,7 +52,7 @@ data class TranslationResult(
         }
         if (dictionary && !same && text.isNotBlank() && isNotEmpty()) {
             gap()
-            append("*перевод:* ").append(text)
+            append(tr("*перевод:* ")).append(text)
         }
     }.trim()
 }
@@ -60,28 +61,28 @@ data class TranslateLanguage(val code: String, val title: String)
 
 object Translator {
     val languages = listOf(
-        TranslateLanguage("ru", "Русский"),
-        TranslateLanguage("en", "Английский"),
-        TranslateLanguage("uk", "Украинский"),
-        TranslateLanguage("be", "Белорусский"),
-        TranslateLanguage("kk", "Казахский"),
-        TranslateLanguage("uz", "Узбекский"),
-        TranslateLanguage("az", "Азербайджанский"),
-        TranslateLanguage("hy", "Армянский"),
-        TranslateLanguage("ka", "Грузинский"),
-        TranslateLanguage("tr", "Турецкий"),
-        TranslateLanguage("de", "Немецкий"),
-        TranslateLanguage("fr", "Французский"),
-        TranslateLanguage("es", "Испанский"),
-        TranslateLanguage("it", "Итальянский"),
-        TranslateLanguage("pt", "Португальский"),
-        TranslateLanguage("pl", "Польский"),
-        TranslateLanguage("cs", "Чешский"),
-        TranslateLanguage("ar", "Арабский"),
-        TranslateLanguage("zh-CN", "Китайский"),
-        TranslateLanguage("ja", "Японский"),
-        TranslateLanguage("ko", "Корейский"),
-        TranslateLanguage("la", "Латынь"),
+        TranslateLanguage("ru", tr("Русский")),
+        TranslateLanguage("en", tr("Английский")),
+        TranslateLanguage("uk", tr("Украинский")),
+        TranslateLanguage("be", tr("Белорусский")),
+        TranslateLanguage("kk", tr("Казахский")),
+        TranslateLanguage("uz", tr("Узбекский")),
+        TranslateLanguage("az", tr("Азербайджанский")),
+        TranslateLanguage("hy", tr("Армянский")),
+        TranslateLanguage("ka", tr("Грузинский")),
+        TranslateLanguage("tr", tr("Турецкий")),
+        TranslateLanguage("de", tr("Немецкий")),
+        TranslateLanguage("fr", tr("Французский")),
+        TranslateLanguage("es", tr("Испанский")),
+        TranslateLanguage("it", tr("Итальянский")),
+        TranslateLanguage("pt", tr("Португальский")),
+        TranslateLanguage("pl", tr("Польский")),
+        TranslateLanguage("cs", tr("Чешский")),
+        TranslateLanguage("ar", tr("Арабский")),
+        TranslateLanguage("zh-CN", tr("Китайский")),
+        TranslateLanguage("ja", tr("Японский")),
+        TranslateLanguage("ko", tr("Корейский")),
+        TranslateLanguage("la", tr("Латынь")),
     )
 
     fun title(code: String) = languages.firstOrNull { it.code.equals(code, ignoreCase = true) }?.title ?: code

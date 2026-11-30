@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.drawBehind
@@ -241,7 +242,7 @@ fun RatingSheet(bookId: String, celebrate: Boolean, onOpenNext: ((Book) -> Unit)
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                if (celebrate) "Книга прочитана! 🎉" else "Оценка книги",
+                if (celebrate) tr("Книга прочитана! 🎉") else tr("Оценка книги"),
                 color = AppColors.Text,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -279,7 +280,7 @@ fun RatingSheet(bookId: String, celebrate: Boolean, onOpenNext: ((Book) -> Unit)
             }
             StarRating(rating, 42.dp, Modifier.padding(top = 12.dp), gap = 8.dp) { rating = it }
             Text(
-                if (rating > 0f) "${ratingText(rating)}/5" else "Нажми на звёзды",
+                if (rating > 0f) "${ratingText(rating)}/5" else tr("Нажми на звёзды"),
                 color = if (rating > 0f) AppColors.Accent else AppColors.Faint,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -294,7 +295,7 @@ fun RatingSheet(bookId: String, celebrate: Boolean, onOpenNext: ((Book) -> Unit)
             modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp).fieldSurface(appCorner(16)).padding(14.dp),
             decorationBox = { inner ->
                 Box {
-                    if (review.isEmpty()) Text("Пара слов о книге…", color = AppColors.Faint, fontSize = 15.sp)
+                    if (review.isEmpty()) Text(tr("Пара слов о книге…"), color = AppColors.Faint, fontSize = 15.sp)
                     inner()
                 }
             },
@@ -323,7 +324,7 @@ fun RatingSheet(bookId: String, celebrate: Boolean, onOpenNext: ((Book) -> Unit)
                     }
                     .border(1.dp, AppColors.Line, shape),
                 contentAlignment = Alignment.Center,
-            ) { Icon(AppIcons.Share, "Поделиться", tint = AppColors.Text, modifier = Modifier.size(20.dp)) }
+            ) { Icon(AppIcons.Share, tr("Поделиться"), tint = AppColors.Text, modifier = Modifier.size(20.dp)) }
             Row(
                 Modifier
                     .weight(1f)
@@ -337,7 +338,7 @@ fun RatingSheet(bookId: String, celebrate: Boolean, onOpenNext: ((Book) -> Unit)
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ActionLabel("Сохранить", accentContent, fontSize = 14.sp, iconSize = 21.dp, icon = AppIcons.Check)
+                ActionLabel(tr("Сохранить"), accentContent, fontSize = 14.sp, iconSize = 21.dp, icon = AppIcons.Check)
             }
         }
     }
@@ -358,11 +359,11 @@ suspend fun shareRatingCard(context: Context, app: App, book: Book) {
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         intent.clipData = ClipData.newRawUri("review", uri)
-        context.startActivity(Intent.createChooser(intent, "Поделиться отзывом").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(Intent.createChooser(intent, tr("Поделиться отзывом")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: Exception) {
-        Toast.makeText(context, "Не удалось поделиться", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, tr("Не удалось поделиться"), Toast.LENGTH_SHORT).show()
     }
 }
 

@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.system
 
+import com.flerty.wikiflerty.tr
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -77,14 +78,14 @@ object ReturnNotify {
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(CHANNEL) == null) {
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Возврат к книге", NotificationManager.IMPORTANCE_DEFAULT))
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, tr("Возврат к книге"), NotificationManager.IMPORTANCE_DEFAULT))
         }
         val percent = (book.progress * 100).toInt().coerceIn(1, 99)
         val source = File(dir(context), "${book.id}.txt").takeIf { it.exists() }?.readText()
         val recap = source?.let { recap(app, book.title, it) }
-        val head = "«${book.title}» ждёт тебя"
-        val text = recap ?: "Ты остановился на $percent%. Вернёмся к чтению?"
-        val big = if (recap != null) "$recap\n\nПрочитано $percent% · продолжить с того же места" else text
+        val head = tr("«{0}» ждёт тебя", book.title)
+        val text = recap ?: tr("Ты остановился на {0}%. Вернёмся к чтению?", percent)
+        val big = if (recap != null) tr("{0}\n\nПрочитано {1}% · продолжить с того же места", recap, percent) else text
         val tap = PendingIntent.getActivity(
             context,
             REQUEST + 1,
@@ -115,7 +116,7 @@ object ReturnNotify {
                 app.ai.chat(
                     provider,
                     model,
-                    "Ты помогаешь читателю вернуться к книге. Пиши по-русски, коротко и живо.",
+                    tr("Ты помогаешь читателю вернуться к книге. Пиши по-русски, коротко и живо."),
                     listOf(ChatMessage(true, AiPrompts.returnRecap(title, text))),
                 ).collect { out.append(it) }
                 out.toString()

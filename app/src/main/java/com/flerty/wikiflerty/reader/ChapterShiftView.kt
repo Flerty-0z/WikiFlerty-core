@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -84,7 +85,7 @@ class ChapterShiftView @JvmOverloads constructor(context: Context, attrs: Attrib
         this.kind = kind
         this.old = bitmap
         this.oldShader = bitmap?.let { BitmapShader(it, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
-        this.title = title.ifBlank { "Глава" }
+        this.title = title.ifBlank { tr("Глава") }
         this.forward = forward
         this.bg = background
         this.fg = text
@@ -531,7 +532,7 @@ class ChapterShiftView @JvmOverloads constructor(context: Context, attrs: Attrib
         smallText.letterSpacing = 0.32f
         smallText.color = accent
         smallText.textAlign = Paint.Align.CENTER
-        canvas.drawText(if (forward) "ДАЛЕЕ" else "РАНЕЕ", cx, top - 12 * d, smallText)
+        canvas.drawText(if (forward) tr("ДАЛЕЕ") else tr("РАНЕЕ"), cx, top - 12 * d, smallText)
         drawTitleText(canvas, cx, cy, 1f)
     }
 

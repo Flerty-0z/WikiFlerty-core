@@ -1,16 +1,17 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.graphics.Typeface
 import androidx.compose.ui.text.font.FontFamily as ComposeFontFamily
 import org.readium.r2.navigator.preferences.FontFamily
 
 enum class FontCategory(val title: String) {
-    Serif("С засечками"),
-    Sans("Без засечек"),
-    Mono("Моно"),
-    Own("Свои"),
-    Other("Другое"),
+    Serif(tr("С засечками")),
+    Sans(tr("Без засечек")),
+    Mono(tr("Моно")),
+    Own(tr("Свои")),
+    Other(tr("Другое")),
 }
 
 data class FontEntry(
@@ -62,7 +63,7 @@ object FontCatalog {
         s("ibmplexserif", "IBM Plex Serif", FontCategory.Serif, "IBMPlexSerif"),
         v("vollkorn", "Vollkorn", FontCategory.Serif, "Vollkorn.ttf", "Vollkorn-Italic.ttf"),
         s("tinos", "Tinos", FontCategory.Serif, "Tinos", bold = false),
-        FontEntry("serif", "Системный с засечками", FontCategory.Serif, css = "serif"),
+        FontEntry("serif", tr("Системный с засечками"), FontCategory.Serif, css = "serif"),
         v("onest", "Onest", FontCategory.Sans, "Onest.ttf"),
         v("opensans", "Open Sans", FontCategory.Sans, "OpenSans.ttf", "OpenSans-Italic.ttf"),
         v("rubik", "Rubik", FontCategory.Sans, "Rubik.ttf", "Rubik-Italic.ttf"),
@@ -70,10 +71,10 @@ object FontCatalog {
         v("manrope", "Manrope", FontCategory.Sans, "Manrope.ttf"),
         s("firasans", "Fira Sans", FontCategory.Sans, "FiraSans"),
         s("ptsans", "PT Sans", FontCategory.Sans, "PTSans"),
-        FontEntry("sans", "Системный без засечек", FontCategory.Sans, css = "sans-serif"),
+        FontEntry("sans", tr("Системный без засечек"), FontCategory.Sans, css = "sans-serif"),
         v("jetbrainsmono", "JetBrains Mono", FontCategory.Mono, "JetBrainsMono.ttf", "JetBrainsMono-Italic.ttf"),
         FontEntry("ptmono", "PT Mono", FontCategory.Mono, css = "PT Mono", regular = "PTMono-Regular.ttf"),
-        FontEntry("book", "Как в книге", FontCategory.Other, css = null),
+        FontEntry("book", tr("Как в книге"), FontCategory.Other, css = null),
     )
 
     private const val DEFAULT_ID = "literata"

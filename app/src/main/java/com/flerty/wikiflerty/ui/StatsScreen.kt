@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.animateContentSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -147,28 +148,19 @@ object StatsCalc {
     fun duration(ms: Long): String {
         val minutes = ms / 60_000
         return when {
-            ms <= 0 -> "0 мин"
-            minutes < 1 -> "< 1 мин"
-            minutes < 60 -> "$minutes мин"
-            minutes % 60 == 0L -> "${minutes / 60} ч"
-            else -> "${minutes / 60} ч ${minutes % 60} мин"
+            ms <= 0 -> tr("0 мин")
+            minutes < 1 -> tr("< 1 мин")
+            minutes < 60 -> tr("{0} мин", minutes)
+            minutes % 60 == 0L -> tr("{0} ч", minutes / 60)
+            else -> tr("{0} ч {1} мин", minutes / 60, minutes % 60)
         }
     }
 
-    fun days(n: Int): String = "$n " + plural(n, "день", "дня", "дней")
+    fun days(n: Int): String = "$n " + plural(n, tr("день"), tr("дня"), tr("дней"))
 
-    fun plural(n: Int, one: String, few: String, many: String): String {
-        val m100 = n % 100
-        val m10 = n % 10
-        return when {
-            m100 in 11..14 -> many
-            m10 == 1 -> one
-            m10 in 2..4 -> few
-            else -> many
-        }
-    }
+    fun plural(n: Int, one: String, few: String, many: String): String = com.flerty.wikiflerty.Lang.plural(n, one, few, many)
 
-    private val dateFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Locale("ru"))
+    private val dateFormat = DateTimeFormatter.ofPattern("d MMM yyyy", com.flerty.wikiflerty.Lang.locale)
     fun date(d: LocalDate): String = dateFormat.format(d)
 }
 
@@ -228,7 +220,7 @@ private fun StatsMain(modifier: Modifier, onAchievements: () -> Unit) {
         if (perDay.values.none { it.ms > 0 }) {
             revealItem(key = "empty") {
                 Text(
-                    "Почитай немного — статистика появится сама.",
+                    tr("Почитай немного — статистика появится сама."),
                     color = AppColors.Muted,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
@@ -254,16 +246,16 @@ private fun StatsMain(modifier: Modifier, onAchievements: () -> Unit) {
         if (books.any { it.series.isNotEmpty() || it.tags.isNotEmpty() }) revealItem(key = "themes") { ThemesCard(books, yearStart) }
         revealItem(key = "tiles") {
             StatPanel(
-                "Итоги чтения",
+                tr("Итоги чтения"),
                 listOf(
-                    StatCell("Сегодня", StatsCalc.duration(perDay[today]?.ms ?: 0), icon = AppIcons.Clock),
-                    StatCell("Дней чтения", "$readingDays", hint = "Рекорд: ${StatsCalc.days(best)}", icon = AppIcons.Fire),
-                    StatCell("За неделю", StatsCalc.duration(StatsCalc.sumSince(perDay, today.minusDays(6)).ms), icon = AppIcons.Calendar),
-                    StatCell("За месяц", StatsCalc.duration(StatsCalc.sumSince(perDay, today.minusDays(29)).ms), icon = AppIcons.Calendar),
-                    StatCell("За год", StatsCalc.duration(StatsCalc.sumSince(perDay, today.withDayOfYear(1)).ms), icon = AppIcons.Calendar),
-                    StatCell("Прочитано", "$finishedThisYear " + StatsCalc.plural(finishedThisYear, "книга", "книги", "книг"), hint = "в ${today.year} году", icon = AppIcons.Book),
-                    StatCell("Всего", StatsCalc.duration(total.ms), hint = "${total.pages} стр.", icon = AppIcons.Pages),
-                    StatCell("В среднем", StatsCalc.duration(if (readingDays > 0) total.ms / readingDays else 0), hint = "в день чтения", icon = AppIcons.Chart),
+                    StatCell(tr("Сегодня"), StatsCalc.duration(perDay[today]?.ms ?: 0), icon = AppIcons.Clock),
+                    StatCell(tr("Дней чтения"), "$readingDays", hint = tr("Рекорд: {0}", StatsCalc.days(best)), icon = AppIcons.Fire),
+                    StatCell(tr("За неделю"), StatsCalc.duration(StatsCalc.sumSince(perDay, today.minusDays(6)).ms), icon = AppIcons.Calendar),
+                    StatCell(tr("За месяц"), StatsCalc.duration(StatsCalc.sumSince(perDay, today.minusDays(29)).ms), icon = AppIcons.Calendar),
+                    StatCell(tr("За год"), StatsCalc.duration(StatsCalc.sumSince(perDay, today.withDayOfYear(1)).ms), icon = AppIcons.Calendar),
+                    StatCell(tr("Прочитано"), "$finishedThisYear " + StatsCalc.plural(finishedThisYear, tr("книга"), tr("книги"), tr("книг")), hint = tr("в {0} году", today.year), icon = AppIcons.Book),
+                    StatCell(tr("Всего"), StatsCalc.duration(total.ms), hint = tr("{0} стр.", total.pages), icon = AppIcons.Pages),
+                    StatCell(tr("В среднем"), StatsCalc.duration(if (readingDays > 0) total.ms / readingDays else 0), hint = tr("в день чтения"), icon = AppIcons.Chart),
                 ),
                 icon = AppIcons.Chart,
             )
@@ -273,7 +265,7 @@ private fun StatsMain(modifier: Modifier, onAchievements: () -> Unit) {
         }
         if (top.isNotEmpty()) {
             revealItem(key = "top") {
-                SettingsGroup("Больше всего времени") {
+                SettingsGroup(tr("Больше всего времени")) {
                     top.forEach { (book, stats) -> TopBookRow(app, book, stats) }
                 }
             }
@@ -287,17 +279,17 @@ private fun RatingsCard(books: List<Book>, yearStart: Long) {
     if (rated.isEmpty()) return
     val avg = rated.map { it.rating!! }.average().toFloat()
     val best = rated.filter { (it.finishedAt ?: it.ratedAt) >= yearStart }.maxWithOrNull(compareBy<Book> { it.rating }.thenBy { it.ratedAt })
-    TabbedFrame("Оценки", inset = false) {
+    TabbedFrame(tr("Оценки"), inset = false) {
         StatGrid(
             listOf(
-                StatCell("Средняя", ratingText(Math.round(avg * 10) / 10f), icon = AppIcons.StarFilled),
-                StatCell("Оценено", "${rated.size}", icon = AppIcons.Check),
+                StatCell(tr("Средняя"), ratingText(Math.round(avg * 10) / 10f), icon = AppIcons.StarFilled),
+                StatCell(tr("Оценено"), "${rated.size}", icon = AppIcons.Check),
             ),
         )
         if (best != null) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.PanelBorder))
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Лучшая книга года", color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
+                Text(tr("Лучшая книга года"), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
                 BookTag(best.id, best.title) { RatingBadge(best.rating ?: 0f, Modifier.padding(end = 4.dp)) }
             }
         }
@@ -393,7 +385,7 @@ fun GoalRing(todayMs: Long, goalMinutes: Int, size: androidx.compose.ui.unit.Dp,
             val small = with(density) { (size * 0.13f).toSp() }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("$minutes", color = AppColors.Text, fontSize = big, lineHeight = big, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                if (size >= 64.dp) Text(if (pages != null) "стр" else "мин", color = AppColors.Faint, fontSize = small, lineHeight = small, maxLines = 1)
+                if (size >= 64.dp) Text(if (pages != null) tr("стр") else tr("мин"), color = AppColors.Faint, fontSize = small, lineHeight = small, maxLines = 1)
             }
         }
     }
@@ -402,23 +394,23 @@ fun GoalRing(todayMs: Long, goalMinutes: Int, size: androidx.compose.ui.unit.Dp,
 @Composable
 private fun GoalCard(goalMinutes: Int, inPages: Boolean, perDay: Map<LocalDate, DayEntry>, framed: Boolean = true, onGoal: (Int, Boolean) -> Unit) {
     val today = LocalDate.now()
-    val unit = if (inPages) "стр." else "мин"
+    val unit = if (inPages) tr("стр.") else tr("мин")
     var lastGoal by remember { mutableStateOf(goalMinutes) }
     if (goalMinutes > 0) lastGoal = goalMinutes
     var custom by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().then(if (framed) Modifier.fieldSurface(appCorner(18)) else Modifier).padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        GoalHeader(AppIcons.Target, if (goalMinutes > 0) "День · $goalMinutes $unit" else "День · без цели") { custom = true }
+        GoalHeader(AppIcons.Target, if (goalMinutes > 0) tr("День · {0} {1}", goalMinutes, unit) else tr("День · без цели")) { custom = true }
         GoalReveal(goalMinutes > 0) {
             Box(Modifier.padding(top = 12.dp)) { WeekGoalBars(perDay, today, lastGoal, inPages) }
         }
     }
     if (custom) {
-        val units = listOf(InputUnit("мин", 1..1440, 25), InputUnit("стр", 1..2000, 20))
+        val units = listOf(InputUnit(tr("мин"), 1..1440, 25), InputUnit(tr("стр"), 1..2000, 20))
         NumberInputSheet(
-            "Цель на день",
-            "мин",
+            tr("Цель на день"),
+            tr("мин"),
             goalMinutes.takeIf { it > 0 } ?: units[if (inPages) 1 else 0].default,
             1..1440,
             onDismiss = { custom = false },
@@ -478,11 +470,11 @@ fun animatedCount(target: Int): Int {
     return value.value.toInt()
 }
 
-private val DayLetters = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+private val DayLetters = listOf(tr("Пн"), tr("Вт"), tr("Ср"), tr("Чт"), tr("Пт"), tr("Сб"), tr("Вс"))
 
 @Composable
 fun MinutesCard(perDay: Map<LocalDate, DayEntry>, today: LocalDate) {
-    TabbedFrame("Минуты по дням", icon = AppIcons.Chart) {
+    TabbedFrame(tr("Минуты по дням"), icon = AppIcons.Chart) {
         Box(Modifier.padding(top = 8.dp, bottom = 10.dp)) { MinutesBars(StatsCalc.series(perDay, 7, today), today) }
     }
 }
@@ -552,10 +544,10 @@ private fun MinutesBars(values: List<Long>, today: LocalDate) {
 private fun StatusCard(books: List<Book>) {
     if (books.isEmpty()) return
     val parts = listOf(
-        Triple("Читаю", books.count { it.status == ReadStatus.Reading }, AppColors.Accent),
-        Triple("В планах", books.count { it.status == ReadStatus.Planned }, Color(0xFFF2C14E)),
-        Triple("Прочитано", books.count { it.status == ReadStatus.Finished }, AppColors.Good),
-        Triple("Новые", books.count { it.status == ReadStatus.New }, AppColors.Line),
+        Triple(tr("Читаю"), books.count { it.status == ReadStatus.Reading }, AppColors.Accent),
+        Triple(tr("В планах"), books.count { it.status == ReadStatus.Planned }, Color(0xFFF2C14E)),
+        Triple(tr("Прочитано"), books.count { it.status == ReadStatus.Finished }, AppColors.Good),
+        Triple(tr("Новые"), books.count { it.status == ReadStatus.New }, AppColors.Line),
     )
     val total = parts.sumOf { it.second }.coerceAtLeast(1)
     Row(

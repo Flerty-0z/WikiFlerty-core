@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -53,7 +54,7 @@ fun ExportSheet(
             val ok = runCatching {
                 context.contentResolver.openOutputStream(uri)?.use { it.write(format.build().toByteArray(Charsets.UTF_8)) }
             }.isSuccess
-            Toast.makeText(context, if (ok) "Сохранено" else "Не удалось сохранить", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, if (ok) tr("Сохранено") else tr("Не удалось сохранить"), Toast.LENGTH_SHORT).show()
             if (ok) closeSheet()
         }
     }
@@ -63,7 +64,7 @@ fun ExportSheet(
         extra?.invoke()
         SettingsGroup(null) {
             PickerRow(
-                label = "Формат",
+                label = tr("Формат"),
                 icon = AppIcons.Note,
                 options = formats.map { PickerOption(it.id, it.title, it.hint) },
                 selectedId = selected,
@@ -84,10 +85,10 @@ fun ExportSheet(
         }
         Spacer(Modifier.height(2.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppButton("Отправить", primary = true, modifier = Modifier.weight(1f)) {
+            AppButton(tr("Отправить"), primary = true, modifier = Modifier.weight(1f)) {
                 shareFile(context, format.fileName, format.mime, format.build())
             }
-            AppButton("Сохранить", primary = false, modifier = Modifier.weight(1f)) {
+            AppButton(tr("Сохранить"), primary = false, modifier = Modifier.weight(1f)) {
                 runCatching { save.launch(format.fileName) }
             }
         }
@@ -107,7 +108,7 @@ fun shareFile(context: Context, fileName: String, mime: String, content: String)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         context.startActivity(Intent.createChooser(intent, fileName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }.onFailure {
-        Toast.makeText(context, "Не удалось отправить", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, tr("Не удалось отправить"), Toast.LENGTH_SHORT).show()
     }
 }
 

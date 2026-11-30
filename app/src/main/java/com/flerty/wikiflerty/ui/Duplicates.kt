@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -134,7 +135,7 @@ fun DuplicatesSheet(onDismiss: () -> Unit) {
     val groups = remember(books, tick) { Duplicates.find(context, books) }
     val chosen = remember { mutableStateMapOf<String, String>() }
     var busy by remember { mutableStateOf<String?>(null) }
-    AppSheet(onDismiss, title = "Дубликаты") {
+    AppSheet(onDismiss, title = tr("Дубликаты")) {
         if (groups.isEmpty()) {
             Column(
                 Modifier.fillMaxWidth().padding(vertical = 20.dp),
@@ -142,12 +143,12 @@ fun DuplicatesSheet(onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(30.dp))
-                Text("Повторов не нашлось", color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Text("Каждая книга в библиотеке одна", color = AppColors.Muted, fontSize = 13.sp)
+                Text(tr("Повторов не нашлось"), color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("Каждая книга в библиотеке одна"), color = AppColors.Muted, fontSize = 13.sp)
             }
             return@AppSheet
         }
-        HintNote("Выбери, какую копию оставить. Заметки, закладки, персонажи и слова переедут в неё, остальные копии удалятся.", AppIcons.Copy)
+        HintNote(tr("Выбери, какую копию оставить. Заметки, закладки, персонажи и слова переедут в неё, остальные копии удалятся."), AppIcons.Copy)
         Ribbon(groups, key = { Duplicates.groupKey(it) }, preview = 4, maxHeight = 520.dp, spacing = 12.dp) { _, group ->
             val gk = Duplicates.groupKey(group)
             val keep = chosen[gk]?.takeIf { id -> group.any { it.id == id } } ?: group.first().id
@@ -164,11 +165,11 @@ fun DuplicatesSheet(onDismiss: () -> Unit) {
                         ) { chosen[gk] = b.id }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                        AppButton("Разные книги", primary = false, modifier = Modifier.weight(1f)) {
+                        AppButton(tr("Разные книги"), primary = false, modifier = Modifier.weight(1f)) {
                             Duplicates.ignore(context, group)
                             tick++
                         }
-                        AppButton("Объединить", primary = true, modifier = Modifier.weight(1f), sound = FeedbackSound.Success) {
+                        AppButton(tr("Объединить"), primary = true, modifier = Modifier.weight(1f), sound = FeedbackSound.Success) {
                             if (busy != null) return@AppButton
                             busy = gk
                             app.appScope.launch {
@@ -209,10 +210,10 @@ private fun CopyRow(book: Book, notes: Int, marks: Int, size: Long, selected: Bo
             )
             val facts = listOfNotNull(
                 if (book.progress > 0.0) "${(book.progress * 100).toInt().coerceIn(1, 100)}%" else book.status.title.lowercase(),
-                notes.takeIf { it > 0 }?.let { "заметок: $it" },
-                marks.takeIf { it > 0 }?.let { "закладок: $it" },
+                notes.takeIf { it > 0 }?.let { tr("заметок: {0}", it) },
+                marks.takeIf { it > 0 }?.let { tr("закладок: {0}", it) },
                 sizeText(size),
-                "добавлена ${java.text.SimpleDateFormat("d.MM.yy", java.util.Locale("ru")).format(java.util.Date(book.addedAt))}",
+                tr("добавлена {0}", java.text.SimpleDateFormat("d.MM.yy", com.flerty.wikiflerty.Lang.locale).format(java.util.Date(book.addedAt))),
             )
             Text(facts.joinToString(" · "), color = AppColors.Faint, fontSize = 11.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
@@ -228,6 +229,6 @@ private fun CopyRow(book: Book, notes: Int, marks: Int, size: Long, selected: Bo
 
 private fun sizeText(size: Long): String? = when {
     size <= 0 -> null
-    size < 1024 * 1024 -> "${(size / 1024).coerceAtLeast(1)} КБ"
-    else -> String.format(java.util.Locale.US, "%.1f МБ", size / 1048576.0)
+    size < 1024 * 1024 -> tr("{0} КБ", (size / 1024).coerceAtLeast(1))
+    else -> String.format(java.util.Locale.US, tr("%.1f МБ"), size / 1048576.0)
 }

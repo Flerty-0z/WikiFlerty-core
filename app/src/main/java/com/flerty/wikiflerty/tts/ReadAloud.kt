@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.tts
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.content.Intent
 import android.speech.tts.TextToSpeech
@@ -86,7 +87,7 @@ class ReadAloud(private val app: App) : TtsNavigator.Listener {
                 android.util.Log.i("ReadAloud", "aligned ${android.os.SystemClock.uptimeMillis() - began}ms at ${navigator.location.value.utteranceLocator.href} «${navigator.location.value.utterance.take(40)}»")
                 if (start != null && !reach(navigator, publication, start)) {
                     runCatching { navigator.close() }
-                    _problems.emit(Problem("Не получилось начать чтение с этого места. Пришли этот скрин в @F1erty0z (${clue(publication, start)})"))
+                    _problems.emit(Problem(tr("Не получилось начать чтение с этого места. Пришли этот скрин в @F1erty0z ({0})", clue(publication, start))))
                     return@launch
                 }
                 _session.value = ReadAloudSession(bookId, navigator)
@@ -104,12 +105,12 @@ class ReadAloud(private val app: App) : TtsNavigator.Listener {
         val neuralId = settings.ttsEngine.takeIf { NeuralVoices.isNeural(it) }
         if (neuralId == NeuralVoices.PIPER) {
             if (!PiperVoices.supported()) {
-                _problems.emit(Problem("Офлайн-голоса не работают на этом телефоне. Выбери голос телефона или онлайн-голос", openVoices = true))
+                _problems.emit(Problem(tr("Офлайн-голоса не работают на этом телефоне. Выбери голос телефона или онлайн-голос"), openVoices = true))
                 return null
             }
             val voice = NeuralVoices.voiceOrDefault(NeuralVoices.PIPER, settings.ttsVoice)
             if (!PiperVoices.isInstalled(app, voice)) {
-                _problems.emit(Problem("Этот голос ещё не скачан. Скачай его в настройках чтения вслух", openVoices = true))
+                _problems.emit(Problem(tr("Этот голос ещё не скачан. Скачай его в настройках чтения вслух"), openVoices = true))
                 return null
             }
         }
@@ -120,7 +121,7 @@ class ReadAloud(private val app: App) : TtsNavigator.Listener {
         var empty = false
         for (engine in engines) {
             val factory = factory(publication, engine) ?: run {
-                _problems.emit(Problem("Эту книгу нельзя прочитать вслух"))
+                _problems.emit(Problem(tr("Эту книгу нельзя прочитать вслух")))
                 return null
             }
             engineFailed = false
@@ -151,10 +152,10 @@ class ReadAloud(private val app: App) : TtsNavigator.Listener {
         lastCrash = crash
         _problems.emit(
             when {
-                engineFailed -> Problem("Синтезатор речи телефона не запустился. Попробуй офлайн-нейроголос — он работает без него", openVoices = true)
-                failure != null && !empty -> Problem("Чтение вслух не запустилось: ${describe(failure)}. Пришли этот скрин в @F1erty0z")
-                hasText(publication, start) -> Problem("Не получилось подготовить текст к чтению. Пришли этот скрин в @F1erty0z" + (failure?.let { " (${describe(it)})" } ?: ""))
-                else -> Problem("Не нашёл текст для чтения на этой странице. Перелистни дальше и попробуй ещё раз. Если не помогло — пришли этот скрин в @F1erty0z (${clue(publication, start)})")
+                engineFailed -> Problem(tr("Синтезатор речи телефона не запустился. Попробуй офлайн-нейроголос — он работает без него"), openVoices = true)
+                failure != null && !empty -> Problem(tr("Чтение вслух не запустилось: {0}. Пришли этот скрин в @F1erty0z", describe(failure)))
+                hasText(publication, start) -> Problem(tr("Не получилось подготовить текст к чтению. Пришли этот скрин в @F1erty0z") + (failure?.let { " (${describe(it)})" } ?: ""))
+                else -> Problem(tr("Не нашёл текст для чтения на этой странице. Перелистни дальше и попробуй ещё раз. Если не помогло — пришли этот скрин в @F1erty0z ({0})", clue(publication, start)))
             },
         )
         return null
@@ -177,11 +178,11 @@ class ReadAloud(private val app: App) : TtsNavigator.Listener {
         runCatching {
             val name = start?.href?.toString()?.substringBefore('#')?.substringAfterLast('/')
             val link = publication.readingOrder.firstOrNull { it.url().toString().substringAfterLast('/') == name } ?: publication.readingOrder.firstOrNull()
-            val type = link?.mediaType?.toString() ?: "нет типа"
+            val type = link?.mediaType?.toString() ?: tr("нет типа")
             val bytes = link?.let { publication.get(it)?.read()?.getOrNull() }
             val text = bytes?.let { String(it, Charsets.UTF_8) }
             val body = text?.substringAfter("<body", "")?.replace(Regex("<[^>]*>"), " ")?.replace(Regex("\\s+"), " ")?.trim()?.length ?: -1
-            "$type · ${bytes?.size ?: -1} Б · ${body} симв · ${publication.readingOrder.size} гл" + (SafeContent.lastIssue?.let { " · $it" } ?: "") + (lastCrash?.let { " · ${describe(it)}" } ?: "")
+            tr("{0} · {1} Б · {2} симв · {3} гл", type, bytes?.size ?: -1, body, publication.readingOrder.size) + (SafeContent.lastIssue?.let { " · $it" } ?: "") + (lastCrash?.let { " · ${describe(it)}" } ?: "")
         }.getOrElse { it.javaClass.simpleName }
     }
 
@@ -322,14 +323,14 @@ class ReadAloud(private val app: App) : TtsNavigator.Listener {
         val engineError = (error as? TtsNavigator.Error.EngineError<*>)?.cause as? AndroidTtsEngine.Error
         return when (engineError) {
             is AndroidTtsEngine.Error.LanguageMissingData -> Problem(
-                "Нет голоса для языка «${engineError.language.locale.displayLanguage}». Установи его в синтезаторе речи",
+                tr("Нет голоса для языка «{0}». Установи его в синтезаторе речи", engineError.language.locale.displayLanguage),
                 canInstallVoice = true,
             )
             AndroidTtsEngine.Error.Network, AndroidTtsEngine.Error.NetworkTimeout ->
-                Problem("Этому голосу нужен интернет. Выбери голос без интернета или подключись к сети")
-            AndroidTtsEngine.Error.NotInstalledYet -> Problem("Голос ещё скачивается. Попробуй через минуту", canInstallVoice = true)
-            null -> Problem("Не удалось прочитать текст книги")
-            else -> Problem("Синтезатор речи выдал ошибку. Попробуй другой голос или движок")
+                Problem(tr("Этому голосу нужен интернет. Выбери голос без интернета или подключись к сети"))
+            AndroidTtsEngine.Error.NotInstalledYet -> Problem(tr("Голос ещё скачивается. Попробуй через минуту"), canInstallVoice = true)
+            null -> Problem(tr("Не удалось прочитать текст книги"))
+            else -> Problem(tr("Синтезатор речи выдал ошибку. Попробуй другой голос или движок"))
         }
     }
 

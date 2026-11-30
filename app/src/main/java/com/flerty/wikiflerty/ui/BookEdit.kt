@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -67,7 +68,7 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
         }
     }
 
-    AppSheet(onDismiss, title = "Изменить книгу") {
+    AppSheet(onDismiss, title = tr("Изменить книгу")) {
         val close = sheetClose(onDismiss)
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(
@@ -90,15 +91,15 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
                 }
             }
             Column(Modifier.weight(1f).height(126.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                CoverButton(AppIcons.Image, "Из галереи", Modifier.weight(1f)) { pick.launch("image/*") }
-                CoverButton(AppIcons.Camera, "Сфотографировать", Modifier.weight(1f), onClick = camera)
-                CoverButton(AppIcons.Search, "Найти в интернете", Modifier.weight(1f)) { searching = true }
+                CoverButton(AppIcons.Image, tr("Из галереи"), Modifier.weight(1f)) { pick.launch("image/*") }
+                CoverButton(AppIcons.Camera, tr("Сфотографировать"), Modifier.weight(1f), onClick = camera)
+                CoverButton(AppIcons.Search, tr("Найти в интернете"), Modifier.weight(1f)) { searching = true }
             }
         }
-        PaperField(title, "Название", AppIcons.Book) { editing = 0 }
-        PaperField(author, "Автор", AppIcons.Pencil) { editing = 1 }
+        PaperField(title, tr("Название"), AppIcons.Book) { editing = 0 }
+        PaperField(author, tr("Автор"), AppIcons.Pencil) { editing = 1 }
         DescriptionField(shownDescription) { editing = 2 }
-        AppButton("Сохранить", primary = true, modifier = Modifier.fillMaxWidth()) {
+        AppButton(tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth()) {
             if (title.isBlank()) return@AppButton
             val pickedCover = cover
             val changedInfo = title != book.title || author != book.author || (description != null && description != book.customDescription)
@@ -119,9 +120,9 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
             }
         }
         when (editing) {
-            0 -> TextInputSheet("Название", title, "Название книги", onDismiss = { editing = -1 }, icon = AppIcons.Book) { if (it.isNotBlank()) title = it }
-            1 -> TextInputSheet("Автор", author, "Автор книги", onDismiss = { editing = -1 }, icon = AppIcons.Pencil, maxLength = 120) { author = it }
-            2 -> TextInputSheet("Описание", shownDescription, "О чём книга", onDismiss = { editing = -1 }, maxLength = 4000, multiline = true) { description = it }
+            0 -> TextInputSheet(tr("Название"), title, tr("Название книги"), onDismiss = { editing = -1 }, icon = AppIcons.Book) { if (it.isNotBlank()) title = it }
+            1 -> TextInputSheet(tr("Автор"), author, tr("Автор книги"), onDismiss = { editing = -1 }, icon = AppIcons.Pencil, maxLength = 120) { author = it }
+            2 -> TextInputSheet(tr("Описание"), shownDescription, tr("О чём книга"), onDismiss = { editing = -1 }, maxLength = 4000, multiline = true) { description = it }
         }
     }
 }
@@ -141,7 +142,7 @@ internal fun CoverRemoveButton(visible: Boolean, modifier: Modifier = Modifier, 
                 .background(Color.Black.copy(alpha = 0.55f), CircleShape)
                 .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
             contentAlignment = Alignment.Center,
-        ) { Icon(AppIcons.Trash, "Убрать обложку", tint = Color.White, modifier = Modifier.size(14.dp)) }
+        ) { Icon(AppIcons.Trash, tr("Убрать обложку"), tint = Color.White, modifier = Modifier.size(14.dp)) }
     }
 }
 
@@ -155,7 +156,7 @@ private fun DescriptionField(value: String, onClick: () -> Unit) {
         Icon(AppIcons.Note, null, tint = AppColors.Muted, modifier = Modifier.padding(top = 1.dp).size(18.dp))
         androidx.compose.animation.Crossfade(value.isEmpty(), Modifier.weight(1f).padding(horizontal = 10.dp), animationSpec = Motion.fade(200), label = "desc-field") { empty ->
             Text(
-                if (empty) "Описание" else value,
+                if (empty) tr("Описание") else value,
                 color = if (empty) AppColors.Faint else AppColors.Text,
                 fontSize = if (empty) 16.sp else 14.sp,
                 lineHeight = 20.sp,

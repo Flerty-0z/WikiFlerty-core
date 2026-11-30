@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ai
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -89,7 +90,7 @@ data class AiSettings(
     val custom: List<CustomAi> = emptyList(),
     val models: Map<String, String> = emptyMap(),
     val modelLists: Map<String, List<AiModel>> = emptyMap(),
-    val translateTo: String = "русский",
+    val translateTo: String = tr("русский"),
     val style: String = "short",
     val noSpoilers: Boolean = true,
 ) {
@@ -137,7 +138,7 @@ data class AiSettings(
             val custom = json.optJSONArray("custom")?.let { arr ->
                 (0 until arr.length()).mapNotNull { i ->
                     val o = arr.optJSONObject(i) ?: return@mapNotNull null
-                    CustomAi(o.getString("id"), o.optString("title", "Другое"), o.getString("baseUrl"), o.optString("model"))
+                    CustomAi(o.getString("id"), o.optString("title", tr("Другое")), o.getString("baseUrl"), o.optString("model"))
                 }
             }
             return AiSettings(
@@ -145,7 +146,7 @@ data class AiSettings(
                 custom = custom.orEmpty(),
                 models = models.orEmpty(),
                 modelLists = lists.orEmpty(),
-                translateTo = json.optString("translateTo", "русский"),
+                translateTo = json.optString("translateTo", tr("русский")),
                 style = json.optString("style", "short"),
                 noSpoilers = json.optBoolean("noSpoilers", true),
             )

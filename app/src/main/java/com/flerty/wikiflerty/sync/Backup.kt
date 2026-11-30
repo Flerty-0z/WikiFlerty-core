@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.sync
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -34,14 +35,14 @@ data class MergeReport(
 
     fun describe(): String {
         val parts = buildList {
-            if (progress > 0) add("прогресс книг: $progress")
-            if (notes > 0) add("заметок: $notes")
-            if (bookmarks > 0) add("закладок: $bookmarks")
-            if (words > 0) add("слов: $words")
-            if (chats > 0) add("чатов ИИ: $chats")
-            if (settings) add("настройки")
+            if (progress > 0) add(tr("прогресс книг: {0}", progress))
+            if (notes > 0) add(tr("заметок: {0}", notes))
+            if (bookmarks > 0) add(tr("закладок: {0}", bookmarks))
+            if (words > 0) add(tr("слов: {0}", words))
+            if (chats > 0) add(tr("чатов ИИ: {0}", chats))
+            if (settings) add(tr("настройки"))
         }
-        return if (parts.isEmpty()) "Всё уже совпадало" else "Обновлено — " + parts.joinToString(", ")
+        return if (parts.isEmpty()) tr("Всё уже совпадало") else tr("Обновлено — ") + parts.joinToString(", ")
     }
 }
 
@@ -143,7 +144,7 @@ object Backup {
     }
 
     suspend fun merge(app: App, remote: JSONObject, applySettings: Boolean): MergeReport {
-        if (remote.optString("format") != "wikiflerty") throw IllegalArgumentException("Это не файл WikiFlerty")
+        if (remote.optString("format") != "wikiflerty") throw IllegalArgumentException(tr("Это не файл WikiFlerty"))
         val books = app.library.books.value
         val idByFp = books.filter { it.fingerprint != null }.associate { it.fingerprint!! to it.id }
         fun localBookId(fp: String?): String? = fp?.let { idByFp[it] ?: (FOREIGN + it) }
@@ -366,7 +367,7 @@ object Backup {
 
     suspend fun export(app: App, context: Context, target: Uri, includeBooks: Boolean) = withContext(Dispatchers.IO) {
         val json = snapshot(app).toString()
-        val out = context.contentResolver.openOutputStream(target) ?: throw IllegalStateException("Не удалось создать файл")
+        val out = context.contentResolver.openOutputStream(target) ?: throw IllegalStateException(tr("Не удалось создать файл"))
         ZipOutputStream(out.buffered()).use { zip ->
             zip.putNextEntry(ZipEntry("backup.json"))
             zip.write(json.toByteArray(Charsets.UTF_8))
@@ -423,7 +424,7 @@ object Backup {
         val covers = mutableMapOf<String, ByteArray>()
         val backgrounds = mutableMapOf<String, ByteArray>()
         try {
-            val input = context.contentResolver.openInputStream(source) ?: throw IllegalStateException("Не удалось открыть файл")
+            val input = context.contentResolver.openInputStream(source) ?: throw IllegalStateException(tr("Не удалось открыть файл"))
             val bytes = input.use { it.readBytes() }
             if (bytes.isNotEmpty() && bytes[0] == '{'.code.toByte()) {
                 backup = JSONObject(String(bytes, Charsets.UTF_8))
@@ -457,7 +458,7 @@ object Backup {
             tempDir.listFiles()?.forEach { file ->
                 if (app.library.import(Uri.fromFile(file)).isSuccess) booksAdded++
             }
-            val data = backup ?: throw IllegalArgumentException("В файле нет данных WikiFlerty")
+            val data = backup ?: throw IllegalArgumentException(tr("В файле нет данных WikiFlerty"))
             merge(app, data, applySettings = app.sync.store.state.value.syncSettings).also {
                 lastImportedBooks = booksAdded
                 val idByFp = app.library.books.value.filter { it.fingerprint != null }.associate { it.fingerprint!! to it.id }

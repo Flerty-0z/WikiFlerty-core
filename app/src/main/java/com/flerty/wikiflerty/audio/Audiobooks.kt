@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.audio
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.content.Intent
 import android.media.MediaMetadataRetriever
@@ -211,7 +212,7 @@ class AudiobookRepository(private val context: Context) {
             cover(id).writeBytes(it)
         }
         val sameTitles = tracks.size > 1 && tracks.map { it.title }.distinct().size == 1
-        val fixed = if (sameTitles) tracks.mapIndexed { i, t -> t.copy(title = "Часть ${i + 1}") } else tracks
+        val fixed = if (sameTitles) tracks.mapIndexed { i, t -> t.copy(title = tr("Часть {0}", i + 1)) } else tracks
         val title = album.ifBlank { folderName.orEmpty() }.ifBlank { if (fixed.size == 1) fixed[0].title else cleanName(name(audio.first())) }
         val book = Audiobook(
             id = id,
@@ -327,7 +328,7 @@ object Mp4Chapters {
             val bytes = ByteArray(n)
             buf.get(bytes)
             val title = String(bytes, Charsets.UTF_8).trim()
-            if (start in 0..durationMs) out += AudioChapter(title.ifBlank { "Глава ${out.size + 1}" }, 0, start)
+            if (start in 0..durationMs) out += AudioChapter(title.ifBlank { tr("Глава {0}", out.size + 1) }, 0, start)
         }
         return if (out.size >= 2) out.sortedBy { it.startMs } else emptyList()
     }

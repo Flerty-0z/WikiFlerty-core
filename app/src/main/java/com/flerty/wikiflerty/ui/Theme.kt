@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -54,10 +55,10 @@ enum class UiBase(
     val faint: Long = 0xFF8E8273,
 ) {
     Cream(
-        "cream", "Крем", 0xFF15120F, 0xFF201B17, 0xFF26201B, 0xFF1C1814, 0xFF342C25, 0xFF43392F, 0xFF211C17, 0xFF3A3129,
+        "cream", tr("Крем"), 0xFF15120F, 0xFF201B17, 0xFF26201B, 0xFF1C1814, 0xFF342C25, 0xFF43392F, 0xFF211C17, 0xFF3A3129,
     ),
     Aurora(
-        "aurora", "Сияние", 0xFF0A0D18, 0xFF161B2E, 0xFF1B2240, 0xFF13172A, 0xFF262D48, 0xFF3C4670, 0xFF111528, 0xFF2A3150,
+        "aurora", tr("Сияние"), 0xFF0A0D18, 0xFF161B2E, 0xFF1B2240, 0xFF13172A, 0xFF262D48, 0xFF3C4670, 0xFF111528, 0xFF2A3150,
         Ambience(
             spots = listOf(
                 GlowSpot(0xFF466EFF, 0.42f, 0.23f, 0.08f, 0.60f),
@@ -68,7 +69,7 @@ enum class UiBase(
         text = 0xFFE8ECF7, muted = 0xFFA3ABC4, faint = 0xFF7B839C,
     ),
     Lamp(
-        "lamp", "Ночная библиотека", 0xFF110D09, 0xFF1E1813, 0xFF261E17, 0xFF1A1510, 0xFF33291F, 0xFF4E3F30, 0xFF17120D, 0xFF3A2F24,
+        "lamp", tr("Ночная библиотека"), 0xFF110D09, 0xFF1E1813, 0xFF261E17, 0xFF1A1510, 0xFF33291F, 0xFF4E3F30, 0xFF17120D, 0xFF3A2F24,
         Ambience(
             spots = listOf(
                 GlowSpot(0xFFE8A048, 0.34f, 0.77f, 0.08f, 0.62f),
@@ -78,7 +79,7 @@ enum class UiBase(
         text = 0xFFF2E6D6, muted = 0xFFBDAA92, faint = 0xFF8F7E68,
     ),
     Deep(
-        "deep", "Глубина океана", 0xFF06141D, 0xFF0F2430, 0xFF123040, 0xFF0C1E28, 0xFF1C3A48, 0xFF2E5868, 0xFF0A1B24, 0xFF1F3C4A,
+        "deep", tr("Глубина океана"), 0xFF06141D, 0xFF0F2430, 0xFF123040, 0xFF0C1E28, 0xFF1C3A48, 0xFF2E5868, 0xFF0A1B24, 0xFF1F3C4A,
         Ambience(
             topColor = 0xFF072A33,
             spots = listOf(
@@ -89,7 +90,7 @@ enum class UiBase(
         text = 0xFFE3F2F4, muted = 0xFF9BB7BD, faint = 0xFF6F8D94,
     ),
     Dusk(
-        "dusk", "Сумерки", 0xFF120A1F, 0xFF1E1530, 0xFF26193D, 0xFF1A1229, 0xFF30244A, 0xFF4A3970, 0xFF160F24, 0xFF372A52,
+        "dusk", tr("Сумерки"), 0xFF120A1F, 0xFF1E1530, 0xFF26193D, 0xFF1A1229, 0xFF30244A, 0xFF4A3970, 0xFF160F24, 0xFF372A52,
         Ambience(
             topColor = 0xFF1C1033,
             spots = listOf(
@@ -100,12 +101,12 @@ enum class UiBase(
         text = 0xFFF0E6F7, muted = 0xFFB6A6C8, faint = 0xFF8A7C9E,
     ),
     Neon(
-        "neon", "Графит и неон", 0xFF0B0C0E, 0xFF15171B, 0xFF1A1D22, 0xFF121418, 0xFF262A30, 0xFF3A3F47, 0xFF111316, 0xFF2A2E35,
+        "neon", tr("Графит и неон"), 0xFF0B0C0E, 0xFF15171B, 0xFF1A1D22, 0xFF121418, 0xFF262A30, 0xFF3A3F47, 0xFF111316, 0xFF2A2E35,
         Ambience(topColor = 0xFFC6F432, topAlpha = 0.10f, topHeight = 0.31f, dots = true),
         text = 0xFFECEEF0, muted = 0xFFA4A9B0, faint = 0xFF7A7F87,
     ),
     Forest(
-        "forest", "Лес", 0xFF08130E, 0xFF122219, 0xFF16291F, 0xFF0F1D15, 0xFF20382B, 0xFF32543F, 0xFF0C1A12, 0xFF22392C,
+        "forest", tr("Лес"), 0xFF08130E, 0xFF122219, 0xFF16291F, 0xFF0F1D15, 0xFF20382B, 0xFF32543F, 0xFF0C1A12, 0xFF22392C,
         Ambience(
             topColor = 0xFF0D1F17,
             spots = listOf(
@@ -116,12 +117,12 @@ enum class UiBase(
         text = 0xFFE6F0E8, muted = 0xFFA3B8A9, faint = 0xFF76917E,
     ),
     Paper(
-        "paper", "Бумага", 0xFFF7F5F0, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFF7F5F0, 0xFFE6E1D8, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFE9E4DA,
+        "paper", tr("Бумага"), 0xFFF7F5F0, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFF7F5F0, 0xFFE6E1D8, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFE9E4DA,
         light = true,
         text = 0xFF26262B, muted = 0xFF77746E, faint = 0xFF9A968E,
     ),
     Mint(
-        "mint", "Мята", 0xFFF1F7F4, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFEEF5F1, 0xFFD8E8E0, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFDDEBE4,
+        "mint", tr("Мята"), 0xFFF1F7F4, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFEEF5F1, 0xFFD8E8E0, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFDDEBE4,
         Ambience(
             spots = listOf(
                 GlowSpot(0xFF8FE0B8, 0.30f, 0.20f, 0.06f, 0.60f),
@@ -132,7 +133,7 @@ enum class UiBase(
         text = 0xFF1F2D27, muted = 0xFF62786E, faint = 0xFF8A9C93,
     ),
     Lavender(
-        "lavender", "Лаванда", 0xFFF5F3FB, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFF2EFFA, 0xFFE3DEF2, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFE6E1F4,
+        "lavender", tr("Лаванда"), 0xFFF5F3FB, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFF2EFFA, 0xFFE3DEF2, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFE6E1F4,
         Ambience(
             spots = listOf(
                 GlowSpot(0xFFC6B4FF, 0.32f, 0.78f, 0.06f, 0.60f),
@@ -143,63 +144,63 @@ enum class UiBase(
         text = 0xFF26223A, muted = 0xFF6E6889, faint = 0xFF958FAE,
     ),
     CreamLight(
-        "cream_light", "Крем", 0xFFF6EFE6, 0xFFFFFBF5, 0xFFFFFDF9, 0xFFF8F1E7, 0xFFE6D9C8, 0xFFFFFFFF, 0xFFFFFBF5, 0xFFE9DDCC,
+        "cream_light", tr("Крем"), 0xFFF6EFE6, 0xFFFFFBF5, 0xFFFFFDF9, 0xFFF8F1E7, 0xFFE6D9C8, 0xFFFFFFFF, 0xFFFFFBF5, 0xFFE9DDCC,
         light = true, text = 0xFF2E241B, muted = 0xFF7A6A58, faint = 0xFFA29280,
     ),
     LibraryDark(
-        "library_dark", "Библиотека", 0xFF1A0F08, 0xFF26180D, 0xFF2E1D10, 0xFF1F130A, 0xFF4A3018, 0xFF6B4A28, 0xFF231509, 0xFF46301A,
+        "library_dark", tr("Библиотека"), 0xFF1A0F08, 0xFF26180D, 0xFF2E1D10, 0xFF1F130A, 0xFF4A3018, 0xFF6B4A28, 0xFF231509, 0xFF46301A,
         text = 0xFFF3E4C8, muted = 0xFFC9AE84, faint = 0xFF957A58,
     ),
     LibraryLight(
-        "library_light", "Библиотека", 0xFFF1E5CE, 0xFFFBF3E2, 0xFFFDF7EA, 0xFFF3E7D0, 0xFFD9C09A, 0xFFFFFBF0, 0xFFFAF1DE, 0xFFE2CFAE,
+        "library_light", tr("Библиотека"), 0xFFF1E5CE, 0xFFFBF3E2, 0xFFFDF7EA, 0xFFF3E7D0, 0xFFD9C09A, 0xFFFFFBF0, 0xFFFAF1DE, 0xFFE2CFAE,
         light = true, text = 0xFF3A2612, muted = 0xFF7A5C38, faint = 0xFFA4885F,
     ),
     ZenLight(
-        "zen_light", "Японский сад", 0xFFF3EEE3, 0xFFFBF8F1, 0xFFFDFBF6, 0xFFF6F1E6, 0xFFDCD3C1, 0xFFFFFFFF, 0xFFFBF8F1, 0xFFE4DCCB,
+        "zen_light", tr("Японский сад"), 0xFFF3EEE3, 0xFFFBF8F1, 0xFFFDFBF6, 0xFFF6F1E6, 0xFFDCD3C1, 0xFFFFFFFF, 0xFFFBF8F1, 0xFFE4DCCB,
         light = true, text = 0xFF2B2B2B, muted = 0xFF6F6A5F, faint = 0xFF9A9384,
     ),
     ZenDark(
-        "zen_dark", "Японский сад", 0xFF1C1B18, 0xFF252420, 0xFF2B2A25, 0xFF201F1B, 0xFF3A382F, 0xFF4E4B40, 0xFF23221E, 0xFF38362E,
+        "zen_dark", tr("Японский сад"), 0xFF1C1B18, 0xFF252420, 0xFF2B2A25, 0xFF201F1B, 0xFF3A382F, 0xFF4E4B40, 0xFF23221E, 0xFF38362E,
         text = 0xFFECE5D6, muted = 0xFFB3AB9A, faint = 0xFF857E70,
     ),
     ComicLight(
-        "comic_light", "Комикс", 0xFFFFF6D6, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF111111, 0xFF111111, 0xFFFFFFFF, 0xFFEAE0B8,
+        "comic_light", tr("Комикс"), 0xFFFFF6D6, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF111111, 0xFF111111, 0xFFFFFFFF, 0xFFEAE0B8,
         light = true, text = 0xFF111111, muted = 0xFF444444, faint = 0xFF6E6E6E,
     ),
     ComicDark(
-        "comic_dark", "Комикс", 0xFF1B1B24, 0xFF262633, 0xFF2C2C3A, 0xFF22222E, 0xFFF2F2F2, 0xFFF2F2F2, 0xFF262633, 0xFF3A3A4C,
+        "comic_dark", tr("Комикс"), 0xFF1B1B24, 0xFF262633, 0xFF2C2C3A, 0xFF22222E, 0xFFF2F2F2, 0xFFF2F2F2, 0xFF262633, 0xFF3A3A4C,
         text = 0xFFFFFFFF, muted = 0xFFC9C9D6, faint = 0xFF9A9AAE,
     ),
     NewsLight(
-        "news_light", "Газета", 0xFFF2EDE1, 0xFFF7F3EA, 0xFFF7F3EA, 0xFFF7F3EA, 0xFF141414, 0xFF141414, 0xFFFBF8F1, 0xFFCFC7B4,
+        "news_light", tr("Газета"), 0xFFF2EDE1, 0xFFF7F3EA, 0xFFF7F3EA, 0xFFF7F3EA, 0xFF141414, 0xFF141414, 0xFFFBF8F1, 0xFFCFC7B4,
         light = true, text = 0xFF141414, muted = 0xFF4A4740, faint = 0xFF77736A,
     ),
     NewsDark(
-        "news_dark", "Газета", 0xFF121212, 0xFF1A1A1A, 0xFF1A1A1A, 0xFF1A1A1A, 0xFFECE6D8, 0xFFECE6D8, 0xFF202020, 0xFF3A3A3A,
+        "news_dark", tr("Газета"), 0xFF121212, 0xFF1A1A1A, 0xFF1A1A1A, 0xFF1A1A1A, 0xFFECE6D8, 0xFFECE6D8, 0xFF202020, 0xFF3A3A3A,
         text = 0xFFECE6D8, muted = 0xFFB8B2A4, faint = 0xFF8A857A,
     ),
     SeaDark(
-        "sea_dark", "Подводный мир", 0xFF032A38, 0xFF0C3B4A, 0xFF104656, 0xFF08323F, 0xFF1E5F6E, 0xFF3A8796, 0xFF0A3442, 0xFF1A5463,
+        "sea_dark", tr("Подводный мир"), 0xFF032A38, 0xFF0C3B4A, 0xFF104656, 0xFF08323F, 0xFF1E5F6E, 0xFF3A8796, 0xFF0A3442, 0xFF1A5463,
         text = 0xFFE6FFFB, muted = 0xFF9FD6D0, faint = 0xFF6FA5A0,
     ),
     SeaLight(
-        "sea_light", "Подводный мир", 0xFFDDF6F2, 0xFFF4FFFD, 0xFFFFFFFF, 0xFFEAFAF7, 0xFFB5E3DC, 0xFFFFFFFF, 0xFFF0FCFA, 0xFFC8ECE6,
+        "sea_light", tr("Подводный мир"), 0xFFDDF6F2, 0xFFF4FFFD, 0xFFFFFFFF, 0xFFEAFAF7, 0xFFB5E3DC, 0xFFFFFFFF, 0xFFF0FCFA, 0xFFC8ECE6,
         light = true, text = 0xFF0D3B44, muted = 0xFF3F6E73, faint = 0xFF6F9A9C,
     ),
     ClayLight(
-        "clay_light", "Пластилин", 0xFFEFE6FF, 0xFFFBF8FF, 0xFFFFFFFF, 0xFFF4EEFF, 0xFFE2D6F8, 0xFFFFFFFF, 0xFFF6F1FF, 0xFFE4DAF6,
+        "clay_light", tr("Пластилин"), 0xFFEFE6FF, 0xFFFBF8FF, 0xFFFFFFFF, 0xFFF4EEFF, 0xFFE2D6F8, 0xFFFFFFFF, 0xFFF6F1FF, 0xFFE4DAF6,
         light = true, text = 0xFF3B2F5C, muted = 0xFF6F6390, faint = 0xFF9C92B8,
     ),
     ClayDark(
-        "clay_dark", "Пластилин", 0xFF2A2442, 0xFF352E54, 0xFF3D355F, 0xFF2F2849, 0xFF463D6E, 0xFF554A82, 0xFF312A4E, 0xFF433A69,
+        "clay_dark", tr("Пластилин"), 0xFF2A2442, 0xFF352E54, 0xFF3D355F, 0xFF2F2849, 0xFF463D6E, 0xFF554A82, 0xFF312A4E, 0xFF433A69,
         text = 0xFFF3EEFF, muted = 0xFFBDB3DE, faint = 0xFF8A80AE,
     ),
     FrostDark(
-        "frost_dark", "Новогодняя сказка", 0xFF0E1C1B, 0xFF172A27, 0xFF1D332F, 0xFF142522, 0xFF2E4B44, 0xFF4F7468, 0xFF132320, 0xFF2A443D,
+        "frost_dark", tr("Новогодняя сказка"), 0xFF0E1C1B, 0xFF172A27, 0xFF1D332F, 0xFF142522, 0xFF2E4B44, 0xFF4F7468, 0xFF132320, 0xFF2A443D,
         text = 0xFFF2F6F0, muted = 0xFFABC4B8, faint = 0xFF7B968A,
     ),
     FrostLight(
-        "frost_light", "Новогодняя сказка", 0xFFE8F0F4, 0xFFF8FBFD, 0xFFFFFFFF, 0xFFF0F5F8, 0xFFC8D7DE, 0xFFFFFFFF, 0xFFF3F8FA, 0xFFD3E0E6,
+        "frost_light", tr("Новогодняя сказка"), 0xFFE8F0F4, 0xFFF8FBFD, 0xFFFFFFFF, 0xFFF0F5F8, 0xFFC8D7DE, 0xFFFFFFFF, 0xFFF3F8FA, 0xFFD3E0E6,
         light = true, text = 0xFF1D3932, muted = 0xFF55756B, faint = 0xFF89A299,
     ),
     Ink(
@@ -216,9 +217,9 @@ enum class UiBase(
 }
 
 enum class ButtonLook(val id: String, val title: String) {
-    Soft("soft", "Мягкие"),
-    Outline("outline", "Контур"),
-    Filled("filled", "Заливка"),
+    Soft("soft", tr("Мягкие")),
+    Outline("outline", tr("Контур")),
+    Filled("filled", tr("Заливка")),
     ;
 
     companion object {
@@ -227,9 +228,9 @@ enum class ButtonLook(val id: String, val title: String) {
 }
 
 enum class BackgroundKind(val id: String, val title: String) {
-    None("none", "Нет"),
-    Image("image", "Картинка"),
-    Video("video", "Видео"),
+    None("none", tr("Нет")),
+    Image("image", tr("Картинка")),
+    Video("video", tr("Видео")),
     ;
 
     companion object {
@@ -345,12 +346,12 @@ data class UiStyle(
 }
 
 enum class PropPlace(val id: String, val title: String) {
-    Between("between", "Между"),
-    Scatter("scatter", "Вразброс"),
-    Edges("edges", "По краям"),
-    Start("start", "В начале"),
-    End("end", "В конце"),
-    Custom("custom", "Свой"),
+    Between("between", tr("Между")),
+    Scatter("scatter", tr("Вразброс")),
+    Edges("edges", tr("По краям")),
+    Start("start", tr("В начале")),
+    End("end", tr("В конце")),
+    Custom("custom", tr("Свой")),
     ;
 
     companion object {
@@ -425,9 +426,9 @@ val AccentChoices = listOf(
 )
 
 enum class ThemeMode(val id: String, val title: String) {
-    Light("light", "Светлая"),
-    Dark("dark", "Тёмная"),
-    System("system", "Как в системе"),
+    Light("light", tr("Светлая")),
+    Dark("dark", tr("Тёмная")),
+    System("system", tr("Как в системе")),
     ;
 
     companion object {
@@ -450,13 +451,13 @@ enum class Kit(
     val decor: Decor,
     val lightFirst: Boolean = false,
 ) {
-    Library("library", "Старинная библиотека", UiBase.LibraryDark, UiBase.LibraryLight, 0xFFE0B04A, 0xFF9C6A1C, 0.7f, ButtonLook.Filled, MotionStyle.Soft, Decor.Library),
-    Zen("zen", "Японский сад", UiBase.ZenDark, UiBase.ZenLight, 0xFFE0675A, 0xFFC0392B, 0.45f, ButtonLook.Outline, MotionStyle.Soft, Decor.Zen, lightFirst = true),
-    Comic("comic", "Комикс", UiBase.ComicDark, UiBase.ComicLight, 0xFFFFCC00, 0xFFFF3B3B, 0.8f, ButtonLook.Filled, MotionStyle.Bouncy, Decor.Comic, lightFirst = true),
-    News("news", "Утренняя газета", UiBase.NewsDark, UiBase.NewsLight, 0xFFFF4A4A, 0xFFC8102E, 0f, ButtonLook.Filled, MotionStyle.Strict, Decor.News, lightFirst = true),
-    Sea("sea", "Подводный мир", UiBase.SeaDark, UiBase.SeaLight, 0xFF45E6CF, 0xFF0A8F87, 1.2f, ButtonLook.Soft, MotionStyle.Soft, Decor.Sea),
-    Clay("clay", "Пластилин", UiBase.ClayDark, UiBase.ClayLight, 0xFFFF8FB6, 0xFFF0508A, 1.7f, ButtonLook.Filled, MotionStyle.Bouncy, Decor.Clay, lightFirst = true),
-    NewYear("newyear", "Новогодняя сказка", UiBase.FrostDark, UiBase.FrostLight, 0xFFF25C5C, 0xFFCF2F3A, 1f, ButtonLook.Filled, MotionStyle.Soft, Decor.Frost),
+    Library("library", tr("Старинная библиотека"), UiBase.LibraryDark, UiBase.LibraryLight, 0xFFE0B04A, 0xFF9C6A1C, 0.7f, ButtonLook.Filled, MotionStyle.Soft, Decor.Library),
+    Zen("zen", tr("Японский сад"), UiBase.ZenDark, UiBase.ZenLight, 0xFFE0675A, 0xFFC0392B, 0.45f, ButtonLook.Outline, MotionStyle.Soft, Decor.Zen, lightFirst = true),
+    Comic("comic", tr("Комикс"), UiBase.ComicDark, UiBase.ComicLight, 0xFFFFCC00, 0xFFFF3B3B, 0.8f, ButtonLook.Filled, MotionStyle.Bouncy, Decor.Comic, lightFirst = true),
+    News("news", tr("Утренняя газета"), UiBase.NewsDark, UiBase.NewsLight, 0xFFFF4A4A, 0xFFC8102E, 0f, ButtonLook.Filled, MotionStyle.Strict, Decor.News, lightFirst = true),
+    Sea("sea", tr("Подводный мир"), UiBase.SeaDark, UiBase.SeaLight, 0xFF45E6CF, 0xFF0A8F87, 1.2f, ButtonLook.Soft, MotionStyle.Soft, Decor.Sea),
+    Clay("clay", tr("Пластилин"), UiBase.ClayDark, UiBase.ClayLight, 0xFFFF8FB6, 0xFFF0508A, 1.7f, ButtonLook.Filled, MotionStyle.Bouncy, Decor.Clay, lightFirst = true),
+    NewYear("newyear", tr("Новогодняя сказка"), UiBase.FrostDark, UiBase.FrostLight, 0xFFF25C5C, 0xFFCF2F3A, 1f, ButtonLook.Filled, MotionStyle.Soft, Decor.Frost),
     Ink("ink", "E-Ink", UiBase.Ink, UiBase.Ink, 0xFF000000, 0xFF000000, 0.5f, ButtonLook.Filled, MotionStyle.Strict, Decor.None),
     ;
 

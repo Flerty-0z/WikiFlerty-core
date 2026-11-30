@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.system
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -74,7 +75,7 @@ class AutoBackup(private val app: App) {
         val id = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull() ?: return null
         val volume = id.substringBefore(':', "")
         val path = id.substringAfter(':', id).trim('/')
-        val root = if (volume == "primary" || volume.isEmpty()) "Память телефона" else "SD-карта"
+        val root = if (volume == "primary" || volume.isEmpty()) tr("Память телефона") else tr("SD-карта")
         return if (path.isEmpty()) root else "$root/$path"
     }
 
@@ -90,12 +91,12 @@ class AutoBackup(private val app: App) {
 
     suspend fun runNow(): Result<Unit> = lock.withLock {
         val c = _config.value
-        val tree = c.folderUri ?: return Result.failure(IllegalStateException("Папка не выбрана"))
+        val tree = c.folderUri ?: return Result.failure(IllegalStateException(tr("Папка не выбрана")))
         _running.value = true
         val result = runCatching { write(tree, c) }
         _running.value = false
         result.onSuccess { update { it.copy(lastTime = System.currentTimeMillis(), lastError = null) } }
-            .onFailure { e -> update { it.copy(lastError = e.message ?: "Не удалось сохранить") } }
+            .onFailure { e -> update { it.copy(lastError = e.message ?: tr("Не удалось сохранить")) } }
         result
     }
 
@@ -108,7 +109,7 @@ class AutoBackup(private val app: App) {
         val name = "$PREFIX$stamp.wikiflerty"
         val file = withContext(Dispatchers.IO) {
             DocumentsContract.createDocument(resolver, dir, "application/octet-stream", name)
-        } ?: throw IllegalStateException("Нет доступа к папке — выбери её заново")
+        } ?: throw IllegalStateException(tr("Нет доступа к папке — выбери её заново"))
         try {
             Backup.export(app, app, file, c.includeBooks)
         } catch (e: Exception) {

@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -174,9 +175,9 @@ class YearData(
     }
 }
 
-private val MonthNames = listOf("Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь")
-private val MonthLetters = listOf("Я", "Ф", "М", "А", "М", "И", "И", "А", "С", "О", "Н", "Д")
-private val Weekdays = listOf("понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье")
+private val MonthNames = listOf(tr("Январь"), tr("Февраль"), tr("Март"), tr("Апрель"), tr("Май"), tr("Июнь"), tr("Июль"), tr("Август"), tr("Сентябрь"), tr("Октябрь"), tr("Ноябрь"), tr("Декабрь"))
+private val MonthLetters = listOf(tr("Я"), tr("Ф"), tr("М"), tr("А"), tr("М"), tr("И"), tr("И"), tr("А"), tr("С"), tr("О"), tr("Н"), tr("Д"))
+private val Weekdays = listOf(tr("понедельник"), tr("вторник"), tr("среда"), tr("четверг"), tr("пятница"), tr("суббота"), tr("воскресенье"))
 
 @Composable
 fun YearBanner(onOpen: () -> Unit) {
@@ -195,11 +196,11 @@ fun YearBanner(onOpen: () -> Unit) {
         Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(AppColors.Panel.copy(alpha = 0.92f), AppColors.Panel.copy(alpha = 0.35f)))))
         Row(Modifier.matchParentSize().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Итоги $year", color = AppColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text("Твой год в книгах", color = AppColors.Muted, fontSize = 13.sp, maxLines = 1)
+                Text(tr("Итоги {0}", year), color = AppColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(tr("Твой год в книгах"), color = AppColors.Muted, fontSize = 13.sp, maxLines = 1)
             }
             Box(Modifier.size(46.dp).clip(androidx.compose.foundation.shape.CircleShape).accentHighlight(androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
-                Icon(AppIcons.Play, "Смотреть", tint = accentContent, modifier = Modifier.size(20.dp))
+                Icon(AppIcons.Play, tr("Смотреть"), tint = accentContent, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -298,7 +299,7 @@ private fun YearStories(data: YearData, onClose: () -> Unit) {
                         }
                     }
                 }
-                RoundIconButton(AppIcons.Close, "Закрыть", sound = FeedbackSound.Close, onClick = onClose)
+                RoundIconButton(AppIcons.Close, tr("Закрыть"), sound = FeedbackSound.Close, onClick = onClose)
             }
             AnimatedContent(
                 targetState = pages[index],
@@ -359,7 +360,7 @@ private fun Caption(text: String, size: Int = 17) = Text(text, color = AppColors
 @Composable
 private fun IntroPage(data: YearData) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Rise(0) { Caption("Твой", 22) }
+        Rise(0) { Caption(tr("Твой"), 22) }
         Rise(200) {
             val y = animatedCount(data.year)
             Text("$y", color = AppColors.Accent, fontSize = 104.sp, lineHeight = 108.sp, fontWeight = FontWeight.Black)
@@ -367,43 +368,43 @@ private fun IntroPage(data: YearData) {
         val emptyText = remember(data.year) {
             val now = java.time.LocalDate.now()
             when {
-                now.year != data.year -> "В этом году книг не было."
-                now.monthValue <= 2 -> "Год только начинается. Почитай — и здесь появится твоя история."
-                now.monthValue >= 11 -> "До конца года ещё есть время. Открой книгу — и здесь появится твоя история."
-                else -> "Пока здесь пусто. Почитай — и здесь появится твоя история."
+                now.year != data.year -> tr("В этом году книг не было.")
+                now.monthValue <= 2 -> tr("Год только начинается. Почитай — и здесь появится твоя история.")
+                now.monthValue >= 11 -> tr("До конца года ещё есть время. Открой книгу — и здесь появится твоя история.")
+                else -> tr("Пока здесь пусто. Почитай — и здесь появится твоя история.")
             }
         }
-        Rise(450) { Caption(if (data.empty) emptyText else "год в книгах", 20) }
+        Rise(450) { Caption(if (data.empty) emptyText else tr("год в книгах"), 20) }
     }
 }
 
 @Composable
 private fun TimePage(data: YearData) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Rise(0) { Label("Ты читал") }
-        Rise(150) { Big(data.hours, " ч") }
-        Rise(300) { Caption("и ещё ${data.minutes} мин · ${data.pages} стр.") }
+        Rise(0) { Label(tr("Ты читал")) }
+        Rise(150) { Big(data.hours, tr(" ч")) }
+        Rise(300) { Caption(tr("и ещё {0} мин · {1} стр.", data.minutes, data.pages)) }
         Rise(700) {
             val films = (data.ms / (2 * 3_600_000L)).toInt()
             Caption(
                 when {
-                    data.hours >= 48 -> "Это ${data.hours / 24} ${StatsCalc.plural(data.hours / 24, "сутки", "суток", "суток")} без перерыва"
-                    films >= 2 -> "Это как $films ${StatsCalc.plural(films, "фильм", "фильма", "фильмов")} подряд"
-                    else -> "Каждая минута — в копилку"
+                    data.hours >= 48 -> tr("Это {0} {1} без перерыва", data.hours / 24, StatsCalc.plural(data.hours / 24, tr("сутки"), tr("суток"), tr("суток")))
+                    films >= 2 -> tr("Это как {0} {1} подряд", films, StatsCalc.plural(films, tr("фильм"), tr("фильма"), tr("фильмов")))
+                    else -> tr("Каждая минута — в копилку")
                 },
                 15,
             )
         }
-        Rise(950) { Caption("Читал ${StatsCalc.days(data.readingDays)} из ${data.daysInYear}", 15) }
+        Rise(950) { Caption(tr("Читал {0} из {1}", StatsCalc.days(data.readingDays), data.daysInYear), 15) }
     }
 }
 
 @Composable
 private fun BooksPage(data: YearData) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Rise(0) { Label("Прочитано") }
+        Rise(0) { Label(tr("Прочитано")) }
         Rise(150) { Big(data.finished.size) }
-        Rise(250) { Caption(StatsCalc.plural(data.finished.size, "книга", "книги", "книг"), 18) }
+        Rise(250) { Caption(StatsCalc.plural(data.finished.size, tr("книга"), tr("книги"), tr("книг")), 18) }
         val shown = data.finished.takeLast(5)
         Box(Modifier.height(170.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
             shown.forEachIndexed { i, b ->
@@ -432,7 +433,7 @@ private fun MonthsPage(data: YearData) {
     val line = AppColors.Text.copy(alpha = 0.18f)
     val faint = AppColors.Faint
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Rise(0) { Label("Самый книжный месяц") }
+        Rise(0) { Label(tr("Самый книжный месяц")) }
         Rise(150) { Text(MonthNames[best], color = AppColors.Text, fontSize = 46.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center) }
         Rise(250) { Caption(StatsCalc.duration(data.months[best])) }
         Canvas(Modifier.fillMaxWidth().height(180.dp).padding(top = 8.dp)) {
@@ -461,11 +462,11 @@ private fun MonthsPage(data: YearData) {
 private fun StreakPage(data: YearData) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Rise(0) { Icon(AppIcons.Fire, null, tint = AppColors.Accent, modifier = Modifier.size(54.dp)) }
-        Rise(120) { Label("Лучшая серия") }
+        Rise(120) { Label(tr("Лучшая серия")) }
         Rise(250) { Big(data.bestStreak) }
-        Rise(350) { Caption(StatsCalc.plural(data.bestStreak, "день подряд", "дня подряд", "дней подряд"), 18) }
+        Rise(350) { Caption(StatsCalc.plural(data.bestStreak, tr("день подряд"), tr("дня подряд"), tr("дней подряд")), 18) }
         Spacer(Modifier.height(18.dp))
-        Rise(750) { Label("Любимый день") }
+        Rise(750) { Label(tr("Любимый день")) }
         Rise(900) { Text(Weekdays[data.weekday], color = AppColors.Text, fontSize = 30.sp, fontWeight = FontWeight.Bold) }
     }
 }
@@ -474,13 +475,13 @@ private fun StreakPage(data: YearData) {
 private fun TopBookPage(data: YearData) {
     val book = data.topBook ?: return
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Rise(0) { Label("Книга года") }
+        Rise(0) { Label(tr("Книга года")) }
         Rise(200) { BookCover(book.id, 140.dp) }
         Rise(450) { Text(book.title, color = AppColors.Text, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis) }
-        Rise(600) { Caption("${StatsCalc.duration(data.topBookMs)} вместе", 15) }
+        Rise(600) { Caption(tr("{0} вместе", StatsCalc.duration(data.topBookMs)), 15) }
         if (data.author != null) {
             Spacer(Modifier.height(6.dp))
-            Rise(850) { Label("Любимый автор") }
+            Rise(850) { Label(tr("Любимый автор")) }
             Rise(1000) { Text(data.author, color = AppColors.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2) }
         }
     }
@@ -490,7 +491,7 @@ private fun TopBookPage(data: YearData) {
 private fun QuotePage(data: YearData) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (data.quote != null) {
-            Rise(0) { Label("Цитата года") }
+            Rise(0) { Label(tr("Цитата года")) }
             Rise(200) {
                 Column(
                     Modifier.widthIn(max = 420.dp).panelSurface(appCorner(20), elevation = 10.dp).padding(22.dp),
@@ -506,8 +507,8 @@ private fun QuotePage(data: YearData) {
             Rise(700) {
                 Caption(
                     listOfNotNull(
-                        data.notes.takeIf { it > 0 }?.let { "$it ${StatsCalc.plural(it, "заметка", "заметки", "заметок")}" },
-                        data.words.takeIf { it > 0 }?.let { "$it ${StatsCalc.plural(it, "слово", "слова", "слов")} в словаре" },
+                        data.notes.takeIf { it > 0 }?.let { "$it ${StatsCalc.plural(it, tr("заметка"), tr("заметки"), tr("заметок"))}" },
+                        data.words.takeIf { it > 0 }?.let { tr("{0} {1} в словаре", it, StatsCalc.plural(it, tr("слово"), tr("слова"), tr("слов"))) },
                     ).joinToString(" · "),
                     15,
                 )
@@ -534,12 +535,12 @@ private fun SummaryPage(data: YearData) {
             ) { SummaryCard(data) }
         }
         Rise(350) {
-            AppButton("Поделиться", primary = true, modifier = Modifier.width(220.dp)) {
+            AppButton(tr("Поделиться"), primary = true, modifier = Modifier.width(220.dp)) {
                 scope.launch {
                     runCatching {
                         val bitmap = layer.toImageBitmap().asAndroidBitmap()
                         shareYear(context, bitmap, data.year)
-                    }.onFailure { Toast.makeText(context, "Не удалось поделиться", Toast.LENGTH_SHORT).show() }
+                    }.onFailure { Toast.makeText(context, tr("Не удалось поделиться"), Toast.LENGTH_SHORT).show() }
                 }
             }
         }
@@ -556,13 +557,13 @@ private fun SummaryCard(data: YearData) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("${data.year}", color = AppColors.Accent, fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Black)
                 Spacer(Modifier.width(10.dp))
-                Text("мой год\nв книгах", color = AppColors.Muted, fontSize = 13.sp, lineHeight = 15.sp, modifier = Modifier.padding(bottom = 6.dp))
+                Text(tr("мой год\nв книгах"), color = AppColors.Muted, fontSize = 13.sp, lineHeight = 15.sp, modifier = Modifier.padding(bottom = 6.dp))
             }
             val cells = listOf(
-                Triple(AppIcons.Book, "${data.finished.size}", StatsCalc.plural(data.finished.size, "книга", "книги", "книг")),
-                Triple(AppIcons.Clock, "${data.hours} ч", "чтения"),
-                Triple(AppIcons.Pages, "${data.pages}", "страниц"),
-                Triple(AppIcons.Fire, "${data.bestStreak}", "дней подряд"),
+                Triple(AppIcons.Book, "${data.finished.size}", StatsCalc.plural(data.finished.size, tr("книга"), tr("книги"), tr("книг"))),
+                Triple(AppIcons.Clock, tr("{0} ч", data.hours), tr("чтения")),
+                Triple(AppIcons.Pages, "${data.pages}", tr("страниц")),
+                Triple(AppIcons.Fire, "${data.bestStreak}", tr("дней подряд")),
             )
             cells.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -582,7 +583,7 @@ private fun SummaryCard(data: YearData) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { covers.forEach { BookCover(it.id, 40.dp) } }
             }
             if (data.topBook != null) {
-                Text("Книга года: ${data.topBook.title}", color = AppColors.Text, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(tr("Книга года: {0}", data.topBook.title), color = AppColors.Text, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Text("WikiFlerty", color = AppColors.Faint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
         }
@@ -601,5 +602,5 @@ private suspend fun shareYear(context: Context, bitmap: Bitmap, year: Int) {
         .putExtra(Intent.EXTRA_STREAM, uri)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     intent.clipData = ClipData.newRawUri("year", uri)
-    context.startActivity(Intent.createChooser(intent, "Поделиться итогами").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    context.startActivity(Intent.createChooser(intent, tr("Поделиться итогами")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }

@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.tts
 
+import com.flerty.wikiflerty.tr
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -56,53 +57,53 @@ object NeuralVoices {
         else -> ""
     }
 
-    private fun g(id: String, female: Boolean, hint: String) = NeuralVoice(id, id, (if (female) "Женский" else "Мужской") + " · " + hint)
+    private fun g(id: String, female: Boolean, hint: String) = NeuralVoice(id, id, (if (female) tr("Женский") else tr("Мужской")) + " · " + hint)
 
     val gemini = listOf(
-        g("Kore", true, "твёрдый, уверенный"),
-        g("Charon", false, "спокойный рассказчик"),
-        g("Sulafat", true, "тёплый"),
-        g("Iapetus", false, "чёткий"),
-        g("Aoede", true, "лёгкий, воздушный"),
-        g("Orus", false, "твёрдый"),
-        g("Vindemiatrix", true, "мягкий, нежный"),
-        g("Sadaltager", false, "знающий, лектор"),
-        g("Achernar", true, "тихий, мягкий"),
-        g("Algieba", false, "плавный"),
-        g("Despina", true, "плавный"),
-        g("Rasalgethi", false, "информативный"),
-        g("Callirrhoe", true, "непринуждённый"),
-        g("Schedar", false, "ровный"),
-        g("Gacrux", true, "зрелый"),
-        g("Alnilam", false, "уверенный"),
-        g("Leda", true, "молодой"),
-        g("Puck", false, "бодрый"),
-        g("Zephyr", true, "яркий"),
-        g("Enceladus", false, "с придыханием"),
-        g("Erinome", true, "ясный"),
-        g("Umbriel", false, "непринуждённый"),
-        g("Autonoe", true, "яркий"),
-        g("Algenib", false, "с хрипотцой"),
-        g("Laomedeia", true, "живой"),
-        g("Achird", false, "дружелюбный"),
-        g("Pulcherrima", true, "напористый"),
-        g("Zubenelgenubi", false, "разговорный"),
-        g("Sadachbia", false, "живой"),
-        g("Fenrir", false, "эмоциональный"),
+        g("Kore", true, tr("твёрдый, уверенный")),
+        g("Charon", false, tr("спокойный рассказчик")),
+        g("Sulafat", true, tr("тёплый")),
+        g("Iapetus", false, tr("чёткий")),
+        g("Aoede", true, tr("лёгкий, воздушный")),
+        g("Orus", false, tr("твёрдый")),
+        g("Vindemiatrix", true, tr("мягкий, нежный")),
+        g("Sadaltager", false, tr("знающий, лектор")),
+        g("Achernar", true, tr("тихий, мягкий")),
+        g("Algieba", false, tr("плавный")),
+        g("Despina", true, tr("плавный")),
+        g("Rasalgethi", false, tr("информативный")),
+        g("Callirrhoe", true, tr("непринуждённый")),
+        g("Schedar", false, tr("ровный")),
+        g("Gacrux", true, tr("зрелый")),
+        g("Alnilam", false, tr("уверенный")),
+        g("Leda", true, tr("молодой")),
+        g("Puck", false, tr("бодрый")),
+        g("Zephyr", true, tr("яркий")),
+        g("Enceladus", false, tr("с придыханием")),
+        g("Erinome", true, tr("ясный")),
+        g("Umbriel", false, tr("непринуждённый")),
+        g("Autonoe", true, tr("яркий")),
+        g("Algenib", false, tr("с хрипотцой")),
+        g("Laomedeia", true, tr("живой")),
+        g("Achird", false, tr("дружелюбный")),
+        g("Pulcherrima", true, tr("напористый")),
+        g("Zubenelgenubi", false, tr("разговорный")),
+        g("Sadachbia", false, tr("живой")),
+        g("Fenrir", false, tr("эмоциональный")),
     )
 
     val openai = listOf(
-        NeuralVoice("coral", "Coral", "Женский · тёплый"),
-        NeuralVoice("onyx", "Onyx", "Мужской · низкий"),
-        NeuralVoice("sage", "Sage", "Женский · спокойный"),
-        NeuralVoice("ash", "Ash", "Мужской · мягкий"),
-        NeuralVoice("nova", "Nova", "Женский · живой"),
-        NeuralVoice("echo", "Echo", "Мужской · ровный"),
-        NeuralVoice("shimmer", "Shimmer", "Женский · светлый"),
-        NeuralVoice("ballad", "Ballad", "Мужской · выразительный"),
-        NeuralVoice("fable", "Fable", "Нейтральный · сказочный"),
-        NeuralVoice("alloy", "Alloy", "Нейтральный"),
-        NeuralVoice("verse", "Verse", "Мужской · артистичный"),
+        NeuralVoice("coral", "Coral", tr("Женский · тёплый")),
+        NeuralVoice("onyx", "Onyx", tr("Мужской · низкий")),
+        NeuralVoice("sage", "Sage", tr("Женский · спокойный")),
+        NeuralVoice("ash", "Ash", tr("Мужской · мягкий")),
+        NeuralVoice("nova", "Nova", tr("Женский · живой")),
+        NeuralVoice("echo", "Echo", tr("Мужской · ровный")),
+        NeuralVoice("shimmer", "Shimmer", tr("Женский · светлый")),
+        NeuralVoice("ballad", "Ballad", tr("Мужской · выразительный")),
+        NeuralVoice("fable", "Fable", tr("Нейтральный · сказочный")),
+        NeuralVoice("alloy", "Alloy", tr("Нейтральный")),
+        NeuralVoice("verse", "Verse", tr("Мужской · артистичный")),
     )
 
     fun voices(engine: String) = when (engine) {
@@ -291,7 +292,7 @@ class NeuralTts(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                lastError = "Не удалось открыть звук: ${e.message}"
+                lastError = tr("Не удалось открыть звук: {0}", e.message)
                 track?.runCatching { release() }
                 track = null
                 trackRate = 0
@@ -478,7 +479,7 @@ class NeuralTts(
 
     private fun piper(voice: String, text: String): Pcm {
         val tts = PiperVoices.engine(app, voice) ?: throw NeuralException(
-            if (!PiperVoices.supported()) "Офлайн-голоса не поддерживаются на этом телефоне" else "Голос не скачан. Скачай его в настройках чтения вслух",
+            if (!PiperVoices.supported()) tr("Офлайн-голоса не поддерживаются на этом телефоне") else tr("Голос не скачан. Скачай его в настройках чтения вслух"),
         )
         val audio = synchronized(piperLock) { tts.generate(text, 0, piperSpeed()) }
         val f = audio.samples
@@ -495,7 +496,7 @@ class NeuralTts(
         }
         val provider = NeuralVoices.providerId(engineId)
         val key = app.ai.vault.get(provider) ?: throw NeuralException(
-            if (provider == "gemini") "Для голосов Gemini нужен ключ Gemini в настройках ИИ" else "Для голосов OpenAI нужен ключ ChatGPT в настройках ИИ",
+            if (provider == "gemini") tr("Для голосов Gemini нужен ключ Gemini в настройках ИИ") else tr("Для голосов OpenAI нужен ключ ChatGPT в настройках ИИ"),
         )
         val voice = NeuralVoices.voiceOrDefault(engineId, app.readerSettings.settings.value.ttsVoice)
         when (engineId) {
@@ -535,11 +536,11 @@ class NeuralTts(
                 Regex("rate=(\\d+)").find(inline.optString("mimeType"))?.groupValues?.get(1)?.toIntOrNull()?.let { rate = it }
                 out.write(Base64.decode(inline.optString("data"), Base64.DEFAULT))
             }
-            if (out.size() == 0) throw NeuralException("Gemini не вернул звук. Попробуй другой голос")
+            if (out.size() == 0) throw NeuralException(tr("Gemini не вернул звук. Попробуй другой голос"))
             workingModel = model
             return Pcm(toShorts(out.toByteArray()), rate)
         }
-        throw last ?: NeuralException("Голоса Gemini недоступны")
+        throw last ?: NeuralException(tr("Голоса Gemini недоступны"))
     }
 
     private fun openai(key: String, voice: String, text: String): Pcm {
@@ -551,7 +552,7 @@ class NeuralTts(
                 .put("input", text)
                 .put("response_format", "pcm")
             if (model != "tts-1") {
-                body.put("instructions", "Читай по-русски естественно и выразительно, как профессиональный диктор аудиокниги, в спокойном темпе.")
+                body.put("instructions", tr("Читай по-русски естественно и выразительно, как профессиональный диктор аудиокниги, в спокойном темпе."))
             }
             val conn = open("https://api.openai.com/v1/audio/speech", mapOf("Authorization" to "Bearer $key"), body)
             val code = conn.responseCode
@@ -563,7 +564,7 @@ class NeuralTts(
             val bytes = conn.inputStream.use { it.readBytes() }
             return Pcm(toShorts(bytes), 24000)
         }
-        throw last ?: NeuralException("Голоса OpenAI недоступны")
+        throw last ?: NeuralException(tr("Голоса OpenAI недоступны"))
     }
 
     private fun open(url: String, headers: Map<String, String>, body: JSONObject): HttpURLConnection {
@@ -579,16 +580,16 @@ class NeuralTts(
             conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             return conn
         } catch (e: java.io.IOException) {
-            throw NeuralException("Нет связи с сервером озвучки. Проверь интернет", network = true)
+            throw NeuralException(tr("Нет связи с сервером озвучки. Проверь интернет"), network = true)
         }
     }
 
     private fun errorText(name: String, code: Int, conn: HttpURLConnection): String {
         val detail = runCatching { conn.errorStream?.bufferedReader()?.use { it.readText() } }.getOrNull().orEmpty()
         return when (code) {
-            401, 403 -> "Ключ $name не подходит для озвучки"
-            429 -> "Лимит озвучки $name исчерпан. Попробуй позже или выбери другой голос"
-            else -> "Ошибка озвучки $name ($code)" + (Regex("\"message\"\\s*:\\s*\"([^\"]{1,140})").find(detail)?.groupValues?.get(1)?.let { ": $it" } ?: "")
+            401, 403 -> tr("Ключ {0} не подходит для озвучки", name)
+            429 -> tr("Лимит озвучки {0} исчерпан. Попробуй позже или выбери другой голос", name)
+            else -> tr("Ошибка озвучки {0} ({1})", name, code) + (Regex("\"message\"\\s*:\\s*\"([^\"]{1,140})").find(detail)?.groupValues?.get(1)?.let { ": $it" } ?: "")
         }
     }
 

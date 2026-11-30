@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -59,10 +60,10 @@ fun BackupContent() {
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) {
             scope.launch {
-                busy = "Сохраняю…"
+                busy = tr("Сохраняю…")
                 runCatching { Backup.export(app, context, uri, includeBooks) }
-                    .onSuccess { toast("Сохранено") }
-                    .onFailure { toast(it.message ?: "Не удалось сохранить") }
+                    .onSuccess { toast(tr("Сохранено")) }
+                    .onFailure { toast(it.message ?: tr("Не удалось сохранить")) }
                 busy = null
             }
         }
@@ -70,26 +71,26 @@ fun BackupContent() {
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
-                busy = "Загружаю…"
+                busy = tr("Загружаю…")
                 runCatching { Backup.import(app, context, uri) }
                     .onSuccess { report ->
                         val books = Backup.lastImportedBooks
-                        toast((if (books > 0) "Книг добавлено: $books. " else "") + report.describe())
+                        toast((if (books > 0) tr("Книг добавлено: {0}. ", books) else "") + report.describe())
                     }
-                    .onFailure { toast(it.message ?: "Не удалось загрузить файл") }
+                    .onFailure { toast(it.message ?: tr("Не удалось загрузить файл")) }
                 busy = null
             }
         }
     }
 
-    HintNote("Всё в одном файле: прогресс, заметки, закладки, словарь, статистика и настройки.", AppIcons.Backup)
+    HintNote(tr("Всё в одном файле: прогресс, заметки, закладки, словарь, статистика и настройки."), AppIcons.Backup)
 
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        BackupButton("Экспорт", "Сохранить файл", Modifier.weight(1f), enabled = busy == null, filled = true) {
+        BackupButton(tr("Экспорт"), tr("Сохранить файл"), Modifier.weight(1f), enabled = busy == null, filled = true) {
             val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
             exportLauncher.launch("WikiFlerty-$date.wikiflerty")
         }
-        BackupButton("Импорт", "Загрузить файл", Modifier.weight(1f), enabled = busy == null, filled = false) {
+        BackupButton(tr("Импорт"), tr("Загрузить файл"), Modifier.weight(1f), enabled = busy == null, filled = false) {
             importLauncher.launch(arrayOf("*/*"))
         }
     }
@@ -107,11 +108,11 @@ fun BackupContent() {
 
     AutoBackupGroup()
 
-    SettingsGroup("В файле") {
-        SettingSwitch("Вместе с книгами", includeBooks, hint = "Файл будет больше", icon = AppIcons.Book) {
+    SettingsGroup(tr("В файле")) {
+        SettingSwitch(tr("Вместе с книгами"), includeBooks, hint = tr("Файл будет больше"), icon = AppIcons.Book) {
             includeBooks = it
         }
-        SettingSwitch("Переносить настройки", state.syncSettings, hint = "Оформление и опции чтения", icon = AppIcons.Options) { v ->
+        SettingSwitch(tr("Переносить настройки"), state.syncSettings, hint = tr("Оформление и опции чтения"), icon = AppIcons.Options) { v ->
             app.sync.store.update { it.copy(syncSettings = v) }
         }
     }
@@ -131,11 +132,11 @@ private fun OtherReadersGroup() {
         scope.launch {
             com.flerty.wikiflerty.sync.OtherReaders.read(context, uri)
                 .onSuccess { b -> found = b to com.flerty.wikiflerty.sync.OtherReaders.match(app, b) }
-                .onFailure { Toast.makeText(context, it.message ?: "Не удалось прочитать копию", Toast.LENGTH_LONG).show() }
+                .onFailure { Toast.makeText(context, it.message ?: tr("Не удалось прочитать копию"), Toast.LENGTH_LONG).show() }
             reading = false
         }
     }
-    TabbedFrame("Из другой читалки", icon = AppIcons.Download) {
+    TabbedFrame(tr("Из другой читалки"), icon = AppIcons.Download) {
         Column(Modifier.padding(vertical = 8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Moon+ Reader" to ".mrstd · .mrpro", "ReadEra" to ".bak").forEach { (name, ext) ->
@@ -165,8 +166,8 @@ private fun OtherReadersGroup() {
                 }
             }
             val helps = mapOf(
-                "Moon+ Reader" to "Сделай резервную копию в настройках Moon+ Reader и выбери здесь этот файл. Перенесутся прогресс, выделения с заметками и цветом, закладки, избранное и оценки. Файлов книг в копии нет — добавь их в библиотеку заранее, повторный перенос ничего не задвоит.",
-                "ReadEra" to "Сделай резервную копию в настройках ReadEra и выбери здесь этот файл. Перенесутся прогресс, цитаты с заметками, закладки, статусы «Прочитано» и «В планах», избранное и оценки. Файлов книг в копии нет — добавь их в библиотеку заранее, повторный перенос ничего не задвоит.",
+                "Moon+ Reader" to tr("Сделай резервную копию в настройках Moon+ Reader и выбери здесь этот файл. Перенесутся прогресс, выделения с заметками и цветом, закладки, избранное и оценки. Файлов книг в копии нет — добавь их в библиотеку заранее, повторный перенос ничего не задвоит."),
+                "ReadEra" to tr("Сделай резервную копию в настройках ReadEra и выбери здесь этот файл. Перенесутся прогресс, цитаты с заметками, закладки, статусы «Прочитано» и «В планах», избранное и оценки. Файлов книг в копии нет — добавь их в библиотеку заранее, повторный перенос ничего не задвоит."),
             )
             var lastHelp by remember { mutableStateOf("Moon+ Reader") }
             help?.let { lastHelp = it }
@@ -175,7 +176,7 @@ private fun OtherReadersGroup() {
                 Row(Modifier.padding(start = 4.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     KitSpinner(Modifier.size(16.dp), AppColors.Accent)
                     Spacer(Modifier.width(8.dp))
-                    Text("Читаю копию…", color = AppColors.Muted, fontSize = 13.sp)
+                    Text(tr("Читаю копию…"), color = AppColors.Muted, fontSize = 13.sp)
                 }
             }
         }
@@ -198,7 +199,7 @@ private fun OtherReadersSheet(backup: com.flerty.wikiflerty.sync.OtherReaders.Ba
             val notes = have.sumOf { m -> m.item.marks.count { !it.bookmark } }
             val marks = have.sumOf { m -> m.item.marks.count { it.bookmark } }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("${have.size}" to "книг", "$notes" to "выделений", "$marks" to "закладок").forEach { (v, t) ->
+                listOf("${have.size}" to tr("книг"), "$notes" to tr("выделений"), "$marks" to tr("закладок")).forEach { (v, t) ->
                     Column(Modifier.weight(1f).fieldSurface(appCorner(14)).padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(v, color = AppColors.Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         Text(t, color = AppColors.Muted, fontSize = 11.sp, maxLines = 1)
@@ -206,17 +207,17 @@ private fun OtherReadersSheet(backup: com.flerty.wikiflerty.sync.OtherReaders.Ba
                 }
             }
             if (have.isNotEmpty()) {
-                TabbedFrame("Найдены в библиотеке", icon = AppIcons.Check, trailing = { CountBadge(have.size) }) {
+                TabbedFrame(tr("Найдены в библиотеке"), icon = AppIcons.Check, trailing = { CountBadge(have.size) }) {
                     Ribbon(have, key = { it.item.title + it.item.file }, modifier = Modifier.padding(vertical = 8.dp), preview = 4, spacing = 6.dp) { _, m ->
                         OtherBookRow(m, true)
                     }
                 }
             }
             if (lost.isNotEmpty()) {
-                TabbedFrame("Нет в библиотеке", icon = AppIcons.Alert, trailing = { CountBadge(lost.size) }) {
+                TabbedFrame(tr("Нет в библиотеке"), icon = AppIcons.Alert, trailing = { CountBadge(lost.size) }) {
                     Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Ribbon(lost, key = { it.item.title + it.item.file }, preview = 3, spacing = 6.dp) { _, m -> OtherBookRow(m, false) }
-                        HintNote("Добавь файлы этих книг через «+» → «Скан» или «Файл» и перенеси копию ещё раз — повторов не будет.", AppIcons.FolderSearch)
+                        HintNote(tr("Добавь файлы этих книг через «+» → «Скан» или «Файл» и перенеси копию ещё раз — повторов не будет."), AppIcons.FolderSearch)
                     }
                 }
             }
@@ -226,12 +227,12 @@ private fun OtherReadersSheet(backup: com.flerty.wikiflerty.sync.OtherReaders.Ba
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         HintNote(
                             buildString {
-                                append("Готово: книг ${done.books}, прогресс у ${done.progress}, выделений ${done.notes}, закладок ${done.bookmarks}.")
-                                if (done.skipped > 0) append(" Не нашлись в тексте: ${done.skipped}.")
+                                append(tr("Готово: книг {0}, прогресс у {1}, выделений {2}, закладок {3}.", done.books, done.progress, done.notes, done.bookmarks))
+                                if (done.skipped > 0) append(tr(" Не нашлись в тексте: {0}.", done.skipped))
                             },
                             AppIcons.Check,
                         )
-                        AppButton("Закрыть", primary = false, modifier = Modifier.fillMaxWidth()) { close() }
+                        AppButton(tr("Закрыть"), primary = false, modifier = Modifier.fillMaxWidth()) { close() }
                     }
                 } else if (step != null) {
                     Row(
@@ -243,14 +244,14 @@ private fun OtherReadersSheet(backup: com.flerty.wikiflerty.sync.OtherReaders.Ba
                         Text(step.orEmpty(), color = AppColors.Muted, fontSize = 14.sp)
                     }
                 } else {
-                    AppButton(if (have.isEmpty()) "Нечего переносить" else "Перенести", primary = have.isNotEmpty(), modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Download) {
+                    AppButton(if (have.isEmpty()) tr("Нечего переносить") else tr("Перенести"), primary = have.isNotEmpty(), modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Download) {
                         if (have.isEmpty()) return@AppButton
-                        step = "Переношу…"
+                        step = tr("Переношу…")
                         scope.launch {
                             runCatching {
-                                com.flerty.wikiflerty.sync.OtherReaders.apply(app, matches) { i, n -> step = "Переношу книгу ${i + 1} из $n…" }
+                                com.flerty.wikiflerty.sync.OtherReaders.apply(app, matches) { i, n -> step = tr("Переношу книгу {0} из {1}…", i + 1, n) }
                             }.onSuccess { report = it }
-                                .onFailure { Toast.makeText(context, it.message ?: "Не получилось", Toast.LENGTH_LONG).show() }
+                                .onFailure { Toast.makeText(context, it.message ?: tr("Не получилось"), Toast.LENGTH_LONG).show() }
                             step = null
                         }
                     }
@@ -273,7 +274,7 @@ private fun OtherBookRow(m: com.flerty.wikiflerty.sync.OtherReaders.Match, found
             val extra = listOfNotNull(
                 m.item.author.takeIf { it.isNotBlank() },
                 m.item.ratio?.let { "${(it * 100).toInt()}%" },
-                m.item.marks.size.takeIf { it > 0 }?.let { "отметок: $it" },
+                m.item.marks.size.takeIf { it > 0 }?.let { tr("отметок: {0}", it) },
             ).joinToString(" · ")
             if (extra.isNotBlank()) Text(extra, color = AppColors.Faint, fontSize = 11.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
@@ -297,8 +298,8 @@ private fun CloudBackupGroup() {
     fun reload() = scope.launch { account.backups().onSuccess { cloudBackupsCache = it; list = it } }
     LaunchedEffect(Unit) { reload() }
     val day = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
-    val shown = remember { SimpleDateFormat("d MMMM", Locale("ru")) }
-    TabbedFrame("Облачные копии", icon = AppIcons.Cloud, trailing = { CountBadge(list?.size ?: 0) }) {
+    val shown = remember { SimpleDateFormat("d MMMM", com.flerty.wikiflerty.Lang.locale) }
+    TabbedFrame(tr("Облачные копии"), icon = AppIcons.Cloud, trailing = { CountBadge(list?.size ?: 0) }) {
         Column(Modifier.padding(vertical = 8.dp)) {
             androidx.compose.animation.AnimatedVisibility(
                 visible = !list.isNullOrEmpty(),
@@ -324,15 +325,15 @@ private fun CloudBackupGroup() {
                     Box(
                         Modifier.size(40.dp).liveClick(CircleShape, sound = FeedbackSound.Open) { asking = b },
                         contentAlignment = Alignment.Center,
-                    ) { Icon(AppIcons.Rotate, "Восстановить", tint = AppColors.Accent, modifier = Modifier.size(19.dp)) }
+                    ) { Icon(AppIcons.Rotate, tr("Восстановить"), tint = AppColors.Accent, modifier = Modifier.size(19.dp)) }
                 }
             }
             }
-            AppButton(if (busy) "Подожди…" else "Сохранить копию сейчас", primary = false, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Sync) {
+            AppButton(if (busy) tr("Подожди…") else tr("Сохранить копию сейчас"), primary = false, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Sync) {
                 if (busy) return@AppButton
                 busy = true
                 scope.launch {
-                    account.backupNow().onSuccess { toast("Копия сохранена в облако"); reload() }.onFailure { toast(it.message ?: "Не получилось") }
+                    account.backupNow().onSuccess { toast(tr("Копия сохранена в облако")); reload() }.onFailure { toast(it.message ?: tr("Не получилось")) }
                     busy = false
                 }
             }
@@ -340,14 +341,14 @@ private fun CloudBackupGroup() {
     }
     asking?.let { b ->
         ConfirmSheet(
-            title = "Восстановить копию?",
-            text = "Вернутся заметки, закладки, слова и персонажи из копии от ${runCatching { shown.format(day.parse(b.day)!!) }.getOrDefault(b.day)}. То, что есть сейчас, не пропадёт.",
-            confirm = "Восстановить",
+            title = tr("Восстановить копию?"),
+            text = tr("Вернутся заметки, закладки, слова и персонажи из копии от {0}. То, что есть сейчас, не пропадёт.", runCatching { shown.format(day.parse(b.day)!!) }.getOrDefault(b.day)),
+            confirm = tr("Восстановить"),
             danger = false,
             sound = FeedbackSound.Undo,
             onConfirm = {
                 scope.launch {
-                    account.restore(b.day).onSuccess { toast(it.describe()) }.onFailure { toast(it.message ?: "Не получилось") }
+                    account.restore(b.day).onSuccess { toast(it.describe()) }.onFailure { toast(it.message ?: tr("Не получилось")) }
                 }
             },
             onDismiss = { asking = null },
@@ -374,8 +375,8 @@ private fun AutoBackupGroup() {
     }
     val folder = auto.folderName()
 
-    SettingsGroup("Автокопия") {
-        SettingSwitch("Автоматически", config.enabled, hint = "Сохранять копию без напоминаний", icon = AppIcons.Backup) { on ->
+    SettingsGroup(tr("Автокопия")) {
+        SettingSwitch(tr("Автоматически"), config.enabled, hint = tr("Сохранять копию без напоминаний"), icon = AppIcons.Backup) { on ->
             if (on && config.folder == null) {
                 enableAfterPick = true
                 folderLauncher.launch(null)
@@ -384,24 +385,24 @@ private fun AutoBackupGroup() {
                 if (on) scope.launch { auto.runIfDue() }
             }
         }
-        FolderRow(folder ?: "Не выбрана", onClick = { folderLauncher.launch(config.folderUri) })
+        FolderRow(folder ?: tr("Не выбрана"), onClick = { folderLauncher.launch(config.folderUri) })
         PickerRow(
-            "Как часто",
+            tr("Как часто"),
             listOf(
-                PickerOption("1", "Каждый день"),
-                PickerOption("3", "Раз в 3 дня"),
-                PickerOption("7", "Раз в неделю"),
+                PickerOption("1", tr("Каждый день")),
+                PickerOption("3", tr("Раз в 3 дня")),
+                PickerOption("7", tr("Раз в неделю")),
             ),
             config.intervalDays.toString(),
             icon = AppIcons.Clock,
         ) { id -> auto.update { it.copy(intervalDays = id.toInt()) } }
         PickerRow(
-            "Хранить копий",
-            listOf(3, 5, 10, 20).map { PickerOption(it.toString(), "Последние $it") },
+            tr("Хранить копий"),
+            listOf(3, 5, 10, 20).map { PickerOption(it.toString(), tr("Последние {0}", it)) },
             config.keep.toString(),
             icon = AppIcons.Folder,
         ) { id -> auto.update { it.copy(keep = id.toInt()) } }
-        SettingSwitch("Вместе с книгами", config.includeBooks, hint = "Копия будет больше", icon = AppIcons.Book) { v ->
+        SettingSwitch(tr("Вместе с книгами"), config.includeBooks, hint = tr("Копия будет больше"), icon = AppIcons.Book) { v ->
             auto.update { it.copy(includeBooks = v) }
         }
     }
@@ -412,10 +413,10 @@ private fun AutoBackupGroup() {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         val status = when {
-            running -> "Сохраняю копию…"
+            running -> tr("Сохраняю копию…")
             config.lastError != null -> config.lastError
-            config.lastTime > 0 -> "Последняя: " + SimpleDateFormat("d MMM, HH:mm", Locale.forLanguageTag("ru")).format(Date(config.lastTime))
-            else -> "Копий ещё не было"
+            config.lastTime > 0 -> tr("Последняя: ") + SimpleDateFormat("d MMM, HH:mm", com.flerty.wikiflerty.Lang.locale).format(Date(config.lastTime))
+            else -> tr("Копий ещё не было")
         }
         Text(
             status.orEmpty(),
@@ -429,10 +430,10 @@ private fun AutoBackupGroup() {
         if (running) {
             com.flerty.wikiflerty.ui.KitSpinner(Modifier.size(18.dp), AppColors.Accent)
         } else if (config.folder != null) {
-            ActionPill("Сейчас", AppIcons.Backup) {
+            ActionPill(tr("Сейчас"), AppIcons.Backup) {
                 scope.launch {
                     auto.runNow()
-                        .onSuccess { Toast.makeText(context, "Копия сохранена", Toast.LENGTH_SHORT).show() }
+                        .onSuccess { Toast.makeText(context, tr("Копия сохранена"), Toast.LENGTH_SHORT).show() }
                 }
             }
         }
@@ -452,7 +453,7 @@ private fun FolderRow(value: String, onClick: () -> Unit) {
         SettingIcon(AppIcons.Folder)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text("Папка", color = AppColors.Text, fontSize = 15.sp, maxLines = 1)
+            Text(tr("Папка"), color = AppColors.Text, fontSize = 15.sp, maxLines = 1)
             Text(
                 value,
                 color = AppColors.Muted,

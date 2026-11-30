@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -218,10 +219,10 @@ internal fun PersonProfileSheet(
     AppSheet(onDismiss) {
         val close = sheetClose(onDismiss)
         val editName = {
-            field = ProfileField("Имя", "Имя персонажа", person.name, 80, false) { c, v -> if (v.isBlank()) c else c.copy(name = v) }
+            field = ProfileField(tr("Имя"), tr("Имя персонажа"), person.name, 80, false) { c, v -> if (v.isBlank()) c else c.copy(name = v) }
         }
         val editNote = {
-            field = ProfileField("Кто это", "Пара слов о персонаже", person.note, 3000, true) { c, v -> c.copy(note = v) }
+            field = ProfileField(tr("Кто это"), tr("Пара слов о персонаже"), person.note, 3000, true) { c, v -> c.copy(note = v) }
         }
         ProfileCover(person, onClose = close)
         Row(Modifier.fillMaxWidth().offset(y = (-58).dp), verticalAlignment = Alignment.Top) {
@@ -239,11 +240,11 @@ internal fun PersonProfileSheet(
                         .background(AppColors.Panel)
                         .border(1.dp, AppColors.PanelBorder, CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { Icon(if (hasAvatar) AppIcons.Close else AppIcons.Camera, if (hasAvatar) "Убрать фото" else "Выбрать фото", tint = AppColors.Muted, modifier = Modifier.size(14.dp)) }
+                ) { Icon(if (hasAvatar) AppIcons.Close else AppIcons.Camera, if (hasAvatar) tr("Убрать фото") else tr("Выбрать фото"), tint = AppColors.Muted, modifier = Modifier.size(14.dp)) }
             }
             Box(Modifier.weight(1f))
             Row(Modifier.padding(top = 70.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                SmallAction(AppIcons.Pencil, "Изменить имя", FeedbackSound.Edit, onClick = editName)
+                SmallAction(AppIcons.Pencil, tr("Изменить имя"), FeedbackSound.Edit, onClick = editName)
                 val aiShape = appCorner(12)
                 Row(
                     Modifier
@@ -257,7 +258,7 @@ internal fun PersonProfileSheet(
                     AnimatedContent(aiBusy, transitionSpec = { fadeIn(Motion.fade(200)) togetherWith fadeOut(Motion.fade(140)) }, label = "person-ai") { busy ->
                         if (busy) KitSpinner(Modifier.size(15.dp), accentContent) else Icon(AppIcons.Sparkle, null, tint = accentContent, modifier = Modifier.size(15.dp))
                     }
-                    Text("ИИ", color = accentContent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(tr("ИИ"), color = accentContent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
         }
@@ -272,21 +273,21 @@ internal fun PersonProfileSheet(
                 if (person.note.isBlank()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(AppIcons.Plus, null, tint = AppColors.Faint, modifier = Modifier.size(14.dp))
-                        Text("Кто это", color = AppColors.Faint, fontSize = 14.sp, maxLines = 1)
+                        Text(tr("Кто это"), color = AppColors.Faint, fontSize = 14.sp, maxLines = 1)
                     }
                 } else {
                     Text(person.note, color = AppColors.Text, fontSize = 14.sp, lineHeight = 20.sp)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 2.dp)) {
-                ProfileCount(person.quotes.size, "цитаты")
-                ProfileCount(ties.size, "связи")
-                ProfileCount(linked.size + 1, "книги")
+                ProfileCount(person.quotes.size, tr("цитаты"))
+                ProfileCount(ties.size, tr("связи"))
+                ProfileCount(linked.size + 1, tr("книги"))
             }
             if (aiError != null) HintNote(aiError, AppIcons.Alert)
         }
         Column(Modifier.offset(y = (-58).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProfileTabs(listOf("О нём", "Связи", "Цитаты"), tab) { tab = it }
+            ProfileTabs(listOf(tr("О нём"), tr("Связи"), tr("Цитаты")), tab) { tab = it }
             AnimatedContent(
                 tab,
                 transitionSpec = {
@@ -300,7 +301,7 @@ internal fun PersonProfileSheet(
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     when (page) {
                         0 -> {
-                            ProfileLabel("Роль")
+                            ProfileLabel(tr("Роль"))
                             val current = CharacterRole.title(person.role)
                             val roles = remember(people, person.role) {
                                 (listOf(person.role) + people.map { it.role }).filter { it.isNotBlank() }.map { CharacterRole.title(it) }.distinct().take(30)
@@ -309,26 +310,26 @@ internal fun PersonProfileSheet(
                                 Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                RoleChip("Своя", AppIcons.Plus, false) { customRole = true }
+                                RoleChip(tr("Своя"), AppIcons.Plus, false) { customRole = true }
                                 roles.forEach { r ->
                                     val on = person.role.isNotBlank() && current == r
                                     RoleChip(r, roleIcon(r), on) { actions.onUpdate(person.copy(role = if (on) "" else r)) }
                                 }
                             }
-                            ProfileLabel("Другие имена")
+                            ProfileLabel(tr("Другие имена"))
                             Row(
                                 Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                RoleChip("Добавить", AppIcons.Plus, false) {
-                                    field = ProfileField("Другое имя", "Прозвище, титул или должность", "", 60, false) { c, v ->
+                                RoleChip(tr("Добавить"), AppIcons.Plus, false) {
+                                    field = ProfileField(tr("Другое имя"), tr("Прозвище, титул или должность"), "", 60, false) { c, v ->
                                         val n = v.trim()
                                         if (n.isEmpty() || c.knownAs(n)) c else c.copy(aliases = c.aliases + n)
                                     }
                                 }
                                 person.aliases.forEachIndexed { i, a ->
                                     RoleChip(a, AppIcons.Person, false) {
-                                        field = ProfileField("Другое имя", "Оставь пустым, чтобы убрать", a, 60, false) { c, v ->
+                                        field = ProfileField(tr("Другое имя"), tr("Оставь пустым, чтобы убрать"), a, 60, false) { c, v ->
                                             val n = v.trim()
                                             val list = c.aliases.toMutableList()
                                             if (i !in list.indices) c else {
@@ -339,49 +340,49 @@ internal fun PersonProfileSheet(
                                     }
                                 }
                             }
-                            ProfileText("Внешность", person.looks, "Как он выглядит") {
-                                field = ProfileField("Внешность", "Как он выглядит", person.looks, 2000, true) { c, v -> c.copy(looks = v) }
+                            ProfileText(tr("Внешность"), person.looks, tr("Как он выглядит")) {
+                                field = ProfileField(tr("Внешность"), tr("Как он выглядит"), person.looks, 2000, true) { c, v -> c.copy(looks = v) }
                             }
                             val fateLocked = person.fateHidden && !fateShown && person.fate.isNotBlank()
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                ProfileLabel("Судьба", Modifier.weight(1f))
-                                SmallAction(if (person.fateHidden) AppIcons.EyeOff else AppIcons.Eye, "Скрывать как спойлер", if (person.fateHidden) FeedbackSound.Uncheck else FeedbackSound.Check, active = person.fateHidden) {
+                                ProfileLabel(tr("Судьба"), Modifier.weight(1f))
+                                SmallAction(if (person.fateHidden) AppIcons.EyeOff else AppIcons.Eye, tr("Скрывать как спойлер"), if (person.fateHidden) FeedbackSound.Uncheck else FeedbackSound.Check, active = person.fateHidden) {
                                     fateShown = false
                                     actions.onUpdate(person.copy(fateHidden = !person.fateHidden))
                                 }
                             }
                             FateText(person.fate, fateLocked) {
                                 if (fateLocked) fateShown = true
-                                else field = ProfileField("Судьба", "Что с ним стало", person.fate, 3000, true) { c, v -> c.copy(fate = v) }
+                                else field = ProfileField(tr("Судьба"), tr("Что с ним стало"), person.fate, 3000, true) { c, v -> c.copy(fate = v) }
                             }
-                            ProfileLabel("Встречается в")
+                            ProfileLabel(tr("Встречается в"))
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 linked.forEach { b ->
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                         SmallCover(app.library.coverFile(b), Modifier.size(width = 30.dp, height = 45.dp), title = b.title, author = b.author)
                                         Text(b.title, color = AppColors.Text, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                        SmallAction(AppIcons.Close, "Отвязать книгу", FeedbackSound.Uncheck) { actions.onUpdate(person.copy(books = person.books - b.statsKey)) }
+                                        SmallAction(AppIcons.Close, tr("Отвязать книгу"), FeedbackSound.Uncheck) { actions.onUpdate(person.copy(books = person.books - b.statsKey)) }
                                     }
                                 }
-                                ProfileButton("Привязать книгу", AppIcons.Plus) { linking = true }
+                                ProfileButton(tr("Привязать книгу"), AppIcons.Plus) { linking = true }
                             }
                             Row(
                                 Modifier.fillMaxWidth().padding(top = 4.dp).height(50.dp).liveClick(appCorner(14), sound = FeedbackSound.Trash, pressedScale = 0.97f) { confirmDelete = true }
                                     .border(1.dp, AppColors.Bad.copy(alpha = 0.45f), appCorner(14)),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center,
-                            ) { ActionLabel("Удалить персонажа", AppColors.Bad, fontSize = 13.sp, iconSize = 18.dp, icon = AppIcons.Trash) }
+                            ) { ActionLabel(tr("Удалить персонажа"), AppColors.Bad, fontSize = 13.sp, iconSize = 18.dp, icon = AppIcons.Trash) }
                         }
                         1 -> {
                             if (ties.isEmpty()) {
-                                Text("Связей пока нет", color = AppColors.Faint, fontSize = 14.sp)
+                                Text(tr("Связей пока нет"), color = AppColors.Faint, fontSize = 14.sp)
                             } else {
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     ties.forEach { t -> TiePill(t) }
                                 }
                             }
-                            ProfileButton(if (ties.isEmpty()) "Добавить связи" else "Изменить связи", if (ties.isEmpty()) AppIcons.Plus else AppIcons.Pencil) {
-                                field = ProfileField("Связи", "Имя — кем приходится, по строке", person.ties, 3000, true) { c, v -> c.copy(ties = v) }
+                            ProfileButton(if (ties.isEmpty()) tr("Добавить связи") else tr("Изменить связи"), if (ties.isEmpty()) AppIcons.Plus else AppIcons.Pencil) {
+                                field = ProfileField(tr("Связи"), tr("Имя — кем приходится, по строке"), person.ties, 3000, true) { c, v -> c.copy(ties = v) }
                             }
                         }
                         else -> {
@@ -391,11 +392,11 @@ internal fun PersonProfileSheet(
                                         Box(Modifier.width(3.dp).fillMaxSize().clip(appCorner(2)).background(AppColors.Accent))
                                         Text("«" + q.trim().trim('«', '»', '"') + "»", color = AppColors.Text, fontSize = 14.sp, lineHeight = 20.sp, fontStyle = FontStyle.Italic, modifier = Modifier.weight(1f).padding(vertical = 2.dp))
                                     }
-                                    SmallAction(AppIcons.Trash, "Убрать цитату", FeedbackSound.Trash) { actions.onUpdate(person.copy(quotes = person.quotes - q)) }
+                                    SmallAction(AppIcons.Trash, tr("Убрать цитату"), FeedbackSound.Trash) { actions.onUpdate(person.copy(quotes = person.quotes - q)) }
                                 }
                             }
-                            ProfileButton("Добавить цитату", AppIcons.Plus) {
-                                field = ProfileField("Цитата", "Реплика персонажа", "", 600, true) { c, v -> if (v.isBlank()) c else c.copy(quotes = (c.quotes + v).distinct()) }
+                            ProfileButton(tr("Добавить цитату"), AppIcons.Plus) {
+                                field = ProfileField(tr("Цитата"), tr("Реплика персонажа"), "", 600, true) { c, v -> if (v.isBlank()) c else c.copy(quotes = (c.quotes + v).distinct()) }
                             }
                         }
                     }
@@ -408,7 +409,7 @@ internal fun PersonProfileSheet(
             }
         }
         if (customRole) {
-            TextInputSheet("Своя роль", "", "Например, наставник", onDismiss = { customRole = false }, icon = AppIcons.Pencil, maxLength = 40) { text ->
+            TextInputSheet(tr("Своя роль"), "", tr("Например, наставник"), onDismiss = { customRole = false }, icon = AppIcons.Pencil, maxLength = 40) { text ->
                 actions.onUpdate(person.copy(role = text.trim()))
             }
         }
@@ -422,9 +423,9 @@ internal fun PersonProfileSheet(
         }
         if (confirmDelete) {
             ConfirmSheet(
-                title = "Удалить персонажа?",
-                text = "Профиль и флажки в тексте исчезнут.",
-                confirm = "Удалить",
+                title = tr("Удалить персонажа?"),
+                text = tr("Профиль и флажки в тексте исчезнут."),
+                confirm = tr("Удалить"),
                 onConfirm = {
                     actions.onDelete(person.id)
                     onDismiss()
@@ -485,7 +486,7 @@ private fun ProfileCover(person: BookCharacter, onClose: () -> Unit) {
                 .liveClick(CircleShape, sound = FeedbackSound.Close, pressedScale = 0.86f, onClick = onClose)
                 .background(Color.Black.copy(alpha = 0.28f)),
             contentAlignment = Alignment.Center,
-        ) { Icon(AppIcons.Close, "Закрыть", tint = Color.White, modifier = Modifier.size(16.dp)) }
+        ) { Icon(AppIcons.Close, tr("Закрыть"), tint = Color.White, modifier = Modifier.size(16.dp)) }
     }
 }
 
@@ -552,7 +553,7 @@ private fun FateText(fate: String, locked: Boolean, onClick: () -> Unit) {
         when {
             fate.isBlank() -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(AppIcons.Plus, null, tint = AppColors.Muted, modifier = Modifier.size(14.dp))
-                Text("Что с ним стало", color = AppColors.Muted, fontSize = 14.sp, maxLines = 1)
+                Text(tr("Что с ним стало"), color = AppColors.Muted, fontSize = 14.sp, maxLines = 1)
             }
             android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S -> com.flerty.wikiflerty.ui.ExpandingText(
                 fate,
@@ -571,7 +572,7 @@ private fun FateText(fate: String, locked: Boolean, onClick: () -> Unit) {
             )
             locked -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(AppIcons.EyeOff, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
-                Text("Спойлер — нажми, чтобы открыть", color = AppColors.Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(tr("Спойлер — нажми, чтобы открыть"), color = AppColors.Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             else -> Text(fate, color = AppColors.Text, fontSize = 14.sp, lineHeight = 20.sp)
         }
@@ -621,20 +622,20 @@ private fun ProfileButton(text: String, icon: ImageVector, onClick: () -> Unit) 
 @Composable
 private fun BookLinkSheet(books: List<Book>, series: List<String>, onApply: (List<Book>) -> Unit, onDismiss: () -> Unit) {
     val picked = remember { androidx.compose.runtime.mutableStateListOf<String>() }
-    AppSheet(onDismiss, title = "Привязать книгу") {
+    AppSheet(onDismiss, title = tr("Привязать книгу")) {
         val close = sheetClose(onDismiss)
         if (books.isEmpty()) {
-            HintNote("Других книг в библиотеке нет", AppIcons.Info)
+            HintNote(tr("Других книг в библиотеке нет"), AppIcons.Info)
         } else {
             com.flerty.wikiflerty.ui.BookPickList(
-                "Книги",
+                tr("Книги"),
                 books,
                 picked,
                 onToggle = { b -> if (b.id in picked) picked.remove(b.id) else picked.add(b.id) },
                 sortKey = { b -> if (b.series.any { it.name.lowercase() in series }) 0 else 1 },
                 note = { b -> b.series.firstOrNull()?.label ?: b.author.takeIf { it.isNotBlank() } },
             )
-            com.flerty.wikiflerty.ui.AppButton(if (picked.isEmpty()) "Выбери книги" else "Привязать · ${picked.size}", primary = picked.isNotEmpty(), modifier = Modifier.fillMaxWidth(), labeled = true) {
+            com.flerty.wikiflerty.ui.AppButton(if (picked.isEmpty()) tr("Выбери книги") else tr("Привязать · {0}", picked.size), primary = picked.isNotEmpty(), modifier = Modifier.fillMaxWidth(), labeled = true) {
                 if (picked.isEmpty()) return@AppButton
                 val ids = picked.toSet()
                 onApply(books.filter { it.id in ids })

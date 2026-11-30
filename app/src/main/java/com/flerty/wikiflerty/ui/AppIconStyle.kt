@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
@@ -15,15 +16,15 @@ enum class AppIconStyle(
     val ribbon: Long,
     val pixel: Boolean,
 ) {
-    Cream("cream", "Крем", 0xFF15120F, 0xFF2A2018, 0xFFD9772A, 0xFFF2C38B, false),
-    Night("night", "Ночь", 0xFF0A0D18, 0xFF161B2E, 0xFF8FB3FF, 0xFFC9D8FF, false),
-    Neon("neon", "Неон", 0xFF0E0F12, 0xFF16181D, 0xFFB6F35A, 0xFF5AF3E0, false),
-    Ocean("ocean", "Океан", 0xFF06283A, 0xFF0B4A5E, 0xFF6FE3F0, 0xFFFFFFFF, false),
-    Forest("forest", "Лес", 0xFF0F1F17, 0xFF1A3326, 0xFF7ED3A0, 0xFFE9D58A, false),
-    Paper("paper", "Бумага", 0xFFF3EBDD, 0xFFE6D9C3, 0xFF6B4A2F, 0xFFC4553A, false),
-    Minimal("minimal", "Минимал", 0xFFFFFFFF, 0xFFF1F1F1, 0xFF111111, 0xFF111111, false),
-    Gold("gold", "Золото", 0xFF1A1408, 0xFF3A2A0C, 0xFFE8B64C, 0xFFFFF0C2, false),
-    Pixel("pixel", "Ретро", 0xFF2B1B4A, 0xFF3D2766, 0xFFFF7AB6, 0xFFFFD84D, true);
+    Cream("cream", tr("Крем"), 0xFF15120F, 0xFF2A2018, 0xFFD9772A, 0xFFF2C38B, false),
+    Night("night", tr("Ночь"), 0xFF0A0D18, 0xFF161B2E, 0xFF8FB3FF, 0xFFC9D8FF, false),
+    Neon("neon", tr("Неон"), 0xFF0E0F12, 0xFF16181D, 0xFFB6F35A, 0xFF5AF3E0, false),
+    Ocean("ocean", tr("Океан"), 0xFF06283A, 0xFF0B4A5E, 0xFF6FE3F0, 0xFFFFFFFF, false),
+    Forest("forest", tr("Лес"), 0xFF0F1F17, 0xFF1A3326, 0xFF7ED3A0, 0xFFE9D58A, false),
+    Paper("paper", tr("Бумага"), 0xFFF3EBDD, 0xFFE6D9C3, 0xFF6B4A2F, 0xFFC4553A, false),
+    Minimal("minimal", tr("Минимал"), 0xFFFFFFFF, 0xFFF1F1F1, 0xFF111111, 0xFF111111, false),
+    Gold("gold", tr("Золото"), 0xFF1A1408, 0xFF3A2A0C, 0xFFE8B64C, 0xFFFFF0C2, false),
+    Pixel("pixel", tr("Ретро"), 0xFF2B1B4A, 0xFF3D2766, 0xFFFF7AB6, 0xFFFFD84D, true);
 
     val alias: String get() = "com.flerty.wikiflerty.icon." + id.replaceFirstChar { it.uppercase() }
 

@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.system
 
+import com.flerty.wikiflerty.tr
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -84,7 +85,7 @@ object ReadingReminder {
         }
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(CHANNEL) == null) {
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Напоминание почитать", NotificationManager.IMPORTANCE_DEFAULT))
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, tr("Напоминание почитать"), NotificationManager.IMPORTANCE_DEFAULT))
         }
         val streak = StatsCalc.streaks(StatsCalc.perDay(days), today.minusDays(1), frozen = StreakFreezeStore.frozen).first
         val book = app.library.books.value
@@ -93,8 +94,8 @@ object ReadingReminder {
         val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         if (book != null) open.setAction(ReadingWidget.ACTION_OPEN_BOOK).putExtra(ReadingWidget.EXTRA_BOOK_ID, book.id)
         val tap = PendingIntent.getActivity(context, NOTIFICATION, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val title = if (streak > 0) "Серия ${StatsCalc.days(streak)} — не дай ей прерваться" else "Пора почитать"
-        val text = book?.let { "Продолжить «${it.title}»" } ?: "Пара страниц — и день засчитан"
+        val title = if (streak > 0) tr("Серия {0} — не дай ей прерваться", StatsCalc.days(streak)) else tr("Пора почитать")
+        val text = book?.let { tr("Продолжить «{0}»", it.title) } ?: tr("Пара страниц — и день засчитан")
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notify_book)
             .setContentTitle(title)

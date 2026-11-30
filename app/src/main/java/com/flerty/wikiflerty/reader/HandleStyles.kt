@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -9,12 +10,12 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 
 enum class HandleStyle(val id: String, val title: String) {
-    Drop("drop", "Капля"),
-    Circle("circle", "Круг"),
-    Pin("pin", "Булавка"),
-    Caret("caret", "Каретка"),
-    Diamond("diamond", "Ромб"),
-    Bracket("bracket", "Уголок"),
+    Drop("drop", tr("Капля")),
+    Circle("circle", tr("Круг")),
+    Pin("pin", tr("Булавка")),
+    Caret("caret", tr("Каретка")),
+    Diamond("diamond", tr("Ромб")),
+    Bracket("bracket", tr("Уголок")),
     ;
 
     companion object {

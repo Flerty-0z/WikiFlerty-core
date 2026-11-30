@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.data
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,13 +10,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 enum class LibrarySort(val id: String, val title: String) {
-    Manual("manual", "Без сортировки"),
-    Recent("recent", "Недавно читал"),
-    Added("added", "Дата добавления"),
-    Title("title", "Название"),
-    Author("author", "Автор"),
-    Series("series", "Серия"),
-    Progress("progress", "Прогресс");
+    Manual("manual", tr("Без сортировки")),
+    Recent("recent", tr("Недавно читал")),
+    Added("added", tr("Дата добавления")),
+    Title("title", tr("Название")),
+    Author("author", tr("Автор")),
+    Series("series", tr("Серия")),
+    Progress("progress", tr("Прогресс"));
 
     companion object {
         fun of(id: String?) = entries.firstOrNull { it.id == id } ?: Manual

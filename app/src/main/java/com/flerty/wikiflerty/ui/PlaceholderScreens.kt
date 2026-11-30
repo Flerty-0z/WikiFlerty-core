@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -22,7 +23,7 @@ fun PlaceholderScreen(description: String, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Скоро здесь", style = MaterialTheme.typography.titleLarge)
+        Text(tr("Скоро здесь"), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(12.dp))
         Text(
             description,

@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -322,12 +323,12 @@ private fun PageHeader(title: String, onBack: () -> Unit, onClose: () -> Unit) {
             Box(
                 Modifier.align(Alignment.CenterStart).size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Back, onClick = onBack),
                 contentAlignment = Alignment.Center,
-            ) { Icon(AppIcons.Back, "Назад", tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
+            ) { Icon(AppIcons.Back, tr("Назад"), tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
             HeaderLabel(title, Modifier.padding(horizontal = 46.dp))
             Box(
                 Modifier.align(Alignment.CenterEnd).size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Close, onClick = onClose),
                 contentAlignment = Alignment.Center,
-            ) { Icon(AppIcons.Close, "Закрыть", tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
+            ) { Icon(AppIcons.Close, tr("Закрыть"), tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
         }
         SheetDivider()
     }
@@ -368,7 +369,7 @@ fun ConfirmSheet(
                     FitText(confirm, if (danger) Danger else AppColors.OnAccent, 15.sp, Modifier.padding(horizontal = 10.dp), weight = FontWeight.SemiBold)
                 }
             }
-            AppButton("Отмена", primary = false, modifier = Modifier.weight(1f), onClick = close)
+            AppButton(tr("Отмена"), primary = false, modifier = Modifier.weight(1f), onClick = close)
         }
     }
 }
@@ -415,7 +416,7 @@ private fun FavoriteButton(on: Boolean, onClick: () -> Unit) {
     ) {
         Icon(
             if (on) AppIcons.StarFilled else AppIcons.Star,
-            "Избранное",
+            tr("Избранное"),
             tint = tint,
             modifier = Modifier.size(20.dp).graphicsLayer {
                 scaleX = pop.value
@@ -486,7 +487,7 @@ fun BookSheet(
                         .background(Color(0xD9100D0B))
                         .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.Pencil, "Изменить книгу", tint = Color.White, modifier = Modifier.size(14.dp)) }
+                ) { Icon(AppIcons.Pencil, tr("Изменить книгу"), tint = Color.White, modifier = Modifier.size(14.dp)) }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(book.title, color = AppColors.Text, fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -499,11 +500,11 @@ fun BookSheet(
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                RoundButton(AppIcons.Close, "Закрыть", AppColors.Muted, FeedbackSound.Close, close)
+                RoundButton(AppIcons.Close, tr("Закрыть"), AppColors.Muted, FeedbackSound.Close, close)
                 FavoriteButton(book.favorite) { scope.launch { app.library.setFavorite(book.id, !book.favorite) } }
                 if (!book.paper) {
                     val context = LocalContext.current
-                    RoundButton(AppIcons.Share, "Поделиться файлом", AppColors.Muted, FeedbackSound.Share) { shareBookFile(context, app, book) }
+                    RoundButton(AppIcons.Share, tr("Поделиться файлом"), AppColors.Muted, FeedbackSound.Share) { shareBookFile(context, app, book) }
                 }
             }
         }
@@ -511,7 +512,7 @@ fun BookSheet(
         var statusOpen by remember(book.id) { mutableStateOf(false) }
         Column(Modifier.sheetReveal()) {
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                InfoTile(AppIcons.Pages, if (book.progress > 0 || inPages) progressLabel(book, inPages) else "Не начата", Modifier.weight(1f))
+                InfoTile(AppIcons.Pages, if (book.progress > 0 || inPages) progressLabel(book, inPages) else tr("Не начата"), Modifier.weight(1f))
                 StatusTile(book.status, statusOpen, Modifier.weight(1f)) { statusOpen = !statusOpen }
             }
             androidx.compose.animation.AnimatedVisibility(
@@ -551,9 +552,9 @@ fun BookSheet(
         if (editInfo) BookEditSheet(book) { editInfo = false }
         if (confirmDelete) {
             ConfirmSheet(
-                title = "Удалить книгу?",
-                text = if (book.paper) "Книга и её сеансы удалятся. Статистика останется." else "Книга и заметки к ней удалятся. Словарь и статистика останутся.",
-                confirm = "Удалить",
+                title = tr("Удалить книгу?"),
+                text = if (book.paper) tr("Книга и её сеансы удалятся. Статистика останется.") else tr("Книга и заметки к ней удалятся. Словарь и статистика останутся."),
+                confirm = tr("Удалить"),
                 onConfirm = onDelete,
                 onDismiss = { confirmDelete = false },
             )
@@ -692,8 +693,8 @@ private fun ColumnScope.BookMainContent(
         PaperMain(book, onEdit)
         RateRow(book, onRate)
         BookAboutCard(app, book, onOpenBook)
-        SettingsNavRow(AppIcons.Chart, "Статистика книги", "Время по дням, вклад в цели") { onStats() }
-        DeleteRow("Удалить книгу", onDelete)
+        SettingsNavRow(AppIcons.Chart, tr("Статистика книги"), tr("Время по дням, вклад в цели")) { onStats() }
+        DeleteRow(tr("Удалить книгу"), onDelete)
         return
     }
     if (!inReader) {
@@ -711,7 +712,7 @@ private fun ColumnScope.BookMainContent(
         ) {
             Icon(AppIcons.Play, null, tint = accentContent, modifier = Modifier.size(20.dp))
             Text(
-                if (book.progress > 0.0) "Продолжить" else "Читать",
+                if (book.progress > 0.0) tr("Продолжить") else tr("Читать"),
                 color = accentContent,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -727,11 +728,11 @@ private fun ColumnScope.BookMainContent(
     RateRow(book, onRate)
     BookAboutCard(app, book, onOpenBook)
 
-    SettingsNavRow(AppIcons.Chart, "Статистика книги", "Время, скорость, остаток") { onStats() }
+    SettingsNavRow(AppIcons.Chart, tr("Статистика книги"), tr("Время, скорость, остаток")) { onStats() }
 
     if (!inReader && app.account.available) {
         val closeAll = LocalSheetCloseAll.current
-        SettingsNavRow(AppIcons.Chat, "Обсуждение книги", "Без спойлеров дальше твоего места") {
+        SettingsNavRow(AppIcons.Chat, tr("Обсуждение книги"), tr("Без спойлеров дальше твоего места")) {
             CommunityNav.pendingThread = book.title to book.author
             CommunityNav.pendingRoom = app.community.bookRoom(book.title, book.author)
             CommunityNav.pendingProgress = book.progress
@@ -740,7 +741,7 @@ private fun ColumnScope.BookMainContent(
         }
     }
 
-    if (!inReader) DeleteRow("Удалить с телефона", onDelete)
+    if (!inReader) DeleteRow(tr("Удалить с телефона"), onDelete)
 }
 
 @Composable
@@ -769,9 +770,9 @@ private fun RateRow(book: Book, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Оценка", color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(tr("Оценка"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text(
-                book.review.ifBlank { if (book.rating != null) "Без отзыва" else "Оценить и написать отзыв" },
+                book.review.ifBlank { if (book.rating != null) tr("Без отзыва") else tr("Оценить и написать отзыв") },
                 color = AppColors.Faint,
                 fontSize = 12.sp,
                 maxLines = 1,
@@ -789,7 +790,7 @@ private fun BookStatsContent(app: App, book: Book, onBack: () -> Unit) {
     val words by app.dictionary.entries.collectAsStateWithLifecycle()
     val stats = remember(days, book.statsKey) { StatsCalc.book(days, book.statsKey) }
 
-    PageBar("Статистика книги", onBack, icon = AppIcons.Chart)
+    PageBar(tr("Статистика книги"), onBack, icon = AppIcons.Chart)
 
     val speed = stats.pagesPerHour
     val remaining = if (speed != null && book.positions > 0 && book.status != ReadStatus.Finished) {
@@ -799,15 +800,15 @@ private fun BookStatsContent(app: App, book: Book, onBack: () -> Unit) {
         null
     }
     StatPanel(
-        "Показатели",
+        tr("Показатели"),
         listOf(
-            StatCell("Время чтения", StatsCalc.duration(stats.ms), icon = AppIcons.Clock),
-            StatCell("Страниц", if (book.positions > 0) "${stats.pages}/${book.positions}" else stats.pages.toString(), icon = AppIcons.Pages),
-            StatCell("Скорость", speed?.let { "${it.toInt()} стр/ч" } ?: "—", icon = AppIcons.Speed),
+            StatCell(tr("Время чтения"), StatsCalc.duration(stats.ms), icon = AppIcons.Clock),
+            StatCell(tr("Страниц"), if (book.positions > 0) "${stats.pages}/${book.positions}" else stats.pages.toString(), icon = AppIcons.Pages),
+            StatCell(tr("Скорость"), speed?.let { tr("{0} стр/ч", it.toInt()) } ?: "—", icon = AppIcons.Speed),
             StatCell(
-                "Осталось",
+                tr("Осталось"),
                 when {
-                    book.status == ReadStatus.Finished -> "Прочитано"
+                    book.status == ReadStatus.Finished -> tr("Прочитано")
                     remaining != null -> "≈ $remaining"
                     else -> "—"
                 },
@@ -818,8 +819,8 @@ private fun BookStatsContent(app: App, book: Book, onBack: () -> Unit) {
                     null
                 },
             ),
-            StatCell("Дней чтения", stats.days.toString(), icon = AppIcons.Fire),
-            StatCell("Заметки и слова", "${notes.count { it.bookId == book.id }} / ${words.count { it.bookId == book.id }}", icon = AppIcons.Note),
+            StatCell(tr("Дней чтения"), stats.days.toString(), icon = AppIcons.Fire),
+            StatCell(tr("Заметки и слова"), "${notes.count { it.bookId == book.id }} / ${words.count { it.bookId == book.id }}", icon = AppIcons.Note),
         ),
         icon = AppIcons.Chart,
     )
@@ -831,9 +832,9 @@ private fun BookStatsContent(app: App, book: Book, onBack: () -> Unit) {
 
     fun day(time: Long) = StatsCalc.date(Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).toLocalDate())
     val dates = listOfNotNull(
-        "Добавлена: ${day(book.addedAt)}",
-        stats.firstDay?.let { "Начата: ${StatsCalc.date(it)}" },
-        book.finishedAt?.takeIf { book.status == ReadStatus.Finished }?.let { "Прочитана: ${day(it)}" },
+        tr("Добавлена: {0}", day(book.addedAt)),
+        stats.firstDay?.let { tr("Начата: {0}", StatsCalc.date(it)) },
+        book.finishedAt?.takeIf { book.status == ReadStatus.Finished }?.let { tr("Прочитана: {0}", day(it)) },
     )
     Text(dates.joinToString("\n"), color = AppColors.Faint, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(horizontal = 4.dp))
 }
@@ -844,7 +845,7 @@ fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismi
     val app = context.applicationContext as App
     val books by app.library.books.collectAsStateWithLifecycle()
     val dups = remember(books) { Duplicates.find(context, books).size }
-    AppSheet(onDismiss, title = "Вид и сортировка") {
+    AppSheet(onDismiss, title = tr("Вид и сортировка")) {
         val close = sheetClose(onDismiss)
         SettingsGroup(null) {
             LibrarySort.entries.forEachIndexed { index, sort ->
@@ -868,9 +869,9 @@ fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismi
             val names = prefs.sort == LibrarySort.Title || prefs.sort == LibrarySort.Author || prefs.sort == LibrarySort.Series
             androidx.compose.animation.AnimatedVisibility(prefs.sort != LibrarySort.Manual) {
             val options = when {
-                names -> listOf("А → Я", "Я → А")
-                prefs.sort == LibrarySort.Progress -> listOf("Больше", "Меньше")
-                else -> listOf("Сначала новые", "Сначала старые")
+                names -> listOf(tr("А → Я"), tr("Я → А"))
+                prefs.sort == LibrarySort.Progress -> listOf(tr("Больше"), tr("Меньше"))
+                else -> listOf(tr("Сначала новые"), tr("Сначала старые"))
             }
             val first = if (names) !prefs.descending else prefs.descending
             SettingSegmented(null, options, if (first) 0 else 1) { i ->
@@ -881,21 +882,21 @@ fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismi
         }
         SettingsGroup(null) {
             PickerRow(
-                label = "Прогресс",
+                label = tr("Прогресс"),
                 icon = AppIcons.Percent,
                 options = listOf(
-                    PickerOption("percent", "Проценты", "30%", icon = AppIcons.Percent),
-                    PickerOption("pages", "Страницы", "110/366", icon = AppIcons.Pages),
+                    PickerOption("percent", tr("Проценты"), "30%", icon = AppIcons.Percent),
+                    PickerOption("pages", tr("Страницы"), "110/366", icon = AppIcons.Pages),
                 ),
                 selectedId = if (prefs.progressInPages) "pages" else "percent",
             ) { id -> app.libraryPrefs.update { it.copy(progressInPages = id == "pages") } }
-            SettingSegmented(null, listOf("Полки", "Сетка", "Список"), LibraryView.entries.indexOf(prefs.view)) { i ->
+            SettingSegmented(null, listOf(tr("Полки"), tr("Сетка"), tr("Список")), LibraryView.entries.indexOf(prefs.view)) { i ->
                 app.libraryPrefs.update { it.copy(view = LibraryView.entries[i]) }
             }
             Appear(prefs.view == LibraryView.Shelves) {
                 SettingSegmented(
-                    "Полка",
-                    listOf("Обычная", "С декором", "Живая"),
+                    tr("Полка"),
+                    listOf(tr("Обычная"), tr("С декором"), tr("Живая")),
                     when {
                         !prefs.liveShelf -> 0
                         !prefs.shelfBehavior -> 1
@@ -906,12 +907,12 @@ fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismi
                 }
             }
             Appear(prefs.view == LibraryView.Grid) {
-                SettingSegmented("Размер обложек", listOf("Мелкие", "Средние", "Крупные"), prefs.coverSize) { i ->
+                SettingSegmented(tr("Размер обложек"), listOf(tr("Мелкие"), tr("Средние"), tr("Крупные")), prefs.coverSize) { i ->
                     app.libraryPrefs.update { it.copy(coverSize = i) }
                 }
             }
         }
-        SettingsNavRow(AppIcons.Copy, "Дубликаты", if (dups > 0) "Повторов: $dups — можно объединить" else "Повторов не нашлось") {
+        SettingsNavRow(AppIcons.Copy, tr("Дубликаты"), if (dups > 0) tr("Повторов: {0} — можно объединить", dups) else tr("Повторов не нашлось")) {
             onDuplicates()
             close()
         }
@@ -959,7 +960,7 @@ fun ShelfDialogView(dialog: ShelfDialog, shelves: List<String>, onDismiss: () ->
         }
     }
 
-    AppSheet(onDismiss, title = if (dialog is ShelfDialog.Create) "Новая полка" else "Полка") {
+    AppSheet(onDismiss, title = if (dialog is ShelfDialog.Create) tr("Новая полка") else tr("Полка")) {
         val close = sheetClose(onDismiss)
         BasicTextField(
             value = name,
@@ -972,15 +973,15 @@ fun ShelfDialogView(dialog: ShelfDialog, shelves: List<String>, onDismiss: () ->
                 Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
                     Icon(AppIcons.Shelf, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
                     Box(Modifier.weight(1f).padding(start = 10.dp)) {
-                        if (name.isEmpty()) Text("Название полки", color = AppColors.Faint, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (name.isEmpty()) Text(tr("Название полки"), color = AppColors.Faint, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         inner()
                     }
                 }
             },
         )
-        if (taken) Text("Такая полка уже есть", color = Danger, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
-        BookPickList("Книги на полке", books, chosen, onToggle = { b -> chosen = if (b.id in chosen) chosen - b.id else chosen + b.id })
-        AppButton(if (dialog is ShelfDialog.Create) "Создать полку" else "Применить", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
+        if (taken) Text(tr("Такая полка уже есть"), color = Danger, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
+        BookPickList(tr("Книги на полке"), books, chosen, onToggle = { b -> chosen = if (b.id in chosen) chosen - b.id else chosen + b.id })
+        AppButton(if (dialog is ShelfDialog.Create) tr("Создать полку") else tr("Применить"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
             if (ready) {
                 save()
                 close()
@@ -995,14 +996,14 @@ fun ShelfDialogView(dialog: ShelfDialog, shelves: List<String>, onDismiss: () ->
                     .border(1.dp, Danger.copy(alpha = 0.45f), appCorner(12)),
                 contentAlignment = Alignment.Center,
             ) {
-                ActionLabel("Удалить полку", Danger, fontSize = 14.sp, iconSize = 21.dp)
+                ActionLabel(tr("Удалить полку"), Danger, fontSize = 14.sp, iconSize = 21.dp)
             }
         }
         if (confirmDelete) {
             ConfirmSheet(
-                title = "Удалить полку?",
-                text = "Книги останутся в библиотеке, удалится только полка «$original».",
-                confirm = "Удалить",
+                title = tr("Удалить полку?"),
+                text = tr("Книги останутся в библиотеке, удалится только полка «{0}».", original),
+                confirm = tr("Удалить"),
                 onConfirm = {
                     app.appScope.launch { app.library.renameShelf(original, null) }
                     app.libraryPrefs.update { p ->
@@ -1026,7 +1027,7 @@ internal fun BookPickList(
     onToggle: (com.flerty.wikiflerty.data.Book) -> Unit,
     sortKey: ((com.flerty.wikiflerty.data.Book) -> Int)? = null,
     note: (com.flerty.wikiflerty.data.Book) -> String? = { null },
-    empty: String = "Сначала добавь книги",
+    empty: String = tr("Сначала добавь книги"),
     single: Boolean = false,
 ) {
     var query by remember { mutableStateOf("") }
@@ -1042,11 +1043,11 @@ internal fun BookPickList(
         val q = query.trim().lowercase()
         if (q.isEmpty()) sorted else sorted.filter { it.title.lowercase().contains(q) || it.author.lowercase().contains(q) }
     }
-    if (books.size > 8) SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = "Название или автор")
+    if (books.size > 8) SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = tr("Название или автор"))
     SettingsGroup("$title · ${selected.size}/${books.size}") {
         Column(Modifier.padding(vertical = 6.dp)) {
             if (shown.isEmpty()) {
-                Text(if (books.isEmpty()) empty else "Ничего не нашлось", color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
+                Text(if (books.isEmpty()) empty else tr("Ничего не нашлось"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
             }
             Ribbon(shown, key = { it.id }, preview = 6, maxHeight = 420.dp, divider = true) { _, b ->
                 BookPickRow(b, b.id in selected, note(b), single) { onToggle(b) }
@@ -1113,7 +1114,7 @@ private fun BookPickRow(b: com.flerty.wikiflerty.data.Book, on: Boolean, note: S
 internal fun shareBookFile(context: android.content.Context, app: App, book: Book) {
     val source = app.library.bookFile(book)
     if (!source.exists()) {
-        android.widget.Toast.makeText(context, "Файл книги не найден", android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast.makeText(context, tr("Файл книги не найден"), android.widget.Toast.LENGTH_SHORT).show()
         return
     }
     app.appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -1153,7 +1154,7 @@ internal fun shareBookFile(context: android.content.Context, app: App, book: Boo
             result.onSuccess { intent ->
                 runCatching { context.startActivity(android.content.Intent.createChooser(intent, book.title).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }.onFailure {
-                android.widget.Toast.makeText(context, "Не удалось отправить файл", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(context, tr("Не удалось отправить файл"), android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     }

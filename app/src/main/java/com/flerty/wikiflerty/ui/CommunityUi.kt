@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -110,10 +111,10 @@ object CommunityNav {
     var readerDiscuss: (() -> Unit)? = null
     var roomsY = 0
     val title: String get() = when {
-        mod -> "Модерация"
-        sprint -> "Спринт чтения"
+        mod -> tr("Модерация")
+        sprint -> tr("Спринт чтения")
         room != null -> roomTitle
-        else -> "Сообщество"
+        else -> tr("Сообщество")
     }
 
     fun back(): Boolean {
@@ -205,11 +206,11 @@ private fun OnlineDot(n: Int) {
 fun chatAgo(at: Long, now: Long = System.currentTimeMillis()): String {
     val d = (now - at).coerceAtLeast(0)
     return when {
-        d < 60_000 -> "сейчас"
-        d < 3_600_000 -> "${d / 60_000} мин"
+        d < 60_000 -> tr("сейчас")
+        d < 3_600_000 -> tr("{0} мин", d / 60_000)
         d < 86_400_000 && sameDay(at, now) -> SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(at))
-        sameDay(at + 86_400_000, now) -> "вчера"
-        else -> SimpleDateFormat("d MMM", Locale.forLanguageTag("ru")).format(Date(at))
+        sameDay(at + 86_400_000, now) -> tr("вчера")
+        else -> SimpleDateFormat("d MMM", com.flerty.wikiflerty.Lang.locale).format(Date(at))
     }
 }
 
@@ -222,9 +223,9 @@ private fun sameDay(a: Long, b: Long): Boolean {
 private fun dayLabel(at: Long): String {
     val now = System.currentTimeMillis()
     return when {
-        sameDay(at, now) -> "Сегодня"
-        sameDay(at + 86_400_000, now) -> "Вчера"
-        else -> SimpleDateFormat("d MMMM", Locale.forLanguageTag("ru")).format(Date(at))
+        sameDay(at, now) -> tr("Сегодня")
+        sameDay(at + 86_400_000, now) -> tr("Вчера")
+        else -> SimpleDateFormat("d MMMM", com.flerty.wikiflerty.Lang.locale).format(Date(at))
     }
 }
 
@@ -255,7 +256,7 @@ fun CommunityShowcase(onOpen: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Tile(AppIcons.Chat, 36.dp)
-            Text("Сообщество", color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+            Text(tr("Сообщество"), color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
             if (mentions > 0) {
                 Box(Modifier.heightIn(min = 22.dp).clip(CircleShape).background(AppColors.Accent).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
                     Text("$mentions", color = AppColors.OnAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -281,9 +282,9 @@ fun CommunityShowcase(onOpen: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 when {
-                    !loaded -> Text("Загружаю…", color = AppColors.Faint, fontSize = 13.sp)
-                    !on -> Text("Сообщество временно выключено", color = AppColors.Muted, fontSize = 13.sp)
-                    latest == null -> Text("Здесь пока тихо — напиши первым", color = AppColors.Muted, fontSize = 13.sp)
+                    !loaded -> Text(tr("Загружаю…"), color = AppColors.Faint, fontSize = 13.sp)
+                    !on -> Text(tr("Сообщество временно выключено"), color = AppColors.Muted, fontSize = 13.sp)
+                    latest == null -> Text(tr("Здесь пока тихо — напиши первым"), color = AppColors.Muted, fontSize = 13.sp)
                     else -> {
                         LetterAvatar(latest.login, 30.dp)
                         Column(Modifier.weight(1f)) {
@@ -335,7 +336,7 @@ fun CommunityScreen(modifier: Modifier = Modifier) {
             }
         } else {
             CommunityNav.thread = null
-            CommunityNav.roomTitle = state.rooms.firstOrNull { it.id == target }?.title ?: CommunityNav.roomTitle.ifBlank { "Сообщество" }
+            CommunityNav.roomTitle = state.rooms.firstOrNull { it.id == target }?.title ?: CommunityNav.roomTitle.ifBlank { tr("Сообщество") }
             CommunityNav.room = target
         }
     }
@@ -413,8 +414,8 @@ private fun RoomsPage(state: Community.State, login: String?) {
             ) {
                 Tile(AppIcons.Shield, 36.dp)
                 Column(Modifier.weight(1f)) {
-                    Text("Модерация", color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(if (state.me.reports > 0) "Жалоб: ${state.me.reports}" else "Жалоб нет", color = AppColors.Muted, fontSize = 12.sp)
+                    Text(tr("Модерация"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (state.me.reports > 0) tr("Жалоб: {0}", state.me.reports) else tr("Жалоб нет"), color = AppColors.Muted, fontSize = 12.sp)
                 }
                 Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(20.dp))
             }
@@ -447,7 +448,7 @@ private fun RoomsPage(state: Community.State, login: String?) {
             ) {
                 Tile(AppIcons.At, 34.dp)
                 Column(Modifier.weight(1f)) {
-                    Text(if (mentions.size == 1) "Тебе ответили" else "Ответов тебе: ${mentions.size}", color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (mentions.size == 1) tr("Тебе ответили") else tr("Ответов тебе: {0}", mentions.size), color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Text("${top.from}: ${top.text}", color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(20.dp))
@@ -479,7 +480,7 @@ private fun RoomsPage(state: Community.State, login: String?) {
                     }
                     val last = room.last
                     Text(
-                        if (last == null) AnnotatedString("Пока пусто") else buildAnnotatedString {
+                        if (last == null) AnnotatedString(tr("Пока пусто")) else buildAnnotatedString {
                             withStyle(SpanStyle(color = AppColors.Text)) { append(last.login + ": ") }
                             append(last.text)
                         },
@@ -507,8 +508,8 @@ private fun OffCard() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Tile(AppIcons.Power, 64.dp)
-        Text("Сообщество временно выключено", color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Text("Загляни позже. Новости — в нашем Телеграм-канале", color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+        Text(tr("Сообщество временно выключено"), color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Загляни позже. Новости — в нашем Телеграм-канале"), color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
     }
 }
 
@@ -520,9 +521,9 @@ private fun GuestCard() {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Tile(AppIcons.Lock, 32.dp)
-            Text("Читать может каждый. Писать — после входа в аккаунт", color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
+            Text(tr("Читать может каждый. Писать — после входа в аккаунт"), color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
         }
-        AppButton("Войти и писать", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Open) {
+        AppButton(tr("Войти и писать"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Open) {
             CommunityNav.room = null
             SettingsNav.account = true
         }
@@ -537,14 +538,14 @@ private fun RulesSheet(onAccept: () -> Unit, onDismiss: () -> Unit) {
     var agree by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { feedback?.play(FeedbackSound.Rules) }
-    AppSheet(onDismiss = onDismiss, title = "Правила сообщества") {
+    AppSheet(onDismiss = onDismiss, title = tr("Правила сообщества")) {
         listOf(
-            AppIcons.Smile to "Уважай собеседников: без оскорблений и травли",
-            AppIcons.Ban to "Без рекламы, спама, ссылок и телефонов",
-            AppIcons.EyeOff to "Не раскрывай сюжет без предупреждения",
-            AppIcons.Lock to "Не делись адресом, телефоном и паролями",
-            AppIcons.Flag to "За нарушения — жалобы, мут или бан",
-            AppIcons.Shield to "За свои сообщения отвечает их автор",
+            AppIcons.Smile to tr("Уважай собеседников: без оскорблений и травли"),
+            AppIcons.Ban to tr("Без рекламы, спама, ссылок и телефонов"),
+            AppIcons.EyeOff to tr("Не раскрывай сюжет без предупреждения"),
+            AppIcons.Lock to tr("Не делись адресом, телефоном и паролями"),
+            AppIcons.Flag to tr("За нарушения — жалобы, мут или бан"),
+            AppIcons.Shield to tr("За свои сообщения отвечает их автор"),
         ).forEach { (icon, text) ->
             Row(
                 Modifier.fillMaxWidth().fieldSurface(appCorner(14)).padding(horizontal = 12.dp, vertical = 10.dp),
@@ -565,13 +566,13 @@ private fun RulesSheet(onAccept: () -> Unit, onDismiss: () -> Unit) {
                 Modifier.size(24.dp).clip(shape).background(if (agree) AppColors.Accent else Color.Transparent).border(1.5.dp, if (agree) AppColors.Accent else AppColors.Line, shape),
                 contentAlignment = Alignment.Center,
             ) { if (agree) Icon(AppIcons.Check, null, tint = AppColors.OnAccent, modifier = Modifier.size(16.dp)) }
-            Text("Мне есть 14 лет, правила принимаю", color = AppColors.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Text(tr("Мне есть 14 лет, правила принимаю"), color = AppColors.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
         }
-        AppButton(if (busy) "Подожди…" else "Принять", primary = agree, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Confirm) {
+        AppButton(if (busy) tr("Подожди…") else tr("Принять"), primary = agree, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Confirm) {
             if (!agree || busy) return@AppButton
             busy = true
             scope.launch {
-                app.community.accept().onSuccess { onAccept() }.onFailure { Toast.makeText(app, it.message ?: "Не получилось", Toast.LENGTH_LONG).show() }
+                app.community.accept().onSuccess { onAccept() }.onFailure { Toast.makeText(app, it.message ?: tr("Не получилось"), Toast.LENGTH_LONG).show() }
                 busy = false
             }
         }
@@ -677,7 +678,7 @@ private fun RoomPage(roomId: String, state: Community.State, askRules: () -> Uni
         } else {
             jumpTo = null
             tries = 0
-            Toast.makeText(app, "Сообщение не найдено — возможно, его удалили", Toast.LENGTH_SHORT).show()
+            Toast.makeText(app, tr("Сообщение не найдено — возможно, его удалили"), Toast.LENGTH_SHORT).show()
         }
     }
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -709,8 +710,8 @@ private fun RoomPage(roomId: String, state: Community.State, askRules: () -> Uni
                 2 -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                     Tile(if (book) AppIcons.Book else AppIcons.Chat, 60.dp)
                     Spacer(Modifier.height(12.dp))
-                    Text(if (book) "Обсуждение пока пустое" else "Здесь пока тихо", color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text(if (book) "Поделись мыслями о прочитанном первым" else "Начни разговор первым", color = AppColors.Muted, fontSize = 13.sp)
+                    Text(if (book) tr("Обсуждение пока пустое") else tr("Здесь пока тихо"), color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(if (book) tr("Поделись мыслями о прочитанном первым") else tr("Начни разговор первым"), color = AppColors.Muted, fontSize = 13.sp)
                 }
                 else -> LazyColumn(
                     state = list,
@@ -768,7 +769,7 @@ private fun RoomPage(roomId: String, state: Community.State, askRules: () -> Uni
             }
             if (view.error != null && view.loaded) {
                 Text(
-                    "Связь прервалась, переподключаюсь…",
+                    tr("Связь прервалась, переподключаюсь…"),
                     color = AppColors.Muted,
                     fontSize = 12.sp,
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp).fieldSurface(CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
@@ -820,7 +821,7 @@ private fun ReturnButton(visible: Boolean, modifier: Modifier, onClick: () -> Un
                 .border(1.dp, AppColors.Accent.copy(alpha = 0.5f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(AppIcons.Chevron, "Вернуться к ответу", tint = AppColors.Accent, modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = 90f })
+            Icon(AppIcons.Chevron, tr("Вернуться к ответу"), tint = AppColors.Accent, modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = 90f })
         }
     }
 }
@@ -835,7 +836,7 @@ private fun ChapterBar(spot: Community.Spot, hidden: Int) {
             Tile(AppIcons.Book, 28.dp)
             Text(
                 buildAnnotatedString {
-                    append("Ты на ")
+                    append(tr("Ты на "))
                     withStyle(SpanStyle(color = AppColors.Accent, fontWeight = FontWeight.Bold)) { append("${spot.percent}%") }
                     if (spot.chapter.isNotBlank()) append(" · " + spot.chapter)
                 },
@@ -851,7 +852,7 @@ private fun ChapterBar(spot: Community.Spot, hidden: Int) {
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Icon(AppIcons.EyeOff, null, tint = AppColors.Accent, modifier = Modifier.size(11.dp))
-                Text(if (hidden > 0) "скрыто $hidden" else "без спойлеров", color = AppColors.Accent, fontSize = 10.sp, maxLines = 1)
+                Text(if (hidden > 0) tr("скрыто {0}", hidden) else tr("без спойлеров"), color = AppColors.Accent, fontSize = 10.sp, maxLines = 1)
             }
         }
         val progress by androidx.compose.animation.core.animateFloatAsState(spot.percent / 100f, Motion.tween(600), label = "spot")
@@ -888,8 +889,8 @@ private fun LockedCard(items: List<Community.Locked>) {
         val glow = androidx.compose.animation.core.rememberInfiniteTransition(label = "lock")
         val pulse by glow.animateFloat(0.9f, 1.06f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1600), androidx.compose.animation.core.RepeatMode.Reverse), label = "lock-pulse")
         Box(Modifier.graphicsLayer { scaleX = pulse; scaleY = pulse }) { Tile(AppIcons.Lock, 44.dp) }
-        Text("Дальше по книге: ${chatCount(total)}", color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        Text("Откроются сами, когда дочитаешь до этого места", color = AppColors.Muted, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(tr("Дальше по книге: {0}", chatCount(total)), color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("Откроются сами, когда дочитаешь до этого места"), color = AppColors.Muted, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         if (titles.isNotEmpty()) {
             Text(titles.take(3).joinToString(" · ") + if (titles.size > 3) " …" else "", color = AppColors.Faint, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
@@ -899,11 +900,7 @@ private fun LockedCard(items: List<Community.Locked>) {
 private fun chatCount(n: Int): String {
     val m10 = n % 10
     val m100 = n % 100
-    val w = when {
-        m10 == 1 && m100 != 11 -> "сообщение"
-        m10 in 2..4 && m100 !in 12..14 -> "сообщения"
-        else -> "сообщений"
-    }
+    val w = com.flerty.wikiflerty.Lang.plural(n, "сообщение", "сообщения", "сообщений")
     return "$n $w"
 }
 
@@ -921,7 +918,7 @@ private fun SearchPanel(roomId: String, upto: Int, onPick: (Community.Msg) -> Un
         app.community.search(roomId, q.trim(), upto).onSuccess { found = it }
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        InputField(q, { q = it.take(60) }, "Поиск по комнате", icon = AppIcons.Search)
+        InputField(q, { q = it.take(60) }, tr("Поиск по комнате"), icon = AppIcons.Search)
         var last by remember { mutableStateOf<List<Community.Msg>>(emptyList()) }
         found?.let { last = it }
         AnimatedVisibility(found != null, enter = expandVertically(Motion.tween(260)) + fadeIn(Motion.fade(220)), exit = shrinkVertically(Motion.tween(200)) + fadeOut(Motion.fade(140))) {
@@ -930,7 +927,7 @@ private fun SearchPanel(roomId: String, upto: Int, onPick: (Community.Msg) -> Un
                 Modifier.fillMaxWidth().animateContentSize(Motion.tween(240)).heightIn(max = 280.dp).fieldSurface(appCorner(16)).verticalScroll(rememberScrollState()).padding(6.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                if (list.isEmpty()) Text("Ничего не нашлось", color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(10.dp))
+                if (list.isEmpty()) Text(tr("Ничего не нашлось"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(10.dp))
                 list.forEach { m ->
                     Row(
                         Modifier.fillMaxWidth().liveClick(appCorner(12), sound = FeedbackSound.Go, pressedScale = 0.98f) { onPick(m) }.padding(8.dp),
@@ -959,7 +956,7 @@ fun CommunitySearchButton() {
         contentAlignment = Alignment.Center,
     ) {
         androidx.compose.animation.Crossfade(on, animationSpec = Motion.fade(180), label = "search-btn") { open ->
-            Icon(if (open) AppIcons.Close else AppIcons.Search, "Поиск", tint = if (open) AppColors.Accent else AppColors.Text, modifier = Modifier.size(20.dp))
+            Icon(if (open) AppIcons.Close else AppIcons.Search, tr("Поиск"), tint = if (open) AppColors.Accent else AppColors.Text, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -1095,7 +1092,7 @@ private fun MessageItem(
                                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                                 ) {
                                     Icon(AppIcons.Shield, null, tint = AppColors.OnAccent, modifier = Modifier.size(10.dp))
-                                    Text("автор", color = AppColors.OnAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text(tr("автор"), color = AppColors.OnAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -1117,7 +1114,7 @@ private fun MessageItem(
                             Icon(AppIcons.Book, null, tint = AppColors.Faint, modifier = Modifier.size(11.dp))
                             Text(m.reading, color = AppColors.Faint, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp))
                         }
-                        if (m.edited) Text("изм.", color = AppColors.Faint, fontSize = 10.sp)
+                        if (m.edited) Text(tr("изм."), color = AppColors.Faint, fontSize = 10.sp)
                         Text(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(m.at)), color = AppColors.Faint, fontSize = 10.sp)
                     }
                 }
@@ -1141,7 +1138,7 @@ private fun SprintNote(m: Community.Msg, sprint: Community.Sprint?) {
             Text(m.login, color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text(m.text, color = AppColors.Text, fontSize = 13.sp, lineHeight = 18.sp)
         }
-        if (live) Text("Вступить", color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        if (live) Text(tr("Вступить"), color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -1231,21 +1228,21 @@ private fun BookCard(b: Community.BookRef) {
             Text(b.title, color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (b.author.isNotBlank()) Text(b.author, color = AppColors.Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val label = when {
-                own == null -> "Копировать название"
-                own.status == ReadStatus.Planned -> "В планах"
-                own.status == ReadStatus.Finished -> "Прочитано"
-                own.status == ReadStatus.Reading -> "Читаю"
-                else -> "В планы"
+                own == null -> tr("Копировать название")
+                own.status == ReadStatus.Planned -> tr("В планах")
+                own.status == ReadStatus.Finished -> tr("Прочитано")
+                own.status == ReadStatus.Reading -> tr("Читаю")
+                else -> tr("В планы")
             }
             Row(
                 Modifier
                     .liveClick(appCorner(9), sound = if (own == null) FeedbackSound.Copy else FeedbackSound.Bookmark, pressedScale = 0.95f) {
                         if (own == null) {
                             clipboard.setText(AnnotatedString(listOf(b.title, b.author).filter { it.isNotBlank() }.joinToString(" — ")))
-                            Toast.makeText(app, "Название скопировано — найди книгу и добавь её", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(app, tr("Название скопировано — найди книгу и добавь её"), Toast.LENGTH_SHORT).show()
                         } else if (own.status == ReadStatus.New) {
                             scope.launch { app.library.setStatus(own.id, ReadStatus.Planned) }
-                            Toast.makeText(app, "Книга в планах", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(app, tr("Книга в планах"), Toast.LENGTH_SHORT).show()
                         }
                     }
                     .clip(appCorner(9))
@@ -1308,14 +1305,14 @@ private fun Composer(
                 return@Column
             }
             state.me.banned -> {
-                Banner(AppIcons.Ban, "Ты не можешь писать в сообществе", state.me.why.ifBlank { "Нарушение правил" })
+                Banner(AppIcons.Ban, tr("Ты не можешь писать в сообществе"), state.me.why.ifBlank { tr("Нарушение правил") })
                 return@Column
             }
             state.me.muted > System.currentTimeMillis() -> {
                 val left = state.me.muted - System.currentTimeMillis()
                 val h = left / 3_600_000
                 val m = (left / 60_000) % 60
-                Banner(AppIcons.Mute, "Писать можно будет через " + (if (h > 0) "$h ч $m мин" else "$m мин"), listOf("Читать можно", state.me.why).filter { it.isNotBlank() }.joinToString(" · "))
+                Banner(AppIcons.Mute, tr("Писать можно будет через ") + (if (h > 0) tr("{0} ч {1} мин", h, m) else tr("{0} мин", m)), listOf(tr("Читать можно"), state.me.why).filter { it.isNotBlank() }.joinToString(" · "))
                 return@Column
             }
         }
@@ -1340,7 +1337,7 @@ private fun Composer(
             ) {
                 Icon(if (isEdit) AppIcons.Pencil else AppIcons.Reply, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(if (isEdit) "Изменить сообщение" else r.login, color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(if (isEdit) tr("Изменить сообщение") else r.login, color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(r.text.ifBlank { r.quote?.text ?: r.book?.title.orEmpty() }, color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box(Modifier.size(32.dp).liveClick(CircleShape, sound = FeedbackSound.Close) {
@@ -1349,7 +1346,7 @@ private fun Composer(
                         text = ""
                     } else onClearReply()
                 }, contentAlignment = Alignment.Center) {
-                    Icon(AppIcons.Close, "Отменить", tint = AppColors.Muted, modifier = Modifier.size(16.dp))
+                    Icon(AppIcons.Close, tr("Отменить"), tint = AppColors.Muted, modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -1372,9 +1369,9 @@ private fun Composer(
                     Box {
                         if (text.isEmpty()) Text(
                             when {
-                                reply != null -> "Ответ для ${reply.login}…"
-                                chapter != null -> "Твои мысли о прочитанном…"
-                                else -> "Сообщение…"
+                                reply != null -> tr("Ответ для {0}…", reply.login)
+                                chapter != null -> tr("Твои мысли о прочитанном…")
+                                else -> tr("Сообщение…")
                             },
                             color = AppColors.Faint,
                             fontSize = 15.sp,
@@ -1405,7 +1402,7 @@ private fun Composer(
                                 onClearEdit()
                             }.onFailure {
                                 feedback?.play(FeedbackSound.Deny)
-                                Toast.makeText(app, it.message ?: "Не отправилось", Toast.LENGTH_LONG).show()
+                                Toast.makeText(app, it.message ?: tr("Не отправилось"), Toast.LENGTH_LONG).show()
                             }
                             sending = false
                         }
@@ -1423,7 +1420,7 @@ private fun Composer(
             Row(Modifier.padding(top = 7.dp).fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Icon(AppIcons.Clock, null, tint = AppColors.Muted, modifier = Modifier.size(13.dp))
                 Spacer(Modifier.width(5.dp))
-                Text("Медленный режим: ещё $wait с", color = AppColors.Muted, fontSize = 11.sp)
+                Text(tr("Медленный режим: ещё {0} с", wait), color = AppColors.Muted, fontSize = 11.sp)
             }
         }
     }
@@ -1495,37 +1492,37 @@ private fun ActionsSheet(m: Community.Msg, me: String?, rights: Community.Me, on
         val fresh = me != null && m.login == me && System.currentTimeMillis() - m.at < 10 * 60_000L
         if (fresh) {
             ActionGroup(buildList {
-                if (m.text.isNotBlank() || (m.quote == null && m.book == null)) add(ActionItem(AppIcons.Pencil, "Изменить", null, FeedbackSound.Edit) { onEdit(); onDismiss() })
-                add(ActionItem(AppIcons.Trash, "Удалить у всех", AppColors.Bad, FeedbackSound.Trash) {
+                if (m.text.isNotBlank() || (m.quote == null && m.book == null)) add(ActionItem(AppIcons.Pencil, tr("Изменить"), null, FeedbackSound.Edit) { onEdit(); onDismiss() })
+                add(ActionItem(AppIcons.Trash, tr("Удалить у всех"), AppColors.Bad, FeedbackSound.Trash) {
                     scope.launch { app.community.unsend(m).onFailure { Toast.makeText(app, it.message, Toast.LENGTH_SHORT).show() } }
                     onDismiss()
                 })
             })
         }
         val main = buildList {
-            if (me != null) add(ActionItem(AppIcons.Reply, "Ответить", null, FeedbackSound.Edit) { onReply(); onDismiss() })
-            if (m.text.isNotBlank()) add(ActionItem(AppIcons.Copy, "Копировать", null, FeedbackSound.Copy) { clipboard.setText(AnnotatedString(m.text)); onDismiss() })
-            add(ActionItem(AppIcons.Note, "В заметки", null, FeedbackSound.Note) {
+            if (me != null) add(ActionItem(AppIcons.Reply, tr("Ответить"), null, FeedbackSound.Edit) { onReply(); onDismiss() })
+            if (m.text.isNotBlank()) add(ActionItem(AppIcons.Copy, tr("Копировать"), null, FeedbackSound.Copy) { clipboard.setText(AnnotatedString(m.text)); onDismiss() })
+            add(ActionItem(AppIcons.Note, tr("В заметки"), null, FeedbackSound.Note) {
                 scope.launch {
                     val where = saveToNotes(app, m)
                     Toast.makeText(app, where, Toast.LENGTH_SHORT).show()
                 }
                 onDismiss()
             })
-            add(ActionItem(AppIcons.Person, "Профиль ${m.login}", null, FeedbackSound.Open) { onProfile(); onDismiss() })
-            if (me != null && m.login != me) add(ActionItem(AppIcons.Flag, "Пожаловаться", AppColors.Bad, FeedbackSound.Report) { onReport(); onDismiss() })
+            add(ActionItem(AppIcons.Person, tr("Профиль {0}", m.login), null, FeedbackSound.Open) { onProfile(); onDismiss() })
+            if (me != null && m.login != me) add(ActionItem(AppIcons.Flag, tr("Пожаловаться"), AppColors.Bad, FeedbackSound.Report) { onReport(); onDismiss() })
         }
         ActionGroup(main)
         val tools = buildList {
-            if (rights.can("delete")) add(ActionItem(AppIcons.Trash, "Удалить", AppColors.Bad, FeedbackSound.Trash) {
+            if (rights.can("delete")) add(ActionItem(AppIcons.Trash, tr("Удалить"), AppColors.Bad, FeedbackSound.Trash) {
                 scope.launch { app.community.admin("delete") { put("room", m.room); put("id", m.id) } }
                 onDismiss()
             })
-            if (m.login != me && rights.can("mute")) add(ActionItem(AppIcons.Mute, "Мут на 24 ч", AppColors.Bad, FeedbackSound.Off) {
-                scope.launch { app.community.admin("mute") { put("login", m.login); put("hours", 24); put("room", m.room); put("id", m.id); put("reason", "нарушение правил") } }
+            if (m.login != me && rights.can("mute")) add(ActionItem(AppIcons.Mute, tr("Мут на 24 ч"), AppColors.Bad, FeedbackSound.Off) {
+                scope.launch { app.community.admin("mute") { put("login", m.login); put("hours", 24); put("room", m.room); put("id", m.id); put("reason", tr("нарушение правил")) } }
                 onDismiss()
             })
-            if (m.login != me && rights.can("ban")) add(ActionItem(AppIcons.Ban, "Забанить", AppColors.Bad, FeedbackSound.Wipe) {
+            if (m.login != me && rights.can("ban")) add(ActionItem(AppIcons.Ban, tr("Забанить"), AppColors.Bad, FeedbackSound.Wipe) {
                 scope.launch { app.community.admin("ban") { put("login", m.login); put("room", m.room); put("id", m.id) } }
                 onDismiss()
             })
@@ -1538,12 +1535,12 @@ private fun ActionsSheet(m: Community.Msg, me: String?, rights: Community.Me, on
 private fun ReportSheet(m: Community.Msg, onDismiss: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
     val scope = rememberCoroutineScope()
-    AppSheet(onDismiss = onDismiss, title = "Пожаловаться") {
+    AppSheet(onDismiss = onDismiss, title = tr("Пожаловаться")) {
         Text(m.text.ifBlank { m.quote?.text ?: m.book?.title.orEmpty() }, color = AppColors.Muted, fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().fieldSurface(appCorner(14)).padding(12.dp))
-        ActionGroup(listOf("spam" to (AppIcons.Ban to "Спам или реклама"), "rude" to (AppIcons.Alert to "Грубость"), "spoiler" to (AppIcons.EyeOff to "Спойлер"), "other" to (AppIcons.Flag to "Другое")).map { (id, look) ->
+        ActionGroup(listOf("spam" to (AppIcons.Ban to tr("Спам или реклама")), "rude" to (AppIcons.Alert to tr("Грубость")), "spoiler" to (AppIcons.EyeOff to tr("Спойлер")), "other" to (AppIcons.Flag to tr("Другое"))).map { (id, look) ->
             ActionItem(look.first, look.second, null, FeedbackSound.Report) {
                 scope.launch {
-                    app.community.report(m, id).onSuccess { Toast.makeText(app, "Жалоба отправлена", Toast.LENGTH_SHORT).show() }.onFailure { Toast.makeText(app, it.message, Toast.LENGTH_SHORT).show() }
+                    app.community.report(m, id).onSuccess { Toast.makeText(app, tr("Жалоба отправлена"), Toast.LENGTH_SHORT).show() }.onFailure { Toast.makeText(app, it.message, Toast.LENGTH_SHORT).show() }
                 }
                 onDismiss()
             }
@@ -1576,7 +1573,7 @@ private fun ProfileSheet(login: String, canMention: Boolean, onDismiss: () -> Un
                     Text(login, color = AppColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (p?.admin == true) Icon(AppIcons.Shield, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
                 }
-                p?.since?.takeIf { it > 0 }?.let { Text("в сообществе с " + SimpleDateFormat("LLLL yyyy", Locale.forLanguageTag("ru")).format(Date(it)), color = AppColors.Faint, fontSize = 12.sp) }
+                p?.since?.takeIf { it > 0 }?.let { Text(tr("в сообществе с ") + SimpleDateFormat("LLLL yyyy", com.flerty.wikiflerty.Lang.locale).format(Date(it)), color = AppColors.Faint, fontSize = 12.sp) }
             }
         }
         val profile = p
@@ -1592,7 +1589,7 @@ private fun ProfileSheet(login: String, canMention: Boolean, onDismiss: () -> Un
                     ) {
                         GeneratedCover(profile.reading, "", Modifier.width(34.dp).height(48.dp).clip(appCorner(4)))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Сейчас читает", color = AppColors.Muted, fontSize = 11.sp)
+                            Text(tr("Сейчас читает"), color = AppColors.Muted, fontSize = 11.sp)
                             Text(profile.reading, color = AppColors.Text, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(AppColors.Line)) {
                                 Box(Modifier.fillMaxWidth(profile.progress / 100f).height(4.dp).clip(CircleShape).background(AppColors.Accent))
@@ -1601,7 +1598,7 @@ private fun ProfileSheet(login: String, canMention: Boolean, onDismiss: () -> Un
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("${profile.books}" to "прочитано", "${profile.streak}" to "дней подряд", "${profile.hours} ч" to "чтения").forEach { (v, t) ->
+                    listOf("${profile.books}" to tr("прочитано"), "${profile.streak}" to tr("дней подряд"), tr("{0} ч", profile.hours) to tr("чтения")).forEach { (v, t) ->
                         Column(Modifier.weight(1f).fieldSurface(appCorner(14)).padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(v, color = AppColors.Accent, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             Text(t, color = AppColors.Muted, fontSize = 11.sp, maxLines = 1)
@@ -1610,7 +1607,7 @@ private fun ProfileSheet(login: String, canMention: Boolean, onDismiss: () -> Un
                 }
                 val medals = profile.achv.mapNotNull { Achievements.byId(it) }
                 if (medals.isNotEmpty()) {
-                    TitlePill("Достижения", icon = AppIcons.Trophy)
+                    TitlePill(tr("Достижения"), icon = AppIcons.Trophy)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         medals.forEach { a ->
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(76.dp)) {
@@ -1622,7 +1619,7 @@ private fun ProfileSheet(login: String, canMention: Boolean, onDismiss: () -> Un
                 }
             }
         }
-        if (canMention) AppButton("Упомянуть", primary = false, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Mention) {
+        if (canMention) AppButton(tr("Упомянуть"), primary = false, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Mention) {
             CommunityNav.draft = "@$login "
             onDismiss()
         }
@@ -1637,10 +1634,10 @@ private fun AttachSheet(roomId: String, chapter: Pair<Int, String>?, thread: Pai
     val feedback = LocalFeedback.current
     val order = remember(books) { books.sortedByDescending { it.lastReadAt ?: it.addedAt }.mapIndexed { i, b -> b.id to i }.toMap() }
     var chosen by remember { mutableStateOf(books.maxByOrNull { it.lastReadAt ?: it.addedAt }?.id) }
-    AppSheet(onDismiss = onDismiss, title = "Книга в чат") {
+    AppSheet(onDismiss = onDismiss, title = tr("Книга в чат")) {
         val close = sheetClose(onDismiss)
         BookPickList(
-            "Библиотека",
+            tr("Библиотека"),
             books,
             listOfNotNull(chosen),
             onToggle = { b -> chosen = b.id },
@@ -1648,8 +1645,8 @@ private fun AttachSheet(roomId: String, chapter: Pair<Int, String>?, thread: Pai
             note = { b -> b.author.takeIf { it.isNotBlank() } },
             single = true,
         )
-        HintNote("Уйдут только название, автор и обложка — сам файл книги не передаётся", AppIcons.Book)
-        AppButton("Отправить", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
+        HintNote(tr("Уйдут только название, автор и обложка — сам файл книги не передаётся"), AppIcons.Book)
+        AppButton(tr("Отправить"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
             val b = books.firstOrNull { it.id == chosen } ?: return@AppButton
             scope.launch {
                 app.community.send(roomId, "", null, book = Community.BookRef(b.title, b.author, (b.title.hashCode() and 0x7fffffff) % 12), chapter = chapter, thread = thread)
@@ -1687,22 +1684,22 @@ private fun ModPage() {
             return@Column
         }
         if (me.admin) SettingsGroup(null) {
-            SettingSwitch("Сообщество включено", m.on, hint = "Выключение сразу закрывает чат у всех", icon = AppIcons.Power) { v -> run("power") { put("on", v) } }
+            SettingSwitch(tr("Сообщество включено"), m.on, hint = tr("Выключение сразу закрывает чат у всех"), icon = AppIcons.Power) { v -> run("power") { put("on", v) } }
             val slows = listOf(0, 5, 10, 30, 60)
-            SettingSegmented("Медленный режим", listOf("выкл", "5 с", "10 с", "30 с", "1 м"), slows.indexOf(m.slow).coerceAtLeast(0), help = "Как часто один человек может писать в одну комнату") { i -> run("slow") { put("slow", slows[i]) } }
+            SettingSegmented(tr("Медленный режим"), listOf(tr("выкл"), tr("5 с"), tr("10 с"), tr("30 с"), tr("1 м")), slows.indexOf(m.slow).coerceAtLeast(0), help = tr("Как часто один человек может писать в одну комнату")) { i -> run("slow") { put("slow", slows[i]) } }
         }
-        if (me.can("pin")) SettingsNavRow(AppIcons.Pin, "Закреп", m.pin.ifBlank { "Нет закреплённого сообщения" }) { pinEdit = true }
-        if (me.admin) SettingsNavRow(AppIcons.Ban, "Свои запрещённые слова", if (m.words.isEmpty()) "Только встроенный фильтр" else "${m.words.size} слов") { wordsEdit = true }
+        if (me.can("pin")) SettingsNavRow(AppIcons.Pin, tr("Закреп"), m.pin.ifBlank { tr("Нет закреплённого сообщения") }) { pinEdit = true }
+        if (me.admin) SettingsNavRow(AppIcons.Ban, tr("Свои запрещённые слова"), if (m.words.isEmpty()) tr("Только встроенный фильтр") else tr("{0} слов", m.words.size)) { wordsEdit = true }
         if (me.admin) {
-            TabbedFrame("Модераторы", icon = AppIcons.Shield, trailing = { CountBadge(m.mods.size) }) {
+            TabbedFrame(tr("Модераторы"), icon = AppIcons.Shield, trailing = { CountBadge(m.mods.size) }) {
                 Column(Modifier.padding(vertical = 8.dp).animateContentSize(Motion.tween(240)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ModRightsTable(m.mods, m.rights, onChange = { login, next -> run("mods") { put("login", login); put("rights", org.json.JSONArray(next)) } }, onRemove = { modRemove = it })
-                    ActionPill("Назначить модератора", AppIcons.Plus) { modAdd = true }
+                    ActionPill(tr("Назначить модератора"), AppIcons.Plus) { modAdd = true }
                 }
             }
         }
-        TitlePill("Жалобы", icon = AppIcons.Flag)
-        if (m.reports.isEmpty()) HintNote("Жалоб нет", AppIcons.Check)
+        TitlePill(tr("Жалобы"), icon = AppIcons.Flag)
+        if (m.reports.isEmpty()) HintNote(tr("Жалоб нет"), AppIcons.Check)
         m.reports.forEach { r ->
             Column(
                 Modifier.fillMaxWidth().scrollReveal().fieldSurface(appCorner(18)).padding(12.dp),
@@ -1713,7 +1710,7 @@ private fun ModPage() {
                     Column(Modifier.weight(1f)) {
                         Text(r.msg.login, color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "Жалоб: ${r.count} · " + r.reasons.entries.joinToString(", ") { it.key } + if (r.hidden) " · скрыто" else "",
+                            tr("Жалоб: {0} · ", r.count) + r.reasons.entries.joinToString(", ") { it.key } + if (r.hidden) tr(" · скрыто") else "",
                             color = AppColors.Bad,
                             fontSize = 11.sp,
                         )
@@ -1722,52 +1719,52 @@ private fun ModPage() {
                 Text(r.msg.text.ifBlank { r.msg.quote?.text ?: r.msg.book?.title.orEmpty() }, color = AppColors.Muted, fontSize = 13.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOfNotNull(
-                        if (me.can("delete")) Triple("Оставить", AppIcons.Check) { run("keep") { put("id", r.msg.id) } } else null,
-                        if (me.can("delete")) Triple("Удалить", AppIcons.Trash) { run("delete") { put("room", r.msg.room); put("id", r.msg.id) } } else null,
-                        if (me.can("mute")) Triple("Мут", AppIcons.Mute) { run("mute") { put("login", r.msg.login); put("hours", 24); put("id", r.msg.id); put("room", r.msg.room); put("reason", "нарушение правил") } } else null,
-                        if (me.can("ban")) Triple("Бан", AppIcons.Ban) { run("ban") { put("login", r.msg.login); put("id", r.msg.id); put("room", r.msg.room) } } else null,
+                        if (me.can("delete")) Triple(tr("Оставить"), AppIcons.Check) { run("keep") { put("id", r.msg.id) } } else null,
+                        if (me.can("delete")) Triple(tr("Удалить"), AppIcons.Trash) { run("delete") { put("room", r.msg.room); put("id", r.msg.id) } } else null,
+                        if (me.can("mute")) Triple(tr("Мут"), AppIcons.Mute) { run("mute") { put("login", r.msg.login); put("hours", 24); put("id", r.msg.id); put("room", r.msg.room); put("reason", tr("нарушение правил")) } } else null,
+                        if (me.can("ban")) Triple(tr("Бан"), AppIcons.Ban) { run("ban") { put("login", r.msg.login); put("id", r.msg.id); put("room", r.msg.room) } } else null,
                     ).forEach { (label, icon, action) ->
                         Column(
                             Modifier.weight(1f).liveClick(appCorner(12), sound = FeedbackSound.Tap, pressedScale = 0.95f, onClick = action).fieldSurface(appCorner(12)).padding(vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
-                            Icon(icon, null, tint = if (label == "Оставить") AppColors.Accent else AppColors.Bad, modifier = Modifier.size(17.dp))
+                            Icon(icon, null, tint = if (label == tr("Оставить")) AppColors.Accent else AppColors.Bad, modifier = Modifier.size(17.dp))
                             Text(label, color = AppColors.Text, fontSize = 11.sp, maxLines = 1)
                         }
                     }
                 }
             }
         }
-        if (m.mutes.isNotEmpty() || m.bans.isNotEmpty()) TitlePill("Ограничены", icon = AppIcons.Mute)
+        if (m.mutes.isNotEmpty() || m.bans.isNotEmpty()) TitlePill(tr("Ограничены"), icon = AppIcons.Mute)
         if (me.can("mute")) m.mutes.forEach { (login, until, why) ->
-            LimitRow(login, "Мут до " + SimpleDateFormat("d MMM HH:mm", Locale.forLanguageTag("ru")).format(Date(until)) + (if (why.isNotBlank()) " · $why" else ""), "Снять") { run("unmute") { put("login", login) } }
+            LimitRow(login, tr("Мут до ") + SimpleDateFormat("d MMM HH:mm", com.flerty.wikiflerty.Lang.locale).format(Date(until)) + (if (why.isNotBlank()) " · $why" else ""), tr("Снять")) { run("unmute") { put("login", login) } }
         }
-        if (me.can("ban")) m.bans.forEach { (login, why) -> LimitRow(login, "Бан · $why", "Разбанить") { run("unban") { put("login", login) } } }
+        if (me.can("ban")) m.bans.forEach { (login, why) -> LimitRow(login, tr("Бан · {0}", why), tr("Разбанить")) { run("unban") { put("login", login) } } }
     }
     val m = mod
-    if (pinEdit && m != null) TextInputSheet(title = "Закреп", initial = m.pin, hint = "Текст объявления", onDismiss = { pinEdit = false }, icon = AppIcons.Pin, maxLength = 300, multiline = true) { t -> run("pin") { put("text", t) }; pinEdit = false }
-    if (modAdd && m != null) TextInputSheet(title = "Новый модератор", initial = "", hint = "Логин читателя", onDismiss = { modAdd = false }, icon = AppIcons.Shield, maxLength = 24) { t ->
+    if (pinEdit && m != null) TextInputSheet(title = tr("Закреп"), initial = m.pin, hint = tr("Текст объявления"), onDismiss = { pinEdit = false }, icon = AppIcons.Pin, maxLength = 300, multiline = true) { t -> run("pin") { put("text", t) }; pinEdit = false }
+    if (modAdd && m != null) TextInputSheet(title = tr("Новый модератор"), initial = "", hint = tr("Логин читателя"), onDismiss = { modAdd = false }, icon = AppIcons.Shield, maxLength = 24) { t ->
         run("mods") { put("login", t.trim().removePrefix("@").lowercase()); put("rights", org.json.JSONArray(listOf("delete"))) }
         modAdd = false
     }
     modRemove?.let { login ->
         ConfirmSheet(
-            title = "Снять модератора",
-            text = "$login больше не сможет модерировать сообщество",
-            confirm = "Снять",
+            title = tr("Снять модератора"),
+            text = tr("{0} больше не сможет модерировать сообщество", login),
+            confirm = tr("Снять"),
             icon = AppIcons.Shield,
             onConfirm = { run("mods") { put("login", login); put("rights", org.json.JSONArray(emptyList<String>())) } },
             onDismiss = { modRemove = null },
         )
     }
-    if (wordsEdit && m != null) TextInputSheet(title = "Запрещённые слова", initial = m.words.joinToString(", "), hint = "через запятую", onDismiss = { wordsEdit = false }, icon = AppIcons.Ban, maxLength = 4000, multiline = true) { t ->
+    if (wordsEdit && m != null) TextInputSheet(title = tr("Запрещённые слова"), initial = m.words.joinToString(", "), hint = tr("через запятую"), onDismiss = { wordsEdit = false }, icon = AppIcons.Ban, maxLength = 4000, multiline = true) { t ->
         run("words") { put("words", org.json.JSONArray(t.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() })) }
         wordsEdit = false
     }
 }
 
-private val rightTitles = mapOf("delete" to "Удалять", "mute" to "Мут", "ban" to "Бан", "pin" to "Закреп", "ideas" to "Идеи")
+private val rightTitles = mapOf("delete" to tr("Удалять"), "mute" to tr("Мут"), "ban" to tr("Бан"), "pin" to tr("Закреп"), "ideas" to tr("Идеи"))
 
 private val rightIcons = mapOf("delete" to AppIcons.Trash, "mute" to AppIcons.Mute, "ban" to AppIcons.Ban, "pin" to AppIcons.Pin, "ideas" to AppIcons.Bulb)
 
@@ -1793,7 +1790,7 @@ private fun ModRightsTable(mods: List<Pair<String, List<String>>>, all: List<Str
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.Line))
         if (mods.isEmpty()) {
-            Text("Модераторов пока нет", color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp))
+            Text(tr("Модераторов пока нет"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp))
         }
         mods.forEach { (login, rights) ->
             androidx.compose.runtime.key(login) {
@@ -1885,14 +1882,14 @@ fun ChatShareHost() {
     LaunchedEffect(Unit) { community.refresh() }
     val close = { ChatShare.quote = null }
     if (rules) RulesSheet(onAccept = { rules = false }) { rules = false }
-    AppSheet(onDismiss = close, title = "Цитата в чат") {
+    AppSheet(onDismiss = close, title = tr("Цитата в чат")) {
         QuoteCard(q)
         when {
-            account.login == null -> HintNote("Чтобы писать в сообществе, войди в аккаунт в настройках", AppIcons.Lock)
+            account.login == null -> HintNote(tr("Чтобы писать в сообществе, войди в аккаунт в настройках"), AppIcons.Lock)
             !state.loaded -> Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { KitSpinner(Modifier.size(24.dp)) }
-            !state.on -> HintNote("Сообщество временно выключено", AppIcons.Power)
+            !state.on -> HintNote(tr("Сообщество временно выключено"), AppIcons.Power)
             else -> {
-                TitlePill("Куда отправить", icon = AppIcons.Chat)
+                TitlePill(tr("Куда отправить"), icon = AppIcons.Chat)
                 state.rooms.forEach { r ->
                     val on = r.id == room
                     Row(
@@ -1907,8 +1904,8 @@ fun ChatShareHost() {
                         if (on) Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
                     }
                 }
-                InputField(comment, { comment = it.take(300) }, "Комментарий, если хочешь")
-                AppButton(if (busy) "Подожди…" else "Отправить", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Tap) {
+                InputField(comment, { comment = it.take(300) }, tr("Комментарий, если хочешь"))
+                AppButton(if (busy) tr("Подожди…") else tr("Отправить"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Tap) {
                     if (busy) return@AppButton
                     if (!state.me.accepted) {
                         rules = true
@@ -1918,11 +1915,11 @@ fun ChatShareHost() {
                     scope.launch {
                         community.send(room, comment.trim(), null, quote = q).onSuccess {
                             feedback?.play(FeedbackSound.Send)
-                            Toast.makeText(app, "Цитата в сообществе", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(app, tr("Цитата в сообществе"), Toast.LENGTH_SHORT).show()
                             close()
                         }.onFailure {
                             feedback?.play(FeedbackSound.Deny)
-                            Toast.makeText(app, it.message ?: "Не отправилось", Toast.LENGTH_LONG).show()
+                            Toast.makeText(app, it.message ?: tr("Не отправилось"), Toast.LENGTH_LONG).show()
                         }
                         busy = false
                     }
@@ -1937,16 +1934,16 @@ private suspend fun saveToNotes(app: App, m: Community.Msg): String {
     val title = m.quote?.book ?: m.book?.title ?: CommunityNav.thread?.first.takeIf { CommunityNav.room?.startsWith("b:") == true }
     val own = title?.let { t -> books.firstOrNull { it.title.equals(t, ignoreCase = true) } }
     val text = m.quote?.text ?: m.text.ifBlank { m.book?.let { b -> listOf(b.title, b.author).filter { it.isNotBlank() }.joinToString(" — ") }.orEmpty() }
-    val note = listOf("Из сообщества · ${m.login}", if (m.quote != null) m.text else "").filter { it.isNotBlank() }.joinToString("\n")
+    val note = listOf(tr("Из сообщества · {0}", m.login), if (m.quote != null) m.text else "").filter { it.isNotBlank() }.joinToString("\n")
     return if (own != null) {
         val locator = own.locatorJson?.let { runCatching { org.readium.r2.shared.publication.Locator.fromJSON(org.json.JSONObject(it)) }.getOrNull() }
             ?: org.readium.r2.shared.publication.Locator(org.readium.r2.shared.util.Url("community")!!, org.readium.r2.shared.util.mediatype.MediaType.TEXT)
-        app.notes.create(own.id, locator, text, note, 0xFFE0B04AL, m.quote?.chapter?.ifBlank { null } ?: "Из сообщества")
-        "Сохранено в заметки к «${own.title}»"
+        app.notes.create(own.id, locator, text, note, 0xFFE0B04AL, m.quote?.chapter?.ifBlank { null } ?: tr("Из сообщества"))
+        tr("Сохранено в заметки к «{0}»", own.title)
     } else {
         val locator = org.readium.r2.shared.publication.Locator(org.readium.r2.shared.util.Url("community")!!, org.readium.r2.shared.util.mediatype.MediaType.TEXT)
-        app.notes.create(COMMUNITY_NOTES, locator, text, note, 0xFFE0B04AL, CommunityNav.roomTitle.ifBlank { "Сообщество" })
-        "Сохранено в заметки"
+        app.notes.create(COMMUNITY_NOTES, locator, text, note, 0xFFE0B04AL, CommunityNav.roomTitle.ifBlank { tr("Сообщество") })
+        tr("Сохранено в заметки")
     }
 }
 
@@ -1972,7 +1969,7 @@ private fun SprintCard(sprint: Community.Sprint?, signed: Boolean) {
             .liveClick(shape, sound = FeedbackSound.Timer, pressedScale = 0.98f) {
                 if (live || sprint != null) CommunityNav.sprint = true
                 else if (signed) CommunityNav.sprint = true
-                else Toast.makeText(app, "Войди в аккаунт, чтобы участвовать", Toast.LENGTH_SHORT).show()
+                else Toast.makeText(app, tr("Войди в аккаунт, чтобы участвовать"), Toast.LENGTH_SHORT).show()
             }
             .clip(shape)
             .background(AppColors.Panel)
@@ -1985,10 +1982,10 @@ private fun SprintCard(sprint: Community.Sprint?, signed: Boolean) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 when {
-                    sprint == null -> "Спринт чтения"
-                    live && now < sprint.startLocal -> "Спринт через ${((sprint.startLocal - now) / 1000).coerceAtLeast(0)} с"
-                    live -> "Идёт спринт · ${sprintClock(sprint.endLocal - now)}"
-                    else -> "Спринт закончился"
+                    sprint == null -> tr("Спринт чтения")
+                    live && now < sprint.startLocal -> tr("Спринт через {0} с", ((sprint.startLocal - now) / 1000).coerceAtLeast(0))
+                    live -> tr("Идёт спринт · {0}", sprintClock(sprint.endLocal - now))
+                    else -> tr("Спринт закончился")
                 },
                 color = AppColors.Text,
                 fontSize = 16.sp,
@@ -1997,9 +1994,9 @@ private fun SprintCard(sprint: Community.Sprint?, signed: Boolean) {
             )
             Text(
                 when {
-                    sprint == null -> "Читаем вместе 15, 25 или 45 минут"
-                    live -> "Читают: ${sprint.people.size}" + if (sprint.joined) " · ты в спринте" else ""
-                    else -> "Итоги: ${sprint.people.size} участн. · ${sprint.people.sumOf { it.pages }} стр."
+                    sprint == null -> tr("Читаем вместе 15, 25 или 45 минут")
+                    live -> tr("Читают: {0}", sprint.people.size) + if (sprint.joined) tr(" · ты в спринте") else ""
+                    else -> tr("Итоги: {0} участн. · {1} стр.", sprint.people.size, sprint.people.sumOf { it.pages })
                 },
                 color = AppColors.Muted,
                 fontSize = 12.sp,
@@ -2009,7 +2006,7 @@ private fun SprintCard(sprint: Community.Sprint?, signed: Boolean) {
         }
         if (live && sprint != null && !sprint.joined && signed) {
             Text(
-                "Вступить",
+                tr("Вступить"),
                 color = AppColors.OnAccent,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
@@ -2050,19 +2047,19 @@ private fun DayQuoteCard(q: Community.DayQuote) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(AppIcons.Quote, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-            Text("Цитата дня", color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(tr("Цитата дня"), color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             if (q.reacts > 0) {
                 Icon(AppIcons.Heart, null, tint = Color(0xFFE88A9A), modifier = Modifier.size(13.dp))
                 Text("${q.reacts}", color = AppColors.Muted, fontSize = 11.sp)
             }
         }
         Text("«${q.text}»", color = AppColors.Text, fontSize = 15.sp, lineHeight = 22.sp, fontStyle = FontStyle.Italic, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
-        Text(listOf(q.book, q.author).filter { it.isNotBlank() }.joinToString(" · ") + " — прислал(а) ${q.login}", color = AppColors.Muted, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(listOf(q.book, q.author).filter { it.isNotBlank() }.joinToString(" · ") + tr(" — прислал(а) {0}", q.login), color = AppColors.Muted, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
 private val ShelfSpines = listOf(0xFF7A3E44, 0xFF3F5A7A, 0xFF6B5A32, 0xFF2F5A46, 0xFF5A3F6E, 0xFF8A5A3A, 0xFF4E7A7A).map { Color(it) }
-private val ShelfMonths = listOf("января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря")
+private val ShelfMonths = listOf(tr("января"), tr("февраля"), tr("марта"), tr("апреля"), tr("мая"), tr("июня"), tr("июля"), tr("августа"), tr("сентября"), tr("октября"), tr("ноября"), tr("декабря"))
 private val ShelfHeights = listOf(0.80f, 0.92f, 0.76f, 0.88f, 1f, 0.84f)
 
 private fun pagesText(n: Int) = "%,d".format(Locale.ROOT, n).replace(',', '\u00A0')
@@ -2074,7 +2071,7 @@ private fun GoalCard(g: Community.Goal) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     val anim by androidx.compose.animation.core.animateFloatAsState(if (shown) fraction else 0f, Motion.tween(1400, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "goal")
-    val month = remember(g.month) { runCatching { ShelfMonths[java.time.YearMonth.parse(g.month).monthValue - 1] }.getOrDefault("месяца") }
+    val month = remember(g.month) { runCatching { ShelfMonths[java.time.YearMonth.parse(g.month).monthValue - 1] }.getOrDefault(tr("месяца")) }
     val count = 25
     val line = AppColors.Line
     val shape = appCorner(20)
@@ -2084,8 +2081,8 @@ private fun GoalCard(g: Community.Goal) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Tile(AppIcons.Book, 40.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Полка $month", color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text("Собираем вместе", color = AppColors.Muted, fontSize = 12.sp, maxLines = 1)
+                Text(tr("Полка {0}", month), color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(tr("Собираем вместе"), color = AppColors.Muted, fontSize = 12.sp, maxLines = 1)
             }
             Text("${(fraction * 100).toInt()}%", color = AppColors.Accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
@@ -2122,14 +2119,14 @@ private fun GoalCard(g: Community.Goal) {
                     pushStyle(androidx.compose.ui.text.SpanStyle(color = AppColors.Text, fontWeight = FontWeight.Bold))
                     append(pagesText(g.total))
                     pop()
-                    append(" из ${pagesText(g.target)} стр.")
+                    append(tr(" из {0} стр.", pagesText(g.target)))
                 },
                 color = AppColors.Muted,
                 fontSize = 12.sp,
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
-            Text("читателей: ${g.readers}", color = AppColors.Muted, fontSize = 12.sp, maxLines = 1)
+            Text(tr("читателей: {0}", g.readers), color = AppColors.Muted, fontSize = 12.sp, maxLines = 1)
         }
         LaunchedEffect(Unit) { app.community.reportPages() }
     }
@@ -2146,13 +2143,13 @@ private fun NotifySettings() {
     var picking by remember { mutableStateOf(false) }
     val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
     SettingsGroup(null) {
-        SettingSwitch("Уведомления об ответах", on, hint = "Проверка раз в 15 минут, когда приложение закрыто", icon = AppIcons.Bell) { v ->
+        SettingSwitch(tr("Уведомления об ответах"), on, hint = tr("Проверка раз в 15 минут, когда приложение закрыто"), icon = AppIcons.Bell) { v ->
             on = v
             community.notifyOn = v
             com.flerty.wikiflerty.system.CommunityNotify.schedule(app)
             if (v && android.os.Build.VERSION.SDK_INT >= 33) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
-        SettingSwitch("Не беспокоить", quiet, hint = "С ${quietClock(from)} до ${quietClock(to)}", icon = AppIcons.Moon, enabled = on) { v ->
+        SettingSwitch(tr("Не беспокоить"), quiet, hint = tr("С {0} до {1}", quietClock(from), quietClock(to)), icon = AppIcons.Moon, enabled = on) { v ->
             quiet = v
             community.quietNight = v
         }
@@ -2163,7 +2160,7 @@ private fun NotifySettings() {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 SettingIcon(AppIcons.Timer)
-                Text("Время тишины", color = AppColors.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                Text(tr("Время тишины"), color = AppColors.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
                 Text("${quietClock(from)} – ${quietClock(to)}", color = AppColors.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(18.dp))
             }
@@ -2185,9 +2182,9 @@ private fun QuietSheet(from: Int, to: Int, onDismiss: () -> Unit, onSave: (Int, 
     var edge by remember { mutableStateOf(0) }
     val start = androidx.compose.material3.rememberTimePickerState(from / 60, from % 60, is24Hour = true)
     val end = androidx.compose.material3.rememberTimePickerState(to / 60, to % 60, is24Hour = true)
-    AppSheet(onDismiss, title = "Время тишины") {
+    AppSheet(onDismiss, title = tr("Время тишины")) {
         val close = sheetClose(onDismiss)
-        SettingSegmented(null, listOf("С ${quietClock(start.hour * 60 + start.minute)}", "До ${quietClock(end.hour * 60 + end.minute)}"), edge) { edge = it }
+        SettingSegmented(null, listOf(tr("С {0}", quietClock(start.hour * 60 + start.minute)), tr("До {0}", quietClock(end.hour * 60 + end.minute))), edge) { edge = it }
         Box(Modifier.fillMaxWidth().fieldSurface(appCorner(18)).padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
             androidx.compose.animation.Crossfade(edge, animationSpec = Motion.fade(220), label = "quiet-edge") { e ->
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -2207,8 +2204,8 @@ private fun QuietSheet(from: Int, to: Int, onDismiss: () -> Unit, onSave: (Int, 
                 }
             }
         }
-        HintNote("В это время уведомления об ответах не придут — прочитаешь их, когда откроешь сообщество", AppIcons.Moon)
-        AppButton("Сохранить", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Success) {
+        HintNote(tr("В это время уведомления об ответах не придут — прочитаешь их, когда откроешь сообщество"), AppIcons.Moon)
+        AppButton(tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Success) {
             onSave(start.hour * 60 + start.minute, end.hour * 60 + end.minute)
             close()
         }
@@ -2254,16 +2251,16 @@ private fun SprintPage(state: Community.State) {
     ) {
         if (sprint == null || (!live && sprint.done && now > sprint.endLocal + 15 * 60_000)) {
             Tile(AppIcons.Timer, 72.dp)
-            Text("Читаем вместе", color = AppColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("Запусти спринт — все в сообществе увидят его и смогут присоединиться. Страницы считаются сами, пока ты читаешь.", color = AppColors.Muted, fontSize = 13.sp, lineHeight = 19.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            SettingSegmented("Длительность", listOf("15 мин", "25 мин", "45 мин"), listOf(15, 25, 45).indexOf(minutes)) { i -> minutes = listOf(15, 25, 45)[i] }
+            Text(tr("Читаем вместе"), color = AppColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Запусти спринт — все в сообществе увидят его и смогут присоединиться. Страницы считаются сами, пока ты читаешь."), color = AppColors.Muted, fontSize = 13.sp, lineHeight = 19.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            SettingSegmented(tr("Длительность"), listOf(tr("15 мин"), tr("25 мин"), tr("45 мин")), listOf(15, 25, 45).indexOf(minutes)) { i -> minutes = listOf(15, 25, 45)[i] }
             if (account.login == null) {
                 GuestCard()
             } else {
-                AppButton(if (busy) "Подожди…" else "Начать спринт", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Go) {
+                AppButton(if (busy) tr("Подожди…") else tr("Начать спринт"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Go) {
                     if (busy) return@AppButton
                     if (!state.me.accepted) {
-                        Toast.makeText(app, "Сначала прими правила сообщества", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(app, tr("Сначала прими правила сообщества"), Toast.LENGTH_SHORT).show()
                         return@AppButton
                     }
                     busy = true
@@ -2289,7 +2286,7 @@ private fun SprintPage(state: Community.State) {
                     when {
                         waiting -> sprintClock(sprint.startLocal - now)
                         live -> sprintClock(sprint.endLocal - now)
-                        else -> "Готово"
+                        else -> tr("Готово")
                     },
                     color = AppColors.Text,
                     fontSize = 38.sp,
@@ -2298,9 +2295,9 @@ private fun SprintPage(state: Community.State) {
                 )
                 Text(
                     when {
-                        waiting -> "до старта"
-                        live -> "спринт ${sprint.minutes} мин"
-                        else -> "спринт завершён"
+                        waiting -> tr("до старта")
+                        live -> tr("спринт {0} мин", sprint.minutes)
+                        else -> tr("спринт завершён")
                     },
                     color = AppColors.Muted,
                     fontSize = 13.sp,
@@ -2309,14 +2306,14 @@ private fun SprintPage(state: Community.State) {
         }
         if (sprint.joined) {
             val mine = sprint.people.firstOrNull { it.login == account.login }?.pages ?: 0
-            Text("Твои страницы: ${maxOf(mine, if (live && !waiting) community.sprintPages() else 0)}", color = AppColors.Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            if (live) HintNote("Открывай книгу и читай — страницы засчитаются сами, даже если выйти из сообщества", AppIcons.Book)
+            Text(tr("Твои страницы: {0}", maxOf(mine, if (live && !waiting) community.sprintPages() else 0)), color = AppColors.Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            if (live) HintNote(tr("Открывай книгу и читай — страницы засчитаются сами, даже если выйти из сообщества"), AppIcons.Book)
         } else if (live && account.login != null) {
-            AppButton("Вступить в спринт", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Go) {
+            AppButton(tr("Вступить в спринт"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Go) {
                 scope.launch { community.joinSprint().onFailure { Toast.makeText(app, it.message, Toast.LENGTH_SHORT).show() } }
             }
         }
-        TitlePill("Участники · ${sprint.people.size}", icon = AppIcons.People)
+        TitlePill(tr("Участники · {0}", sprint.people.size), icon = AppIcons.People)
         Column(Modifier.fillMaxWidth().fieldSurface(appCorner(18)).padding(6.dp)) {
             sprint.people.forEachIndexed { i, p ->
                 if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(1.dp).background(AppColors.PanelBorder))
@@ -2324,13 +2321,13 @@ private fun SprintPage(state: Community.State) {
                     Text("${i + 1}", color = if (i < 3 && !waiting) AppColors.Accent else AppColors.Faint, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(22.dp))
                     LetterAvatar(p.login, 30.dp)
                     Text(p.login, color = if (p.login == account.login) AppColors.Accent else AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Text("${p.pages} стр.", color = AppColors.Muted, fontSize = 13.sp)
+                    Text(tr("{0} стр.", p.pages), color = AppColors.Muted, fontSize = 13.sp)
                 }
             }
         }
         if (live && sprint.joined) {
             Text(
-                "Выйти из спринта",
+                tr("Выйти из спринта"),
                 color = AppColors.Muted,
                 fontSize = 13.sp,
                 modifier = Modifier.liveClick(appCorner(10), sound = FeedbackSound.Close) { scope.launch { community.leaveSprint() } }.padding(10.dp),
@@ -2341,11 +2338,11 @@ private fun SprintPage(state: Community.State) {
 }
 
 private val ideaStatus = mapOf(
-    "new" to ("Новая" to AppIcons.Sparkle),
-    "review" to ("Рассматриваю" to AppIcons.Eye),
-    "work" to ("В работе" to AppIcons.Pencil),
-    "done" to ("Сделано" to AppIcons.Check),
-    "no" to ("Не будет" to AppIcons.Close),
+    "new" to (tr("Новая") to AppIcons.Sparkle),
+    "review" to (tr("Рассматриваю") to AppIcons.Eye),
+    "work" to (tr("В работе") to AppIcons.Pencil),
+    "done" to (tr("Сделано") to AppIcons.Check),
+    "no" to (tr("Не будет") to AppIcons.Close),
 )
 
 @Composable
@@ -2364,7 +2361,7 @@ private fun IdeasPage(state: Community.State, askRules: () -> Unit) {
     LaunchedEffect(Unit) { community.ideas().onSuccess { ideas = it }.onFailure { error = it.message } }
     val me = app.account.state.collectAsStateWithLifecycle().value.login
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { SettingSegmented(null, listOf("Идеи", "Обсуждение"), tab) { tab = it } }
+        Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { SettingSegmented(null, listOf(tr("Идеи"), tr("Обсуждение")), tab) { tab = it } }
         AnimatedContent(tab, transitionSpec = { fadeIn(Motion.fade(220)).togetherWith(fadeOut(Motion.fade(140))) }, label = "ideas-tab", modifier = Modifier.weight(1f)) { t ->
             if (t == 1) {
                 RoomPage("ideas", state, askRules)
@@ -2375,11 +2372,11 @@ private fun IdeasPage(state: Community.State, askRules: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (me != null) {
-                    AppButton("Предложить идею", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Add) {
+                    AppButton(tr("Предложить идею"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Add) {
                         if (!state.me.accepted) askRules() else adding = true
                     }
                 } else GuestCard()
-                SettingSegmented(null, listOf("Популярные", "В работе", "Сделано"), filter) { filter = it }
+                SettingSegmented(null, listOf(tr("Популярные"), tr("В работе"), tr("Сделано")), filter) { filter = it }
                 val list = ideas
                 when {
                     list == null && error != null -> HintNote(error!!, AppIcons.Alert)
@@ -2392,7 +2389,7 @@ private fun IdeasPage(state: Community.State, askRules: () -> Unit) {
                                 else -> it.status != "done" && it.status != "no"
                             }
                         }.sortedWith(compareByDescending<Community.Idea> { it.votes }.thenByDescending { it.at })
-                        if (shown.isEmpty()) HintNote(if (filter == 0) "Идей пока нет — предложи первую" else "Здесь пока пусто", AppIcons.Bulb)
+                        if (shown.isEmpty()) HintNote(if (filter == 0) tr("Идей пока нет — предложи первую") else tr("Здесь пока пусто"), AppIcons.Bulb)
                         shown.forEach { idea ->
                             IdeaCard(
                                 idea,
@@ -2421,14 +2418,14 @@ private fun IdeasPage(state: Community.State, askRules: () -> Unit) {
         }
     }
     managing?.let { idea ->
-        AppSheet(onDismiss = { managing = null }, title = "Выбор статуса") {
+        AppSheet(onDismiss = { managing = null }, title = tr("Выбор статуса")) {
             ActionGroup(ideaStatus.map { (id, look) ->
                 ActionItem(look.second, look.first, null, FeedbackSound.Toggle) {
                     scope.launch { community.admin("idea") { put("id", idea.id); put("status", id) }; community.ideas().onSuccess { ideas = it } }
                     managing = null
                 }
             })
-            ActionGroup(listOf(ActionItem(AppIcons.Trash, "Удалить идею", AppColors.Bad, FeedbackSound.Trash) {
+            ActionGroup(listOf(ActionItem(AppIcons.Trash, tr("Удалить идею"), AppColors.Bad, FeedbackSound.Trash) {
                 scope.launch { community.idea("delete") { put("id", idea.id) }.onSuccess { ideas = it } }
                 managing = null
             }))
@@ -2438,7 +2435,7 @@ private fun IdeasPage(state: Community.State, askRules: () -> Unit) {
 
 @Composable
 private fun IdeaCard(idea: Community.Idea, bump: Int, canManage: Boolean, onVote: () -> Unit, onManage: () -> Unit) {
-    val (label, icon) = ideaStatus[idea.status] ?: ("Новая" to AppIcons.Sparkle)
+    val (label, icon) = ideaStatus[idea.status] ?: (tr("Новая") to AppIcons.Sparkle)
     val statusColor = when (idea.status) {
         "done" -> AppColors.Good
         "work" -> AppColors.Accent
@@ -2489,7 +2486,7 @@ private fun IdeaCard(idea: Community.Idea, bump: Int, canManage: Boolean, onVote
                 if (long) {
                     val turn by androidx.compose.animation.core.animateFloatAsState(if (expanded) 270f else 90f, Motion.tween(280), label = "idea-turn")
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(if (expanded) "Свернуть" else "Развернуть", color = AppColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (expanded) tr("Свернуть") else tr("Развернуть"), color = AppColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = turn })
                     }
                 }
@@ -2519,18 +2516,18 @@ private fun IdeaCard(idea: Community.Idea, bump: Int, canManage: Boolean, onVote
 private fun IdeaSheet(onDismiss: () -> Unit, onSend: (String, String) -> Unit) {
     var title by remember { mutableStateOf("") }
     var text by remember { mutableStateOf("") }
-    AppSheet(onDismiss = onDismiss, title = "Новая идея") {
-        HintNote("Коротко и по делу — за идеи голосуют, а самые популярные я беру в работу", AppIcons.Bulb)
-        InputField(title, { title = it.take(80) }, "Суть идеи")
+    AppSheet(onDismiss = onDismiss, title = tr("Новая идея")) {
+        HintNote(tr("Коротко и по делу — за идеи голосуют, а самые популярные я беру в работу"), AppIcons.Bulb)
+        InputField(title, { title = it.take(80) }, tr("Суть идеи"))
         BasicTextField(
             value = text,
             onValueChange = { text = it.take(600) },
             textStyle = TextStyle(color = AppColors.Text, fontSize = 14.sp, lineHeight = 20.sp),
             cursorBrush = SolidColor(AppColors.Accent),
             modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp).clip(appCorner(12)).background(AppColors.Background).border(1.dp, AppColors.Line, appCorner(12)).padding(12.dp),
-            decorationBox = { inner -> Box { if (text.isEmpty()) Text("Подробности, если нужно", color = AppColors.Faint, fontSize = 14.sp); inner() } },
+            decorationBox = { inner -> Box { if (text.isEmpty()) Text(tr("Подробности, если нужно"), color = AppColors.Faint, fontSize = 14.sp); inner() } },
         )
-        AppButton("Отправить", primary = title.trim().length >= 4, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Tap) {
+        AppButton(tr("Отправить"), primary = title.trim().length >= 4, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Tap) {
             if (title.trim().length >= 4) onSend(title.trim(), text.trim())
         }
     }

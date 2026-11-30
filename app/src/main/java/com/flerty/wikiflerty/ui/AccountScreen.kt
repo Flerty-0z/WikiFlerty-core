@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.widget.Toast
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.togetherWith
@@ -56,10 +57,10 @@ fun cloudSize(bytes: Long): String {
     val gb = 1024.0 * 1024 * 1024
     val mb = 1024.0 * 1024
     return when {
-        bytes >= gb -> String.format(java.util.Locale.forLanguageTag("ru"), "%.1f ГБ", bytes / gb)
-        bytes >= mb -> "${(bytes / mb).toInt()} МБ"
-        bytes <= 0 -> "0 МБ"
-        else -> "${(bytes / 1024).coerceAtLeast(1)} КБ"
+        bytes >= gb -> String.format(com.flerty.wikiflerty.Lang.locale, tr("%.1f ГБ"), bytes / gb)
+        bytes >= mb -> tr("{0} МБ", (bytes / mb).toInt())
+        bytes <= 0 -> tr("0 МБ")
+        else -> tr("{0} КБ", (bytes / 1024).coerceAtLeast(1))
     }
 }
 
@@ -69,7 +70,7 @@ fun AccountContent() {
     val account = app.account
     val state by account.state.collectAsStateWithLifecycle()
     if (!account.available) {
-        HintNote("Аккаунт появится после обновления приложения.", AppIcons.Cloud)
+        HintNote(tr("Аккаунт появится после обновления приложения."), AppIcons.Cloud)
         return
     }
     androidx.compose.animation.Crossfade(state.signedIn, animationSpec = Motion.fade(260), label = "account") { signed ->
@@ -96,16 +97,16 @@ fun SignIn(account: Account, onLater: (() -> Unit)? = null, onSigned: () -> Unit
     fun submit() {
         val name = login.trim()
         when {
-            name.length < 3 -> return toast("Логин: от 3 символов")
-            password.length < 8 -> return toast("Пароль должен быть не короче 8 символов")
-            mode == 1 && password != repeat -> return toast("Пароли не совпадают")
+            name.length < 3 -> return toast(tr("Логин: от 3 символов"))
+            password.length < 8 -> return toast(tr("Пароль должен быть не короче 8 символов"))
+            mode == 1 && password != repeat -> return toast(tr("Пароли не совпадают"))
         }
         busy = true
         scope.launch {
             if (mode == 1) {
-                account.register(name, password).onSuccess { feedback?.play(FeedbackSound.SignUp); toast("Аккаунт создан. Добавь почту — по ней восстанавливается пароль"); onSigned() }.onFailure { feedback?.play(FeedbackSound.Deny); toast(it.message ?: "Не получилось") }
+                account.register(name, password).onSuccess { feedback?.play(FeedbackSound.SignUp); toast(tr("Аккаунт создан. Добавь почту — по ней восстанавливается пароль")); onSigned() }.onFailure { feedback?.play(FeedbackSound.Deny); toast(it.message ?: tr("Не получилось")) }
             } else {
-                account.login(name, password).onSuccess { feedback?.play(FeedbackSound.SignIn); toast("Вход выполнен"); onSigned() }.onFailure { feedback?.play(FeedbackSound.Deny); toast(it.message ?: "Не получилось") }
+                account.login(name, password).onSuccess { feedback?.play(FeedbackSound.SignIn); toast(tr("Вход выполнен")); onSigned() }.onFailure { feedback?.play(FeedbackSound.Deny); toast(it.message ?: tr("Не получилось")) }
             }
             busy = false
         }
@@ -117,30 +118,30 @@ fun SignIn(account: Account, onLater: (() -> Unit)? = null, onSigned: () -> Unit
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ShelfSyncScene()
-        Text("Твоя полка — на любом устройстве", color = AppColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
-        Text("500 МБ для книг бесплатно", color = AppColors.Accent, fontSize = 12.sp, textAlign = TextAlign.Center)
+        Text(tr("Твоя полка — на любом устройстве"), color = AppColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
+        Text(tr("500 МБ для книг бесплатно"), color = AppColors.Accent, fontSize = 12.sp, textAlign = TextAlign.Center)
     }
     Column(
         Modifier.fillMaxWidth().fieldSurface(appCorner(20)).animateContentSize(Motion.tween(260)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SettingSegmented(null, listOf("Вход", "Регистрация"), mode) { mode = it }
-        InputField(login, { v -> login = v.filter { it.isLetterOrDigit() || it == '_' }.take(24) }, "Логин")
+        SettingSegmented(null, listOf(tr("Вход"), tr("Регистрация")), mode) { mode = it }
+        InputField(login, { v -> login = v.filter { it.isLetterOrDigit() || it == '_' }.take(24) }, tr("Логин"))
         Column {
-            InputField(password, { password = it.take(200) }, "Пароль", secret = true)
+            InputField(password, { password = it.take(200) }, tr("Пароль"), secret = true)
             Appear(mode == 1) {
                 Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    InputField(repeat, { repeat = it.take(200) }, "Пароль ещё раз", secret = true)
-                    HintNote("Логин — латиница, цифры и «_». Пароль — от 8 символов.", AppIcons.Lock)
+                    InputField(repeat, { repeat = it.take(200) }, tr("Пароль ещё раз"), secret = true)
+                    HintNote(tr("Логин — латиница, цифры и «_». Пароль — от 8 символов."), AppIcons.Lock)
                 }
             }
         }
-        AppButton(if (busy) "Подожди…" else if (mode == 1) "Создать аккаунт" else "Войти", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Tap) {
+        AppButton(if (busy) tr("Подожди…") else if (mode == 1) tr("Создать аккаунт") else tr("Войти"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Tap) {
             if (!busy) submit()
         }
         if (mode == 0) {
             Text(
-                "Забыл пароль",
+                tr("Забыл пароль"),
                 color = AppColors.Accent,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -151,14 +152,14 @@ fun SignIn(account: Account, onLater: (() -> Unit)? = null, onSigned: () -> Unit
     if (onLater != null) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Text(
-                "Позже, без аккаунта ›",
+                tr("Позже, без аккаунта ›"),
                 color = AppColors.Muted,
                 fontSize = 14.sp,
                 modifier = Modifier.liveClick(appCorner(10), sound = FeedbackSound.Close) { onLater() }.padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
     }
-    if (forgot) RecoverSheet(account, login, onMail = { forgot = false; toast("Пароль изменён, вход выполнен"); onSigned() }) { forgot = false }
+    if (forgot) RecoverSheet(account, login, onMail = { forgot = false; toast(tr("Пароль изменён, вход выполнен")); onSigned() }) { forgot = false }
 }
 
 @Composable
@@ -171,37 +172,37 @@ private fun RecoverSheet(account: Account, initial: String, onMail: () -> Unit, 
     var busy by remember { mutableStateOf(false) }
     var sent by remember { mutableStateOf<String?>(null) }
     fun toast(t: String) = Toast.makeText(context, t, Toast.LENGTH_LONG).show()
-    AppSheet(onDismiss = onDismiss, title = "Восстановить пароль") {
+    AppSheet(onDismiss = onDismiss, title = tr("Восстановить пароль")) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            InputField(login, { v -> login = v.filter { it.isLetterOrDigit() || it == '_' }.take(24) }, "Логин")
+            InputField(login, { v -> login = v.filter { it.isLetterOrDigit() || it == '_' }.take(24) }, tr("Логин"))
             Appear(sent != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Код отправлен на ${sent.orEmpty()}", color = AppColors.Muted, fontSize = 13.sp)
-                    InputField(code, { v -> code = v.filter { it.isDigit() }.take(6) }, "Код из письма", monospace = true)
-                    InputField(password, { password = it.take(200) }, "Новый пароль", secret = true)
+                    Text(tr("Код отправлен на {0}", sent.orEmpty()), color = AppColors.Muted, fontSize = 13.sp)
+                    InputField(code, { v -> code = v.filter { it.isDigit() }.take(6) }, tr("Код из письма"), monospace = true)
+                    InputField(password, { password = it.take(200) }, tr("Новый пароль"), secret = true)
                 }
             }
-            AppButton(if (busy) "Подожди…" else if (sent == null) "Прислать код" else "Сменить пароль и войти", primary = true, modifier = Modifier.fillMaxWidth()) {
+            AppButton(if (busy) tr("Подожди…") else if (sent == null) tr("Прислать код") else tr("Сменить пароль и войти"), primary = true, modifier = Modifier.fillMaxWidth()) {
                 if (busy) return@AppButton
-                if (login.trim().length < 3) return@AppButton toast("Впиши логин")
-                if (sent != null && password.length < 8) return@AppButton toast("Пароль должен быть не короче 8 символов")
+                if (login.trim().length < 3) return@AppButton toast(tr("Впиши логин"))
+                if (sent != null && password.length < 8) return@AppButton toast(tr("Пароль должен быть не короче 8 символов"))
                 busy = true
                 scope.launch {
                     if (sent == null) {
-                        account.resetStart(login.trim()).onSuccess { sent = it }.onFailure { toast(it.message ?: "Не получилось") }
+                        account.resetStart(login.trim()).onSuccess { sent = it }.onFailure { toast(it.message ?: tr("Не получилось")) }
                     } else {
-                        account.resetFinish(login.trim(), code, password).onSuccess { onMail() }.onFailure { toast(it.message ?: "Не получилось") }
+                        account.resetFinish(login.trim(), code, password).onSuccess { onMail() }.onFailure { toast(it.message ?: tr("Не получилось")) }
                     }
                     busy = false
                 }
             }
             if (sent != null) {
                 Text(
-                    "Прислать ещё раз",
+                    tr("Прислать ещё раз"),
                     color = AppColors.Accent,
                     fontSize = 13.sp,
                     modifier = Modifier.align(Alignment.CenterHorizontally).liveClick(appCorner(10), sound = FeedbackSound.Tap) {
-                        scope.launch { account.resetStart(login.trim()).onSuccess { sent = it; toast("Новый код отправлен") }.onFailure { toast(it.message ?: "Не получилось") } }
+                        scope.launch { account.resetStart(login.trim()).onSuccess { sent = it; toast(tr("Новый код отправлен")) }.onFailure { toast(it.message ?: tr("Не получилось")) } }
                     }.padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
@@ -243,10 +244,10 @@ private fun SignedIn(account: Account, state: Account.State) {
         }
         val limit = state.limit.takeIf { it > 0 } ?: (500L shl 20)
         val fraction = if (state.used > 0) (state.used.toFloat() / limit).coerceIn(0.02f, 1f) else 0f
-        CloudShelf(fraction, height = 92.dp, free = if (fraction > 0.92f) "почти полна" else "свободно", freeAccent = fraction > 0.92f, seed = (state.login?.length ?: 0) % 12)
+        CloudShelf(fraction, height = 92.dp, free = if (fraction > 0.92f) tr("почти полна") else tr("свободно"), freeAccent = fraction > 0.92f, seed = (state.login?.length ?: 0) % 12)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${state.books.size} ${countWord(state.books.size, "книга", "книги", "книг")} · ${cloudSize(state.used)}", color = AppColors.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1)
-            Text("из ${cloudSize(limit)}", color = AppColors.Faint, fontSize = 13.sp)
+            Text("${state.books.size} ${countWord(state.books.size, tr("книга"), tr("книги"), tr("книг"))} · ${cloudSize(state.used)}", color = AppColors.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1)
+            Text(tr("из {0}", cloudSize(limit)), color = AppColors.Faint, fontSize = 13.sp)
         }
         val line = state.working ?: state.notice
         Appear(line != null) {
@@ -264,7 +265,7 @@ private fun SignedIn(account: Account, state: Account.State) {
             ) {
                 Icon(AppIcons.Clock, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
                 Text(
-                    (if (daysLeft <= 1) "${com.flerty.wikiflerty.system.TariffNotify.title(state.plan)} заканчивается завтра" else "${com.flerty.wikiflerty.system.TariffNotify.title(state.plan)} закончится через $daysLeft дн.") + " — продли заранее, дни прибавятся",
+                    (if (daysLeft <= 1) tr("{0} заканчивается завтра", com.flerty.wikiflerty.system.TariffNotify.title(state.plan)) else tr("{0} закончится через {1} дн.", com.flerty.wikiflerty.system.TariffNotify.title(state.plan), daysLeft)) + tr(" — продли заранее, дни прибавятся"),
                     color = AppColors.Text,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
@@ -278,11 +279,11 @@ private fun SignedIn(account: Account, state: Account.State) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(AppIcons.At, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-                Text("Добавь почту — по ней вернёшь пароль, если забудешь", color = AppColors.Text, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
+                Text(tr("Добавь почту — по ней вернёшь пароль, если забудешь"), color = AppColors.Text, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
             }
         }
         if (state.payOn || state.shopOn) {
-            AppButton(if (state.until > 0) "Продлить полку" else "Расширить полку", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Sheet) { buying = true }
+            AppButton(if (state.until > 0) tr("Продлить полку") else tr("Расширить полку"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Sheet) { buying = true }
         }
     }
 
@@ -291,38 +292,38 @@ private fun SignedIn(account: Account, state: Account.State) {
     StatusRow(status) { scope.launch { cloud.syncNow(); account.poke(0) } }
 
     SettingsGroup(null) {
-        SettingSwitch("Загружать книги", state.uploadBooks, hint = null, icon = AppIcons.Cloud) { account.setUploadBooks(it) }
+        SettingSwitch(tr("Загружать книги"), state.uploadBooks, hint = null, icon = AppIcons.Cloud) { account.setUploadBooks(it) }
         ListDivider()
-        SettingSwitch("Скачивать по Wi-Fi", state.autoDownload, hint = null, icon = AppIcons.Download) { account.setAutoDownload(it) }
+        SettingSwitch(tr("Скачивать по Wi-Fi"), state.autoDownload, hint = null, icon = AppIcons.Download) { account.setAutoDownload(it) }
         ListDivider()
-        SettingSwitch("Переносить настройки", sync.syncSettings, hint = null, icon = AppIcons.Options) { v ->
+        SettingSwitch(tr("Переносить настройки"), sync.syncSettings, hint = null, icon = AppIcons.Options) { v ->
             app.sync.store.update { it.copy(syncSettings = v) }
         }
     }
 
     val localFps = books.mapNotNull { it.fingerprint }.toSet()
     val localIds = books.filter { it.fingerprint != null }.associate { it.fingerprint!! to it.id }
-    TabbedFrame("Книги в облаке", icon = AppIcons.Cloud, trailing = { CountBadge(state.books.size) }) {
+    TabbedFrame(tr("Книги в облаке"), icon = AppIcons.Cloud, trailing = { CountBadge(state.books.size) }) {
         Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (state.books.isNotEmpty()) {
                 var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
-                if (state.books.size > 3) InputField(query, { query = it.take(60) }, "Поиск в облаке", icon = AppIcons.Search)
+                if (state.books.size > 3) InputField(query, { query = it.take(60) }, tr("Поиск в облаке"), icon = AppIcons.Search)
                 val shown = remember(state.books, query) {
                     val q = query.trim().lowercase()
                     if (q.isEmpty()) state.books else state.books.filter { it.name.lowercase().contains(q) }
                 }
-                if (shown.isEmpty()) Text("Ничего не нашлось", color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
+                if (shown.isEmpty()) Text(tr("Ничего не нашлось"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
                 Ribbon(shown, key = { it.fp }, preview = 5, maxHeight = 340.dp, spacing = 8.dp) { _, b ->
                     CloudBookRow(b, b.fp in localFps, localIds[b.fp], b.fp in busyBooks, onDownload = { book ->
                         scope.launch {
-                            account.downloadNow(book.fp).onSuccess { toast("Книга в библиотеке") }.onFailure { toast(it.message ?: "Не получилось скачать") }
+                            account.downloadNow(book.fp).onSuccess { toast(tr("Книга в библиотеке")) }.onFailure { toast(it.message ?: tr("Не получилось скачать")) }
                         }
                     }, onDrop = { dropping = it })
                 }
             }
             if (state.books.isEmpty()) {
                 Text(
-                    if (state.uploadBooks) "Книги загрузятся сами, когда будет связь" else "Пока пусто",
+                    if (state.uploadBooks) tr("Книги загрузятся сами, когда будет связь") else tr("Пока пусто"),
                     color = AppColors.Faint,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
@@ -335,31 +336,31 @@ private fun SignedIn(account: Account, state: Account.State) {
 
     SettingsGroup(null) {
         if (state.mailOn || state.email.isNotEmpty()) {
-            SettingsNavRow(AppIcons.At, "Почта", state.email.ifEmpty { "Не привязана — по ней можно вернуть пароль" }, framed = false) { mailing = true }
+            SettingsNavRow(AppIcons.At, tr("Почта"), state.email.ifEmpty { tr("Не привязана — по ней можно вернуть пароль") }, framed = false) { mailing = true }
             ListDivider()
         }
-        SettingsNavRow(AppIcons.Lock, "Сменить пароль", "", framed = false) { changing = true }
+        SettingsNavRow(AppIcons.Lock, tr("Сменить пароль"), "", framed = false) { changing = true }
         ListDivider()
-        SettingsNavRow(AppIcons.Person, "Выйти из аккаунта", "Данные на телефоне останутся", framed = false) { leaving = true }
+        SettingsNavRow(AppIcons.Person, tr("Выйти из аккаунта"), tr("Данные на телефоне останутся"), framed = false) { leaving = true }
         ListDivider()
-        SettingsNavRow(AppIcons.Trash, "Удалить аккаунт", "Вместе с книгами в облаке", framed = false) { deleting = true }
+        SettingsNavRow(AppIcons.Trash, tr("Удалить аккаунт"), tr("Вместе с книгами в облаке"), framed = false) { deleting = true }
     }
 
     dropping?.let { b ->
         ConfirmSheet(
-            title = "Удалить из облака?",
-            text = "«${b.name}» пропадёт из облака и не скачается на новые устройства. На этом телефоне книга останется.",
-            confirm = "Удалить",
-            onConfirm = { scope.launch { account.deleteFromCloud(b.fp).onFailure { toast(it.message ?: "Не получилось") } } },
+            title = tr("Удалить из облака?"),
+            text = tr("«{0}» пропадёт из облака и не скачается на новые устройства. На этом телефоне книга останется.", b.name),
+            confirm = tr("Удалить"),
+            onConfirm = { scope.launch { account.deleteFromCloud(b.fp).onFailure { toast(it.message ?: tr("Не получилось")) } } },
             onDismiss = { dropping = null },
         )
     }
 
     removing?.let { device ->
         ConfirmSheet(
-            title = if (device.self) "Отключить этот телефон?" else "Удалить устройство?",
-            text = if (device.self) "Синхронизация на этом телефоне выключится до следующего входа. Данные на нём останутся." else "«${device.name}» перестанет синхронизироваться при следующем подключении к интернету. Данные на нём останутся.",
-            confirm = "Удалить",
+            title = if (device.self) tr("Отключить этот телефон?") else tr("Удалить устройство?"),
+            text = if (device.self) tr("Синхронизация на этом телефоне выключится до следующего входа. Данные на нём останутся.") else tr("«{0}» перестанет синхронизироваться при следующем подключении к интернету. Данные на нём останутся.", device.name),
+            confirm = tr("Удалить"),
             onConfirm = { cloud.removeDevice(device.id) },
             onDismiss = { removing = null },
         )
@@ -367,9 +368,9 @@ private fun SignedIn(account: Account, state: Account.State) {
 
     if (leaving) {
         ConfirmSheet(
-            title = "Выйти из аккаунта?",
-            text = "Синхронизация на этом телефоне выключится. Книги и прогресс останутся на телефоне и в облаке.",
-            confirm = "Выйти",
+            title = tr("Выйти из аккаунта?"),
+            text = tr("Синхронизация на этом телефоне выключится. Книги и прогресс останутся на телефоне и в облаке."),
+            confirm = tr("Выйти"),
             sound = FeedbackSound.SignOut,
             icon = AppIcons.Cloud,
             onConfirm = { scope.launch { account.logout() } },
@@ -381,30 +382,30 @@ private fun SignedIn(account: Account, state: Account.State) {
 
     if (mailing) EmailSheet(account, state) { mailing = false }
     if (changing) PasswordSheet(
-        title = "Сменить пароль",
-        fields = listOf("Текущий пароль", "Новый пароль"),
-        action = "Сменить",
+        title = tr("Сменить пароль"),
+        fields = listOf(tr("Текущий пароль"), tr("Новый пароль")),
+        action = tr("Сменить"),
         onDismiss = { changing = false },
     ) { values, done ->
-        if (values[1].length < 8) return@PasswordSheet done(false, "Пароль должен быть не короче 8 символов")
+        if (values[1].length < 8) return@PasswordSheet done(false, tr("Пароль должен быть не короче 8 символов"))
         scope.launch {
             account.changePassword(values[0], values[1])
-                .onSuccess { done(true, "Пароль изменён") }
-                .onFailure { done(false, it.message ?: "Не получилось") }
+                .onSuccess { done(true, tr("Пароль изменён")) }
+                .onFailure { done(false, it.message ?: tr("Не получилось")) }
         }
     }
 
     if (deleting) PasswordSheet(
-        title = "Удалить аккаунт?",
-        text = "Аккаунт, книги в облаке и синхронизированные данные удалятся навсегда. На этом телефоне всё останется.",
-        fields = listOf("Пароль"),
-        action = "Удалить навсегда",
+        title = tr("Удалить аккаунт?"),
+        text = tr("Аккаунт, книги в облаке и синхронизированные данные удалятся навсегда. На этом телефоне всё останется."),
+        fields = listOf(tr("Пароль")),
+        action = tr("Удалить навсегда"),
         onDismiss = { deleting = false },
     ) { values, done ->
         scope.launch {
             account.deleteAccount(values[0])
-                .onSuccess { feedback?.play(FeedbackSound.Wipe); done(true, "Аккаунт удалён") }
-                .onFailure { done(false, it.message ?: "Не получилось") }
+                .onSuccess { feedback?.play(FeedbackSound.Wipe); done(true, tr("Аккаунт удалён")) }
+                .onFailure { done(false, it.message ?: tr("Не получилось")) }
         }
     }
 }
@@ -426,7 +427,7 @@ private fun PasswordSheet(
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             text?.let { HintNote(it, AppIcons.Info) }
             fields.forEachIndexed { i, label -> InputField(values[i], { values[i] = it.take(200) }, label, secret = true) }
-            AppButton(if (busy) "Подожди…" else action, primary = true, modifier = Modifier.fillMaxWidth()) {
+            AppButton(if (busy) tr("Подожди…") else action, primary = true, modifier = Modifier.fillMaxWidth()) {
                 if (busy) return@AppButton
                 busy = true
                 onSubmit(values.toList()) { ok, message ->
@@ -439,19 +440,19 @@ private fun PasswordSheet(
     }
 }
 
-private val dayFormat = java.text.SimpleDateFormat("d MMMM", java.util.Locale("ru"))
+private val dayFormat = java.text.SimpleDateFormat("d MMMM", com.flerty.wikiflerty.Lang.locale)
 
 private fun planTitle(plan: String): String = when (plan) {
-    "plus" -> "Облако+"
-    "plus2" -> "Облако++"
-    "family" -> "Семья"
-    else -> "Бесплатно"
+    "plus" -> tr("Облако+")
+    "plus2" -> tr("Облако++")
+    "family" -> tr("Семья")
+    else -> tr("Бесплатно")
 }
 
 private fun planLine(state: Account.State): String {
     val limit = cloudSize(state.limit.takeIf { it > 0 } ?: (500L shl 20))
-    if (state.until <= 0) return "Бесплатно · $limit в облаке"
-    return "${planTitle(state.plan)} · $limit до ${dayFormat.format(java.util.Date(state.until))}"
+    if (state.until <= 0) return tr("Бесплатно · {0} в облаке", limit)
+    return tr("{0} · {1} до {2}", planTitle(state.plan), limit, dayFormat.format(java.util.Date(state.until)))
 }
 
 @Composable
@@ -469,29 +470,29 @@ private fun CloudBookRow(b: Account.CloudBook, here: Boolean, localId: String?, 
     ) {
         BookCover(localId, 36.dp)
         Column(Modifier.weight(1f)) {
-            Text(b.name.ifBlank { "Без названия" }, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(cloudSize(b.size) + if (here) " · на телефоне" else "", color = AppColors.Faint, fontSize = 12.sp, maxLines = 1)
+            Text(b.name.ifBlank { tr("Без названия") }, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(cloudSize(b.size) + if (here) tr(" · на телефоне") else "", color = AppColors.Faint, fontSize = 12.sp, maxLines = 1)
         }
         when {
             busy -> Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { KitSpinner(Modifier.size(18.dp), AppColors.Accent) }
             !here -> Box(
                 Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Download) { onDownload(b) },
                 contentAlignment = Alignment.Center,
-            ) { Icon(AppIcons.Download, "Скачать", tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
+            ) { Icon(AppIcons.Download, tr("Скачать"), tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
         }
         Box(
             Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Close) { onDrop(b) },
             contentAlignment = Alignment.Center,
-        ) { Icon(AppIcons.Trash, "Удалить из облака", tint = AppColors.Bad, modifier = Modifier.size(18.dp)) }
+        ) { Icon(AppIcons.Trash, tr("Удалить из облака"), tint = AppColors.Bad, modifier = Modifier.size(18.dp)) }
     }
 }
 
 private class Offer(val id: String, val title: String, val size: String, val price: Int, val year: Int, val hint: String, val shelves: Int)
 
 private val offers = listOf(
-    Offer("plus", "Облако+", "5 ГБ", 79, 790, "одна полка · 3–5 тысяч книг", 1),
-    Offer("plus2", "Облако++", "15 ГБ", 149, 1490, "целый шкаф · PDF и комиксы", 3),
-    Offer("family", "Семья", "30 ГБ", 249, 2490, "общее место для тебя и ещё трёх", 2),
+    Offer("plus", tr("Облако+"), tr("5 ГБ"), 79, 790, tr("одна полка · 3–5 тысяч книг"), 1),
+    Offer("plus2", tr("Облако++"), tr("15 ГБ"), 149, 1490, tr("целый шкаф · PDF и комиксы"), 3),
+    Offer("family", tr("Семья"), tr("30 ГБ"), 249, 2490, tr("общее место для тебя и ещё трёх"), 2),
 )
 
 @Composable
@@ -504,10 +505,10 @@ private fun PlanSheet(account: Account, state: Account.State, onDismiss: () -> U
     var year by remember { mutableStateOf(false) }
     var gift by remember { mutableStateOf(false) }
     var to by remember { mutableStateOf("") }
-    AppSheet(onDismiss = onDismiss, title = "Больше места", smoothResize = false) {
+    AppSheet(onDismiss = onDismiss, title = tr("Больше места"), smoothResize = false) {
         val close = sheetClose(onDismiss)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SettingSegmented(null, listOf("Ежемесячно", "Ежегодно"), if (year) 1 else 0) { year = it == 1 }
+            SettingSegmented(null, listOf(tr("Ежемесячно"), tr("Ежегодно")), if (year) 1 else 0) { year = it == 1 }
             offers.forEach { o ->
                 val shape = appCorner(18)
                 val selected = picked == o.id
@@ -555,9 +556,9 @@ private fun PlanSheet(account: Account, state: Account.State, onDismiss: () -> U
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text(if (current) "твой тариф" else o.hint, color = if (selected || current) AppColors.Accent else AppColors.Faint, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text(if (current) tr("твой тариф") else o.hint, color = if (selected || current) AppColors.Accent else AppColors.Faint, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         androidx.compose.animation.AnimatedVisibility(year, enter = androidx.compose.animation.fadeIn(Motion.fade(220)) + androidx.compose.animation.expandHorizontally(Motion.tween(260), expandFrom = Alignment.End), exit = androidx.compose.animation.fadeOut(Motion.fade(160)) + androidx.compose.animation.shrinkHorizontally(Motion.tween(220), shrinkTowards = Alignment.End)) {
-                            Text("${o.year / 12} ₽ в месяц", color = AppColors.Muted, fontSize = 12.sp, maxLines = 1)
+                            Text(tr("{0} ₽ в месяц", o.year / 12), color = AppColors.Muted, fontSize = 12.sp, maxLines = 1)
                         }
                     }
                 }
@@ -565,21 +566,21 @@ private fun PlanSheet(account: Account, state: Account.State, onDismiss: () -> U
             val offer = offers.first { it.id == picked }
             val price = if (year) offer.year else offer.price
             Column {
-                SettingSwitch("Подарок другу", gift, icon = AppIcons.Heart) { gift = it }
+                SettingSwitch(tr("Подарок другу"), gift, icon = AppIcons.Heart) { gift = it }
                 Appear(gift) {
                     Box(Modifier.padding(top = 10.dp)) {
-                        InputField(to, { to = it.trim().removePrefix("@").take(24) }, "Логин получателя", icon = AppIcons.Person)
+                        InputField(to, { to = it.trim().removePrefix("@").take(24) }, tr("Логин получателя"), icon = AppIcons.Person)
                     }
                 }
             }
             if (!state.payOn) {
-                LockedPay(price) { Toast.makeText(context, "Оплата откроется совсем скоро", Toast.LENGTH_SHORT).show() }
+                LockedPay(price) { Toast.makeText(context, tr("Оплата откроется совсем скоро"), Toast.LENGTH_SHORT).show() }
                 return@Column
             }
-            AppButton(if (busy) "Подожди…" else if (gift) "Подарить за $price ₽" else "Оплатить $price ₽", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Pay) {
+            AppButton(if (busy) tr("Подожди…") else if (gift) tr("Подарить за {0} ₽", price) else tr("Оплатить {0} ₽", price), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Pay) {
                 if (busy) return@AppButton
                 if (gift && to.length < 3) {
-                    Toast.makeText(context, "Впиши логин того, кому даришь", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, tr("Впиши логин того, кому даришь"), Toast.LENGTH_SHORT).show()
                     return@AppButton
                 }
                 busy = true
@@ -588,10 +589,10 @@ private fun PlanSheet(account: Account, state: Account.State, onDismiss: () -> U
                         .onSuccess { url ->
                             runCatching {
                                 context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
-                            }.onFailure { Toast.makeText(context, "Не нашёлся браузер для оплаты", Toast.LENGTH_LONG).show() }
+                            }.onFailure { Toast.makeText(context, tr("Не нашёлся браузер для оплаты"), Toast.LENGTH_LONG).show() }
                             close()
                         }
-                        .onFailure { Toast.makeText(context, it.message ?: "Не получилось", Toast.LENGTH_LONG).show() }
+                        .onFailure { Toast.makeText(context, it.message ?: tr("Не получилось"), Toast.LENGTH_LONG).show() }
                     busy = false
                 }
             }
@@ -613,17 +614,17 @@ private fun LockedPay(price: Int, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        Icon(AppIcons.Lock, "Оплата пока закрыта", tint = AppColors.Accent.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
-        Text("Оплатить $price ₽", color = AppColors.Accent.copy(alpha = 0.8f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Icon(AppIcons.Lock, tr("Оплата пока закрыта"), tint = AppColors.Accent.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
+        Text(tr("Оплатить {0} ₽", price), color = AppColors.Accent.copy(alpha = 0.8f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
 private fun planExplain(state: Account.State, id: String, year: Boolean): String {
-    val span = if (year) "год" else "30 дней"
-    val family = if (id == "family") " В «Семье» 30 ГБ общие: добавишь до трёх читателей по логину." else ""
-    if (state.until <= 0) return "Тариф действует $span и сам не продлевается. Когда срок закончится, книги не удалятся — только новые загрузки встанут на паузу.$family"
-    val now = "Сейчас ${planTitle(state.plan)} до ${dayFormat.format(java.util.Date(state.until))}."
-    return (if (state.plan == id) "$now Оплата добавит ещё ${if (year) "год" else "30 дней"}." else "$now Оставшиеся дни пересчитаются по цене этого тарифа.") + family
+    val span = if (year) tr("год") else tr("30 дней")
+    val family = if (id == "family") tr(" В «Семье» 30 ГБ общие: добавишь до трёх читателей по логину.") else ""
+    if (state.until <= 0) return tr("Тариф действует {0} и сам не продлевается. Когда срок закончится, книги не удалятся — только новые загрузки встанут на паузу.{1}", span, family)
+    val now = tr("Сейчас {0} до {1}.", planTitle(state.plan), dayFormat.format(java.util.Date(state.until)))
+    return (if (state.plan == id) tr("{0} Оплата добавит ещё {1}.", now, if (year) tr("год") else tr("30 дней")) else tr("{0} Оставшиеся дни пересчитаются по цене этого тарифа.", now)) + family
 }
 
 @Composable
@@ -636,7 +637,7 @@ private fun PlanHelpFlag(open: Boolean, onClick: () -> Unit) {
             .liveClick(CircleShape, sound = if (open) FeedbackSound.Collapse else FeedbackSound.Expand, pressedScale = 0.86f, onClick = onClick)
             .background(bg, CircleShape),
         contentAlignment = Alignment.Center,
-    ) { Icon(AppIcons.Help, if (open) "Скрыть пояснение" else "Пояснение к тарифу", tint = tint, modifier = Modifier.size(16.dp)) }
+    ) { Icon(AppIcons.Help, if (open) tr("Скрыть пояснение") else tr("Пояснение к тарифу"), tint = tint, modifier = Modifier.size(16.dp)) }
 }
 
 @Composable
@@ -650,17 +651,17 @@ private fun FamilyFrame(account: Account, state: Account.State, family: Account.
         if (busy) return
         busy = true
         scope.launch {
-            account.familyOp(op, who).onFailure { Toast.makeText(context, it.message ?: "Не получилось", Toast.LENGTH_LONG).show() }
+            account.familyOp(op, who).onFailure { Toast.makeText(context, it.message ?: tr("Не получилось"), Toast.LENGTH_LONG).show() }
             busy = false
             login = ""
         }
     }
-    TabbedFrame("Семья", icon = AppIcons.People, trailing = { CountBadge(family.members.size + 1) }) {
+    TabbedFrame(tr("Семья"), icon = AppIcons.People, trailing = { CountBadge(family.members.size + 1) }) {
         Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (family.active && family.pool > 0) {
-                Text("Занято ${cloudSize(family.used)} из ${cloudSize(family.pool)} на всех", color = AppColors.Muted, fontSize = 13.sp)
+                Text(tr("Занято {0} из {1} на всех", cloudSize(family.used), cloudSize(family.pool)), color = AppColors.Muted, fontSize = 13.sp)
             } else if (!family.active) {
-                Text("Тариф «Семья» закончился — общее место вернётся после продления", color = AppColors.Bad, fontSize = 13.sp, lineHeight = 18.sp)
+                Text(tr("Тариф «Семья» закончился — общее место вернётся после продления"), color = AppColors.Bad, fontSize = 13.sp, lineHeight = 18.sp)
             }
             (listOf(family.owner) + family.members).forEach { who ->
                 Row(
@@ -669,22 +670,22 @@ private fun FamilyFrame(account: Account, state: Account.State, family: Account.
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Icon(if (who == family.owner) AppIcons.StarFilled else AppIcons.Person, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-                    Text(who + if (who == state.login) " · ты" else "", color = AppColors.Text, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(who + if (who == state.login) tr(" · ты") else "", color = AppColors.Text, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (owner && who != family.owner) {
                         Box(Modifier.size(40.dp).liveClick(CircleShape, sound = FeedbackSound.Close) { run("remove", who) }, contentAlignment = Alignment.Center) {
-                            Icon(AppIcons.Close, "Убрать из семьи", tint = AppColors.Muted, modifier = Modifier.size(17.dp))
+                            Icon(AppIcons.Close, tr("Убрать из семьи"), tint = AppColors.Muted, modifier = Modifier.size(17.dp))
                         }
                     }
                 }
             }
             if (owner && family.active && family.members.size < family.seats - 1) {
-                InputField(login, { login = it.trim().removePrefix("@").take(24) }, "Логин читателя", icon = AppIcons.Person)
-                AppButton(if (busy) "Подожди…" else "Добавить в семью", primary = login.length >= 3, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Add) {
+                InputField(login, { login = it.trim().removePrefix("@").take(24) }, tr("Логин читателя"), icon = AppIcons.Person)
+                AppButton(if (busy) tr("Подожди…") else tr("Добавить в семью"), primary = login.length >= 3, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Add) {
                     if (login.length >= 3) run("add", login)
                 }
             }
             if (!owner) {
-                ActionPill("Выйти из семьи", AppIcons.Close) { run("remove", "") }
+                ActionPill(tr("Выйти из семьи"), AppIcons.Close) { run("remove", "") }
             }
         }
     }
@@ -699,27 +700,27 @@ private fun EmailSheet(account: Account, state: Account.State, onDismiss: () -> 
     var sent by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     fun toast(t: String) = Toast.makeText(context, t, Toast.LENGTH_LONG).show()
-    AppSheet(onDismiss = onDismiss, title = "Почта") {
+    AppSheet(onDismiss = onDismiss, title = tr("Почта")) {
         val close = sheetClose(onDismiss)
         if (state.email.isNotEmpty()) {
-            Text("Сейчас: ${state.email}", color = AppColors.Muted, fontSize = 13.sp)
+            Text(tr("Сейчас: {0}", state.email), color = AppColors.Muted, fontSize = 13.sp)
         }
-        InputField(email, { email = it.trim().take(120) }, if (state.email.isEmpty()) "Адрес почты" else "Новый адрес", icon = AppIcons.At)
+        InputField(email, { email = it.trim().take(120) }, if (state.email.isEmpty()) tr("Адрес почты") else tr("Новый адрес"), icon = AppIcons.At)
         Appear(sent != null) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Код отправлен на ${sent.orEmpty()}", color = AppColors.Muted, fontSize = 13.sp)
-                InputField(code, { v -> code = v.filter { it.isDigit() }.take(6) }, "Код из письма", monospace = true)
+                Text(tr("Код отправлен на {0}", sent.orEmpty()), color = AppColors.Muted, fontSize = 13.sp)
+                InputField(code, { v -> code = v.filter { it.isDigit() }.take(6) }, tr("Код из письма"), monospace = true)
             }
         }
-        AppButton(if (busy) "Подожди…" else if (sent == null) "Прислать код" else "Подтвердить", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
+        AppButton(if (busy) tr("Подожди…") else if (sent == null) tr("Прислать код") else tr("Подтвердить"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
             if (busy) return@AppButton
-            if (!email.contains('@')) return@AppButton toast("Проверь адрес почты")
+            if (!email.contains('@')) return@AppButton toast(tr("Проверь адрес почты"))
             busy = true
             scope.launch {
                 if (sent == null) {
-                    account.emailSet(email).onSuccess { sent = it }.onFailure { toast(it.message ?: "Не получилось") }
+                    account.emailSet(email).onSuccess { sent = it }.onFailure { toast(it.message ?: tr("Не получилось")) }
                 } else {
-                    account.emailConfirm(code).onSuccess { toast("Почта подтверждена"); close() }.onFailure { toast(it.message ?: "Не получилось") }
+                    account.emailConfirm(code).onSuccess { toast(tr("Почта подтверждена")); close() }.onFailure { toast(it.message ?: tr("Не получилось")) }
                 }
                 busy = false
             }
@@ -740,17 +741,17 @@ fun GiftHost() {
         feedback?.play(FeedbackSound.Grow)
     }
     val done: () -> Unit = { scope.launch { app.account.giftsSeen() } }
-    AppSheet(onDismiss = done, title = "Тебе подарок") {
+    AppSheet(onDismiss = done, title = tr("Тебе подарок")) {
         val close = sheetClose(done)
         Column(
             Modifier.fillMaxWidth().fieldSurface(appCorner(18)).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            CloudShelf(0.3f, height = 64.dp, free = "подарок", freeAccent = true, stagger = 45, startDelay = 200)
-            Text("${gift.from} подарил(а) тебе «${planTitle(gift.plan)}» ${if (gift.year) "на год" else "на 30 дней"}", color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 21.sp)
-            if (state.until > 0) Text("Действует до ${dayFormat.format(java.util.Date(state.until))}", color = AppColors.Muted, fontSize = 13.sp)
+            CloudShelf(0.3f, height = 64.dp, free = tr("подарок"), freeAccent = true, stagger = 45, startDelay = 200)
+            Text(tr("{0} подарил(а) тебе «{1}» {2}", gift.from, planTitle(gift.plan), if (gift.year) tr("на год") else tr("на 30 дней")), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 21.sp)
+            if (state.until > 0) Text(tr("Действует до {0}", dayFormat.format(java.util.Date(state.until))), color = AppColors.Muted, fontSize = 13.sp)
         }
-        AppButton("Спасибо", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) { close() }
+        AppButton(tr("Спасибо"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) { close() }
     }
 }
 
@@ -767,33 +768,25 @@ fun PlanActivatedHost() {
         feedback?.play(FeedbackSound.Grow)
     }
     val grew = act.limit > act.before
-    AppSheet(onDismiss = { app.account.activated.value = null }, title = if (grew) "Полка стала больше" else "Полка продлена") {
+    AppSheet(onDismiss = { app.account.activated.value = null }, title = if (grew) tr("Полка стала больше") else tr("Полка продлена")) {
         val close = sheetClose { app.account.activated.value = null }
         Column(
             Modifier.fillMaxWidth().fieldSurface(appCorner(18)).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val before = if (grew) act.before.toFloat() / act.limit else (state.used.toFloat() / act.limit.coerceAtLeast(1)).coerceIn(0.05f, 0.6f)
-            CloudShelf(before.coerceIn(0.08f, 0.7f), height = 64.dp, free = if (grew) "+${cloudSize(act.limit - act.before)}" else "+30 дней", freeAccent = true, stagger = 45, startDelay = 200)
-            if (act.plan == "plus2") CloudShelf(0f, height = 48.dp, free = "ещё полка", freeAccent = true)
+            CloudShelf(before.coerceIn(0.08f, 0.7f), height = 64.dp, free = if (grew) "+${cloudSize(act.limit - act.before)}" else tr("+30 дней"), freeAccent = true, stagger = 45, startDelay = 200)
+            if (act.plan == "plus2") CloudShelf(0f, height = 48.dp, free = tr("ещё полка"), freeAccent = true)
             Row(Modifier.padding(top = 4.dp)) {
                 Text("${planTitle(act.plan)} · ${cloudSize(act.limit)}", color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text("до ${dayFormat.format(java.util.Date(act.until))}", color = AppColors.Muted, fontSize = 13.sp)
+                Text(tr("до {0}", dayFormat.format(java.util.Date(act.until))), color = AppColors.Muted, fontSize = 13.sp)
             }
         }
-        AppButton("Отлично", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) { close() }
+        AppButton(tr("Отлично"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) { close() }
     }
 }
 
-private fun countWord(n: Int, one: String, few: String, many: String): String {
-    val m10 = n % 10
-    val m100 = n % 100
-    return when {
-        m10 == 1 && m100 != 11 -> one
-        m10 in 2..4 && m100 !in 12..14 -> few
-        else -> many
-    }
-}
+private fun countWord(n: Int, one: String, few: String, many: String): String = com.flerty.wikiflerty.Lang.plural(n, one, few, many)
 
 @Composable
 fun ReadingNow() {
@@ -867,7 +860,7 @@ fun AccountWelcome(onDone: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-                    HeaderLabel("Аккаунт", icon = AppIcons.Person, size = 18.sp)
+                    HeaderLabel(tr("Аккаунт"), icon = AppIcons.Person, size = 18.sp)
                 }
                 SignIn(account, onLater = onDone, onSigned = onDone)
             }

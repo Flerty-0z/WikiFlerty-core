@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -74,7 +75,7 @@ internal fun ReaderTimerChip(bookId: String, hidden: Boolean, modifier: Modifier
     var summary by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(result) {
         val r = result?.takeIf { it.bookId == bookId } ?: return@LaunchedEffect
-        summary = "Сеанс: " + StatsCalc.duration(r.ms).ifBlank { "<1 мин" }
+        summary = tr("Сеанс: ") + StatsCalc.duration(r.ms).ifBlank { tr("<1 мин") }
         delay(3500)
         summary = null
     }
@@ -130,7 +131,7 @@ internal fun ReaderTimerChip(bookId: String, hidden: Boolean, modifier: Modifier
                             .height(40.dp)
                             .liveClick(shape, sound = FeedbackSound.Expand, pressedScale = 0.9f) { app.readingTimer.setFolded(false) }
                             .timerFrame(shape)
-                            .semantics { contentDescription = "Показать таймер" },
+                            .semantics { contentDescription = tr("Показать таймер") },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = 180f })
@@ -215,14 +216,14 @@ private fun TimerBody(
                 },
                 label = "timer-icon",
             ) { on ->
-                Icon(if (on) AppIcons.Pause else AppIcons.Play, if (on) "Пауза" else "Продолжить", tint = accentContent, modifier = Modifier.size(14.dp))
+                Icon(if (on) AppIcons.Pause else AppIcons.Play, if (on) tr("Пауза") else tr("Продолжить"), tint = accentContent, modifier = Modifier.size(14.dp))
             }
         }
         Box(
             Modifier
                 .size(30.dp)
                 .liveClick(CircleShape, sound = FeedbackSound.Collapse, pressedScale = 0.9f, onClick = onFold)
-                .semantics { contentDescription = "Свернуть таймер" },
+                .semantics { contentDescription = tr("Свернуть таймер") },
             contentAlignment = Alignment.Center,
         ) {
             Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(16.dp))

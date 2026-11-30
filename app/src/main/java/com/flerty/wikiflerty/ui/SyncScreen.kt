@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
@@ -57,8 +58,8 @@ fun SyncContent() {
         busy = true
         scope.launch {
             cloud.start(code, existing)
-                .onSuccess { toast(if (existing) "Подключено. ${it.describe()}" else "Синхронизация включена") }
-                .onFailure { toast(it.message ?: "Не получилось") }
+                .onSuccess { toast(if (existing) tr("Подключено. {0}", it.describe()) else tr("Синхронизация включена")) }
+                .onFailure { toast(it.message ?: tr("Не получилось")) }
             busy = false
         }
     }
@@ -66,7 +67,7 @@ fun SyncContent() {
     val scan = androidx.activity.compose.rememberLauncherForActivityResult(com.journeyapps.barcodescanner.ScanContract()) { result ->
         val raw = result.contents ?: return@rememberLauncherForActivityResult
         val code = cloud.normalize(raw.substringAfterLast(':'))
-        if (code == null) toast("Это не QR-код синхронизации WikiFlerty") else begin(code, existing = true)
+        if (code == null) toast(tr("Это не QR-код синхронизации WikiFlerty")) else begin(code, existing = true)
     }
 
     Crossfade(status.enabled) { on ->
@@ -76,13 +77,13 @@ fun SyncContent() {
                     Modifier.fillMaxWidth().fieldSurface(appCorner(20)).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    HintNote("Прогресс, заметки, закладки, словарь, статистика и настройки — одинаковые на всех твоих устройствах. Без регистрации, данные зашифрованы.", AppIcons.Cloud, framed = false)
+                    HintNote(tr("Прогресс, заметки, закладки, словарь, статистика и настройки — одинаковые на всех твоих устройствах. Без регистрации, данные зашифрованы."), AppIcons.Cloud, framed = false)
                     ListDivider()
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SyncButton("Создать код", AppIcons.Cloud, Modifier.weight(1f), filled = true, enabled = !busy) {
+                        SyncButton(tr("Создать код"), AppIcons.Cloud, Modifier.weight(1f), filled = true, enabled = !busy) {
                             begin(cloud.newCode(), existing = false)
                         }
-                        SyncButton("Ввести код", AppIcons.Lock, Modifier.weight(1f), filled = false, enabled = !busy) {
+                        SyncButton(tr("Ввести код"), AppIcons.Lock, Modifier.weight(1f), filled = false, enabled = !busy) {
                             choosing = true
                         }
                     }
@@ -90,14 +91,14 @@ fun SyncContent() {
                 Appear(busy) {
                     Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         com.flerty.wikiflerty.ui.KitSpinner(Modifier.size(16.dp), AppColors.Accent)
-                        Text("Подключаю…", color = AppColors.Muted, fontSize = 13.sp)
+                        Text(tr("Подключаю…"), color = AppColors.Muted, fontSize = 13.sp)
                     }
                 }
             } else {
                 CodeCard(status.code.orEmpty())
                 StatusRow(status) { scope.launch { cloud.syncNow() } }
                 SettingsGroup(null) {
-                    SettingSwitch("Переносить настройки", state.syncSettings, hint = "Оформление и опции чтения", icon = AppIcons.Options) { v ->
+                    SettingSwitch(tr("Переносить настройки"), state.syncSettings, hint = tr("Оформление и опции чтения"), icon = AppIcons.Options) { v ->
                         app.sync.store.update { it.copy(syncSettings = v) }
                     }
                 }
@@ -107,21 +108,21 @@ fun SyncContent() {
     }
 
     if (choosing) {
-        AppSheet(onDismiss = { choosing = false }, title = "Ввести код") {
+        AppSheet(onDismiss = { choosing = false }, title = tr("Ввести код")) {
             val close = sheetClose { choosing = false }
             SettingsGroup(null) {
-                SettingsNavRow(AppIcons.Qr, "QR-код", "", framed = false) {
+                SettingsNavRow(AppIcons.Qr, tr("QR-код"), "", framed = false) {
                     close()
                     scan.launch(
                         com.journeyapps.barcodescanner.ScanOptions()
                             .setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.QR_CODE)
-                            .setPrompt("Наведи камеру на QR-код синхронизации")
+                            .setPrompt(tr("Наведи камеру на QR-код синхронизации"))
                             .setBeepEnabled(false)
                             .setOrientationLocked(true),
                     )
                 }
                 ListDivider()
-                SettingsNavRow(AppIcons.Pencil, "Вручную", "", framed = false) {
+                SettingsNavRow(AppIcons.Pencil, tr("Вручную"), "", framed = false) {
                     close()
                     entering = true
                 }
@@ -131,7 +132,7 @@ fun SyncContent() {
 
     if (entering) {
         TextInputSheet(
-            title = "Код синхронизации",
+            title = tr("Код синхронизации"),
             initial = "",
             hint = "XXXXX-XXXXX-…",
             onDismiss = { entering = false },
@@ -140,19 +141,19 @@ fun SyncContent() {
             code = true,
         ) { input ->
             val code = cloud.normalize(input)
-            if (code == null) toast("В коде должно быть 25 символов") else begin(code, existing = true)
+            if (code == null) toast(tr("В коде должно быть 25 символов")) else begin(code, existing = true)
         }
     }
 
     removing?.let { device ->
         ConfirmSheet(
-            title = if (device.self) "Отключить этот телефон?" else "Удалить устройство?",
+            title = if (device.self) tr("Отключить этот телефон?") else tr("Удалить устройство?"),
             text = if (device.self) {
-                "Синхронизация на этом телефоне выключится. Данные на нём останутся. Чтобы подключиться снова, понадобится код."
+                tr("Синхронизация на этом телефоне выключится. Данные на нём останутся. Чтобы подключиться снова, понадобится код.")
             } else {
-                "«${device.name}» перестанет синхронизироваться при следующем подключении к интернету. Данные на нём останутся."
+                tr("«{0}» перестанет синхронизироваться при следующем подключении к интернету. Данные на нём останутся.", device.name)
             },
-            confirm = "Удалить",
+            confirm = tr("Удалить"),
             onConfirm = { cloud.removeDevice(device.id) },
             onDismiss = { removing = null },
         )
@@ -177,7 +178,7 @@ private fun CodeCard(code: String) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SettingIcon(AppIcons.Lock)
-            Text("Твой код", color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(tr("Твой код"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             val tint by androidx.compose.animation.animateColorAsState(if (help) AppColors.OnAccent else AppColors.Accent, Motion.fade(220), label = "help-tint")
             val bg by androidx.compose.animation.animateColorAsState(if (help) AppColors.Accent else AppColors.Accent.copy(alpha = 0.14f), Motion.fade(220), label = "help-bg")
             Box(
@@ -186,7 +187,7 @@ private fun CodeCard(code: String) {
                     .liveClick(androidx.compose.foundation.shape.CircleShape, sound = if (help) FeedbackSound.Collapse else FeedbackSound.Expand) { help = !help }
                     .background(bg, androidx.compose.foundation.shape.CircleShape),
                 contentAlignment = Alignment.Center,
-            ) { Icon(AppIcons.Help, "Как подключить другой телефон", tint = tint, modifier = Modifier.size(19.dp)) }
+            ) { Icon(AppIcons.Help, tr("Как подключить другой телефон"), tint = tint, modifier = Modifier.size(19.dp)) }
         }
         Text(
             code,
@@ -209,17 +210,17 @@ private fun CodeCard(code: String) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(AppIcons.Alert, null, tint = AppColors.Warn, modifier = Modifier.size(16.dp))
-            Text("Сохрани код — без него не восстановить", color = AppColors.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+            Text(tr("Сохрани код — без него не восстановить"), color = AppColors.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
                 autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppButton("Копировать", primary = true, modifier = Modifier.weight(1f)) {
+            AppButton(tr("Копировать"), primary = true, modifier = Modifier.weight(1f)) {
                 val clip = context.getSystemService(android.content.ClipboardManager::class.java)
                 clip?.setPrimaryClip(android.content.ClipData.newPlainText("WikiFlerty", code))
-                Toast.makeText(context, "Код скопирован", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr("Код скопирован"), Toast.LENGTH_SHORT).show()
             }
-            AppButton("Поделиться", primary = false, modifier = Modifier.weight(1f)) {
-                shareText(context, "Код синхронизации WikiFlerty: $code", "Код синхронизации WikiFlerty")
+            AppButton(tr("Поделиться"), primary = false, modifier = Modifier.weight(1f)) {
+                shareText(context, tr("Код синхронизации WikiFlerty: {0}", code), tr("Код синхронизации WikiFlerty"))
             }
             val shape = appCorner(12)
             Box(
@@ -236,8 +237,8 @@ private fun CodeCard(code: String) {
                 Modifier.fillMaxWidth().background(AppColors.Background.copy(alpha = 0.5f), appCorner(14)).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                HelpLine("1", "На другом телефоне: Настройки → Синхронизация → «Ввести код» → QR-код или вручную")
-                HelpLine("2", "Добавь туда те же книги — прогресс, заметки и обложки подтянутся сами")
+                HelpLine("1", tr("На другом телефоне: Настройки → Синхронизация → «Ввести код» → QR-код или вручную"))
+                HelpLine("2", tr("Добавь туда те же книги — прогресс, заметки и обложки подтянутся сами"))
             }
         }
     }
@@ -263,16 +264,16 @@ internal fun StatusRow(status: CloudSync.Status, onSync: () -> Unit) {
         SettingIcon(AppIcons.Cloud)
         Column(Modifier.weight(1f)) {
             val title = when {
-                status.running -> "Синхронизирую…"
-                status.error != null -> "Не получилось"
-                status.lastSync > 0 -> "Синхронизировано"
-                else -> "Ещё не было"
+                status.running -> tr("Синхронизирую…")
+                status.error != null -> tr("Не получилось")
+                status.lastSync > 0 -> tr("Синхронизировано")
+                else -> tr("Ещё не было")
             }
             val subtitle = when {
-                status.running -> "Секунду"
+                status.running -> tr("Секунду")
                 status.error != null -> status.error
-                status.lastSync > 0 -> SimpleDateFormat("d MMM, HH:mm", Locale.forLanguageTag("ru")).format(Date(status.lastSync))
-                else -> "Начнётся автоматически"
+                status.lastSync > 0 -> SimpleDateFormat("d MMM, HH:mm", com.flerty.wikiflerty.Lang.locale).format(Date(status.lastSync))
+                else -> tr("Начнётся автоматически")
             }
             Text(title, color = if (status.error != null && !status.running) AppColors.Bad else AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text(subtitle.orEmpty(), color = AppColors.Faint, fontSize = 12.sp, maxLines = 2)
@@ -284,7 +285,7 @@ internal fun StatusRow(status: CloudSync.Status, onSync: () -> Unit) {
                 Box(
                     Modifier.size(40.dp).liveClick(androidx.compose.foundation.shape.CircleShape, sound = FeedbackSound.Sync, onClick = onSync),
                     contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.Rotate, "Синхронизировать", tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
+                ) { Icon(AppIcons.Rotate, tr("Синхронизировать"), tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
             }
         }
     }
@@ -317,7 +318,7 @@ internal fun SyncButton(
 @Composable
 private fun QrSheet(code: String, onDismiss: () -> Unit) {
     val bitmap = remember(code) { qrBitmap("wikiflerty:sync:$code", 720) }
-    AppSheet(onDismiss = onDismiss, title = "QR-код") {
+    AppSheet(onDismiss = onDismiss, title = tr("QR-код")) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(
                 Modifier
@@ -329,7 +330,7 @@ private fun QrSheet(code: String, onDismiss: () -> Unit) {
                 if (bitmap != null) {
                     androidx.compose.foundation.Image(
                         bitmap,
-                        "QR-код синхронизации",
+                        tr("QR-код синхронизации"),
                         modifier = Modifier.fillMaxWidth(),
                         filterQuality = androidx.compose.ui.graphics.FilterQuality.None,
                     )
@@ -354,7 +355,7 @@ private fun qrBitmap(text: String, size: Int): androidx.compose.ui.graphics.Imag
 @Composable
 internal fun DevicesPanel(cloud: CloudSync, onRemove: (CloudSync.Device) -> Unit) {
     val devices by cloud.devices.collectAsStateWithLifecycle()
-    TabbedFrame("Устройства", icon = AppIcons.Phone, trailing = { CountBadge(devices.size) }) {
+    TabbedFrame(tr("Устройства"), icon = AppIcons.Phone, trailing = { CountBadge(devices.size) }) {
         Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             devices.forEach { d ->
                 androidx.compose.runtime.key(d.id) {
@@ -380,7 +381,7 @@ internal fun DevicesPanel(cloud: CloudSync, onRemove: (CloudSync.Device) -> Unit
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             )
                             Text(
-                                if (d.seen > 0) SimpleDateFormat("d MMM, HH:mm", Locale.forLanguageTag("ru")).format(Date(d.seen)) else "—",
+                                if (d.seen > 0) SimpleDateFormat("d MMM, HH:mm", com.flerty.wikiflerty.Lang.locale).format(Date(d.seen)) else "—",
                                 color = AppColors.Faint,
                                 fontSize = 12.sp,
                                 maxLines = 1,
@@ -389,7 +390,7 @@ internal fun DevicesPanel(cloud: CloudSync, onRemove: (CloudSync.Device) -> Unit
                         Box(
                             Modifier.size(38.dp).liveClick(androidx.compose.foundation.shape.CircleShape, sound = FeedbackSound.Close) { onRemove(d) },
                             contentAlignment = Alignment.Center,
-                        ) { Icon(AppIcons.Trash, "Удалить устройство", tint = AppColors.Bad, modifier = Modifier.size(18.dp)) }
+                        ) { Icon(AppIcons.Trash, tr("Удалить устройство"), tint = AppColors.Bad, modifier = Modifier.size(18.dp)) }
                     }
                 }
             }

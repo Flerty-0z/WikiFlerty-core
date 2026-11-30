@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -174,13 +175,13 @@ fun TagCloudSheet(active: List<String>, onApply: (List<String>) -> Unit, onDismi
     val chosen = picked.toList()
     val matched = remember(books, chosen) { books.count { b -> chosen.all { b.hasTag(it) } } }
     val top = counts.maxOfOrNull { it.count } ?: 1
-    AppSheet(onDismiss, title = "Теги") {
+    AppSheet(onDismiss, title = tr("Теги")) {
         val back = sheetClose(onDismiss)
         val close = LocalSheetCloseAll.current ?: back
         if (counts.isEmpty()) {
-            EmptyNote(AppIcons.Hash, "Тегов пока нет", "Добавь их в карточке книги")
+            EmptyNote(AppIcons.Hash, tr("Тегов пока нет"), tr("Добавь их в карточке книги"))
         } else {
-            TabbedFrame("Облако", icon = AppIcons.Hash, trailing = { CountBadge(counts.size) }) {
+            TabbedFrame(tr("Облако"), icon = AppIcons.Hash, trailing = { CountBadge(counts.size) }) {
                 ChipsFold(Modifier.padding(vertical = 10.dp), spacing = 7.dp) {
                     counts.forEach { t ->
                         val selected = chosen.any { it.equals(t.name, true) }
@@ -205,13 +206,13 @@ fun TagCloudSheet(active: List<String>, onApply: (List<String>) -> Unit, onDismi
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (active.isNotEmpty()) {
-                    AppButton("Сбросить", primary = false, modifier = Modifier.weight(1f), labeled = true) {
+                    AppButton(tr("Сбросить"), primary = false, modifier = Modifier.weight(1f), labeled = true) {
                         onApply(emptyList())
                         close()
                     }
                 }
                 AppButton(
-                    if (chosen.isEmpty()) "Выбери тег" else "Показать · $matched",
+                    if (chosen.isEmpty()) tr("Выбери тег") else tr("Показать · {0}", matched),
                     primary = chosen.isNotEmpty(),
                     modifier = Modifier.weight(1.4f),
                     labeled = true,
@@ -236,17 +237,17 @@ fun TagCloudSheet(active: List<String>, onApply: (List<String>) -> Unit, onDismi
                 modifier = Modifier.bringIntoViewRequester(bring),
             ) { current ->
                 if (current == null) {
-                    TabbedFrame("Тег", icon = AppIcons.Pencil) {
+                    TabbedFrame(tr("Тег"), icon = AppIcons.Pencil) {
                         Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(136.dp), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Icon(AppIcons.Hash, null, tint = AppColors.Accent.copy(alpha = 0.6f), modifier = Modifier.size(30.dp))
-                                Text("Выбери тег в облаке —\nздесь появятся его книги", color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                Text(tr("Выбери тег в облаке —\nздесь появятся его книги"), color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             }
                         }
                         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp).graphicsLayer { alpha = 0.35f }, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            TagActionTile(AppIcons.Pencil, "Имя", AppColors.Text, false, Modifier.weight(1f)) {}
-                            TagActionTile(AppIcons.Shelf, "В шкафу", AppColors.Text, false, Modifier.weight(1f)) {}
-                            TagActionTile(AppIcons.Trash, "Удалить", AppColors.Bad, false, Modifier.weight(1f)) {}
+                            TagActionTile(AppIcons.Pencil, tr("Имя"), AppColors.Text, false, Modifier.weight(1f)) {}
+                            TagActionTile(AppIcons.Shelf, tr("В шкафу"), AppColors.Text, false, Modifier.weight(1f)) {}
+                            TagActionTile(AppIcons.Trash, tr("Удалить"), AppColors.Bad, false, Modifier.weight(1f)) {}
                         }
                     }
                 } else {
@@ -256,23 +257,23 @@ fun TagCloudSheet(active: List<String>, onApply: (List<String>) -> Unit, onDismi
                     val fan = remember(books, name) { books.filter { it.hasTag(name) }.sortedByDescending { it.lastReadAt ?: it.addedAt }.take(5) }
                     TabbedFrame("#$name", icon = AppIcons.Pencil, trailing = { CountBadge(count) }) {
                         Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(136.dp), contentAlignment = Alignment.Center) {
-                            if (fan.isNotEmpty()) TagFan(fan) else Text("Книг с этим тегом нет", color = AppColors.Faint, fontSize = 13.sp)
+                            if (fan.isNotEmpty()) TagFan(fan) else Text(tr("Книг с этим тегом нет"), color = AppColors.Faint, fontSize = 13.sp)
                         }
                         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            TagActionTile(AppIcons.Pencil, "Имя", AppColors.Text, false, Modifier.weight(1f)) { rename = name }
-                            TagActionTile(AppIcons.Shelf, "В шкафу", if (pinned) AppColors.Accent else AppColors.Text, pinned, Modifier.weight(1f)) {
+                            TagActionTile(AppIcons.Pencil, tr("Имя"), AppColors.Text, false, Modifier.weight(1f)) { rename = name }
+                            TagActionTile(AppIcons.Shelf, tr("В шкафу"), if (pinned) AppColors.Accent else AppColors.Text, pinned, Modifier.weight(1f)) {
                                 app.libraryPrefs.update { p ->
                                     p.copy(tagShelves = if (!pinned) (p.tagShelves + name).distinctBy { it.lowercase() } else p.tagShelves.filterNot { it.equals(name, true) })
                                 }
                             }
-                            TagActionTile(AppIcons.Trash, "Удалить", AppColors.Bad, false, Modifier.weight(1f)) { delete = name }
+                            TagActionTile(AppIcons.Trash, tr("Удалить"), AppColors.Bad, false, Modifier.weight(1f)) { delete = name }
                         }
                     }
                 }
             }
         }
         rename?.let { name ->
-            TextInputSheet("Название тега", name, "Название тега", onDismiss = { rename = null }, icon = AppIcons.Tag, maxLength = 40) { text ->
+            TextInputSheet(tr("Название тега"), name, tr("Название тега"), onDismiss = { rename = null }, icon = AppIcons.Tag, maxLength = 40) { text ->
                 val clean = text.trim().trimStart('#').replace('|', ' ').trim()
                 if (clean.isNotEmpty() && clean != name) {
                     app.appScope.launch { app.library.renameTag(name, clean) }
@@ -289,9 +290,9 @@ fun TagCloudSheet(active: List<String>, onApply: (List<String>) -> Unit, onDismi
         }
         delete?.let { name ->
             ConfirmSheet(
-                title = "Удалить тег?",
-                text = "#$name пропадёт у всех книг. Сами книги останутся.",
-                confirm = "Удалить",
+                title = tr("Удалить тег?"),
+                text = tr("#{0} пропадёт у всех книг. Сами книги останутся.", name),
+                confirm = tr("Удалить"),
                 onConfirm = {
                     app.appScope.launch { app.library.renameTag(name, null) }
                     app.libraryPrefs.update { p ->
@@ -312,11 +313,7 @@ fun TagCloudSheet(active: List<String>, onApply: (List<String>) -> Unit, onDismi
 private fun booksWord(n: Int): String {
     val m10 = n % 10
     val m100 = n % 100
-    return when {
-        m10 == 1 && m100 != 11 -> "книга"
-        m10 in 2..4 && m100 !in 12..14 -> "книги"
-        else -> "книг"
-    }
+    return com.flerty.wikiflerty.Lang.plural(n, "книга", "книги", "книг")
 }
 
 @Composable
@@ -339,7 +336,7 @@ private fun TagRow(tag: TagCount, pinned: Boolean, onClick: () -> Unit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("#" + tag.name, color = AppColors.Text, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                "${tag.count} ${booksWord(tag.count)}" + if (pinned) " · полка в шкафу" else "",
+                "${tag.count} ${booksWord(tag.count)}" + if (pinned) tr(" · полка в шкафу") else "",
                 color = AppColors.Muted,
                 fontSize = 12.sp,
                 maxLines = 1,
@@ -416,7 +413,7 @@ fun TagActionsSheet(name: String, count: Int, onDismiss: () -> Unit) {
     var delete by remember { mutableStateOf(false) }
     val books by app.library.books.collectAsStateWithLifecycle()
     val tagged = remember(books, name) { books.filter { it.hasTag(name) }.sortedByDescending { it.lastReadAt ?: it.addedAt }.take(5) }
-    AppSheet(onDismiss, title = "Тег") {
+    AppSheet(onDismiss, title = tr("Тег")) {
         val headShape = appCorner(16)
         Row(
             Modifier.fillMaxWidth().sheetReveal().fieldSurface(headShape).padding(horizontal = 12.dp, vertical = 12.dp),
@@ -437,16 +434,16 @@ fun TagActionsSheet(name: String, count: Int, onDismiss: () -> Unit) {
             }
         }
         Row(Modifier.fillMaxWidth().sheetReveal(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TagActionTile(AppIcons.Pencil, "Имя", AppColors.Text, false, Modifier.weight(1f)) { rename = true }
-            TagActionTile(AppIcons.Shelf, "В шкафу", if (pinned) AppColors.Accent else AppColors.Text, pinned, Modifier.weight(1f)) {
+            TagActionTile(AppIcons.Pencil, tr("Имя"), AppColors.Text, false, Modifier.weight(1f)) { rename = true }
+            TagActionTile(AppIcons.Shelf, tr("В шкафу"), if (pinned) AppColors.Accent else AppColors.Text, pinned, Modifier.weight(1f)) {
                 app.libraryPrefs.update { p ->
                     p.copy(tagShelves = if (!pinned) (p.tagShelves + name).distinctBy { it.lowercase() } else p.tagShelves.filterNot { it.equals(name, true) })
                 }
             }
-            TagActionTile(AppIcons.Trash, "Удалить", AppColors.Bad, false, Modifier.weight(1f)) { delete = true }
+            TagActionTile(AppIcons.Trash, tr("Удалить"), AppColors.Bad, false, Modifier.weight(1f)) { delete = true }
         }
         if (rename) {
-            TextInputSheet("Название тега", name, "Название тега", onDismiss = { rename = false }, icon = AppIcons.Tag, maxLength = 40) { text ->
+            TextInputSheet(tr("Название тега"), name, tr("Название тега"), onDismiss = { rename = false }, icon = AppIcons.Tag, maxLength = 40) { text ->
                 val clean = text.trim().trimStart('#').replace('|', ' ').trim()
                 if (clean.isNotEmpty() && clean != name) {
                     app.appScope.launch { app.library.renameTag(name, clean) }
@@ -462,9 +459,9 @@ fun TagActionsSheet(name: String, count: Int, onDismiss: () -> Unit) {
         }
         if (delete) {
             ConfirmSheet(
-                title = "Удалить тег?",
-                text = "#$name пропадёт у всех книг. Сами книги останутся.",
-                confirm = "Удалить",
+                title = tr("Удалить тег?"),
+                text = tr("#{0} пропадёт у всех книг. Сами книги останутся.", name),
+                confirm = tr("Удалить"),
                 onConfirm = {
                     app.appScope.launch { app.library.renameTag(name, null) }
                     app.libraryPrefs.update { p ->
@@ -487,8 +484,8 @@ fun SeriesListSheet(onOpenBook: ((Book) -> Unit)?, onRead: ((Book) -> Unit)? = n
     val books by app.library.books.collectAsStateWithLifecycle()
     val list = remember(books) { seriesList(books) }
     var open by remember { mutableStateOf<String?>(null) }
-    AppSheet(onDismiss, title = "Серии") {
-        if (list.isEmpty()) EmptyNote(AppIcons.Series, "Серий пока нет", "Укажи серию в карточке книги")
+    AppSheet(onDismiss, title = tr("Серии")) {
+        if (list.isEmpty()) EmptyNote(AppIcons.Series, tr("Серий пока нет"), tr("Укажи серию в карточке книги"))
         list.chunked(2).forEach { pair ->
             Row(Modifier.fillMaxWidth().sheetReveal(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { s -> SeriesTile(s, Modifier.weight(1f)) { open = s.name } }
@@ -591,7 +588,7 @@ fun NextInSeriesCard(book: Book, series: BookSeries, coverFile: File?, modifier:
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Icon(AppIcons.Series, null, tint = AppColors.Accent, modifier = Modifier.size(13.dp))
-                Text("Дальше в серии", color = AppColors.Accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(tr("Дальше в серии"), color = AppColors.Accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
             Text(book.title, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -610,12 +607,12 @@ fun ThemesCard(books: List<Book>, yearStart: Long) {
         tagCounts(books.filter { (it.lastReadAt ?: 0L) >= yearStart || (it.finishedAt ?: 0L) >= yearStart }).take(10)
     }
     if (series.isEmpty() && tags.isEmpty()) return
-    TabbedFrame("Серии и темы", icon = AppIcons.Series, inset = false) {
+    TabbedFrame(tr("Серии и темы"), icon = AppIcons.Series, inset = false) {
         if (series.isNotEmpty()) {
             StatGrid(
                 listOf(
-                    StatCell("Серий", "${series.size}", icon = AppIcons.Series),
-                    StatCell("Завершено", "${series.count { it.complete }}", icon = AppIcons.Check),
+                    StatCell(tr("Серий"), "${series.size}", icon = AppIcons.Series),
+                    StatCell(tr("Завершено"), "${series.count { it.complete }}", icon = AppIcons.Check),
                 ),
             )
         }
@@ -665,11 +662,7 @@ private fun PodiumStep(tag: TagCount, place: Int, height: androidx.compose.ui.un
 private fun themeBooks(n: Int): String {
     val m10 = n % 10
     val m100 = n % 100
-    return when {
-        m10 == 1 && m100 != 11 -> "книга"
-        m10 in 2..4 && m100 !in 12..14 -> "книги"
-        else -> "книг"
-    }
+    return com.flerty.wikiflerty.Lang.plural(n, "книга", "книги", "книг")
 }
 
 @Composable
@@ -679,7 +672,7 @@ private fun ThemesPodium(tags: List<TagCount>) {
     Column(Modifier.padding(top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(AppIcons.Hash, null, tint = AppColors.Accent, modifier = Modifier.size(13.dp))
-            Text("Темы года", color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1)
+            Text(tr("Темы года"), color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1)
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val g = grow.value

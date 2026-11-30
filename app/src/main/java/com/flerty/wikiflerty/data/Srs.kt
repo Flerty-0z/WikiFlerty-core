@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.data
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import java.io.File
 import java.time.LocalDate
@@ -123,11 +124,11 @@ object Srs {
         val minutes = max(1, ms / MINUTE)
         val days = ms.toDouble() / DAY
         return when {
-            minutes < 60 -> "$minutes мин"
-            days < 1 -> if (minutes % 60 == 0L || minutes >= 600) "${minutes / 60} ч" else "${minutes / 60} ч ${minutes % 60} мин"
-            days < 30 -> "${days.roundToLong().coerceAtLeast(1)} дн"
-            days < 365 -> "${(days / 30).roundToLong()} мес"
-            else -> String.format(java.util.Locale.US, "%.1f г", days / 365)
+            minutes < 60 -> tr("{0} мин", minutes)
+            days < 1 -> if (minutes % 60 == 0L || minutes >= 600) tr("{0} ч", minutes / 60) else tr("{0} ч {1} мин", minutes / 60, minutes % 60)
+            days < 30 -> tr("{0} дн", days.roundToLong().coerceAtLeast(1))
+            days < 365 -> tr("{0} мес", (days / 30).roundToLong())
+            else -> String.format(java.util.Locale.US, tr("%.1f г"), days / 365)
         }
     }
 }

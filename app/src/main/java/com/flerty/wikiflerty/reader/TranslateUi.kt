@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -81,7 +82,7 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(if (info.word) AppIcons.TextSize else AppIcons.Translate, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
             Text(
-                if (info.word) "Словарь" else "Перевод",
+                if (info.word) tr("Словарь") else tr("Перевод"),
                 color = AppColors.Text,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -101,7 +102,7 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
                 Text(Translator.title(info.target), color = AppColors.Text, fontSize = 13.sp, maxLines = 1)
                 Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(12.dp))
             }
-            RoundIconButton(AppIcons.Close, "Закрыть", sound = FeedbackSound.Close, onClick = actions.onClose)
+            RoundIconButton(AppIcons.Close, tr("Закрыть"), sound = FeedbackSound.Close, onClick = actions.onClose)
         }
         AnimatedVisibility(
             visible = picking,
@@ -156,7 +157,7 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
                     val result = info.result
                     if (result != null) {
                         Text(
-                            markdown(if (info.word) result.card().ifBlank { "Значение не найдено" } else result.text),
+                            markdown(if (info.word) result.card().ifBlank { tr("Значение не найдено") } else result.text),
                             color = AppColors.Text,
                             fontSize = 16.sp,
                             lineHeight = 23.sp,
@@ -166,8 +167,8 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
                 }
                 else -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 10.dp)) {
                     Icon(AppIcons.Alert, null, tint = AppColors.Muted, modifier = Modifier.size(18.dp))
-                    Text(info.error ?: "Не удалось перевести", color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 8.dp))
-                    RoundIconButton(AppIcons.Rotate, "Повторить", sound = FeedbackSound.Go, onClick = actions.onRetry)
+                    Text(info.error ?: tr("Не удалось перевести"), color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                    RoundIconButton(AppIcons.Rotate, tr("Повторить"), sound = FeedbackSound.Go, onClick = actions.onRetry)
                 }
             }
         }
@@ -184,7 +185,7 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
                         .liveClick(shape, sound = FeedbackSound.Copy, onClick = actions.onCopy)
                         .fieldSurface(shape),
                     contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.Copy, "Копировать", tint = AppColors.Text, modifier = Modifier.size(20.dp)) }
+                ) { Icon(AppIcons.Copy, tr("Копировать"), tint = AppColors.Text, modifier = Modifier.size(20.dp)) }
                 Box(
                     Modifier
                         .weight(1f)
@@ -197,10 +198,10 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (saved) {
                                 Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-                                Text("В словаре", color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                Text(tr("В словаре"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             } else {
                                 Icon(AppIcons.TextSize, null, tint = accentContent, modifier = Modifier.size(18.dp))
-                                Text("В словарь", color = accentContent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                Text(tr("В словарь"), color = accentContent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }

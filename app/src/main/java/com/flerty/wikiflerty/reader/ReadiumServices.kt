@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import java.io.File
 import org.readium.r2.shared.publication.Locator
@@ -36,7 +37,7 @@ class ReadiumServices(context: Context) {
 
     suspend fun open(file: File): Result<Publication> {
         val asset = assetRetriever.retrieve(file).getOrElse {
-            return Result.failure(Exception("Формат файла не распознан (${it.message})"))
+            return Result.failure(Exception(tr("Формат файла не распознан ({0})", it.message)))
         }
         val publication = publicationOpener.open(
             asset,
@@ -50,7 +51,7 @@ class ReadiumServices(context: Context) {
             },
         ).getOrElse {
             asset.close()
-            return Result.failure(Exception("Не удалось открыть книгу (${it.message})"))
+            return Result.failure(Exception(tr("Не удалось открыть книгу ({0})", it.message)))
         }
         return Result.success(publication)
     }

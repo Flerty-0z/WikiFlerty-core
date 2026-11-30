@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.system
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
@@ -16,13 +17,13 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 enum class AmbientSound(val id: String, val title: String, val emoji: String, val res: Int) {
-    Rain("rain", "Дождь", "🌧️", R.raw.amb_rain),
-    Storm("storm", "Гроза", "⛈️", R.raw.amb_storm),
-    Fire("fire", "Камин", "🔥", R.raw.amb_fire),
-    Waves("waves", "Волны", "🌊", R.raw.amb_waves),
-    Forest("forest", "Лес", "🌲", R.raw.amb_forest),
-    Wind("wind", "Ветер", "💨", R.raw.amb_wind),
-    Stream("stream", "Ручей", "🏞️", R.raw.amb_stream);
+    Rain("rain", tr("Дождь"), "🌧️", R.raw.amb_rain),
+    Storm("storm", tr("Гроза"), "⛈️", R.raw.amb_storm),
+    Fire("fire", tr("Камин"), "🔥", R.raw.amb_fire),
+    Waves("waves", tr("Волны"), "🌊", R.raw.amb_waves),
+    Forest("forest", tr("Лес"), "🌲", R.raw.amb_forest),
+    Wind("wind", tr("Ветер"), "💨", R.raw.amb_wind),
+    Stream("stream", tr("Ручей"), "🏞️", R.raw.amb_stream);
 
     companion object {
         fun of(id: String) = entries.firstOrNull { it.id == id }
@@ -32,12 +33,12 @@ enum class AmbientSound(val id: String, val title: String, val emoji: String, va
 data class AmbientPreset(val title: String, val emoji: String, val mix: Map<AmbientSound, Float>)
 
 val AmbientPresets = listOf(
-    AmbientPreset("Уютный вечер", "🛋️", mapOf(AmbientSound.Fire to 0.8f, AmbientSound.Rain to 0.35f)),
-    AmbientPreset("Шторм", "⛈️", mapOf(AmbientSound.Storm to 0.85f, AmbientSound.Wind to 0.45f)),
-    AmbientPreset("Лес у ручья", "🌿", mapOf(AmbientSound.Forest to 0.7f, AmbientSound.Stream to 0.5f)),
-    AmbientPreset("Морской бриз", "🏖️", mapOf(AmbientSound.Waves to 0.8f, AmbientSound.Wind to 0.3f)),
-    AmbientPreset("Дождь в лесу", "🍃", mapOf(AmbientSound.Rain to 0.6f, AmbientSound.Forest to 0.4f)),
-    AmbientPreset("Гроза у камина", "🕯️", mapOf(AmbientSound.Fire to 0.7f, AmbientSound.Storm to 0.35f)),
+    AmbientPreset(tr("Уютный вечер"), "🛋️", mapOf(AmbientSound.Fire to 0.8f, AmbientSound.Rain to 0.35f)),
+    AmbientPreset(tr("Шторм"), "⛈️", mapOf(AmbientSound.Storm to 0.85f, AmbientSound.Wind to 0.45f)),
+    AmbientPreset(tr("Лес у ручья"), "🌿", mapOf(AmbientSound.Forest to 0.7f, AmbientSound.Stream to 0.5f)),
+    AmbientPreset(tr("Морской бриз"), "🏖️", mapOf(AmbientSound.Waves to 0.8f, AmbientSound.Wind to 0.3f)),
+    AmbientPreset(tr("Дождь в лесу"), "🍃", mapOf(AmbientSound.Rain to 0.6f, AmbientSound.Forest to 0.4f)),
+    AmbientPreset(tr("Гроза у камина"), "🕯️", mapOf(AmbientSound.Fire to 0.7f, AmbientSound.Storm to 0.35f)),
 )
 
 class AmbientPlayer(private val context: Context) {

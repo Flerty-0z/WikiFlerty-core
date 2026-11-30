@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.layout.ContentScale
@@ -65,11 +66,11 @@ private val Good get() = AppColors.Good
 private val Bad get() = AppColors.Bad
 
 private val TranslateLanguages = listOf(
-    "русский", "английский", "немецкий", "французский", "испанский", "итальянский", "португальский",
-    "польский", "чешский", "украинский", "белорусский", "казахский", "узбекский", "киргизский",
-    "татарский", "азербайджанский", "армянский", "грузинский", "турецкий", "арабский", "персидский",
-    "иврит", "хинди", "китайский", "японский", "корейский", "вьетнамский", "индонезийский",
-    "нидерландский", "шведский", "норвежский", "финский", "греческий", "латинский",
+    tr("русский"), tr("английский"), tr("немецкий"), tr("французский"), tr("испанский"), tr("итальянский"), tr("португальский"),
+    tr("польский"), tr("чешский"), tr("украинский"), tr("белорусский"), tr("казахский"), tr("узбекский"), tr("киргизский"),
+    tr("татарский"), tr("азербайджанский"), tr("армянский"), tr("грузинский"), tr("турецкий"), tr("арабский"), tr("персидский"),
+    tr("иврит"), tr("хинди"), tr("китайский"), tr("японский"), tr("корейский"), tr("вьетнамский"), tr("индонезийский"),
+    tr("нидерландский"), tr("шведский"), tr("норвежский"), tr("финский"), tr("греческий"), tr("латинский"),
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -82,7 +83,7 @@ fun AiSettingsContent(ai: AiManager, modifier: Modifier = Modifier) {
     var showAll by remember { mutableStateOf(false) }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        HintNote("Вставь ключ любой нейросети — приложение само поймёт, чья она. Ключ хранится зашифрованным только на телефоне.", AppIcons.Lock)
+        HintNote(tr("Вставь ключ любой нейросети — приложение само поймёт, чья она. Ключ хранится зашифрованным только на телефоне."), AppIcons.Lock)
 
         QuickConnectCard(ai) { expanded = it.id }
 
@@ -105,7 +106,7 @@ fun AiSettingsContent(ai: AiManager, modifier: Modifier = Modifier) {
         }
 
         if (connected.isNotEmpty()) {
-            TabbedFrame("Подключены", icon = AppIcons.Sparkle, trailing = { CountBadge(connected.size) }) {
+            TabbedFrame(tr("Подключены"), icon = AppIcons.Sparkle, trailing = { CountBadge(connected.size) }) {
                 Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     connected.forEach { card(it) }
                 }
@@ -114,7 +115,7 @@ fun AiSettingsContent(ai: AiManager, modifier: Modifier = Modifier) {
         AllProvidersRow(all, connected.size) { showAll = true }
 
         if (showAll) {
-            AppSheet(onDismiss = { showAll = false }, title = "Нейросети") {
+            AppSheet(onDismiss = { showAll = false }, title = tr("Нейросети")) {
                 all.forEach { card(it) }
                 LocalKinds.forEach { kind ->
                     LocalCard(ai, kind, expanded == "local:" + kind.id) { expanded = if (expanded == "local:" + kind.id) null else "local:" + kind.id }
@@ -124,23 +125,23 @@ fun AiSettingsContent(ai: AiManager, modifier: Modifier = Modifier) {
         }
 
         Spacer(Modifier.height(4.dp))
-        SettingsGroup("Ответы") {
+        SettingsGroup(tr("Ответы")) {
             PickerRow(
-                label = "Длина ответов",
+                label = tr("Длина ответов"),
                 icon = AppIcons.Length,
                 options = listOf(
-                    PickerOption("short", "Кратко", "2–5 предложений, только суть"),
-                    PickerOption("detailed", "Подробно", "Развёрнуто, с примерами"),
+                    PickerOption("short", tr("Кратко"), tr("2–5 предложений, только суть")),
+                    PickerOption("detailed", tr("Подробно"), tr("Развёрнуто, с примерами")),
                 ),
                 selectedId = if (settings.style == "detailed") "detailed" else "short",
             ) { id -> ai.store.update { it.copy(style = id) } }
             PickerRow(
-                label = "Переводить на",
+                label = tr("Переводить на"),
                 icon = AppIcons.Translate,
                 options = TranslateLanguages.map { PickerOption(it, it.replaceFirstChar { c -> c.uppercase() }) },
                 selectedId = settings.translateTo,
             ) { language -> ai.store.update { it.copy(translateTo = language) } }
-            SettingSwitch("Без спойлеров", settings.noSpoilers, hint = "ИИ знает только то, что ты уже прочитал", icon = AppIcons.Lock) { v ->
+            SettingSwitch(tr("Без спойлеров"), settings.noSpoilers, hint = tr("ИИ знает только то, что ты уже прочитал"), icon = AppIcons.Lock) { v ->
                 ai.store.update { it.copy(noSpoilers = v) }
             }
         }
@@ -187,11 +188,11 @@ private fun ProviderCard(
             Column(Modifier.weight(1f)) {
                 Text(provider.title, color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 val status = when {
-                    check is KeyCheck.Loading -> "Проверяю ключ…"
-                    check is KeyCheck.Failed -> "Ошибка ключа"
-                    hasKey && isDefault -> "Подключено · основная · $selectedModel"
-                    hasKey -> "Подключено · $selectedModel"
-                    else -> "${provider.company} · нет ключа"
+                    check is KeyCheck.Loading -> tr("Проверяю ключ…")
+                    check is KeyCheck.Failed -> tr("Ошибка ключа")
+                    hasKey && isDefault -> tr("Подключено · основная · {0}", selectedModel)
+                    hasKey -> tr("Подключено · {0}", selectedModel)
+                    else -> tr("{0} · нет ключа", provider.company)
                 }
                 Text(
                     status,
@@ -244,7 +245,7 @@ private fun ProviderCard(
                             Box {
                                 if (keyInput.isEmpty()) {
                                     Text(
-                                        if (hasKey) "Ключ сохранён" else "Вставь API-ключ",
+                                        if (hasKey) tr("Ключ сохранён") else tr("Вставь API-ключ"),
                                         color = AppColors.Faint,
                                         fontSize = 14.sp,
                                         maxLines = 1,
@@ -261,7 +262,7 @@ private fun ProviderCard(
                     ) {
                         Icon(
                             if (showKey) AppIcons.EyeOff else AppIcons.Eye,
-                            contentDescription = if (showKey) "Скрыть ключ" else "Показать ключ",
+                            contentDescription = if (showKey) tr("Скрыть ключ") else tr("Показать ключ"),
                             tint = AppColors.Muted,
                             modifier = Modifier.size(20.dp),
                         )
@@ -287,7 +288,7 @@ private fun ProviderCard(
                             .background(if (keyInput.isNotBlank() || hasKey) AppColors.Accent else AppColors.Line),
                         contentAlignment = Alignment.Center,
                     ) {
-                        ActionLabel(if (keyInput.isNotBlank()) "Сохранить" else "Проверить", AppColors.OnAccent, fontSize = 14.sp, iconSize = 20.dp, icon = if (keyInput.isNotBlank()) AppIcons.Check else AppIcons.Search)
+                        ActionLabel(if (keyInput.isNotBlank()) tr("Сохранить") else tr("Проверить"), AppColors.OnAccent, fontSize = 14.sp, iconSize = 20.dp, icon = if (keyInput.isNotBlank()) AppIcons.Check else AppIcons.Search)
                     }
                     if (hasKey || provider.custom) {
                         Box(
@@ -300,14 +301,14 @@ private fun ProviderCard(
                                 .padding(horizontal = 14.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            ActionLabel("Удалить", Bad, iconSize = 20.dp)
+                            ActionLabel(tr("Удалить"), Bad, iconSize = 20.dp)
                         }
                     }
                 }
 
                 when (check) {
                     is KeyCheck.Failed -> Text(check.message, color = Bad, fontSize = 13.sp, lineHeight = 18.sp)
-                    is KeyCheck.Ok -> Text("Ключ работает · моделей: ${check.models}", color = Good, fontSize = 13.sp)
+                    is KeyCheck.Ok -> Text(tr("Ключ работает · моделей: {0}", check.models), color = Good, fontSize = 13.sp)
                     else -> Unit
                 }
 
@@ -321,7 +322,7 @@ private fun ProviderCard(
                     )
                 } else {
                     Text(
-                        "Получить ключ на сайте ${provider.company} ›",
+                        tr("Получить ключ на сайте {0} ›", provider.company),
                         color = AppColors.Accent,
                         fontSize = 13.sp,
                         maxLines = 1,
@@ -344,18 +345,18 @@ private fun ProviderCard(
                                 .border(1.dp, AppColors.Accent.copy(alpha = 0.33f), appCorner(12)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            ActionLabel("Сделать основной", AppColors.Accent, fontSize = 14.sp, iconSize = 20.dp)
+                            ActionLabel(tr("Сделать основной"), AppColors.Accent, fontSize = 14.sp, iconSize = 20.dp)
                         }
                     }
                     PickerRow(
-                        label = "Модель",
+                        label = tr("Модель"),
                         icon = AppIcons.Sparkle,
                         options = models.map { PickerOption(it.id, it.name, it.id.takeIf { id -> id != it.name }) },
                         selectedId = selectedModel,
                         searchable = models.size > 8,
                     ) { id -> ai.store.update { it.copy(models = it.models + (provider.id to id)) } }
                     if (!loadedModels && !provider.custom) {
-                        HintNote("Полный список — после «Проверить»", AppIcons.Info)
+                        HintNote(tr("Полный список — после «Проверить»"), AppIcons.Info)
                     }
                 }
             }
@@ -415,7 +416,7 @@ private fun AllProvidersRow(all: List<AiProvider>, connected: Int, onClick: () -
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                if (connected == 0) "Все нейросети" else "Ещё нейросети",
+                if (connected == 0) tr("Все нейросети") else tr("Ещё нейросети"),
                 color = AppColors.Text,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -479,7 +480,7 @@ internal fun InputField(
                     Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(icon, null, tint = AppColors.Faint, modifier = Modifier.size(19.dp)) }
                 } else {
                     Box(Modifier.size(32.dp).liveClick(CircleShape, sound = FeedbackSound.Close) { onValueChange("") }, contentAlignment = Alignment.Center) {
-                        Icon(AppIcons.Close, "Очистить", tint = AppColors.Muted, modifier = Modifier.size(17.dp))
+                        Icon(AppIcons.Close, tr("Очистить"), tint = AppColors.Muted, modifier = Modifier.size(17.dp))
                     }
                 }
             }
@@ -491,7 +492,7 @@ internal fun InputField(
             ) {
                 Icon(
                     if (show) AppIcons.EyeOff else AppIcons.Eye,
-                    contentDescription = if (show) "Скрыть ключ" else "Показать ключ",
+                    contentDescription = if (show) tr("Скрыть ключ") else tr("Показать ключ"),
                     tint = AppColors.Muted,
                     modifier = Modifier.size(20.dp),
                 )
@@ -538,25 +539,25 @@ private fun QuickConnectCard(ai: AiManager, onConnected: (AiProvider) -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(AppIcons.Sparkle, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
-            Text("Подключить нейросеть", color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(tr("Подключить нейросеть"), color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         InputField(
             value = key,
             onValueChange = { key = it.trim(); result = null },
-            placeholder = "Вставь API-ключ",
+            placeholder = tr("Вставь API-ключ"),
             secret = true,
         )
-        ActionButton("Подключить", enabled = key.isNotBlank(), busy = busy) {
+        ActionButton(tr("Подключить"), enabled = key.isNotBlank(), busy = busy) {
             busy = true
             result = null
             scope.launch {
                 ai.detect(key)
                     .onSuccess {
-                        result = true to "Подключено: ${it.title}"
+                        result = true to tr("Подключено: {0}", it.title)
                         key = ""
                         onConnected(it)
                     }
-                    .onFailure { result = false to (it.message ?: "Не получилось") }
+                    .onFailure { result = false to (it.message ?: tr("Не получилось")) }
                 busy = false
             }
         }
@@ -600,8 +601,8 @@ private fun CustomCard(ai: AiManager, expanded: Boolean, onExpand: () -> Unit) {
                 Text("+", color = AppColors.Accent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
             Column(Modifier.weight(1f)) {
-                Text("Другое", color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Text("Своя нейросеть по адресу", color = AppColors.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(tr("Другое"), color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("Своя нейросеть по адресу"), color = AppColors.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Icon(
                 AppIcons.Chevron,
@@ -615,11 +616,11 @@ private fun CustomCard(ai: AiManager, expanded: Boolean, onExpand: () -> Unit) {
                 Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                InputField(url, { url = it.trim(); error = null }, "Адрес: api.example.com/v1", monospace = true)
-                InputField(key, { key = it.trim(); error = null }, "API-ключ", secret = true)
-                InputField(title, { title = it }, "Название (необязательно)")
-                InputField(model, { model = it.trim() }, "Модель (необязательно)", monospace = true)
-                ActionButton("Подключить", enabled = url.isNotBlank(), busy = busy) {
+                InputField(url, { url = it.trim(); error = null }, tr("Адрес: api.example.com/v1"), monospace = true)
+                InputField(key, { key = it.trim(); error = null }, tr("API-ключ"), secret = true)
+                InputField(title, { title = it }, tr("Название (необязательно)"))
+                InputField(model, { model = it.trim() }, tr("Модель (необязательно)"), monospace = true)
+                ActionButton(tr("Подключить"), enabled = url.isNotBlank(), busy = busy) {
                     busy = true
                     error = null
                     scope.launch {
@@ -628,12 +629,12 @@ private fun CustomCard(ai: AiManager, expanded: Boolean, onExpand: () -> Unit) {
                                 title = ""; url = ""; key = ""; model = ""
                                 onExpand()
                             }
-                            .onFailure { error = it.message ?: "Не получилось" }
+                            .onFailure { error = it.message ?: tr("Не получилось") }
                         busy = false
                     }
                 }
                 error?.let { Text(it, color = Bad, fontSize = 13.sp, lineHeight = 18.sp) }
-                HintNote("Подойдёт любой сервис с OpenAI-совместимым API")
+                HintNote(tr("Подойдёт любой сервис с OpenAI-совместимым API"))
             }
         }
     }
@@ -642,8 +643,8 @@ private fun CustomCard(ai: AiManager, expanded: Boolean, onExpand: () -> Unit) {
 private class LocalKind(val id: String, val title: String, val port: Int, val hint: String)
 
 private val LocalKinds = listOf(
-    LocalKind("ollama", "Ollama", 11434, "На компьютере запусти Ollama с OLLAMA_HOST=0.0.0.0. Телефон — в той же Wi-Fi сети"),
-    LocalKind("lmstudio", "LM Studio", 1234, "На компьютере: Developer → Start Server и «Serve on Local Network». Телефон — в той же Wi-Fi сети"),
+    LocalKind("ollama", "Ollama", 11434, tr("На компьютере запусти Ollama с OLLAMA_HOST=0.0.0.0. Телефон — в той же Wi-Fi сети")),
+    LocalKind("lmstudio", "LM Studio", 1234, tr("На компьютере: Developer → Start Server и «Serve on Local Network». Телефон — в той же Wi-Fi сети")),
 )
 
 @Composable
@@ -673,7 +674,7 @@ private fun LocalCard(ai: AiManager, kind: LocalKind, expanded: Boolean, onExpan
             ProviderIcon(probe, 38.dp)
             Column(Modifier.weight(1f)) {
                 Text(kind.title, color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Text("Локально, без ключа", color = AppColors.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(tr("Локально, без ключа"), color = AppColors.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Icon(
                 AppIcons.Chevron,
@@ -687,9 +688,9 @@ private fun LocalCard(ai: AiManager, kind: LocalKind, expanded: Boolean, onExpan
                 Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                InputField(url, { url = it.trim(); error = null }, "IP компьютера: 192.168.1.5", monospace = true)
-                InputField(model, { model = it.trim() }, "Модель (необязательно)", monospace = true)
-                ActionButton("Подключить", enabled = url.isNotBlank(), busy = busy) {
+                InputField(url, { url = it.trim(); error = null }, tr("IP компьютера: 192.168.1.5"), monospace = true)
+                InputField(model, { model = it.trim() }, tr("Модель (необязательно)"), monospace = true)
+                ActionButton(tr("Подключить"), enabled = url.isNotBlank(), busy = busy) {
                     busy = true
                     error = null
                     scope.launch {
@@ -698,7 +699,7 @@ private fun LocalCard(ai: AiManager, kind: LocalKind, expanded: Boolean, onExpan
                                 url = ""; model = ""
                                 onExpand()
                             }
-                            .onFailure { error = it.message ?: "Не получилось" }
+                            .onFailure { error = it.message ?: tr("Не получилось") }
                         busy = false
                     }
                 }
@@ -731,8 +732,8 @@ private fun ReturnSettings() {
     val context = LocalContext.current
     var on by remember { mutableStateOf(com.flerty.wikiflerty.system.ReturnNotify.enabled(context)) }
     val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
-    SettingsGroup("Возврат к книге") {
-        SettingSwitch("Напомнить о книге", on, hint = "Через 7 дней без чтения — на чём ты остановился", icon = AppIcons.Bell) { v ->
+    SettingsGroup(tr("Возврат к книге")) {
+        SettingSwitch(tr("Напомнить о книге"), on, hint = tr("Через 7 дней без чтения — на чём ты остановился"), icon = AppIcons.Bell) { v ->
             on = v
             com.flerty.wikiflerty.system.ReturnNotify.setEnabled(context, v)
             if (v && android.os.Build.VERSION.SDK_INT >= 33) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)

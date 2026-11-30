@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -101,7 +102,7 @@ fun CloudShelf(
     fraction: Float,
     modifier: Modifier = Modifier,
     height: Dp = 92.dp,
-    free: String? = "свободно",
+    free: String? = tr("свободно"),
     freeAccent: Boolean = false,
     seed: Int = 0,
     stagger: Long = 55,
@@ -182,7 +183,7 @@ fun ShelfSyncScene(modifier: Modifier = Modifier) {
         }
     }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Device("телефон", listOf(36.dp to 0, 44.dp to 1, 32.dp to 2), 0f)
+        Device(tr("телефон"), listOf(36.dp to 0, 44.dp to 1, 32.dp to 2), 0f)
         BoxWithConstraints(Modifier.weight(1f).height(96.dp)) {
             val span = maxWidth - 20.dp
             Box(Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 10.dp).height(1.dp).dashedFrame(AppColors.PanelBorder, 0.dp))
@@ -207,6 +208,6 @@ fun ShelfSyncScene(modifier: Modifier = Modifier) {
                 )
             }
         }
-        Device("планшет", listOf(44.dp to 1), if (still) 1f else ((p - 0.78f) / 0.12f).coerceIn(0f, 1f))
+        Device(tr("планшет"), listOf(44.dp to 1), if (still) 1f else ((p - 0.78f) / 0.12f).coerceIn(0f, 1f))
     }
 }

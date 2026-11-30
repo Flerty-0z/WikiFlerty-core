@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,10 +45,10 @@ fun ReminderSheet(onDismiss: () -> Unit) {
         pending?.let { ReadingReminder.set(context, it) }
         pending = null
     }
-    AppSheet(onDismiss, title = "Напоминание") {
+    AppSheet(onDismiss, title = tr("Напоминание")) {
         val close = sheetClose(onDismiss)
         SettingsGroup(null) {
-            SettingSwitch("Напоминать", on, icon = AppIcons.Bell) { on = it }
+            SettingSwitch(tr("Напоминать"), on, icon = AppIcons.Bell) { on = it }
         }
         AnimatedVisibility(visible = on, enter = expandVertically(Motion.tween(280)) + fadeIn(Motion.fade(220)), exit = shrinkVertically(Motion.tween(220)) + fadeOut(Motion.fade(160))) {
             Column(
@@ -69,7 +70,7 @@ fun ReminderSheet(onDismiss: () -> Unit) {
                 )
             }
         }
-        AppButton("Сохранить", primary = true, modifier = Modifier.fillMaxWidth()) {
+        AppButton(tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth()) {
             val value = if (on) state.hour * 60 + state.minute else -1
             if (value >= 0 && Build.VERSION.SDK_INT >= 33 &&
                 context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED

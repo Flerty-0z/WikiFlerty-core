@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.system
 
+import com.flerty.wikiflerty.tr
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -39,10 +40,10 @@ object TariffNotify {
     }
 
     fun title(plan: String) = when (plan) {
-        "plus" -> "Облако+"
-        "plus2" -> "Облако++"
-        "family" -> "Семья"
-        else -> "Тариф"
+        "plus" -> tr("Облако+")
+        "plus2" -> tr("Облако++")
+        "family" -> tr("Семья")
+        else -> tr("Тариф")
     }
 
     fun left(until: Long, now: Long = System.currentTimeMillis()): Int = kotlin.math.ceil((until - now).toDouble() / DAY).toInt()
@@ -61,11 +62,11 @@ object TariffNotify {
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(CHANNEL) == null) {
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Тариф облака", NotificationManager.IMPORTANCE_DEFAULT))
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, tr("Тариф облака"), NotificationManager.IMPORTANCE_DEFAULT))
         }
         val name = title(state.plan)
-        val head = if (stage == "last") "$name заканчивается завтра" else "$name закончится через ${days} дн."
-        val text = "Книги в облаке останутся, но загружать новые сверх 500 МБ не получится. Продлить можно заранее — дни прибавятся"
+        val head = if (stage == "last") tr("{0} заканчивается завтра", name) else tr("{0} закончится через {1} дн.", name, days)
+        val text = tr("Книги в облаке останутся, но загружать новые сверх 500 МБ не получится. Продлить можно заранее — дни прибавятся")
         val tap = PendingIntent.getActivity(
             context,
             REQUEST + 1,

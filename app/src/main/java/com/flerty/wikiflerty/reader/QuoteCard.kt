@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -22,15 +23,15 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 enum class QuoteFormat(val id: String, val title: String, val width: Int, val height: Int) {
-    Square("square", "Квадрат", 1080, 1080),
-    Story("story", "Сторис", 1080, 1920),
+    Square("square", tr("Квадрат"), 1080, 1080),
+    Story("story", tr("Сторис"), 1080, 1920),
 }
 
 enum class QuoteLook(val id: String, val title: String) {
-    App("app", "Тема"),
-    Accent("accent", "Акцент"),
-    Paper("paper", "Бумага"),
-    Night("night", "Ночь"),
+    App("app", tr("Тема")),
+    Accent("accent", tr("Акцент")),
+    Paper("paper", tr("Бумага")),
+    Night("night", tr("Ночь")),
 }
 
 data class QuoteDraft(

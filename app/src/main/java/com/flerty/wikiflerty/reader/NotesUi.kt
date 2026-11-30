@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.ui.draw.rotate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateContentSize
@@ -159,14 +160,14 @@ fun SelectionMenu(markerColor: Long, palette: List<Long>, actions: NoteActions, 
                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     if (open) {
-                        MenuAction("Назад", sound = FeedbackSound.Back, onClick = { expanded = false; colors = false }) {
+                        MenuAction(tr("Назад"), sound = FeedbackSound.Back, onClick = { expanded = false; colors = false }) {
                             Icon(AppIcons.Back, null, tint = AppColors.Muted, modifier = Modifier.size(20.dp))
                         }
                         more.forEach { SelectionAction(it, markerColor, actions, colors) { colors = !colors } }
                     } else {
                         main.forEach { SelectionAction(it, markerColor, actions, colors) { colors = !colors } }
                         if (more.isNotEmpty()) {
-                            MenuAction("Ещё", sound = FeedbackSound.More, onClick = { expanded = true; colors = false }) {
+                            MenuAction(tr("Ещё"), sound = FeedbackSound.More, onClick = { expanded = true; colors = false }) {
                                 Icon(AppIcons.More, null, tint = AppColors.Text, modifier = Modifier.size(22.dp))
                             }
                         }
@@ -291,9 +292,9 @@ fun BookNotesList(
 ) {
     if (notes.isEmpty()) {
         Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Пока нет заметок", color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Пока нет заметок"), color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                "Выдели текст → «Заметка» или «Маркер».",
+                tr("Выдели текст → «Заметка» или «Маркер»."),
                 color = AppColors.Muted,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -317,7 +318,7 @@ fun NoteCard(
     onEdit: (() -> Unit)?,
     subtitle: String? = null,
     editIcon: androidx.compose.ui.graphics.vector.ImageVector = AppIcons.Pencil,
-    editLabel: String = "Изменить заметку",
+    editLabel: String = tr("Изменить заметку"),
     pages: Int = 0,
     pill: Boolean = false,
     footer: (@Composable () -> Unit)? = null,
@@ -385,7 +386,7 @@ fun NoteCard(
                             expanded,
                             transitionSpec = { androidx.compose.animation.fadeIn(Motion.tween(220)) togetherWith androidx.compose.animation.fadeOut(Motion.tween(160)) },
                             label = "note-more-label",
-                        ) { open -> Text(if (open) "Свернуть" else "Развернуть", color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+                        ) { open -> Text(if (open) tr("Свернуть") else tr("Развернуть"), color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
                         val turn by animateFloatAsState(if (expanded) -90f else 90f, Motion.tween(240), label = "note-more")
                         Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp).rotate(turn))
                     }
@@ -482,7 +483,7 @@ fun NoteEditor(
                     ) {
                         Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = 90f + turn })
                         androidx.compose.animation.AnimatedContent(quoteOpen, label = "quote-label") { open ->
-                            Text(if (open) "Свернуть" else "Весь текст", color = AppColors.Accent, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text(if (open) tr("Свернуть") else tr("Весь текст"), color = AppColors.Accent, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -503,7 +504,7 @@ fun NoteEditor(
             decorationBox = { inner ->
                 Box {
                     if (text.isEmpty()) {
-                        Text("Твоя мысль об этом месте…", color = AppColors.Faint, fontSize = 15.sp)
+                        Text(tr("Твоя мысль об этом месте…"), color = AppColors.Faint, fontSize = 15.sp)
                     }
                     inner()
                 }
@@ -524,13 +525,13 @@ fun NoteEditor(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (color !in palette) {
-                    PaletteDot(color, "Текущий цвет", selected = editing == null, showSettings = false) { editing = null }
+                    PaletteDot(color, tr("Текущий цвет"), selected = editing == null, showSettings = false) { editing = null }
                 }
                 palette.forEachIndexed { index, value ->
                     val selected = color == value && editing == null || editing == index
                     PaletteDot(
                         value = if (editing == index) edited else value,
-                        name = "Цвет ${index + 1}",
+                        name = tr("Цвет {0}", index + 1),
                         selected = selected,
                         showSettings = selected,
                     ) {
@@ -550,7 +551,7 @@ fun NoteEditor(
                             .size(40.dp)
                             .liveClick(CircleShape, sound = FeedbackSound.Add) { if (editing == -1) editing = null else startEdit(-1) }
                             .dashedCircle(if (editing == -1) AppColors.Accent else AppColors.Faint)
-                            .semantics { contentDescription = "Добавить цвет" },
+                            .semantics { contentDescription = tr("Добавить цвет") },
                         contentAlignment = Alignment.Center,
                     ) {
                         if (editing == -1) {
@@ -611,7 +612,7 @@ fun NoteEditor(
                     .size(width = 56.dp, height = 52.dp)
                     .liveClick(shape, sound = FeedbackSound.Trash) { if (id != null) onDelete(id) else onCancel() }
                     .border(1.dp, if (id != null) AppColors.Bad.copy(alpha = 0.45f) else AppColors.Line, shape)
-                    .semantics { contentDescription = if (id != null) "Удалить" else "Отмена" },
+                    .semantics { contentDescription = if (id != null) tr("Удалить") else tr("Отмена") },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(if (id != null) AppIcons.Trash else AppIcons.Close, null, tint = if (id != null) AppColors.Bad else AppColors.Muted, modifier = Modifier.size(20.dp))
@@ -627,7 +628,7 @@ fun NoteEditor(
                     .background(Brush.verticalGradient(listOf(AppColors.AccentLight, AppColors.Accent))),
                 contentAlignment = Alignment.Center,
             ) {
-                com.flerty.wikiflerty.ui.ActionLabel("Сохранить", AppColors.OnAccent, icon = AppIcons.Check)
+                com.flerty.wikiflerty.ui.ActionLabel(tr("Сохранить"), AppColors.OnAccent, icon = AppIcons.Check)
             }
         }
     }
@@ -679,14 +680,14 @@ internal fun ColorSettings(
                     .border(2.dp, Color(0x33FFFFFF), CircleShape),
             )
             Text(
-                if (isNew) "Новый цвет" else "Настройка цвета",
+                if (isNew) tr("Новый цвет") else tr("Настройка цвета"),
                 color = AppColors.Text,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
             )
         }
         GradientSlider(
-            label = "Оттенок",
+            label = tr("Оттенок"),
             value = hue,
             range = 0f..360f,
             colors = (0..6).map { Color.hsv((it * 60f) % 360f, saturation.coerceAtLeast(0.35f), brightness.coerceAtLeast(0.6f)) },
@@ -694,7 +695,7 @@ internal fun ColorSettings(
             onChange = onHue,
         )
         GradientSlider(
-            label = "Насыщенность",
+            label = tr("Насыщенность"),
             value = saturation,
             range = 0.1f..1f,
             colors = listOf(Color.hsv(hue % 360f, 0.1f, brightness), Color.hsv(hue % 360f, 1f, brightness)),
@@ -702,7 +703,7 @@ internal fun ColorSettings(
             onChange = onSaturation,
         )
         GradientSlider(
-            label = "Яркость",
+            label = tr("Яркость"),
             value = brightness,
             range = 0.35f..1f,
             colors = listOf(Color.hsv(hue % 360f, saturation, 0.35f), Color.hsv(hue % 360f, saturation, 1f)),
@@ -721,7 +722,7 @@ internal fun ColorSettings(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    com.flerty.wikiflerty.ui.ActionLabel("Удалить", AppColors.Bad, fontSize = 14.sp, iconSize = 21.dp, icon = AppIcons.Trash)
+                    com.flerty.wikiflerty.ui.ActionLabel(tr("Удалить"), AppColors.Bad, fontSize = 14.sp, iconSize = 21.dp, icon = AppIcons.Trash)
                 }
             }
             Box(
@@ -733,7 +734,7 @@ internal fun ColorSettings(
                     .border(1.dp, AppColors.Accent.copy(alpha = 0.33f), shape),
                 contentAlignment = Alignment.Center,
             ) {
-                com.flerty.wikiflerty.ui.ActionLabel(if (isNew) "Добавить" else "Готово", AppColors.Accent)
+                com.flerty.wikiflerty.ui.ActionLabel(if (isNew) tr("Добавить") else tr("Готово"), AppColors.Accent)
             }
         }
     }
@@ -781,7 +782,7 @@ internal fun PaletteDot(value: Long, name: String, selected: Boolean, showSettin
             .size(40.dp)
             .liveClick(CircleShape, sound = FeedbackSound.Color, pressedScale = 0.85f, onClick = onClick)
             .border(2.dp, ring, CircleShape)
-            .semantics { contentDescription = if (showSettings) "$name, настроить" else name },
+            .semantics { contentDescription = if (showSettings) tr("{0}, настроить", name) else name },
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(28.dp).clip(CircleShape).background(Color(value)), contentAlignment = Alignment.Center) {

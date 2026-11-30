@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import com.flerty.wikiflerty.ui.Reveal
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -149,8 +150,8 @@ internal fun BookmarkList(bookmarks: List<Bookmark>, actions: BookmarkActions, m
                 Icon(AppIcons.Bookmark, null, tint = AppColors.Accent, modifier = Modifier.size(22.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Пока нет закладок", color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text("Нажми ленточку на верхней панели", color = AppColors.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(tr("Пока нет закладок"), color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(tr("Нажми ленточку на верхней панели"), color = AppColors.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         return
@@ -233,7 +234,7 @@ private fun BookmarkRow(bookmark: Bookmark, onOpen: () -> Unit, onDelete: () -> 
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    bookmark.label.ifBlank { bookmark.chapter ?: "Закладка" },
+                    bookmark.label.ifBlank { bookmark.chapter ?: tr("Закладка") },
                     color = AppColors.Text,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -269,7 +270,7 @@ private fun BookmarkRow(bookmark: Bookmark, onOpen: () -> Unit, onDelete: () -> 
                 Modifier
                     .size(40.dp)
                     .liveClick(CircleShape, sound = FeedbackSound.Edit, onClick = onRename)
-                    .semantics { contentDescription = "Переименовать закладку" },
+                    .semantics { contentDescription = tr("Переименовать закладку") },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(AppIcons.Pencil, null, tint = AppColors.Muted, modifier = Modifier.size(17.dp))
@@ -278,7 +279,7 @@ private fun BookmarkRow(bookmark: Bookmark, onOpen: () -> Unit, onDelete: () -> 
                 Modifier
                     .size(40.dp)
                     .liveClick(CircleShape, sound = FeedbackSound.Trash, onClick = onDelete)
-                    .semantics { contentDescription = "Удалить закладку" },
+                    .semantics { contentDescription = tr("Удалить закладку") },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(AppIcons.Trash, null, tint = AppColors.Muted, modifier = Modifier.size(18.dp))
@@ -287,15 +288,15 @@ private fun BookmarkRow(bookmark: Bookmark, onOpen: () -> Unit, onDelete: () -> 
     }
 }
 
-private val dayFormat = DateTimeFormatter.ofPattern("d MMM", Locale("ru"))
-private val yearFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Locale("ru"))
+private val dayFormat = DateTimeFormatter.ofPattern("d MMM", com.flerty.wikiflerty.Lang.locale)
+private val yearFormat = DateTimeFormatter.ofPattern("d MMM yyyy", com.flerty.wikiflerty.Lang.locale)
 
 internal fun bookmarkDate(millis: Long): String {
     val date = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
     val today = LocalDate.now()
     return when {
-        date == today -> "сегодня"
-        date == today.minusDays(1) -> "вчера"
+        date == today -> tr("сегодня")
+        date == today.minusDays(1) -> tr("вчера")
         date.year == today.year -> dayFormat.format(date)
         else -> yearFormat.format(date)
     }
@@ -326,7 +327,7 @@ internal fun BookmarkButton(active: Boolean, onClick: () -> Unit) {
     ) {
         Icon(
             if (active) AppIcons.BookmarkFilled else AppIcons.Bookmark,
-            contentDescription = if (active) "Убрать закладку" else "Добавить закладку",
+            contentDescription = if (active) tr("Убрать закладку") else tr("Добавить закладку"),
             tint = tint,
             modifier = Modifier.size(22.dp).graphicsLayer {
                 scaleX = scale.value

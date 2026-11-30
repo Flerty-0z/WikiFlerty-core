@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -115,13 +116,13 @@ class NewsItem(val group: String, val icon: ImageVector, val title: String, val 
 const val NewsRelease = 700
 
 val WhatsNewItems = listOf(
-    NewsItem("Сообщество", AppIcons.Chat, "Чат читателей", "Общий чат читателей в стиле приложения: комнаты, ответы свайпом, реакции, цитаты и карточки книг. Открывается в настройках под «Что нового?»", NewsTarget.Community),
-    NewsItem("Сообщество", AppIcons.Book, "Обсуждение книги", "У каждой книги своя комната. Сообщения из глав дальше твоей скрыты, так что без спойлеров", NewsTarget.Community),
-    NewsItem("Сообщество", AppIcons.Timer, "Спринт и общая цель", "Читаем вместе 15, 25 или 45 минут, а прочитанные страницы идут в общую цель месяца", NewsTarget.Community),
-    NewsItem("Сообщество", AppIcons.Sparkle, "Доска идей", "Предлагай, что добавить в приложение, и голосуй за чужие идеи", NewsTarget.Community),
-    NewsItem("Аудиокниги", AppIcons.Headphones, "Аудиокниги в библиотеке", "Плитками и списком, карточка «Продолжить слушать», а в плеере прогресс волной"),
-    NewsItem("Библиотека", AppIcons.Tag, "Теги", "Обложки книг веером и окно без скачков"),
-    NewsItem("Чтение", AppIcons.Grid, "Меню книги", "Все действия в ⋮ собраны лентой плиток, нажатие на обложку открывает «О книге»"),
+    NewsItem(tr("Сообщество"), AppIcons.Chat, tr("Чат читателей"), tr("Общий чат читателей в стиле приложения: комнаты, ответы свайпом, реакции, цитаты и карточки книг. Открывается в настройках под «Что нового?»"), NewsTarget.Community),
+    NewsItem(tr("Сообщество"), AppIcons.Book, tr("Обсуждение книги"), tr("У каждой книги своя комната. Сообщения из глав дальше твоей скрыты, так что без спойлеров"), NewsTarget.Community),
+    NewsItem(tr("Сообщество"), AppIcons.Timer, tr("Спринт и общая цель"), tr("Читаем вместе 15, 25 или 45 минут, а прочитанные страницы идут в общую цель месяца"), NewsTarget.Community),
+    NewsItem(tr("Сообщество"), AppIcons.Sparkle, tr("Доска идей"), tr("Предлагай, что добавить в приложение, и голосуй за чужие идеи"), NewsTarget.Community),
+    NewsItem(tr("Аудиокниги"), AppIcons.Headphones, tr("Аудиокниги в библиотеке"), tr("Плитками и списком, карточка «Продолжить слушать», а в плеере прогресс волной")),
+    NewsItem(tr("Библиотека"), AppIcons.Tag, tr("Теги"), tr("Обложки книг веером и окно без скачков")),
+    NewsItem(tr("Чтение"), AppIcons.Grid, tr("Меню книги"), tr("Все действия в ⋮ собраны лентой плиток, нажатие на обложку открывает «О книге»")),
 )
 
 @Composable
@@ -146,9 +147,9 @@ fun OnboardingHost(libraryEmpty: Boolean, onAddBook: () -> Unit, onTarget: (News
     }
     if (inkAsk && !tour && news.isEmpty()) {
         ConfirmSheet(
-            title = "Это электронная книга?",
-            text = "Режим E-Ink убирает анимации и декор и делает всё чёрно-белым. Выключить можно в настройках.",
-            confirm = "Включить",
+            title = tr("Это электронная книга?"),
+            text = tr("Режим E-Ink убирает анимации и декор и делает всё чёрно-белым. Выключить можно в настройках."),
+            confirm = tr("Включить"),
             danger = false,
             onConfirm = { EInk.turn(true) },
             onDismiss = {
@@ -195,13 +196,13 @@ fun OnboardingHost(libraryEmpty: Boolean, onAddBook: () -> Unit, onTarget: (News
 
 @Composable
 fun WhatsNewSheet(items: List<NewsItem>, onDismiss: () -> Unit, onTarget: (NewsItem) -> Unit) {
-    AppSheet(onDismiss, title = "Что нового") {
+    AppSheet(onDismiss, title = tr("Что нового")) {
         val close = sheetClose(onDismiss)
         items.groupBy { it.group }.forEach { (group, list) ->
             val groupIcon = when (group) {
-                "Библиотека" -> AppIcons.Shelf
-                "Чтение" -> AppIcons.Book
-                "Оформление" -> AppIcons.Palette
+                tr("Библиотека") -> AppIcons.Shelf
+                tr("Чтение") -> AppIcons.Book
+                tr("Оформление") -> AppIcons.Palette
                 else -> AppIcons.Sparkle
             }
             TabbedFrame(group, icon = groupIcon, inset = false) {
@@ -227,7 +228,7 @@ fun WhatsNewSheet(items: List<NewsItem>, onDismiss: () -> Unit, onTarget: (NewsI
                 }
             }
         }
-        AppButton("Отлично", primary = true, modifier = Modifier.fillMaxWidth()) { close() }
+        AppButton(tr("Отлично"), primary = true, modifier = Modifier.fillMaxWidth()) { close() }
     }
 }
 
@@ -252,7 +253,7 @@ fun WelcomeTour(onDone: (Boolean) -> Unit) {
                     }
                     AnimatedVisibility(pager.currentPage < 4, enter = fadeIn(Motion.fade(200)), exit = fadeOut(Motion.fade(160))) {
                         Text(
-                            "Пропустить",
+                            tr("Пропустить"),
                             color = AppColors.Muted,
                             fontSize = 14.sp,
                             modifier = Modifier.liveClick(appCorner(10), sound = FeedbackSound.Close) { onDone(false) }.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -288,11 +289,11 @@ fun WelcomeTour(onDone: (Boolean) -> Unit) {
                     AnimatedContent(pager.currentPage == 4, transitionSpec = { fadeIn(Motion.fade(220)) togetherWith fadeOut(Motion.fade(140)) }, label = "tour-btn") { last ->
                         if (last) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                AppButton("Добавить первую книгу", primary = true, modifier = Modifier.fillMaxWidth()) { onDone(true) }
-                                AppButton("Начать", primary = false, modifier = Modifier.fillMaxWidth()) { onDone(false) }
+                                AppButton(tr("Добавить первую книгу"), primary = true, modifier = Modifier.fillMaxWidth()) { onDone(true) }
+                                AppButton(tr("Начать"), primary = false, modifier = Modifier.fillMaxWidth()) { onDone(false) }
                             }
                         } else {
-                            AppButton("Далее", primary = true, modifier = Modifier.fillMaxWidth()) {
+                            AppButton(tr("Далее"), primary = true, modifier = Modifier.fillMaxWidth()) {
                                 scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
                             }
                         }
@@ -304,11 +305,11 @@ fun WelcomeTour(onDone: (Boolean) -> Unit) {
 }
 
 private val TourTexts = listOf(
-    "Добро пожаловать" to "Выбери, как будет выглядеть твоя библиотека. Поменять можно в любой момент в Кастомизации.",
-    "Живые полки" to "Предметы на полках растут, когда ты читаешь каждый день, и радуются каждой прочитанной книге.",
-    "Как читать" to "Края экрана листают страницы, центр открывает меню: главы, заметки, шрифт и всё остальное.",
-    "Зажми слово" to "Появится меню: заметка, маркер, перевод, толкование, персонаж и ИИ. Порядок кнопок настраивается.",
-    "И ещё много всего" to "Чтение вслух офлайн-голосами, ИИ-пересказ, синхронизация без регистрации, итоги года. Все подсказки — в Настройки → Подсказки.",
+    tr("Добро пожаловать") to tr("Выбери, как будет выглядеть твоя библиотека. Поменять можно в любой момент в Кастомизации."),
+    tr("Живые полки") to tr("Предметы на полках растут, когда ты читаешь каждый день, и радуются каждой прочитанной книге."),
+    tr("Как читать") to tr("Края экрана листают страницы, центр открывает меню: главы, заметки, шрифт и всё остальное."),
+    tr("Зажми слово") to tr("Появится меню: заметка, маркер, перевод, толкование, персонаж и ИИ. Порядок кнопок настраивается."),
+    tr("И ещё много всего") to tr("Чтение вслух офлайн-голосами, ИИ-пересказ, синхронизация без регистрации, итоги года. Все подсказки — в Настройки → Подсказки."),
 )
 
 @Composable
@@ -367,7 +368,7 @@ private fun KitPicker() {
     val modes = ThemeMode.entries
     val modeBox = remember { arrayOf<androidx.compose.ui.geometry.Rect?>(null) }
     Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp).onGloballyPositioned { c -> modeBox[0] = c.boundsInWindow() }) {
-        SettingSegmented(null, listOf("☀ Светлая", "☾ Тёмная", "◐ Система"), modes.indexOf(ThemeMode.of(style.mode))) { idx ->
+        SettingSegmented(null, listOf(tr("☀ Светлая"), tr("☾ Тёмная"), tr("◐ Система")), modes.indexOf(ThemeMode.of(style.mode))) { idx ->
             if (modes[idx].id == style.mode) return@SettingSegmented
             val b = modeBox[0]
             val at = b?.let { androidx.compose.ui.geometry.Offset(it.left + it.width * (idx + 0.5f) / modes.size, it.center.y) }
@@ -396,8 +397,8 @@ private fun ShelfScene() {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ShelfProp(decor, 0, Modifier.graphicsLayer { val s = 1f + 0.15f * kotlin.math.sin(Math.PI.toFloat() * grow.value); scaleX = s; scaleY = s; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) })
-                Box(Modifier.size(64.dp, 96.dp).clip(appCorner(5))) { GeneratedCover("Моя первая книга", "WikiFlerty", Modifier.fillMaxSize()) }
-                Box(Modifier.size(58.dp, 88.dp).clip(appCorner(5))) { GeneratedCover("Сказки на ночь", "", Modifier.fillMaxSize()) }
+                Box(Modifier.size(64.dp, 96.dp).clip(appCorner(5))) { GeneratedCover(tr("Моя первая книга"), "WikiFlerty", Modifier.fillMaxSize()) }
+                Box(Modifier.size(58.dp, 88.dp).clip(appCorner(5))) { GeneratedCover(tr("Сказки на ночь"), "", Modifier.fillMaxSize()) }
                 ShelfProp(decor, 2, Modifier.graphicsLayer { val s = 1f + 0.15f * kotlin.math.sin(Math.PI.toFloat() * grow.value); scaleX = s; scaleY = s; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) })
             }
             Box(Modifier.width(300.dp).height(14.dp).clip(appCorner(4)).background(Brush.verticalGradient(listOf(Color(0xFFA8743F), Color(0xFF6B4322)))))
@@ -438,7 +439,7 @@ private fun TapScene() {
             drawCircle(accent.copy(alpha = 0.9f * hl), 9.dp.toPx(), c)
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            listOf("Назад", "Меню", "Вперёд").forEachIndexed { i, label ->
+            listOf(tr("Назад"), tr("Меню"), tr("Вперёд")).forEachIndexed { i, label ->
                 Text(label, color = if (i == zone) AppColors.Accent else AppColors.Faint, fontSize = 11.sp, fontWeight = if (i == zone) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
             }
         }
@@ -463,11 +464,11 @@ private fun SelectScene() {
         }
         val accent = AppColors.Accent
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Он ", color = AppColors.Text, fontSize = 20.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
+            Text(tr("Он "), color = AppColors.Text, fontSize = 20.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
             Box(Modifier.clip(appCorner(4)).background(accent.copy(alpha = 0.3f)).padding(horizontal = 3.dp)) {
-                Text("улыбнулся", color = AppColors.Text, fontSize = 20.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
+                Text(tr("улыбнулся"), color = AppColors.Text, fontSize = 20.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
             }
-            Text(" в ответ", color = AppColors.Text, fontSize = 20.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
+            Text(tr(" в ответ"), color = AppColors.Text, fontSize = 20.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
         }
     }
 }
@@ -475,10 +476,10 @@ private fun SelectScene() {
 @Composable
 private fun PowerScene() {
     val items = listOf(
-        AppIcons.Headphones to "Слушать",
-        AppIcons.Sparkle to "ИИ",
-        AppIcons.Cloud to "Синхронизация",
-        AppIcons.Chart to "Итоги",
+        AppIcons.Headphones to tr("Слушать"),
+        AppIcons.Sparkle to tr("ИИ"),
+        AppIcons.Cloud to tr("Синхронизация"),
+        AppIcons.Chart to tr("Итоги"),
     )
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items.chunked(2).forEachIndexed { r, row ->
@@ -522,65 +523,65 @@ class GuideGroup(val title: String, val icon: ImageVector, val entries: List<Gui
 
 val GuideGroups = listOf(
     GuideGroup(
-        "Библиотека", AppIcons.Book,
+        tr("Библиотека"), AppIcons.Book,
         listOf(
-            GuideEntry(AppIcons.Plus, "Добавить книги", "«+» внизу → Файл, Папка или Бумажная книга. Поддерживаются EPUB, FB2, TXT, PDF", "импорт загрузить открыть файл"),
-            GuideEntry(AppIcons.Image, "Обложка и описание", "Карточка книги → карандаш на обложке → Из галереи, Сфотографировать или Найти в интернете", "обложка картинка фото название автор"),
-            GuideEntry(AppIcons.Search, "Сведения о книге", "Карточка книги → «Найти сведения»: серия, издательство, год, жанры. «Изменить» — вписать вручную", "издательство год isbn переводчик информация описание"),
-            GuideEntry(AppIcons.Series, "Серии", "Чип серии в карточке книги открывает все части. Все серии — окно «Показать» → Серии", "цикл часть следующая том"),
-            GuideEntry(AppIcons.Hash, "Теги", "Карточка книги → «Теги». Облако и фильтр — «Показать» → Теги. Значок полки ставит тег в шкаф", "тег метка жанр тема хештег"),
-            GuideEntry(AppIcons.Fire, "Живые предметы", "Предметы на полках растут от серии чтения и прочитанных книг. Иней — когда действует заморозка", "полка декор растение"),
-            GuideEntry(AppIcons.Dice, "Случайная книга", "Кубик рядом с полками → отметь полки или «Все книги» → «Выбрать книгу»", "случайно рандом выбрать кубик"),
-            GuideEntry(AppIcons.Shelf, "Перетащить книгу на другую полку", "Зажми книгу на полке и перетащи на нужную. На «Без полки» — убрать с полки", "перетащить перенести полка зажать"),
-            GuideEntry(AppIcons.Sort, "Вид полки", "Вид и сортировка → Полка: обычная, с декором или живая", "декор живые украшения"),
-            GuideEntry(AppIcons.Pages, "PDF", "Добавь PDF как обычную книгу — он откроется в читалке со всеми функциями. Сканы без текста показываются страницами", "pdf скан документ"),
+            GuideEntry(AppIcons.Plus, tr("Добавить книги"), tr("«+» внизу → Файл, Папка или Бумажная книга. Поддерживаются EPUB, FB2, TXT, PDF"), tr("импорт загрузить открыть файл")),
+            GuideEntry(AppIcons.Image, tr("Обложка и описание"), tr("Карточка книги → карандаш на обложке → Из галереи, Сфотографировать или Найти в интернете"), tr("обложка картинка фото название автор")),
+            GuideEntry(AppIcons.Search, tr("Сведения о книге"), tr("Карточка книги → «Найти сведения»: серия, издательство, год, жанры. «Изменить» — вписать вручную"), tr("издательство год isbn переводчик информация описание")),
+            GuideEntry(AppIcons.Series, tr("Серии"), tr("Чип серии в карточке книги открывает все части. Все серии — окно «Показать» → Серии"), tr("цикл часть следующая том")),
+            GuideEntry(AppIcons.Hash, tr("Теги"), tr("Карточка книги → «Теги». Облако и фильтр — «Показать» → Теги. Значок полки ставит тег в шкаф"), tr("тег метка жанр тема хештег")),
+            GuideEntry(AppIcons.Fire, tr("Живые предметы"), tr("Предметы на полках растут от серии чтения и прочитанных книг. Иней — когда действует заморозка"), tr("полка декор растение")),
+            GuideEntry(AppIcons.Dice, tr("Случайная книга"), tr("Кубик рядом с полками → отметь полки или «Все книги» → «Выбрать книгу»"), tr("случайно рандом выбрать кубик")),
+            GuideEntry(AppIcons.Shelf, tr("Перетащить книгу на другую полку"), tr("Зажми книгу на полке и перетащи на нужную. На «Без полки» — убрать с полки"), tr("перетащить перенести полка зажать")),
+            GuideEntry(AppIcons.Sort, tr("Вид полки"), tr("Вид и сортировка → Полка: обычная, с декором или живая"), tr("декор живые украшения")),
+            GuideEntry(AppIcons.Pages, "PDF", tr("Добавь PDF как обычную книгу — он откроется в читалке со всеми функциями. Сканы без текста показываются страницами"), tr("pdf скан документ")),
         ),
     ),
     GuideGroup(
-        "Чтение", AppIcons.Pages,
+        tr("Чтение"), AppIcons.Pages,
         listOf(
-            GuideEntry(AppIcons.Options, "Меню чтения", "Тап по центру экрана: главы, заметки, закладки, персонажи и Опции", "панель настройки"),
-            GuideEntry(AppIcons.Scroll, "Страницы или лента", "Опции → Листание. В ленте потяни в конце главы — откроется следующая", "прокрутка скролл свайп"),
-            GuideEntry(AppIcons.TextSize, "Шрифт и отступы", "Опции → Текст", "размер интервал"),
-            GuideEntry(AppIcons.Eye, "Бионическое чтение", "Опции → Текст", "жирный быстрое"),
-            GuideEntry(AppIcons.Palette, "Тема страницы и стиль шаблона", "Опции → Тема: фон, ночь по расписанию, буквица и орнамент", "ночь тёмная буквица"),
-            GuideEntry(AppIcons.Fire, "Атмосфера", "Опции → Атмосфера: дождь, камин и другие звуки", "звуки фон дождь"),
-            GuideEntry(AppIcons.Panel, "Кнопки внизу", "Опции → Панель: до пяти кнопок, например Авто, Поиск, Слушать", "автопрокрутка поиск"),
-            GuideEntry(AppIcons.Flag, "Флажок внизу", "Нажми на флажок: страница главы и книги, проценты, время до конца главы, часы, заряд, положение и размер", "флажок страницы прогресс время часы батарея"),
-            GuideEntry(AppIcons.Bookmark, "Закладки", "Значок закладки в верхней панели. После добавления можно назвать, переименовать — карандаш в списке", "закладка название"),
-            GuideEntry(AppIcons.Toc, "Оглавление", "Меню чтения → Главы. Открывается на текущей главе", "главы содержание оглавление"),
-            GuideEntry(AppIcons.Note, "Сноски", "Нажми на сноску — откроется окно. «Открыть в книге» — потом кнопка «К тексту» вернёт назад", "примечание ссылка"),
+            GuideEntry(AppIcons.Options, tr("Меню чтения"), tr("Тап по центру экрана: главы, заметки, закладки, персонажи и Опции"), tr("панель настройки")),
+            GuideEntry(AppIcons.Scroll, tr("Страницы или лента"), tr("Опции → Листание. В ленте потяни в конце главы — откроется следующая"), tr("прокрутка скролл свайп")),
+            GuideEntry(AppIcons.TextSize, tr("Шрифт и отступы"), tr("Опции → Текст"), tr("размер интервал")),
+            GuideEntry(AppIcons.Eye, tr("Бионическое чтение"), tr("Опции → Текст"), tr("жирный быстрое")),
+            GuideEntry(AppIcons.Palette, tr("Тема страницы и стиль шаблона"), tr("Опции → Тема: фон, ночь по расписанию, буквица и орнамент"), tr("ночь тёмная буквица")),
+            GuideEntry(AppIcons.Fire, tr("Атмосфера"), tr("Опции → Атмосфера: дождь, камин и другие звуки"), tr("звуки фон дождь")),
+            GuideEntry(AppIcons.Panel, tr("Кнопки внизу"), tr("Опции → Панель: до пяти кнопок, например Авто, Поиск, Слушать"), tr("автопрокрутка поиск")),
+            GuideEntry(AppIcons.Flag, tr("Флажок внизу"), tr("Нажми на флажок: страница главы и книги, проценты, время до конца главы, часы, заряд, положение и размер"), tr("флажок страницы прогресс время часы батарея")),
+            GuideEntry(AppIcons.Bookmark, tr("Закладки"), tr("Значок закладки в верхней панели. После добавления можно назвать, переименовать — карандаш в списке"), tr("закладка название")),
+            GuideEntry(AppIcons.Toc, tr("Оглавление"), tr("Меню чтения → Главы. Открывается на текущей главе"), tr("главы содержание оглавление")),
+            GuideEntry(AppIcons.Note, tr("Сноски"), tr("Нажми на сноску — откроется окно. «Открыть в книге» — потом кнопка «К тексту» вернёт назад"), tr("примечание ссылка")),
         ),
     ),
     GuideGroup(
-        "Выделение", AppIcons.Select,
+        tr("Выделение"), AppIcons.Select,
         listOf(
-            GuideEntry(AppIcons.Select, "Меню выделения", "Зажми слово и потяни. Дойди до последней строки и нажми «→» — выделение продолжится на следующей странице. Порядок кнопок — Опции → Выделение", "выделить зажать"),
-            GuideEntry(AppIcons.Translate, "Перевод", "Выдели текст → Перевод. Язык — плашка в окне перевода", "переводчик язык"),
-            GuideEntry(AppIcons.TextSize, "Толкование и карточки", "Выдели слово → Словарь → «В словарь». Повторяй в разделе Словарь", "значение слово флешкарты"),
-            GuideEntry(AppIcons.Person, "Персонажи", "Выдели имя → ⋯ → Персонаж. Перед именем в тексте появится флажок, нажми на него — откроется карточка. Список — в меню чтения на вкладке с человечком", "герой имя"),
-            GuideEntry(AppIcons.Person, "Профиль персонажа", "Карточка персонажа: роль, кто это, внешность, отношения, судьба и цитаты. «Заполнить с ИИ» берёт только прочитанное", "анкета герой роль спойлер"),
-            GuideEntry(AppIcons.Quote, "Цитата-карточка", "Выдели текст → ⋯ → Цитата", "поделиться картинка"),
+            GuideEntry(AppIcons.Select, tr("Меню выделения"), tr("Зажми слово и потяни. Дойди до последней строки и нажми «→» — выделение продолжится на следующей странице. Порядок кнопок — Опции → Выделение"), tr("выделить зажать")),
+            GuideEntry(AppIcons.Translate, tr("Перевод"), tr("Выдели текст → Перевод. Язык — плашка в окне перевода"), tr("переводчик язык")),
+            GuideEntry(AppIcons.TextSize, tr("Толкование и карточки"), tr("Выдели слово → Словарь → «В словарь». Повторяй в разделе Словарь"), tr("значение слово флешкарты")),
+            GuideEntry(AppIcons.Person, tr("Персонажи"), tr("Выдели имя → ⋯ → Персонаж. Перед именем в тексте появится флажок, нажми на него — откроется карточка. Список — в меню чтения на вкладке с человечком"), tr("герой имя")),
+            GuideEntry(AppIcons.Person, tr("Профиль персонажа"), tr("Карточка персонажа: роль, кто это, внешность, отношения, судьба и цитаты. «Заполнить с ИИ» берёт только прочитанное"), tr("анкета герой роль спойлер")),
+            GuideEntry(AppIcons.Quote, tr("Цитата-карточка"), tr("Выдели текст → ⋯ → Цитата"), tr("поделиться картинка")),
         ),
     ),
     GuideGroup(
-        "Слушать и ИИ", AppIcons.Headphones,
+        tr("Слушать и ИИ"), AppIcons.Headphones,
         listOf(
-            GuideEntry(AppIcons.Headphones, "Чтение вслух", "Опции → Чтение вслух: голос, скорость, таймер сна. Офлайн-голоса скачиваются там же", "озвучка голос tts"),
-            GuideEntry(AppIcons.Sparkle, "ИИ-помощник", "Нужен ключ: Настройки → ИИ-помощник. В книге: выдели текст → ИИ", "нейросеть ключ"),
-            GuideEntry(AppIcons.Sparkle, "Пересказ, тест, герои", "Опции → Панель → «ИИ в панели»", "пересказ тест герой учитель"),
+            GuideEntry(AppIcons.Headphones, tr("Чтение вслух"), tr("Опции → Чтение вслух: голос, скорость, таймер сна. Офлайн-голоса скачиваются там же"), tr("озвучка голос tts")),
+            GuideEntry(AppIcons.Sparkle, tr("ИИ-помощник"), tr("Нужен ключ: Настройки → ИИ-помощник. В книге: выдели текст → ИИ"), tr("нейросеть ключ")),
+            GuideEntry(AppIcons.Sparkle, tr("Пересказ, тест, герои"), tr("Опции → Панель → «ИИ в панели»"), tr("пересказ тест герой учитель")),
         ),
     ),
     GuideGroup(
-        "Приложение", AppIcons.Options,
+        tr("Приложение"), AppIcons.Options,
         listOf(
-            GuideEntry(AppIcons.Palette, "Шаблоны оформления", "Настройки → Кастомизация", "тема цвет стиль"),
-            GuideEntry(AppIcons.Sun, "Время суток и сезоны", "Настройки → Кастомизация, под шаблонами", "снег осень ночь"),
-            GuideEntry(AppIcons.Ereader, "Режим E-Ink", "Настройки → Режим E-Ink: чёрное на белом, без анимаций, очистка экрана раз в несколько страниц", "электронная книга читалка onyx pocketbook"),
-            GuideEntry(AppIcons.Cloud, "Аккаунт и синхронизация", "Настройки → Аккаунт → Регистрация, на втором устройстве — Вход. Книги, прогресс и настройки перенесутся сами", "телефон планшет перенос облако логин пароль код"),
-            GuideEntry(AppIcons.Backup, "Резервная копия", "Настройки → Резервная копия", "экспорт файл"),
-            GuideEntry(AppIcons.Calendar, "Итоги года", "Статистика → «Итоги»", "год статистика"),
-            GuideEntry(AppIcons.Grid, "Виджеты", "Долгое нажатие на рабочем столе → Виджеты → WikiFlerty: Продолжить чтение, Цитата дня, Повтори слово", "рабочий стол"),
+            GuideEntry(AppIcons.Palette, tr("Шаблоны оформления"), tr("Настройки → Кастомизация"), tr("тема цвет стиль")),
+            GuideEntry(AppIcons.Sun, tr("Время суток и сезоны"), tr("Настройки → Кастомизация, под шаблонами"), tr("снег осень ночь")),
+            GuideEntry(AppIcons.Ereader, tr("Режим E-Ink"), tr("Настройки → Режим E-Ink: чёрное на белом, без анимаций, очистка экрана раз в несколько страниц"), tr("электронная книга читалка onyx pocketbook")),
+            GuideEntry(AppIcons.Cloud, tr("Аккаунт и синхронизация"), tr("Настройки → Аккаунт → Регистрация, на втором устройстве — Вход. Книги, прогресс и настройки перенесутся сами"), tr("телефон планшет перенос облако логин пароль код")),
+            GuideEntry(AppIcons.Backup, tr("Резервная копия"), tr("Настройки → Резервная копия"), tr("экспорт файл")),
+            GuideEntry(AppIcons.Calendar, tr("Итоги года"), tr("Статистика → «Итоги»"), tr("год статистика")),
+            GuideEntry(AppIcons.Grid, tr("Виджеты"), tr("Долгое нажатие на рабочем столе → Виджеты → WikiFlerty: Продолжить чтение, Цитата дня, Повтори слово"), tr("рабочий стол")),
         ),
     ),
 )
@@ -600,7 +601,7 @@ internal fun markQuery(text: String, q: String, accent: Color): androidx.compose
 fun GuideContent(onTour: () -> Unit) {
     var query by remember { mutableStateOf(SettingsNav.guideQuery.also { SettingsNav.guideQuery = "" }) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = "Что ищешь? Например, «перевод»")
+        SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = tr("Что ищешь? Например, «перевод»"))
         val q = query.trim().lowercase()
         GuideGroups.forEach { group ->
             val shown = if (q.isEmpty()) group.entries else group.entries.filter { (it.title + " " + it.how + " " + it.keys).lowercase().contains(q) }
@@ -625,6 +626,6 @@ fun GuideContent(onTour: () -> Unit) {
                 }
             }
         }
-        AppButton("Пройти знакомство заново", primary = false, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), onClick = onTour)
+        AppButton(tr("Пройти знакомство заново"), primary = false, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), onClick = onTour)
     }
 }

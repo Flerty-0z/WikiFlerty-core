@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ai
 
+import com.flerty.wikiflerty.tr
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
@@ -100,7 +101,7 @@ data class ChatMessage(val fromUser: Boolean, val text: String)
 open class AiException(message: String) : Exception(message)
 
 class AiBusyException : AiException(
-    "Модель сейчас перегружена — так бывает у новых и популярных моделей. Повтори чуть позже или выбери другую модель.",
+    tr("Модель сейчас перегружена — так бывает у новых и популярных моделей. Повтори чуть позже или выбери другую модель."),
 )
 
 object AiClient {
@@ -132,7 +133,7 @@ object AiClient {
                     .reversed()
             }
             ApiFormat.OpenAi -> openAiModels(provider, key)
-        }.ifEmpty { throw AiException("Список моделей пуст") }
+        }.ifEmpty { throw AiException(tr("Список моделей пуст")) }
     }
 
     private fun openAiModels(provider: AiProvider, key: String): List<AiModel> {
@@ -140,9 +141,9 @@ object AiClient {
         val list = try {
             getJsonAny("${provider.baseUrl}/models", bearer(key))
         } catch (e: AiException) {
-            if (e.message?.startsWith("Модель не найдена") == true) {
+            if (e.message?.startsWith(tr("Модель не найдена")) == true) {
                 if (provider.fallbackModels.isNotEmpty()) return provider.fallbackModels.map { AiModel(it, it) }
-                throw AiException("Сервер не отдал список моделей. Укажи модель вручную")
+                throw AiException(tr("Сервер не отдал список моделей. Укажи модель вручную"))
             }
             throw e
         }
@@ -206,7 +207,7 @@ object AiClient {
                         event.optJSONObject("delta")?.optString("text")
                     } else if (event.optString("type") == "error") {
                         if (event.optJSONObject("error")?.optString("type") == "overloaded_error") throw AiBusyException()
-                        throw AiException(event.optJSONObject("error")?.optString("message") ?: "Ошибка Claude")
+                        throw AiException(event.optJSONObject("error")?.optString("message") ?: tr("Ошибка Claude"))
                     } else {
                         null
                     }
@@ -339,9 +340,9 @@ object AiClient {
 
     private fun offline(connection: HttpURLConnection): AiException =
         if (isLocalHost(connection.url.host)) {
-            AiException("Нет связи с компьютером. Проверь, что телефон в той же Wi-Fi сети, сервер запущен и открыт для сети")
+            AiException(tr("Нет связи с компьютером. Проверь, что телефон в той же Wi-Fi сети, сервер запущен и открыт для сети"))
         } else {
-            AiException("Нет связи с сервером. Проверь интернет.")
+            AiException(tr("Нет связи с сервером. Проверь интернет."))
         }
 
     private fun checkStatus(connection: HttpURLConnection) {
@@ -360,20 +361,20 @@ object AiClient {
         connection.disconnect()
         if (Regex("(?i)location is not supported|unsupported_country|not available in your (country|region)|country, region, or territory not supported|request not allowed from your region").containsMatchIn(detail)) {
             throw AiException(
-                "Эта нейросеть не работает в твоей стране. Включи VPN или выбери другую: DeepSeek или OpenRouter.",
+                tr("Эта нейросеть не работает в твоей стране. Включи VPN или выбери другую: DeepSeek или OpenRouter."),
             )
         }
         if (code == 503 || code == 529 || (code in 500..599 && Regex("(?i)overload|high demand|unavailable").containsMatchIn(detail))) {
             throw AiBusyException()
         }
         val hint = when (code) {
-            400 -> "Запрос отклонён"
-            401, 403 -> "Ключ не подошёл"
-            402 -> "Закончились деньги на балансе"
-            404 -> "Модель не найдена"
-            429 -> "Слишком много запросов или исчерпан лимит"
-            in 500..599 -> "Сервер нейросети сейчас недоступен"
-            else -> "Ошибка $code"
+            400 -> tr("Запрос отклонён")
+            401, 403 -> tr("Ключ не подошёл")
+            402 -> tr("Закончились деньги на балансе")
+            404 -> tr("Модель не найдена")
+            429 -> tr("Слишком много запросов или исчерпан лимит")
+            in 500..599 -> tr("Сервер нейросети сейчас недоступен")
+            else -> tr("Ошибка {0}", code)
         }
         throw AiException(if (detail.isNotBlank()) "$hint: $detail" else hint)
     }

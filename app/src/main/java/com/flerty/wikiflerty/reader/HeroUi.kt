@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import com.flerty.wikiflerty.ui.revealScroll
 import com.flerty.wikiflerty.ui.Reveal
 import androidx.compose.animation.AnimatedVisibility
@@ -133,7 +134,7 @@ fun HeroAvatar(bridge: HeroBridge, hero: Hero, size: Dp, editable: Boolean = tru
             if (bmp != null) {
                 Image(bmp, hero.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
-                Icon(AppIcons.Pencil, "Поставить аватар", tint = Color(0xFFE8DED2), modifier = Modifier.size(size * 0.38f))
+                Icon(AppIcons.Pencil, tr("Поставить аватар"), tint = Color(0xFFE8DED2), modifier = Modifier.size(size * 0.38f))
             }
         }
         if (editable && image != null && size >= 40.dp) {
@@ -163,7 +164,7 @@ fun HeroesContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
     }
     Column(modifier.revealScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            if (state.noSpoilers) "ИИ нашёл героев в прочитанной части" else "Герои книги",
+            if (state.noSpoilers) tr("ИИ нашёл героев в прочитанной части") else tr("Герои книги"),
             color = AppColors.Muted,
             fontSize = 12.5.sp,
             maxLines = 1,
@@ -171,9 +172,9 @@ fun HeroesContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
         )
         Column(Modifier.fillMaxWidth().fieldSurface(appCorner(16)).padding(horizontal = 12.dp, vertical = 4.dp)) {
             SettingSwitch(
-                "Без спойлеров",
+                tr("Без спойлеров"),
                 state.noSpoilers,
-                hint = "Герой знает только то, что ты прочитал",
+                hint = tr("Герой знает только то, что ты прочитал"),
                 icon = AppIcons.Lock,
             ) { bridge.onSpoilers(it) }
         }
@@ -184,7 +185,7 @@ fun HeroesContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 com.flerty.wikiflerty.ui.KitSpinner(Modifier.size(22.dp), AppColors.Accent)
-                Text("Ищу героев в книге…", color = AppColors.Muted, fontSize = 14.sp)
+                Text(tr("Ищу героев в книге…"), color = AppColors.Muted, fontSize = 14.sp)
             }
         }
         state.error?.let { err ->
@@ -194,7 +195,7 @@ fun HeroesContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
             ) {
                 Text(err, color = AppColors.Bad, fontSize = 13.sp, lineHeight = 18.sp)
                 Text(
-                    "Попробовать ещё раз",
+                    tr("Попробовать ещё раз"),
                     color = AppColors.Accent,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -207,7 +208,7 @@ fun HeroesContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
         }
         if (!state.loading && state.searched && state.heroes.isNotEmpty()) {
             Text(
-                "Найти заново",
+                tr("Найти заново"),
                 color = AppColors.Faint,
                 fontSize = 12.sp,
                 modifier = Modifier.liveClick(appCorner(8), sound = FeedbackSound.Search, onClick = bridge.onFind).padding(horizontal = 4.dp, vertical = 2.dp),
@@ -229,8 +230,8 @@ fun HeroesContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
                     Icon(AppIcons.Plus, null, tint = AppColors.Faint, modifier = Modifier.size(20.dp))
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("Свой герой", color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                    Text("Впиши имя, если ИИ его пропустил", color = AppColors.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(tr("Свой герой"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    Text(tr("Впиши имя, если ИИ его пропустил"), color = AppColors.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             AnimatedVisibility(adding, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
@@ -244,7 +245,7 @@ fun HeroesContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
                         modifier = Modifier.weight(1f).height(44.dp).fieldSurface(appCorner(14)).padding(horizontal = 14.dp),
                         decorationBox = { inner ->
                             Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
-                                if (name.isEmpty()) Text("Имя героя", color = AppColors.Faint, fontSize = 15.sp)
+                                if (name.isEmpty()) Text(tr("Имя героя"), color = AppColors.Faint, fontSize = 15.sp)
                                 inner()
                             }
                         },
@@ -261,13 +262,13 @@ fun HeroesContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
                             }
                             .background(if (name.isNotBlank()) AppColors.Accent else AppColors.Line),
                         contentAlignment = Alignment.Center,
-                    ) { Icon(AppIcons.Check, "Добавить", tint = if (name.isNotBlank()) AppColors.OnAccent else AppColors.Faint, modifier = Modifier.size(20.dp)) }
+                    ) { Icon(AppIcons.Check, tr("Добавить"), tint = if (name.isNotBlank()) AppColors.OnAccent else AppColors.Faint, modifier = Modifier.size(20.dp)) }
                 }
             }
         }
         val authorName = bridge.author()
         if (authorName.isNotBlank()) {
-            val authorHero = Hero(Hero.AUTHOR_ID, authorName, "Автор книги")
+            val authorHero = Hero(Hero.AUTHOR_ID, authorName, tr("Автор книги"))
             val shape = appCorner(16)
             Row(
                 Modifier
@@ -281,7 +282,7 @@ fun HeroesContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
             ) {
                 HeroAvatar(bridge, authorHero, 46.dp)
                 Column(Modifier.weight(1f)) {
-                    Text("Поговорить с автором", color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    Text(tr("Поговорить с автором"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                     Text(authorName, color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Icon(AppIcons.Forward, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
@@ -289,7 +290,7 @@ fun HeroesContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
         }
     }
     editing?.let { hero ->
-        AppSheet(onDismiss = { editing = null }, title = "Редактирование") {
+        AppSheet(onDismiss = { editing = null }, title = tr("Редактирование")) {
             val close = sheetClose { editing = null }
             Row(
                 Modifier.fillMaxWidth().padding(bottom = 4.dp),
@@ -299,12 +300,12 @@ fun HeroesContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
                 HeroAvatar(bridge, hero, 40.dp, editable = false)
                 Text(hero.name, color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             }
-            EditAction(AppIcons.Rotate, "Начать заново", "Герой забудет ваш разговор", AppColors.Text) {
+            EditAction(AppIcons.Rotate, tr("Начать заново"), tr("Герой забудет ваш разговор"), AppColors.Text) {
                 bridge.onReset(hero)
                 close()
             }
             if (hero.id != Hero.AUTHOR_ID) {
-                EditAction(AppIcons.Trash, "Убрать героя", "Вместе с аватаром и чатом", AppColors.Bad) {
+                EditAction(AppIcons.Trash, tr("Убрать героя"), tr("Вместе с аватаром и чатом"), AppColors.Bad) {
                     toRemove = hero
                     close()
                 }
@@ -313,9 +314,9 @@ fun HeroesContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
     }
     toRemove?.let { hero ->
         ConfirmSheet(
-            title = "Убрать героя?",
-            text = "«${hero.name}» пропадёт из списка вместе с аватаром.",
-            confirm = "Убрать",
+            title = tr("Убрать героя?"),
+            text = tr("«{0}» пропадёт из списка вместе с аватаром.", hero.name),
+            confirm = tr("Убрать"),
             onConfirm = { bridge.onRemove(hero) },
             onDismiss = { toRemove = null },
         )
@@ -361,7 +362,7 @@ private fun HeroRow(bridge: HeroBridge, hero: Hero, onLong: () -> Unit) {
                 Text(hero.role, color = AppColors.Muted, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
-        Icon(AppIcons.Chevron, "Открыть чат", tint = AppColors.Muted, modifier = Modifier.size(24.dp))
+        Icon(AppIcons.Chevron, tr("Открыть чат"), tint = AppColors.Muted, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -379,14 +380,14 @@ fun HeroChatContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
             HeroAvatar(bridge, hero, 44.dp)
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (isAuthor) "Автор книги" else hero.role.ifBlank { "Герой книги" },
+                    if (isAuthor) tr("Автор книги") else hero.role.ifBlank { tr("Герой книги") },
                     color = AppColors.Muted,
                     fontSize = 12.5.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    if (state.noSpoilers) "● без спойлеров · ${state.place}" else "● знает всю книгу",
+                    if (state.noSpoilers) tr("● без спойлеров · {0}", state.place) else tr("● знает всю книгу"),
                     color = if (state.noSpoilers) AppColors.Good else AppColors.Warn,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
@@ -433,7 +434,7 @@ fun HeroChatContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
                     ) {
                         Text(error, color = AppColors.Bad, fontSize = 13.sp, lineHeight = 18.sp)
                         Text(
-                            "Повторить",
+                            tr("Повторить"),
                             color = AppColors.Accent,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -447,9 +448,9 @@ fun HeroChatContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
         AnimatedVisibility(visible = !chat.streaming && chat.bubbles.isNotEmpty(), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val ideas = if (isAuthor) {
-                    listOf("Зачем вы написали эту книгу?", "Что вы хотели сказать?", "Кто из героев вам ближе?")
+                    listOf(tr("Зачем вы написали эту книгу?"), tr("Что вы хотели сказать?"), tr("Кто из героев вам ближе?"))
                 } else {
-                    listOf("Расскажи о себе", "Что тебя тревожит?", "Как ты относишься к остальным?")
+                    listOf(tr("Расскажи о себе"), tr("Что тебя тревожит?"), tr("Как ты относишься к остальным?"))
                 }
                 ideas.forEach { idea ->
                     val shape = appCorner(18)
@@ -479,7 +480,7 @@ fun HeroChatContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
                     Box {
                         if (state.input.isEmpty()) {
                             Text(
-                                "Спроси ${if (isAuthor) "автора" else hero.name.substringBefore(' ')}…",
+                                tr("Спроси {0}…", if (isAuthor) tr("автора") else hero.name.substringBefore(' ')),
                                 color = AppColors.Faint,
                                 fontSize = 15.sp,
                                 maxLines = 1,
@@ -493,7 +494,7 @@ fun HeroChatContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
             Box(
                 Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Voice, onClick = bridge.onVoice),
                 contentAlignment = Alignment.Center,
-            ) { Icon(AppIcons.Voice, "Сказать голосом", tint = AppColors.Muted, modifier = Modifier.size(20.dp)) }
+            ) { Icon(AppIcons.Voice, tr("Сказать голосом"), tint = AppColors.Muted, modifier = Modifier.size(20.dp)) }
             Box(
                 Modifier
                     .size(38.dp)
@@ -511,7 +512,7 @@ fun HeroChatContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
                 if (chat.streaming) {
                     Box(Modifier.size(12.dp).clip(appCorner(2)).background(AppColors.OnAccent))
                 } else {
-                    Icon(AppIcons.Send, "Отправить", tint = if (state.input.isNotBlank()) AppColors.OnAccent else AppColors.Faint, modifier = Modifier.size(18.dp))
+                    Icon(AppIcons.Send, tr("Отправить"), tint = if (state.input.isNotBlank()) AppColors.OnAccent else AppColors.Faint, modifier = Modifier.size(18.dp))
                 }
             }
         }

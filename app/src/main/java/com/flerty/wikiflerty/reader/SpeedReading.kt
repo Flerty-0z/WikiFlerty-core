@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -139,9 +140,9 @@ fun SpeedReader(session: SpeedSession, onClose: (Int) -> Unit) {
     ) {
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RoundButton(AppIcons.Close, "Закрыть", FeedbackSound.Close) { onClose(index) }
+                RoundButton(AppIcons.Close, tr("Закрыть"), FeedbackSound.Close) { onClose(index) }
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text("Скорочтение", color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(tr("Скорочтение"), color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     val chapter = session.chapterOf.getOrNull(index)?.let { session.chapterTitles.getOrNull(it) }.orEmpty()
                     if (chapter.isNotBlank()) Text(chapter, color = AppColors.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -151,7 +152,7 @@ fun SpeedReader(session: SpeedSession, onClose: (Int) -> Unit) {
                         .liveClick(appCorner(12), sound = FeedbackSound.Expand) { picker = !picker }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
-                    Text("$wpm сл/мин", color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("{0} сл/мин", wpm), color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             AnimatedVisibility(
@@ -168,7 +169,7 @@ fun SpeedReader(session: SpeedSession, onClose: (Int) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    RoundButton(AppIcons.Minus, "Медленнее", FeedbackSound.Tick) { setWpm(wpm - 25) }
+                    RoundButton(AppIcons.Minus, tr("Медленнее"), FeedbackSound.Tick) { setWpm(wpm - 25) }
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceEvenly) {
                         listOf(200, 300, 400, 500, 600).forEach { v ->
                             val on = v == wpm
@@ -180,7 +181,7 @@ fun SpeedReader(session: SpeedSession, onClose: (Int) -> Unit) {
                             ) { Text("$v", color = if (on) AppColors.Accent else AppColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
                         }
                     }
-                    RoundButton(AppIcons.Plus, "Быстрее", FeedbackSound.Tick) { setWpm(wpm + 25) }
+                    RoundButton(AppIcons.Plus, tr("Быстрее"), FeedbackSound.Tick) { setWpm(wpm + 25) }
                 }
             }
 
@@ -214,7 +215,7 @@ fun SpeedReader(session: SpeedSession, onClose: (Int) -> Unit) {
                         overflow = TextOverflow.Ellipsis,
                     )
                 } else {
-                    Text("Показать текст вокруг", color = AppColors.Faint, fontSize = 13.sp)
+                    Text(tr("Показать текст вокруг"), color = AppColors.Faint, fontSize = 13.sp)
                 }
             }
 
@@ -236,14 +237,14 @@ fun SpeedReader(session: SpeedSession, onClose: (Int) -> Unit) {
                     }
                     Box(Modifier.width(2.dp).height(18.dp).background(AppColors.Accent.copy(alpha = 0.5f)))
                     Spacer(Modifier.height(18.dp))
-                    Text(if (playing) "Нажми, чтобы остановить" else "Нажми, чтобы начать", color = AppColors.Faint, fontSize = 12.sp)
+                    Text(if (playing) tr("Нажми, чтобы остановить") else tr("Нажми, чтобы начать"), color = AppColors.Faint, fontSize = 12.sp)
                 }
             }
 
             val left = ((total - 1 - index).coerceAtLeast(0) * 60.0 / wpm).toInt()
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${index + 1} из $total", color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                Text(if (left >= 60) "≈ ${left / 60} мин" else "≈ $left сек", color = AppColors.Faint, fontSize = 12.sp)
+                Text(tr("{0} из {1}", index + 1, total), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                Text(if (left >= 60) tr("≈ {0} мин", left / 60) else tr("≈ {0} сек", left), color = AppColors.Faint, fontSize = 12.sp)
             }
             Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(4.dp).background(AppColors.Line, CircleShape)) {
                 Box(Modifier.fillMaxWidth(if (total > 1) index / (total - 1f) else 0f).fillMaxHeight().background(AppColors.Accent, CircleShape))
@@ -253,14 +254,14 @@ fun SpeedReader(session: SpeedSession, onClose: (Int) -> Unit) {
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RoundButton(AppIcons.SkipPrev, "Назад на 15 слов", FeedbackSound.SkipBack) { index = (index - 15).coerceAtLeast(0) }
-                RoundButton(AppIcons.Back, "Предыдущее слово", FeedbackSound.Tick) { playing = false; index = (index - 1).coerceAtLeast(0) }
+                RoundButton(AppIcons.SkipPrev, tr("Назад на 15 слов"), FeedbackSound.SkipBack) { index = (index - 15).coerceAtLeast(0) }
+                RoundButton(AppIcons.Back, tr("Предыдущее слово"), FeedbackSound.Tick) { playing = false; index = (index - 1).coerceAtLeast(0) }
                 Box(
                     Modifier.size(64.dp).background(AppColors.Accent, CircleShape).liveClick(CircleShape, sound = if (playing) FeedbackSound.Pause else FeedbackSound.Play) { playing = !playing },
                     contentAlignment = Alignment.Center,
-                ) { Icon(if (playing) AppIcons.Pause else AppIcons.Play, if (playing) "Пауза" else "Читать", tint = AppColors.Background, modifier = Modifier.size(28.dp)) }
-                RoundButton(AppIcons.Forward, "Следующее слово", FeedbackSound.Tick) { playing = false; index = (index + 1).coerceAtMost(total - 1) }
-                RoundButton(AppIcons.SkipNext, "Вперёд на 15 слов", FeedbackSound.SkipNext) { index = (index + 15).coerceAtMost(total - 1) }
+                ) { Icon(if (playing) AppIcons.Pause else AppIcons.Play, if (playing) tr("Пауза") else tr("Читать"), tint = AppColors.Background, modifier = Modifier.size(28.dp)) }
+                RoundButton(AppIcons.Forward, tr("Следующее слово"), FeedbackSound.Tick) { playing = false; index = (index + 1).coerceAtMost(total - 1) }
+                RoundButton(AppIcons.SkipNext, tr("Вперёд на 15 слов"), FeedbackSound.SkipNext) { index = (index + 15).coerceAtMost(total - 1) }
             }
         }
     }

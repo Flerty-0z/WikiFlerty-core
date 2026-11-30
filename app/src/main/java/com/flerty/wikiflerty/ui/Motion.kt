@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -11,9 +12,9 @@ import androidx.compose.animation.core.spring
 import kotlin.math.roundToInt
 
 enum class MotionSpeed(val id: String, val title: String, val hint: String, val factor: Float) {
-    Fast("fast", "Быстро", "Короткие и резвые переходы", 0.65f),
-    Normal("normal", "Обычно", "Сбалансированная скорость", 1f),
-    Smooth("smooth", "Плавно", "Медленные, мягкие переходы", 1.45f);
+    Fast("fast", tr("Быстро"), tr("Короткие и резвые переходы"), 0.65f),
+    Normal("normal", tr("Обычно"), tr("Сбалансированная скорость"), 1f),
+    Smooth("smooth", tr("Плавно"), tr("Медленные, мягкие переходы"), 1.45f);
 
     companion object {
         fun of(id: String?) = entries.firstOrNull { it.id == id } ?: Normal
@@ -21,9 +22,9 @@ enum class MotionSpeed(val id: String, val title: String, val hint: String, val 
 }
 
 enum class MotionStyle(val id: String, val title: String, val hint: String) {
-    Soft("soft", "Мягкий", "Плавное ускорение и торможение"),
-    Bouncy("bouncy", "Пружинистый", "С лёгким отскоком в конце"),
-    Strict("strict", "Строгий", "Чёткие движения без отскока");
+    Soft("soft", tr("Мягкий"), tr("Плавное ускорение и торможение")),
+    Bouncy("bouncy", tr("Пружинистый"), tr("С лёгким отскоком в конце")),
+    Strict("strict", tr("Строгий"), tr("Чёткие движения без отскока"));
 
     companion object {
         fun of(id: String?) = entries.firstOrNull { it.id == id } ?: Soft
@@ -31,10 +32,10 @@ enum class MotionStyle(val id: String, val title: String, val hint: String) {
 }
 
 enum class PressStrength(val id: String, val title: String, val hint: String, val factor: Float) {
-    Off("off", "Выключен", "Кнопки не сжимаются", 0f),
-    Light("light", "Слабый", "Едва заметное сжатие", 0.55f),
-    Normal("normal", "Обычный", "Заметное сжатие с пружинкой", 1f),
-    Strong("strong", "Сильный", "Глубокое сжатие", 1.8f);
+    Off("off", tr("Выключен"), tr("Кнопки не сжимаются"), 0f),
+    Light("light", tr("Слабый"), tr("Едва заметное сжатие"), 0.55f),
+    Normal("normal", tr("Обычный"), tr("Заметное сжатие с пружинкой"), 1f),
+    Strong("strong", tr("Сильный"), tr("Глубокое сжатие"), 1.8f);
 
     companion object {
         fun of(id: String?) = entries.firstOrNull { it.id == id } ?: Normal
@@ -42,9 +43,9 @@ enum class PressStrength(val id: String, val title: String, val hint: String, va
 }
 
 enum class ReadingSound(val id: String, val title: String, val hint: String, val factor: Float) {
-    Normal("normal", "Как в меню", "Звук фона не меняется во время чтения", 1f),
-    Quiet("quiet", "Тише", "Во время чтения звук плавно стихает", 0.3f),
-    Off("off", "Выключить", "Во время чтения звук плавно выключается", 0f);
+    Normal("normal", tr("Как в меню"), tr("Звук фона не меняется во время чтения"), 1f),
+    Quiet("quiet", tr("Тише"), tr("Во время чтения звук плавно стихает"), 0.3f),
+    Off("off", tr("Выключить"), tr("Во время чтения звук плавно выключается"), 0f);
 
     companion object {
         fun of(id: String?) = entries.firstOrNull { it.id == id } ?: Normal

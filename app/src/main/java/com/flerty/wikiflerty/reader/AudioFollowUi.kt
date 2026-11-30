@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -58,13 +59,13 @@ fun AudioFollowPill(playing: Boolean, onHere: () -> Unit) {
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(AppIcons.Headphones, "Слушать с этой страницы", tint = AppColors.Accent, modifier = Modifier.size(17.dp))
+            Icon(AppIcons.Headphones, tr("Слушать с этой страницы"), tint = AppColors.Accent, modifier = Modifier.size(17.dp))
         }
         Box(
             Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.SkipBack, pressedScale = 0.85f) { app.audio.skip(-15_000) },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(AppIcons.Rewind, "Назад на 15 секунд", tint = AppColors.Text, modifier = Modifier.size(18.dp))
+            Icon(AppIcons.Rewind, tr("Назад на 15 секунд"), tint = AppColors.Text, modifier = Modifier.size(18.dp))
             Text("15", color = AppColors.Muted, fontSize = 7.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp))
         }
         Box(
@@ -72,7 +73,7 @@ fun AudioFollowPill(playing: Boolean, onHere: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             AnimatedContent(playing, transitionSpec = { (fadeIn(Motion.fade(160)) + scaleIn(Motion.tween(200), initialScale = 0.7f)) togetherWith fadeOut(Motion.fade(120)) }, label = "pillPlay") { on ->
-                Icon(if (on) AppIcons.Pause else AppIcons.Play, if (on) "Пауза" else "Слушать", tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+                Icon(if (on) AppIcons.Pause else AppIcons.Play, if (on) tr("Пауза") else tr("Слушать"), tint = AppColors.Accent, modifier = Modifier.size(18.dp))
             }
         }
     }

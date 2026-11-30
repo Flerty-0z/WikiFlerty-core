@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
@@ -225,7 +226,7 @@ fun CoverSearchSheet(title: String, author: String, onDismiss: () -> Unit, onPic
         value = runCatching { CoverSearch.find(title, author) }.getOrDefault(CoverSearch.Outcome(emptyList(), true))
     }
     val results = outcome?.items
-    AppSheet(onDismiss, title = "Найти обложку") {
+    AppSheet(onDismiss, title = tr("Найти обложку")) {
         val close = sheetClose(onDismiss)
         AnimatedContent(
             targetState = results?.let { if (it.isEmpty()) 1 else 2 } ?: 0,
@@ -236,8 +237,8 @@ fun CoverSearchSheet(title: String, author: String, onDismiss: () -> Unit, onPic
                 0 -> Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) { KitSpinner(Modifier.size(34.dp)) }
                 1 -> Column(Modifier.fillMaxWidth().padding(vertical = 30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(AppIcons.Search, null, tint = AppColors.Faint, modifier = Modifier.size(30.dp))
-                    Text(if (outcome?.offline == true) "Сервисы обложек недоступны" else "Ничего не нашлось", color = AppColors.Muted, fontSize = 15.sp)
-                    if (outcome?.offline == true) Text("Проверь интернет или VPN", color = AppColors.Faint, fontSize = 13.sp)
+                    Text(if (outcome?.offline == true) tr("Сервисы обложек недоступны") else tr("Ничего не нашлось"), color = AppColors.Muted, fontSize = 15.sp)
+                    if (outcome?.offline == true) Text(tr("Проверь интернет или VPN"), color = AppColors.Faint, fontSize = 13.sp)
                 }
                 else -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     results.orEmpty().chunked(3).forEach { row ->
@@ -254,7 +255,7 @@ fun CoverSearchSheet(title: String, author: String, onDismiss: () -> Unit, onPic
                                                 onPick(uri, c.description)
                                                 close()
                                             } else {
-                                                android.widget.Toast.makeText(context, "Не удалось загрузить", android.widget.Toast.LENGTH_SHORT).show()
+                                                android.widget.Toast.makeText(context, tr("Не удалось загрузить"), android.widget.Toast.LENGTH_SHORT).show()
                                             }
                                         }
                                     }

@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -58,18 +59,18 @@ fun KitTuneSheet(kit: Kit, onDismiss: () -> Unit) {
     val custom = kit.id in style.tunes
     fun set(next: KitTune) = store.update { it.withTune(kit.id, next) }
     AppSheet(onDismiss, title = kit.title) {
-        TabbedFrame("Атмосфера", icon = AppIcons.Sun) {
+        TabbedFrame(tr("Атмосфера"), icon = AppIcons.Sun) {
             Column(Modifier.padding(horizontal = 14.dp)) {
-                SettingSwitch("Стиль шаблона в книге", tune.bookStyle, icon = AppIcons.Book) { v -> set(tune.copy(bookStyle = v)) }
-                SettingSwitch("Время суток и сезоны", tune.living, icon = AppIcons.Sun) { v -> set(tune.copy(living = v)) }
-                SettingSwitch("Листья, снег и искры", tune.particles, enabled = tune.living, icon = AppIcons.Snow) { v -> set(tune.copy(particles = v)) }
+                SettingSwitch(tr("Стиль шаблона в книге"), tune.bookStyle, icon = AppIcons.Book) { v -> set(tune.copy(bookStyle = v)) }
+                SettingSwitch(tr("Время суток и сезоны"), tune.living, icon = AppIcons.Sun) { v -> set(tune.copy(living = v)) }
+                SettingSwitch(tr("Листья, снег и искры"), tune.particles, enabled = tune.living, icon = AppIcons.Snow) { v -> set(tune.copy(particles = v)) }
             }
         }
         if (PageBackgrounds.forKit(kit.id).isNotEmpty()) {
             val reader by app.readerSettings.settings.collectAsStateWithLifecycle()
             val pageTheme = reader.pageTheme
             val light = pageTheme.isLight
-            TabbedFrame("Фон страницы", icon = AppIcons.Image, trailing = { CountBadge(PageBackgrounds.forKit(kit.id).size) }) {
+            TabbedFrame(tr("Фон страницы"), icon = AppIcons.Image, trailing = { CountBadge(PageBackgrounds.forKit(kit.id).size) }) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                     PageBgRow(
                         kit.id,
@@ -83,20 +84,20 @@ fun KitTuneSheet(kit: Kit, onDismiss: () -> Unit) {
             }
         }
         if (kit.decor != Decor.None) {
-            TabbedFrame("Фактура", icon = AppIcons.Palette) {
+            TabbedFrame(tr("Фактура"), icon = AppIcons.Palette) {
                 Column(Modifier.padding(horizontal = 14.dp)) {
-                    SettingSwitch("Фактура на панелях", tune.texture, hint = "Узор поверх кнопок и карточек", icon = AppIcons.Image) { v -> set(tune.copy(texture = v)) }
-                    SettingSlider("Заметность", tune.textureAmount, 0.1f..1.5f, ::percent, enabled = tune.texture, icon = AppIcons.Eye) { v ->
+                    SettingSwitch(tr("Фактура на панелях"), tune.texture, hint = tr("Узор поверх кнопок и карточек"), icon = AppIcons.Image) { v -> set(tune.copy(texture = v)) }
+                    SettingSlider(tr("Заметность"), tune.textureAmount, 0.1f..1.5f, ::percent, enabled = tune.texture, icon = AppIcons.Eye) { v ->
                         set(tune.copy(textureAmount = v))
                     }
                 }
             }
         }
         if (propCount(kit.decor) > 0) {
-            TabbedFrame("Декор на полках", icon = AppIcons.Shelf) {
+            TabbedFrame(tr("Декор на полках"), icon = AppIcons.Shelf) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     ShelfPreview(tune)
-                    SettingSwitch("Предметы на полках", tune.props, icon = AppIcons.Fire) { v -> set(tune.copy(props = v)) }
+                    SettingSwitch(tr("Предметы на полках"), tune.props, icon = AppIcons.Fire) { v -> set(tune.copy(props = v)) }
                     val on = tune.props
                     val dim by animateFloatAsState(if (on) 1f else 0.4f, Motion.fade(220), label = "props-dim")
                     Column(Modifier.graphicsLayer { alpha = dim }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -127,7 +128,7 @@ fun KitTuneSheet(kit: Kit, onDismiss: () -> Unit) {
                 .liveClick(shape, sound = FeedbackSound.Uncheck, enabled = custom) { store.update { it.withTune(kit.id, null) } }
                 .border(1.dp, AppColors.Accent.copy(alpha = 0.4f), shape),
             contentAlignment = Alignment.Center,
-        ) { ActionLabel("Сбросить по умолчанию", AppColors.Accent, fontSize = 14.sp, iconSize = 20.dp, icon = AppIcons.Rotate) }
+        ) { ActionLabel(tr("Сбросить по умолчанию"), AppColors.Accent, fontSize = 14.sp, iconSize = 20.dp, icon = AppIcons.Rotate) }
     }
 }
 
@@ -248,7 +249,7 @@ private fun EveryStepper(value: Int, enabled: Boolean, onChange: (Int) -> Unit) 
     ) {
         SettingIcon(AppIcons.Sliders, 30.dp)
         Column(Modifier.weight(1f)) {
-            Text("Частота", color = AppColors.Text, fontSize = 14.sp, maxLines = 1, softWrap = false)
+            Text(tr("Частота"), color = AppColors.Text, fontSize = 14.sp, maxLines = 1, softWrap = false)
             androidx.compose.animation.AnimatedContent(
                 targetState = value,
                 transitionSpec = {
@@ -259,7 +260,7 @@ private fun EveryStepper(value: Int, enabled: Boolean, onChange: (Int) -> Unit) 
                 label = "every",
             ) { v ->
                 Text(
-                    "каждые $v ${if (v == 1) "книга" else if (v in 2..4) "книги" else "книг"}",
+                    tr("каждые {0} {1}", v, if (v == 1) tr("книга") else if (v in 2..4) tr("книги") else tr("книг")),
                     color = AppColors.Accent,
                     fontSize = 12.sp,
                     maxLines = 1,

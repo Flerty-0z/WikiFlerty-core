@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.RepeatMode
@@ -65,8 +66,8 @@ import java.time.temporal.TemporalAdjusters
 val IceColor = Color(0xFF7CC6F2)
 private val IceDeep = Color(0xFF06202E)
 
-private val MonthGenitive = listOf("января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря")
-private val WeekShort = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+private val MonthGenitive = listOf(tr("января"), tr("февраля"), tr("марта"), tr("апреля"), tr("мая"), tr("июня"), tr("июля"), tr("августа"), tr("сентября"), tr("октября"), tr("ноября"), tr("декабря"))
+private val WeekShort = listOf(tr("Пн"), tr("Вт"), tr("Ср"), tr("Чт"), tr("Пт"), tr("Сб"), tr("Вс"))
 
 fun freezeRange(f: Freeze): String {
     val s = f.start
@@ -158,7 +159,7 @@ fun StreakCard(perDay: Map<LocalDate, DayEntry>, today: LocalDate) {
                     softWrap = false,
                     autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 24.sp, stepSize = 0.5.sp),
                 )
-                Text("Серия · лучшая ${StatsCalc.days(best)}", color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(tr("Серия · лучшая {0}", StatsCalc.days(best)), color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val iceShape = appCorner(16)
             Box(
@@ -168,12 +169,12 @@ fun StreakCard(perDay: Map<LocalDate, DayEntry>, today: LocalDate) {
                     .background(IceColor.copy(alpha = if (cooldown == 0) 0.16f else 0.07f), iceShape)
                     .border(1.dp, IceColor.copy(alpha = if (cooldown == 0) 0.55f else 0.22f), iceShape),
                 contentAlignment = Alignment.Center,
-            ) { Icon(AppIcons.Snow, "Заморозка серии", tint = IceColor.copy(alpha = if (cooldown == 0) 1f else 0.5f), modifier = Modifier.size(22.dp)) }
+            ) { Icon(AppIcons.Snow, tr("Заморозка серии"), tint = IceColor.copy(alpha = if (cooldown == 0) 1f else 0.5f), modifier = Modifier.size(22.dp)) }
         }
         val line = when {
-            active != null && active.start.isAfter(today) -> "Заморозка: ${freezeRange(active)}"
-            active != null -> "Заморожено: ${freezeRange(active)}"
-            cooldown > 0 -> "Заморозка через ${StatsCalc.days(cooldown)}"
+            active != null && active.start.isAfter(today) -> tr("Заморозка: {0}", freezeRange(active))
+            active != null -> tr("Заморожено: {0}", freezeRange(active))
+            cooldown > 0 -> tr("Заморозка через {0}", StatsCalc.days(cooldown))
             else -> null
         }
         if (line != null) {
@@ -184,7 +185,7 @@ fun StreakCard(perDay: Map<LocalDate, DayEntry>, today: LocalDate) {
             ) {
                 Icon(AppIcons.Snow, null, tint = IceColor, modifier = Modifier.size(14.dp))
                 Text(line, color = IceColor, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                if (active != null && cooldown > 0) Text("${cooldown} дн.", color = IceColor.copy(alpha = 0.7f), fontSize = 12.sp, maxLines = 1)
+                if (active != null && cooldown > 0) Text(tr("{0} дн.", cooldown), color = IceColor.copy(alpha = 0.7f), fontSize = 12.sp, maxLines = 1)
             }
         }
     }
@@ -198,7 +199,7 @@ fun FreezeSheet(onDismiss: () -> Unit) {
     val freezes by app.streakFreeze.freezes.collectAsStateWithLifecycle()
     val today = LocalDate.now()
     val cooldown = app.streakFreeze.cooldownLeft(today)
-    AppSheet(onDismiss, title = "Заморозка серии") {
+    AppSheet(onDismiss, title = tr("Заморозка серии")) {
         val close = sheetClose(onDismiss)
         val active = freezes.lastOrNull { !it.end.isBefore(today) }
         if (cooldown > 0) {
@@ -233,10 +234,10 @@ private fun FreezePicker(today: LocalDate, onFreeze: (LocalDate, Int) -> Unit) {
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(AppIcons.Snow, null, tint = IceColor, modifier = Modifier.size(16.dp))
-            Text("Дней паузы", color = IceColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Дней паузы"), color = IceColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IceStep(AppIcons.Minus, "Меньше", enabled = days > 1) { days-- }
+            IceStep(AppIcons.Minus, tr("Меньше"), enabled = days > 1) { days-- }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 androidx.compose.animation.AnimatedContent(
                     days,
@@ -250,11 +251,11 @@ private fun FreezePicker(today: LocalDate, onFreeze: (LocalDate, Int) -> Unit) {
                     Text("$n", color = AppColors.Text, fontSize = 56.sp, lineHeight = 60.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                 }
             }
-            IceStep(AppIcons.Plus, "Больше", enabled = days < StreakFreezeStore.MAX_DAYS) { days++ }
+            IceStep(AppIcons.Plus, tr("Больше"), enabled = days < StreakFreezeStore.MAX_DAYS) { days++ }
         }
         Text(freezeRange(Freeze(start, days, 0)), color = IceColor.copy(alpha = 0.8f), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
-    FreezeFrame("С какого дня") {
+    FreezeFrame(tr("С какого дня")) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             (0 until 7).forEach { i ->
                 val day = today.plusDays(i.toLong())
@@ -289,7 +290,7 @@ private fun FreezePicker(today: LocalDate, onFreeze: (LocalDate, Int) -> Unit) {
             }
         }
     }
-    IceButton("Заморозить", Modifier.fillMaxWidth(), gradient = true) { onFreeze(start, days) }
+    IceButton(tr("Заморозить"), Modifier.fillMaxWidth(), gradient = true) { onFreeze(start, days) }
 }
 
 private fun lerpColor(a: Color, b: Color, t: Float): Color = androidx.compose.ui.graphics.lerp(a, b, t.coerceIn(0f, 1f))
@@ -328,12 +329,7 @@ private fun FreezeFrame(title: String, content: @Composable () -> Unit) {
 private fun dayWord(n: Int): String {
     val m100 = n % 100
     val m10 = n % 10
-    return when {
-        m100 in 11..14 -> "дней"
-        m10 == 1 -> "день"
-        m10 in 2..4 -> "дня"
-        else -> "дней"
-    }
+    return com.flerty.wikiflerty.Lang.plural(n, "день", "дня", "дней")
 }
 
 @Composable
@@ -393,14 +389,14 @@ private fun CooldownView(left: Int, last: Freeze?, onUnfreeze: (() -> Unit)?) {
             }
         }
         Text(
-            "Новая заморозка через ${StatsCalc.days(left)}",
+            tr("Новая заморозка через {0}", StatsCalc.days(left)),
             color = AppColors.Text,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 18.dp),
         )
-        Text("откроется ${opens.dayOfMonth} ${MonthGenitive[opens.monthValue - 1]}", color = AppColors.Faint, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
+        Text(tr("откроется {0} {1}", opens.dayOfMonth, MonthGenitive[opens.monthValue - 1]), color = AppColors.Faint, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
         if (last != null) {
             Row(
                 Modifier.fillMaxWidth().padding(top = 20.dp).fieldSurface(appCorner(18)).padding(14.dp),
@@ -413,7 +409,7 @@ private fun CooldownView(left: Int, last: Freeze?, onUnfreeze: (() -> Unit)?) {
                     contentAlignment = Alignment.Center,
                 ) { Icon(AppIcons.Undo, null, tint = IceColor, modifier = Modifier.size(18.dp)) }
                 Column(Modifier.weight(1f)) {
-                    Text("ПОСЛЕДНЯЯ", color = AppColors.Faint, fontSize = 10.5.sp, letterSpacing = 1.sp, maxLines = 1)
+                    Text(tr("ПОСЛЕДНЯЯ"), color = AppColors.Faint, fontSize = 10.5.sp, letterSpacing = 1.sp, maxLines = 1)
                     Text("${freezeRange(last)} · ${StatsCalc.days(last.days)}", color = AppColors.Text, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
                 }
             }
@@ -431,7 +427,7 @@ private fun CooldownView(left: Int, last: Freeze?, onUnfreeze: (() -> Unit)?) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(AppIcons.Fire, null, tint = IceColor, modifier = Modifier.size(18.dp))
-            Text("Разморозить", color = IceColor, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 8.dp))
+            Text(tr("Разморозить"), color = IceColor, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 8.dp))
         }
     }
 }
@@ -496,10 +492,10 @@ fun BoxScope.StreakRescue() {
                 Icon(AppIcons.Fire, null, tint = AppColors.Accent, modifier = Modifier.size(30.dp))
                 Icon(AppIcons.Snow, null, tint = IceColor, modifier = Modifier.size(30.dp))
             }
-            Text("Спасти серию в ${StatsCalc.days(streak)}?", color = AppColors.Text, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            HintNote("Вчера ты не читал. Заморозь вчерашний день — серия сохранится. Следующая заморозка будет через 30 дней.", AppIcons.Snow)
+            Text(tr("Спасти серию в {0}?", StatsCalc.days(streak)), color = AppColors.Text, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            HintNote(tr("Вчера ты не читал. Заморозь вчерашний день — серия сохранится. Следующая заморозка будет через 30 дней."), AppIcons.Snow)
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IceButton("Спасти", Modifier.weight(1f)) {
+                IceButton(tr("Спасти"), Modifier.weight(1f)) {
                     app.streakFreeze.add(today.minusDays(1), 1)
                     dismiss()
                 }
@@ -511,7 +507,7 @@ fun BoxScope.StreakRescue() {
                         .border(1.dp, AppColors.Line, shape2)
                         .padding(horizontal = 18.dp),
                     contentAlignment = Alignment.Center,
-                ) { Text("Не надо", color = AppColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                ) { Text(tr("Не надо"), color = AppColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
             }
         }
     }

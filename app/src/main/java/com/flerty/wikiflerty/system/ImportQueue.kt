@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.system
 
+import com.flerty.wikiflerty.tr
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -183,7 +184,7 @@ class ImportService : Service() {
         private fun build(context: Context, progress: ImportQueue.Progress?): Notification {
             val manager = context.getSystemService(NotificationManager::class.java)
             if (Build.VERSION.SDK_INT >= 26 && manager?.getNotificationChannel(CHANNEL) == null) {
-                manager?.createNotificationChannel(NotificationChannel(CHANNEL, "Добавление книг", NotificationManager.IMPORTANCE_LOW))
+                manager?.createNotificationChannel(NotificationChannel(CHANNEL, tr("Добавление книг"), NotificationManager.IMPORTANCE_LOW))
             }
             val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
                 PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -192,8 +193,8 @@ class ImportService : Service() {
             val total = progress?.total ?: 0
             return NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notify_book)
-                .setContentTitle("Добавляю книги")
-                .setContentText(if (total > 0) "$done из $total" else "Подготовка…")
+                .setContentTitle(tr("Добавляю книги"))
+                .setContentText(if (total > 0) tr("{0} из {1}", done, total) else tr("Подготовка…"))
                 .setProgress(total.coerceAtLeast(1), done, total == 0)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)

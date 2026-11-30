@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.audio
 
+import com.flerty.wikiflerty.tr
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -114,7 +115,7 @@ class AudioPlayer(private val app: App) {
         val mp = try {
             create()
         } catch (e: Throwable) {
-            _state.value = _state.value.copy(playing = false, error = "Не получилось открыть файл")
+            _state.value = _state.value.copy(playing = false, error = tr("Не получилось открыть файл"))
             invalidate()
             return
         }
@@ -138,7 +139,7 @@ class AudioPlayer(private val app: App) {
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 if (player !== mp) return
-                _state.value = _state.value.copy(playing = false, ready = false, error = "Не получилось открыть файл. Возможно, он перемещён или удалён")
+                _state.value = _state.value.copy(playing = false, ready = false, error = tr("Не получилось открыть файл. Возможно, он перемещён или удалён"))
                 stopTicker()
                 invalidate()
             }
@@ -147,7 +148,7 @@ class AudioPlayer(private val app: App) {
             mp.setMediaItem(MediaItem.fromUri(Uri.parse(t.uri)), at.coerceAtLeast(0))
             mp.prepare()
         } catch (e: Exception) {
-            _state.value = _state.value.copy(playing = false, error = "Нет доступа к файлу. Добавь аудиокнигу заново")
+            _state.value = _state.value.copy(playing = false, error = tr("Нет доступа к файлу. Добавь аудиокнигу заново"))
             invalidate()
         }
     }

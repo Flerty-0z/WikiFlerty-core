@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -67,12 +68,12 @@ internal fun WordPopup(entry: DictionaryEntry, onClose: () -> Unit, modifier: Mo
             ) { Text("?", color = WordMarkRed, fontSize = 19.sp, fontWeight = FontWeight.Black) }
             Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(entry.word, color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("Из словаря", color = AppColors.Faint, fontSize = 11.5.sp, maxLines = 1)
+                Text(tr("Из словаря"), color = AppColors.Faint, fontSize = 11.5.sp, maxLines = 1)
             }
             androidx.compose.animation.AnimatedVisibility(long || open, enter = fadeIn(Motion.fade(200)), exit = fadeOut(Motion.fade(160))) {
-                RoundIconButton(AppIcons.Chevron, if (open) "Свернуть" else "Развернуть", sound = if (open) FeedbackSound.Collapse else FeedbackSound.Expand, iconModifier = Modifier.graphicsLayer { rotationZ = 90f + turn }) { open = !open }
+                RoundIconButton(AppIcons.Chevron, if (open) tr("Свернуть") else tr("Развернуть"), sound = if (open) FeedbackSound.Collapse else FeedbackSound.Expand, iconModifier = Modifier.graphicsLayer { rotationZ = 90f + turn }) { open = !open }
             }
-            RoundIconButton(AppIcons.Close, "Закрыть", sound = FeedbackSound.Close, onClick = onClose)
+            RoundIconButton(AppIcons.Close, tr("Закрыть"), sound = FeedbackSound.Close, onClick = onClose)
         }
         Box(
             Modifier
@@ -81,7 +82,7 @@ internal fun WordPopup(entry: DictionaryEntry, onClose: () -> Unit, modifier: Mo
                 .liveClick(appCorner(12), sound = FeedbackSound.Expand, pressedScale = 0.99f) { if (long) open = !open },
         ) {
             com.flerty.wikiflerty.ui.ExpandingText(
-                entry.definition.ifBlank { "Без определения" },
+                entry.definition.ifBlank { tr("Без определения") },
                 expanded = open,
                 lines = 4,
                 color = AppColors.Text,

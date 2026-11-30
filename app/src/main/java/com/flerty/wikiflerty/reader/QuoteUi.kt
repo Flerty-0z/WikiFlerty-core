@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import com.flerty.wikiflerty.ui.revealScroll
 import android.graphics.Bitmap
 import androidx.compose.animation.Crossfade
@@ -98,7 +99,7 @@ internal fun QuoteContent(draft: QuoteDraft, actions: QuoteActions, modifier: Mo
                     .shadow(12.dp, shape)
                     .clip(shape)
                     .background(AppColors.Field)
-                    .semantics { contentDescription = "Превью цитаты" },
+                    .semantics { contentDescription = tr("Превью цитаты") },
                 contentAlignment = Alignment.Center,
             ) {
                 Crossfade(targetState = preview, animationSpec = Motion.fade(260), label = "quotePreview") { image ->
@@ -144,7 +145,7 @@ internal fun QuoteContent(draft: QuoteDraft, actions: QuoteActions, modifier: Mo
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                com.flerty.wikiflerty.ui.ActionLabel("Сохранить", AppColors.Accent, fontSize = 14.sp, iconSize = 22.dp, icon = AppIcons.Image)
+                com.flerty.wikiflerty.ui.ActionLabel(tr("Сохранить"), AppColors.Accent, fontSize = 14.sp, iconSize = 22.dp, icon = AppIcons.Image)
             }
             Row(
                 Modifier
@@ -158,7 +159,7 @@ internal fun QuoteContent(draft: QuoteDraft, actions: QuoteActions, modifier: Mo
                 if (actions.busy) {
                     com.flerty.wikiflerty.ui.KitSpinner(Modifier.size(22.dp), AppColors.OnAccent)
                 } else {
-                    com.flerty.wikiflerty.ui.ActionLabel("Поделиться", AppColors.OnAccent, fontSize = 14.sp, iconSize = 22.dp, icon = AppIcons.Share)
+                    com.flerty.wikiflerty.ui.ActionLabel(tr("Поделиться"), AppColors.OnAccent, fontSize = 14.sp, iconSize = 22.dp, icon = AppIcons.Share)
                 }
             }
         }

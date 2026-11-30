@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.data
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import java.io.File
 import java.util.UUID
@@ -14,11 +15,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 enum class CharacterRole(val id: String, val title: String) {
-    Main("main", "Главный герой"),
-    Love("love", "Любовный интерес"),
-    Villain("villain", "Антагонист"),
-    Support("support", "Второстепенный"),
-    Other("other", "Другое");
+    Main("main", tr("Главный герой")),
+    Love("love", tr("Любовный интерес")),
+    Villain("villain", tr("Антагонист")),
+    Support("support", tr("Второстепенный")),
+    Other("other", tr("Другое"));
 
     companion object {
         fun of(id: String): CharacterRole? = entries.firstOrNull { it.id == id }

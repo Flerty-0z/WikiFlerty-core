@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.sync
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Uri
@@ -245,13 +246,13 @@ class Account(private val app: App) {
                 it.readTimeout = 300_000
             }
         } catch (e: IOException) {
-            throw ServerError("network", "Связь прервалась, загрузка продолжится позже")
+            throw ServerError("network", tr("Связь прервалась, загрузка продолжится позже"))
         }
         try {
             c.outputStream.use { out -> file.inputStream().use { it.copyTo(out, 64 * 1024) } }
-            if (c.responseCode !in 200..299) throw relayError(c, "Не получилось загрузить книгу, попробую позже")
+            if (c.responseCode !in 200..299) throw relayError(c, tr("Не получилось загрузить книгу, попробую позже"))
         } catch (e: IOException) {
-            throw ServerError("network", "Связь прервалась, загрузка продолжится позже")
+            throw ServerError("network", tr("Связь прервалась, загрузка продолжится позже"))
         } finally {
             c.disconnect()
         }
@@ -261,13 +262,13 @@ class Account(private val app: App) {
         val c = try {
             connect("books/get?fp=$fp", auth = true, method = "GET") { it.readTimeout = 300_000 }
         } catch (e: IOException) {
-            throw ServerError("network", "Связь прервалась, скачивание продолжится позже")
+            throw ServerError("network", tr("Связь прервалась, скачивание продолжится позже"))
         }
         try {
-            if (c.responseCode !in 200..299) throw relayError(c, "Не получилось скачать книгу, попробую позже")
+            if (c.responseCode !in 200..299) throw relayError(c, tr("Не получилось скачать книгу, попробую позже"))
             c.inputStream.use { input -> target.outputStream().use { input.copyTo(it, 64 * 1024) } }
         } catch (e: IOException) {
-            throw ServerError("network", "Связь прервалась, скачивание продолжится позже")
+            throw ServerError("network", tr("Связь прервалась, скачивание продолжится позже"))
         } finally {
             c.disconnect()
         }
@@ -282,7 +283,7 @@ class Account(private val app: App) {
                 it.readTimeout = timeout
             }
         } catch (e: IOException) {
-            throw ServerError("network", "Нет связи с облаком. Проверь интернет")
+            throw ServerError("network", tr("Нет связи с облаком. Проверь интернет"))
         }
         try {
             c.outputStream.use { it.write(body.toString().toByteArray()) }
@@ -292,13 +293,13 @@ class Account(private val app: App) {
             if (code !in 200..299) {
                 val err = json.optString("error", "server")
                 if (err == "auth") forgetLocal()
-                throw ServerError(err, json.optString("message").ifBlank { "Сервер не ответил, попробуй позже" })
+                throw ServerError(err, json.optString("message").ifBlank { tr("Сервер не ответил, попробуй позже") })
             }
             return json
         } catch (e: ServerError) {
             throw e
         } catch (e: IOException) {
-            throw ServerError("network", "Нет связи с облаком. Проверь интернет")
+            throw ServerError("network", tr("Нет связи с облаком. Проверь интернет"))
         } finally {
             c.disconnect()
         }
@@ -345,10 +346,10 @@ class Account(private val app: App) {
 
     suspend fun backupNow(): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            if (token == null) throw ServerError("auth", "Нужно войти в аккаунт")
+            if (token == null) throw ServerError("auth", tr("Нужно войти в аккаунт"))
             val raw = Backup.snapshot(app).toString().toByteArray()
             val packed = java.io.ByteArrayOutputStream().also { out -> java.util.zip.GZIPOutputStream(out).use { it.write(raw) } }.toByteArray()
-            if (packed.size > 8 * 1024 * 1024) throw ServerError("too_big", "Копия получилась слишком большой")
+            if (packed.size > 8 * 1024 * 1024) throw ServerError("too_big", tr("Копия получилась слишком большой"))
             val c = try {
                 connect("backup/put", auth = true) {
                     it.setRequestProperty("Content-Type", "application/gzip")
@@ -356,13 +357,13 @@ class Account(private val app: App) {
                     it.readTimeout = 120_000
                 }
             } catch (e: IOException) {
-                throw ServerError("network", "Нет связи с облаком. Проверь интернет")
+                throw ServerError("network", tr("Нет связи с облаком. Проверь интернет"))
             }
             try {
                 c.outputStream.use { it.write(packed) }
-                if (c.responseCode !in 200..299) throw relayError(c, "Не получилось сохранить копию")
+                if (c.responseCode !in 200..299) throw relayError(c, tr("Не получилось сохранить копию"))
             } catch (e: IOException) {
-                throw ServerError("network", "Связь прервалась, копия сохранится позже")
+                throw ServerError("network", tr("Связь прервалась, копия сохранится позже"))
             } finally {
                 c.disconnect()
             }
@@ -382,13 +383,13 @@ class Account(private val app: App) {
             val c = try {
                 connect("backup/get?day=$day", auth = true, method = "GET") { it.readTimeout = 120_000 }
             } catch (e: IOException) {
-                throw ServerError("network", "Нет связи с облаком. Проверь интернет")
+                throw ServerError("network", tr("Нет связи с облаком. Проверь интернет"))
             }
             val bytes = try {
-                if (c.responseCode !in 200..299) throw relayError(c, "Не получилось скачать копию")
+                if (c.responseCode !in 200..299) throw relayError(c, tr("Не получилось скачать копию"))
                 c.inputStream.use { it.readBytes() }
             } catch (e: IOException) {
-                throw ServerError("network", "Связь прервалась, попробуй ещё раз")
+                throw ServerError("network", tr("Связь прервалась, попробуй ещё раз"))
             } finally {
                 c.disconnect()
             }
@@ -620,10 +621,10 @@ class Account(private val app: App) {
                 val file = sourceFile(book) ?: continue
                 if (file.length() > 200L * 1024 * 1024) continue
                 if (_state.value.used + file.length() > _state.value.limit) {
-                    notice = "Место в облаке закончилось. Часть книг осталась только на телефоне"
+                    notice = tr("Место в облаке закончилось. Часть книг осталась только на телефоне")
                     break
                 }
-                _state.value = _state.value.copy(working = "Загружаю «${book.title}»")
+                _state.value = _state.value.copy(working = tr("Загружаю «{0}»", book.title))
                 try {
                     upload(book, file)
                 } catch (e: ServerError) {
@@ -695,14 +696,14 @@ class Account(private val app: App) {
 
     suspend fun downloadNow(fp: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            val cb = _state.value.books.firstOrNull { it.fp == fp } ?: throw ServerError("missing", "Этой книги нет в облаке")
+            val cb = _state.value.books.firstOrNull { it.fp == fp } ?: throw ServerError("missing", tr("Этой книги нет в облаке"))
             bookLock.withLock { download(cb) }
         }
     }
 
     private suspend fun download(cb: CloudBook) {
         downloading.value = downloading.value + cb.fp
-        _state.value = _state.value.copy(working = "Скачиваю «${cb.name}»")
+        _state.value = _state.value.copy(working = tr("Скачиваю «{0}»", cb.name))
         val dir = File(app.cacheDir, "cloud").apply { mkdirs() }
         val safe = cb.name.replace(Regex("[\\\\/:*?\"<>|]"), " ").trim().take(80).ifBlank { cb.fp.take(16) }
         val file = File(dir, "$safe.${cb.ext}")
@@ -726,8 +727,8 @@ class Account(private val app: App) {
                 if (!got) preferRelay()
             }
             if (!got) getRelay(cb.fp, file)
-            if (file.length() != cb.size) throw ServerError("download", "Книга скачалась не полностью, попробую позже")
-            app.library.import(Uri.fromFile(file)).getOrElse { throw ServerError("import", it.message ?: "Не получилось открыть скачанную книгу") }
+            if (file.length() != cb.size) throw ServerError("download", tr("Книга скачалась не полностью, попробую позже"))
+            app.library.import(Uri.fromFile(file)).getOrElse { throw ServerError("import", it.message ?: tr("Не получилось открыть скачанную книгу")) }
         } finally {
             file.delete()
             downloading.value = downloading.value - cb.fp

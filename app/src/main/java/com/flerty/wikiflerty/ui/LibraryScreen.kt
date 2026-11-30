@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -105,16 +106,16 @@ private fun orderPlanks(keys: List<String>, order: List<String>): List<String> {
 data class LibraryFilter(val id: String, val title: String, val icon: ImageVector, val pinned: Boolean = false, val matches: (Book) -> Boolean) {
     val isShelf: Boolean get() = id.startsWith(SHELF)
     val isPlank: Boolean get() = isShelf || pinned
-    val sectionTitle: String get() = if (id == "all") "Мои книги" else title
+    val sectionTitle: String get() = if (id == "all") tr("Мои книги") else title
 }
 
 private fun baseFilters(): List<LibraryFilter> = listOf(
-    LibraryFilter("all", "Все книги", AppIcons.Grid) { true },
-    LibraryFilter(ReadStatus.Reading.id, "Читаю", AppIcons.Book) { it.status == ReadStatus.Reading },
-    LibraryFilter(ReadStatus.Planned.id, "В планах", AppIcons.Clock) { it.status == ReadStatus.Planned },
-    LibraryFilter(ReadStatus.Finished.id, "Прочитано", AppIcons.Check) { it.status == ReadStatus.Finished },
-    LibraryFilter("favorite", "Избранное", AppIcons.StarFilled) { it.favorite },
-    LibraryFilter(ReadStatus.New.id, "Не начаты", AppIcons.Plus) { it.status == ReadStatus.New },
+    LibraryFilter("all", tr("Все книги"), AppIcons.Grid) { true },
+    LibraryFilter(ReadStatus.Reading.id, tr("Читаю"), AppIcons.Book) { it.status == ReadStatus.Reading },
+    LibraryFilter(ReadStatus.Planned.id, tr("В планах"), AppIcons.Clock) { it.status == ReadStatus.Planned },
+    LibraryFilter(ReadStatus.Finished.id, tr("Прочитано"), AppIcons.Check) { it.status == ReadStatus.Finished },
+    LibraryFilter("favorite", tr("Избранное"), AppIcons.StarFilled) { it.favorite },
+    LibraryFilter(ReadStatus.New.id, tr("Не начаты"), AppIcons.Plus) { it.status == ReadStatus.New },
 )
 
 fun progressLabel(book: Book, inPages: Boolean): String =
@@ -223,12 +224,12 @@ fun LibraryTopActions(controls: LibraryControls) {
     val app = LocalContext.current.applicationContext as App
     val prefs by app.libraryPrefs.prefs.collectAsStateWithLifecycle()
     Row(Modifier.padding(end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        ToolButton(AppIcons.ShelfAdd, "Новая полка") { controls.shelfDialog = ShelfDialog.Create(null) }
+        ToolButton(AppIcons.ShelfAdd, tr("Новая полка")) { controls.shelfDialog = ShelfDialog.Create(null) }
         val next = LibraryView.entries[(prefs.view.ordinal + 1) % LibraryView.entries.size]
-        ToolButton(when (next) { LibraryView.Shelves -> AppIcons.Shelf; LibraryView.Grid -> AppIcons.Grid; LibraryView.List -> AppIcons.ListView }, "Вид") {
+        ToolButton(when (next) { LibraryView.Shelves -> AppIcons.Shelf; LibraryView.Grid -> AppIcons.Grid; LibraryView.List -> AppIcons.ListView }, tr("Вид")) {
             app.libraryPrefs.update { it.copy(view = next) }
         }
-        ToolButton(AppIcons.Sort, "Вид и сортировка") { controls.showViewSheet = true }
+        ToolButton(AppIcons.Sort, tr("Вид и сортировка")) { controls.showViewSheet = true }
     }
 }
 
@@ -331,7 +332,7 @@ fun LibraryScreen(
     val stats by app.stats.days.collectAsStateWithLifecycle()
     val todayMs = stats[LocalDate.now().toString()]?.values?.sumOf { it.ms } ?: 0L
     val longPress = { book: Book -> menuBookId = book.id }
-    val goalText = if (prefs.dailyGoalMinutes > 0) "Сегодня ${todayMs / 60_000}/${prefs.dailyGoalMinutes} мин" else null
+    val goalText = if (prefs.dailyGoalMinutes > 0) tr("Сегодня {0}/{1} мин", todayMs / 60_000, prefs.dailyGoalMinutes) else null
 
     val counts = remember(filters, books) { filters.associate { f -> f.id to books.count(f.matches) } }
     val coversFor = remember(filters, books) {
@@ -375,7 +376,7 @@ fun LibraryScreen(
                     }
                     .fieldSurface(CircleShape),
                 contentAlignment = Alignment.Center,
-            ) { Icon(AppIcons.Dice, "Случайная книга", tint = AppColors.Text, modifier = Modifier.size(21.dp)) }
+            ) { Icon(AppIcons.Dice, tr("Случайная книга"), tint = AppColors.Text, modifier = Modifier.size(21.dp)) }
         }
         val audioState by app.audio.state.collectAsStateWithLifecycle()
         val listening = audioState.bookId != null
@@ -451,7 +452,7 @@ fun LibraryScreen(
                             PlankSpec("rest:$k", null, part, if (k == sizes.lastIndex) ({ addBook() }) else null, null, wrap = false)
                         }
                     } else {
-                        named + if (rest.isNotEmpty()) listOf(PlankSpec("rest", "Без полки", rest, { addBook() }, null, wrap = false)) else emptyList()
+                        named + if (rest.isNotEmpty()) listOf(PlankSpec("rest", tr("Без полки"), rest, { addBook() }, null, wrap = false)) else emptyList()
                     }
                 } else {
                     val edit = if (active.isShelf) ({ controls.shelfDialog = ShelfDialog.Edit(active.title) }) else null
@@ -470,7 +471,7 @@ fun LibraryScreen(
                         movedOrder(orderNow.map { it.id }, ids, book.id)?.let { next ->
                             val wasManual = app.libraryPrefs.prefs.value.sort == LibrarySort.Manual
                             app.libraryPrefs.update { it.copy(sort = LibrarySort.Manual, bookOrder = next) }
-                            if (!wasManual) android.widget.Toast.makeText(app, "Сортировка «Без сортировки»: книги стоят так, как ты их расставишь", android.widget.Toast.LENGTH_SHORT).show()
+                            if (!wasManual) android.widget.Toast.makeText(app, tr("Сортировка «Без сортировки»: книги стоят так, как ты их расставишь"), android.widget.Toast.LENGTH_SHORT).show()
                         }
                     },
                     onMove = if (active.id == "all" && q.isEmpty() && (planks.size > 1 || shelves.isNotEmpty() || prefs.tagShelves.isNotEmpty() || prefs.seriesShelves.isNotEmpty())) { book, from, to ->
@@ -498,7 +499,7 @@ fun LibraryScreen(
                     header = if (active.id == "all" && q.isEmpty()) ({ AudioPlank() }) else null,
                     footer = {
                         if (shown.isEmpty() && q.isNotEmpty()) {
-                            Text("Ничего не нашлось", color = AppColors.Muted, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                            Text(tr("Ничего не нашлось"), color = AppColors.Muted, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                         } else if (active.id == "all" && q.isEmpty()) {
                             NewShelfButton { controls.shelfDialog = ShelfDialog.Create(null) }
                         }
@@ -514,7 +515,7 @@ fun LibraryScreen(
                 if (showAudio) {
                     if (lgrid) {
                         item(key = "audio-label", span = { GridItemSpan(maxLineSpan) }) {
-                            LibrarySectionLabel(AppIcons.Headphones, "Аудиокниги", audioShelf.size, Modifier.scrollReveal()) { AudioNav.importing = true }
+                            LibrarySectionLabel(AppIcons.Headphones, tr("Аудиокниги"), audioShelf.size, Modifier.scrollReveal()) { AudioNav.importing = true }
                         }
                         itemsIndexed(audioShelf, key = { _, a -> "audio:" + a.id }) { _, a ->
                             AudioGridCell(a, Modifier.scrollReveal())
@@ -525,13 +526,13 @@ fun LibraryScreen(
                         }
                     }
                     item(key = "books-label", span = { GridItemSpan(maxLineSpan) }) {
-                        LibrarySectionLabel(AppIcons.Book, "Книги", shown.size, Modifier.scrollReveal())
+                        LibrarySectionLabel(AppIcons.Book, tr("Книги"), shown.size, Modifier.scrollReveal())
                     }
                 }
                 if (shown.isEmpty()) {
                     item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                         Text(
-                            if (q.isNotEmpty()) "Ничего не нашлось" else "Здесь пока пусто",
+                            if (q.isNotEmpty()) tr("Ничего не нашлось") else tr("Здесь пока пусто"),
                             color = AppColors.Muted,
                             fontSize = 14.sp,
                             textAlign = TextAlign.Center,
@@ -733,7 +734,7 @@ private fun RandomBookSheet(
     reel?.let { shown[0] = it }
     AppSheet(
         onDismiss,
-        title = "Случайная книга",
+        title = tr("Случайная книга"),
         aboveHeight = cardH + 14.dp,
         above = {
             val shape = appCorner(20)
@@ -802,7 +803,7 @@ private fun RandomBookSheet(
             reel = null
         }
         if (shelves.isNotEmpty()) {
-            TabbedFrame("Полки", icon = AppIcons.Shelf, trailing = { CountBadge(shelves.size) }) {
+            TabbedFrame(tr("Полки"), icon = AppIcons.Shelf, trailing = { CountBadge(shelves.size) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     shelves.forEach { f ->
                         val on = everything || f.title in picked
@@ -830,7 +831,7 @@ private fun RandomBookSheet(
                         }
                         .accentHighlight(shape),
                     contentAlignment = Alignment.Center,
-                ) { ActionLabel("Читать", AppColors.OnAccent, fontSize = 15.sp, icon = AppIcons.Play) }
+                ) { ActionLabel(tr("Читать"), AppColors.OnAccent, fontSize = 15.sp, icon = AppIcons.Play) }
             }
             Box(
                 Modifier
@@ -846,10 +847,10 @@ private fun RandomBookSheet(
                 val tint = if (reelBook != null && !spinning) AppColors.Accent else AppColors.OnAccent
                 ActionLabel(
                     when {
-                        pool.isEmpty() -> "Нет книг"
-                        spinning -> "Остановить"
-                        reelBook != null -> "Ещё раз"
-                        else -> "Выбрать книгу"
+                        pool.isEmpty() -> tr("Нет книг")
+                        spinning -> tr("Остановить")
+                        reelBook != null -> tr("Ещё раз")
+                        else -> tr("Выбрать книгу")
                     },
                     tint,
                     fontSize = 15.sp,
@@ -865,7 +866,7 @@ private fun RandomBookSheet(
 }
 
 @Composable
-fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier, placeholder: String = "Поиск по книгам") {
+fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier, placeholder: String = tr("Поиск по книгам")) {
     BasicTextField(
         value = value,
         onValueChange = onChange,
@@ -884,7 +885,7 @@ fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier, p
                     Box(
                         Modifier.size(32.dp).liveClick(CircleShape, sound = FeedbackSound.Close) { onChange("") },
                         contentAlignment = Alignment.Center,
-                    ) { Icon(AppIcons.Close, "Очистить", tint = AppColors.Muted, modifier = Modifier.size(16.dp)) }
+                    ) { Icon(AppIcons.Close, tr("Очистить"), tint = AppColors.Muted, modifier = Modifier.size(16.dp)) }
                 }
             }
         },
@@ -909,7 +910,7 @@ private fun EmptyCover(width: androidx.compose.ui.unit.Dp) {
             .background(AppColors.Line.copy(alpha = 0.35f))
             .border(1.dp, AppColors.PanelBorder, shape),
         contentAlignment = Alignment.Center,
-    ) { Icon(AppIcons.Close, "Пусто", tint = AppColors.Faint, modifier = Modifier.size(width * 0.5f)) }
+    ) { Icon(AppIcons.Close, tr("Пусто"), tint = AppColors.Faint, modifier = Modifier.size(width * 0.5f)) }
 }
 
 @Composable
@@ -966,7 +967,7 @@ private fun LibraryFilterSheet(
     onSeries: () -> Unit = {},
     pages: @Composable () -> Unit = {},
 ) {
-    AppSheet(onDismiss, title = "Показать") {
+    AppSheet(onDismiss, title = tr("Показать")) {
         pages()
         val close = sheetClose(onDismiss)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -979,13 +980,13 @@ private fun LibraryFilterSheet(
         }
         if (tags > 0 || series > 0) {
             Row(Modifier.fillMaxWidth().sheetReveal(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (series > 0) GroupTile("Серии", AppIcons.Series, series, false, Modifier.weight(1f), onSeries)
-                if (tags > 0) GroupTile("Теги", AppIcons.Hash, tags, tagsActive, Modifier.weight(1f), onTags)
+                if (series > 0) GroupTile(tr("Серии"), AppIcons.Series, series, false, Modifier.weight(1f), onSeries)
+                if (tags > 0) GroupTile(tr("Теги"), AppIcons.Hash, tags, tagsActive, Modifier.weight(1f), onTags)
             }
         }
         val shelves = filters.filter { it.isPlank }
         if (shelves.isNotEmpty()) {
-            TabbedFrame("Полки", icon = AppIcons.Shelf, trailing = { CountBadge(shelves.size) }) {
+            TabbedFrame(tr("Полки"), icon = AppIcons.Shelf, trailing = { CountBadge(shelves.size) }) {
                 ShelfOrderList(shelves, onReorder) { f, mod ->
                     FilterRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, f.id == selectedId, onEdit = { onEditShelf(f.id) }, modifier = mod) {
                         onSelect(f.id)
@@ -1006,7 +1007,7 @@ private fun LibraryFilterSheet(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SettingIcon(AppIcons.ShelfAdd)
-            Text("Новая полка", color = AppColors.Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(tr("Новая полка"), color = AppColors.Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }
@@ -1077,7 +1078,7 @@ private fun FilterRow(filter: LibraryFilter, ids: List<String>, count: Int, sele
             Box(
                 Modifier.size(34.dp).liveClick(CircleShape, sound = FeedbackSound.Edit, onClick = onEdit),
                 contentAlignment = Alignment.Center,
-            ) { Icon(AppIcons.Pencil, "Изменить", tint = AppColors.Muted, modifier = Modifier.size(17.dp)) }
+            ) { Icon(AppIcons.Pencil, tr("Изменить"), tint = AppColors.Muted, modifier = Modifier.size(17.dp)) }
         }
         if (checked != null) {
             val fill by androidx.compose.animation.animateColorAsState(if (checked) AppColors.Accent else Color.Transparent, Motion.fade(200), label = "check-fill")
@@ -1278,9 +1279,9 @@ private fun StatusBadge(book: Book, inPages: Boolean, compact: Boolean = false) 
     val color = statusColor(book.status)
     val text = when (book.status) {
         ReadStatus.Reading -> if (compact) progressLabel(book, false) else progressLabel(book, inPages)
-        ReadStatus.Planned -> "Хочу"
-        ReadStatus.Finished -> "Прочитано"
-        ReadStatus.New -> "Новая"
+        ReadStatus.Planned -> tr("Хочу")
+        ReadStatus.Finished -> tr("Прочитано")
+        ReadStatus.New -> tr("Новая")
     }
     Text(
         text,
@@ -1327,7 +1328,7 @@ private fun CoverBox(book: Book, file: File?, modifier: Modifier, small: Boolean
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
-                        Icon(AppIcons.StarFilled, "Оценка", tint = AppColors.Accent, modifier = Modifier.size(if (small) 10.dp else 12.dp))
+                        Icon(AppIcons.StarFilled, tr("Оценка"), tint = AppColors.Accent, modifier = Modifier.size(if (small) 10.dp else 12.dp))
                         Text(ratingText(rating), color = AppColors.Accent, fontSize = if (small) 10.sp else 11.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                     }
                 }
@@ -1335,7 +1336,7 @@ private fun CoverBox(book: Book, file: File?, modifier: Modifier, small: Boolean
                     Box(
                         Modifier.size(if (small) 20.dp else 24.dp).clip(CircleShape).background(chipBg),
                         contentAlignment = Alignment.Center,
-                    ) { Icon(AppIcons.Pages, "Бумажная книга", tint = Color.White, modifier = Modifier.size(if (small) 11.dp else 13.dp)) }
+                    ) { Icon(AppIcons.Pages, tr("Бумажная книга"), tint = Color.White, modifier = Modifier.size(if (small) 11.dp else 13.dp)) }
                 }
                 val part = book.series.firstOrNull()?.numberLabel
                 if (part != null && (rating == null || !small)) SeriesBadge(part, small = small)
@@ -1348,7 +1349,7 @@ private fun CoverBox(book: Book, file: File?, modifier: Modifier, small: Boolean
                     Box(
                         Modifier.size(if (small) 22.dp else 26.dp).clip(CircleShape).background(chipBg).border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape),
                         contentAlignment = Alignment.Center,
-                    ) { Icon(AppIcons.StarFilled, "Избранное", tint = StarYellow, modifier = Modifier.size(if (small) 12.dp else 14.dp)) }
+                    ) { Icon(AppIcons.StarFilled, tr("Избранное"), tint = StarYellow, modifier = Modifier.size(if (small) 12.dp else 14.dp)) }
                 }
             }
             CoverEdgeProgress(book, inPages, small, Modifier.align(Alignment.BottomCenter))
@@ -1358,7 +1359,7 @@ private fun CoverBox(book: Book, file: File?, modifier: Modifier, small: Boolean
                     Modifier.align(Alignment.TopStart).padding(if (showStatus) 5.dp else 3.dp).size(if (small) 20.dp else 24.dp).clip(CircleShape)
                         .background(Color(0xB0101114)),
                     contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.Pages, "Бумажная книга", tint = Color.White, modifier = Modifier.size(if (small) 12.dp else 14.dp)) }
+                ) { Icon(AppIcons.Pages, tr("Бумажная книга"), tint = Color.White, modifier = Modifier.size(if (small) 12.dp else 14.dp)) }
             }
             if (!bare) {
                 rating?.let { RatingBadge(it, Modifier.align(Alignment.BottomStart).padding(5.dp), small) }
@@ -1367,7 +1368,7 @@ private fun CoverBox(book: Book, file: File?, modifier: Modifier, small: Boolean
                         Modifier.align(Alignment.TopEnd).padding(5.dp).size(if (small) 20.dp else 24.dp).clip(CircleShape)
                             .background(Color(0xB0101114)),
                         contentAlignment = Alignment.Center,
-                    ) { Icon(AppIcons.StarFilled, "Избранное", tint = StarYellow, modifier = Modifier.size(if (small) 12.dp else 15.dp)) }
+                    ) { Icon(AppIcons.StarFilled, tr("Избранное"), tint = StarYellow, modifier = Modifier.size(if (small) 12.dp else 15.dp)) }
                 }
             }
         }
@@ -1445,12 +1446,12 @@ private fun BookRow(book: Book, coverFile: File?, inPages: Boolean, onClick: () 
                     StatusPill(book.status, true, framed = true)
                     book.rating?.takeIf { it > 0f }?.let { r ->
                         RowChip {
-                            Icon(AppIcons.StarFilled, "Оценка", tint = AppColors.Accent, modifier = Modifier.size(12.dp))
+                            Icon(AppIcons.StarFilled, tr("Оценка"), tint = AppColors.Accent, modifier = Modifier.size(12.dp))
                             Text(ratingText(r), color = AppColors.Accent, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                         }
                     }
                     if (book.favorite) {
-                        RowChip { Icon(AppIcons.StarFilled, "Избранное", tint = StarYellow, modifier = Modifier.size(13.dp)) }
+                        RowChip { Icon(AppIcons.StarFilled, tr("Избранное"), tint = StarYellow, modifier = Modifier.size(13.dp)) }
                     }
                 }
             }
@@ -1472,7 +1473,7 @@ private fun SeriesBadge(part: String, modifier: Modifier = Modifier, small: Bool
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (small) 2.dp else 3.dp),
     ) {
-        Icon(AppIcons.Series, "Часть серии", tint = Color.White, modifier = Modifier.size(if (small) 9.dp else 12.dp))
+        Icon(AppIcons.Series, tr("Часть серии"), tint = Color.White, modifier = Modifier.size(if (small) 9.dp else 12.dp))
         Text(part, color = Color.White, fontSize = if (small) 9.5.sp else 11.5.sp, lineHeight = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
     }
 }
@@ -1513,7 +1514,7 @@ private fun AddCoverTile(modifier: Modifier, onClick: () -> Unit) {
             .liveClick(shape, sound = FeedbackSound.Add, pressedScale = 0.95f, onClick = onClick)
             .dashedBorder(AppColors.PanelBorder, shape),
         contentAlignment = Alignment.Center,
-    ) { Icon(AppIcons.Plus, "Добавить книгу", tint = AppColors.Faint, modifier = Modifier.size(26.dp)) }
+    ) { Icon(AppIcons.Plus, tr("Добавить книгу"), tint = AppColors.Faint, modifier = Modifier.size(26.dp)) }
 }
 
 private fun Modifier.dashedBorder(color: Color, shape: androidx.compose.ui.graphics.Shape): Modifier = drawBehind {
@@ -1575,7 +1576,7 @@ private fun ContinueRing(progress: Float, onClick: () -> Unit) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(AppIcons.Play, "Читать", tint = accent, modifier = Modifier.size(15.dp))
+        Icon(AppIcons.Play, tr("Читать"), tint = accent, modifier = Modifier.size(15.dp))
     }
 }
 
@@ -1597,7 +1598,7 @@ private fun ContinueCard(book: Book, coverFile: File?, todayMs: Long, goalMinute
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Icon(AppIcons.Book, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp))
-                Text("Продолжить", color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(tr("Продолжить"), color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text(book.title, color = AppColors.Text, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (book.author.isNotBlank()) {
@@ -1622,10 +1623,10 @@ private fun EmptyLibrary(onAddBook: () -> Unit, onScan: () -> Unit, modifier: Mo
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Здесь будут твои книги", color = AppColors.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Text(tr("Здесь будут твои книги"), color = AppColors.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Добавь книгу из памяти телефона: EPUB, FB2, MOBI, DOCX, PDF, комиксы и другие форматы.",
+            tr("Добавь книгу из памяти телефона: EPUB, FB2, MOBI, DOCX, PDF, комиксы и другие форматы."),
             color = AppColors.Muted,
             fontSize = 14.sp,
             lineHeight = 20.sp,
@@ -1637,7 +1638,7 @@ private fun EmptyLibrary(onAddBook: () -> Unit, onScan: () -> Unit, modifier: Mo
             Modifier.heightIn(min = 48.dp).liveClick(shape, sound = FeedbackSound.Add, onClick = onAddBook)
                 .accentHighlight(shape).padding(horizontal = 24.dp),
             contentAlignment = Alignment.Center,
-        ) { Text("Добавить книгу", color = accentContent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+        ) { Text(tr("Добавить книгу"), color = accentContent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.height(10.dp))
         Row(
             Modifier.heightIn(min = 44.dp).liveClick(shape, sound = FeedbackSound.Search, onClick = onScan)
@@ -1646,7 +1647,7 @@ private fun EmptyLibrary(onAddBook: () -> Unit, onScan: () -> Unit, modifier: Mo
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(AppIcons.FolderSearch, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-            Text("Найти на телефоне", color = AppColors.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Найти на телефоне"), color = AppColors.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -1673,9 +1674,9 @@ fun relativeDay(time: Long): String {
     val today = LocalDate.now()
     val diff = today.toEpochDay() - day.toEpochDay()
     return when {
-        diff <= 0L -> "сегодня"
-        diff == 1L -> "вчера"
-        diff < 7L -> "${diff} " + StatsCalc.plural(diff.toInt(), "день", "дня", "дней") + " назад"
+        diff <= 0L -> tr("сегодня")
+        diff == 1L -> tr("вчера")
+        diff < 7L -> "${diff} " + StatsCalc.plural(diff.toInt(), tr("день"), tr("дня"), tr("дней")) + tr(" назад")
         else -> StatsCalc.date(day)
     }
 }
@@ -1761,10 +1762,10 @@ private fun ProgressLineWithLabel(book: Book, inPages: Boolean, small: Boolean, 
 @Composable
 fun StatusPill(status: ReadStatus, small: Boolean, modifier: Modifier = Modifier, framed: Boolean = false, wide: Boolean = false) {
     val label = when (status) {
-        ReadStatus.Reading -> "Читаю"
-        ReadStatus.Planned -> "В планах"
-        ReadStatus.Finished -> "Прочитано"
-        ReadStatus.New -> "Новая"
+        ReadStatus.Reading -> tr("Читаю")
+        ReadStatus.Planned -> tr("В планах")
+        ReadStatus.Finished -> tr("Прочитано")
+        ReadStatus.New -> tr("Новая")
     }
     val tint = AppColors.Accent
     val shape = appCorner(if (small) 10 else 12)

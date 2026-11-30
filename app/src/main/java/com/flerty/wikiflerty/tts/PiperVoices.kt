@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.tts
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
@@ -20,12 +21,12 @@ data class PiperVoice(val id: String, val title: String, val hint: String, val s
 
 object PiperVoices {
     val all = listOf(
-        PiperVoice("ru_RU-irina-medium", "Ирина", "Женский · русский", 64),
-        PiperVoice("ru_RU-dmitri-medium", "Дмитрий", "Мужской · русский", 64),
-        PiperVoice("ru_RU-denis-medium", "Денис", "Мужской · русский", 64),
-        PiperVoice("ru_RU-ruslan-medium", "Руслан", "Мужской · русский", 64),
-        PiperVoice("en_US-lessac-medium", "Lessac", "Мужской · английский", 64),
-        PiperVoice("en_US-amy-medium", "Amy", "Женский · английский", 64),
+        PiperVoice("ru_RU-irina-medium", tr("Ирина"), tr("Женский · русский"), 64),
+        PiperVoice("ru_RU-dmitri-medium", tr("Дмитрий"), tr("Мужской · русский"), 64),
+        PiperVoice("ru_RU-denis-medium", tr("Денис"), tr("Мужской · русский"), 64),
+        PiperVoice("ru_RU-ruslan-medium", tr("Руслан"), tr("Мужской · русский"), 64),
+        PiperVoice("en_US-lessac-medium", "Lessac", tr("Мужской · английский"), 64),
+        PiperVoice("en_US-amy-medium", "Amy", tr("Женский · английский"), 64),
     )
 
     private val _progress = MutableStateFlow<Map<String, Float>>(emptyMap())

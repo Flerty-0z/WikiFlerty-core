@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.animation.core.animateFloat
@@ -108,18 +109,18 @@ fun TtsBar(playing: Boolean, speed: Double, actions: TtsActions, modifier: Modif
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        BarButton(AppIcons.Close, "Остановить", FeedbackSound.Close, actions.onStop)
-        BarButton(AppIcons.EyeOff, "Скрыть панель", FeedbackSound.Close, onHide)
-        BarButton(AppIcons.SkipPrev, "Предыдущее предложение", FeedbackSound.SkipBack, actions.onPrevious)
+        BarButton(AppIcons.Close, tr("Остановить"), FeedbackSound.Close, actions.onStop)
+        BarButton(AppIcons.EyeOff, tr("Скрыть панель"), FeedbackSound.Close, onHide)
+        BarButton(AppIcons.SkipPrev, tr("Предыдущее предложение"), FeedbackSound.SkipBack, actions.onPrevious)
         val shape = CircleShape
         Box(
             Modifier.size(54.dp).liveClick(shape, sound = if (playing) FeedbackSound.Pause else FeedbackSound.Play, pressedScale = 0.9f, onClick = actions.onToggle).accentHighlight(shape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(if (playing) AppIcons.Pause else AppIcons.Play, if (playing) "Пауза" else "Продолжить", tint = accentContent, modifier = Modifier.size(24.dp))
+            Icon(if (playing) AppIcons.Pause else AppIcons.Play, if (playing) tr("Пауза") else tr("Продолжить"), tint = accentContent, modifier = Modifier.size(24.dp))
         }
-        BarButton(AppIcons.SkipNext, "Следующее предложение", FeedbackSound.SkipNext, actions.onNext)
-        BarButton(AppIcons.Sliders, "Параметры чтения вслух", FeedbackSound.Sheet, actions.onOpenSettings)
+        BarButton(AppIcons.SkipNext, tr("Следующее предложение"), FeedbackSound.SkipNext, actions.onNext)
+        BarButton(AppIcons.Sliders, tr("Параметры чтения вслух"), FeedbackSound.Sheet, actions.onOpenSettings)
     }
 }
 
@@ -148,31 +149,31 @@ fun TtsProblemPrompt(problem: ReadAloud.Problem, onInstall: () -> Unit, onDismis
             Box(
                 Modifier.heightIn(min = 36.dp).liveClick(shape, sound = FeedbackSound.Voice, onClick = onVoices).accentHighlight(shape).padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
-            ) { Icon(AppIcons.Headphones, "Голоса", tint = accentContent, modifier = Modifier.size(18.dp)) }
+            ) { Icon(AppIcons.Headphones, tr("Голоса"), tint = accentContent, modifier = Modifier.size(18.dp)) }
         }
         if (problem.canInstallVoice) {
             val shape = appCorner(14)
             Box(
                 Modifier.heightIn(min = 36.dp).liveClick(shape, sound = FeedbackSound.Download, onClick = onInstall).accentHighlight(shape).padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text("Голоса", color = accentContent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+            ) { Text(tr("Голоса"), color = accentContent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
         }
         Box(
             Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Close, onClick = onDismiss),
             contentAlignment = Alignment.Center,
-        ) { Icon(AppIcons.Close, "Закрыть", tint = AppColors.Muted, modifier = Modifier.size(16.dp)) }
+        ) { Icon(AppIcons.Close, tr("Закрыть"), tint = AppColors.Muted, modifier = Modifier.size(16.dp)) }
     }
 }
 
 private fun qualityName(q: Int): String = when {
-    q >= android.speech.tts.Voice.QUALITY_VERY_HIGH -> "отличное качество"
-    q >= android.speech.tts.Voice.QUALITY_HIGH -> "высокое качество"
-    q >= android.speech.tts.Voice.QUALITY_NORMAL -> "обычное качество"
-    else -> "низкое качество"
+    q >= android.speech.tts.Voice.QUALITY_VERY_HIGH -> tr("отличное качество")
+    q >= android.speech.tts.Voice.QUALITY_HIGH -> tr("высокое качество")
+    q >= android.speech.tts.Voice.QUALITY_NORMAL -> tr("обычное качество")
+    else -> tr("низкое качество")
 }
 
 private fun languageName(voice: TtsVoiceInfo): String =
-    voice.language.locale.getDisplayName(Locale("ru")).replaceFirstChar { it.uppercase() }
+    voice.language.locale.getDisplayName(com.flerty.wikiflerty.Lang.locale).replaceFirstChar { it.uppercase() }
 
 @Composable
 private fun PiperVoiceList(selected: String, onSelect: (String) -> Unit) {
@@ -185,7 +186,7 @@ private fun PiperVoiceList(selected: String, onSelect: (String) -> Unit) {
     }
     val current = NeuralVoices.voiceOrDefault(NeuralVoices.PIPER, selected)
     Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text("Голос", color = AppColors.Muted, fontSize = 12.5.sp, modifier = Modifier.padding(start = 2.dp, bottom = 4.dp))
+        Text(tr("Голос"), color = AppColors.Muted, fontSize = 12.5.sp, modifier = Modifier.padding(start = 2.dp, bottom = 4.dp))
         com.flerty.wikiflerty.tts.PiperVoices.all.forEachIndexed { index, v ->
             if (index > 0) com.flerty.wikiflerty.ui.ListDivider()
             val has = v.id in installed
@@ -207,9 +208,9 @@ private fun PiperVoiceList(selected: String, onSelect: (String) -> Unit) {
                     Text(v.title, color = titleColor, fontSize = 15.sp, fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
                     Text(
                         when {
-                            p != null -> "Скачиваю… ${(p * 100).toInt()}%"
-                            has -> v.hint + " · скачан"
-                            else -> v.hint + " · ${v.sizeMb} МБ"
+                            p != null -> tr("Скачиваю… {0}%", (p * 100).toInt())
+                            has -> v.hint + tr(" · скачан")
+                            else -> v.hint + tr(" · {0} МБ", v.sizeMb)
                         },
                         color = if (p != null) AppColors.Accent else AppColors.Faint,
                         fontSize = 12.sp,
@@ -245,8 +246,8 @@ private fun PiperVoiceList(selected: String, onSelect: (String) -> Unit) {
                         1 -> Box(
                             Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Trash) { com.flerty.wikiflerty.tts.PiperVoices.delete(context, v.id) },
                             contentAlignment = Alignment.Center,
-                        ) { Icon(AppIcons.Trash, "Удалить голос", tint = AppColors.Faint, modifier = Modifier.size(17.dp)) }
-                        2 -> Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(AppIcons.Download, "Скачать", tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
+                        ) { Icon(AppIcons.Trash, tr("Удалить голос"), tint = AppColors.Faint, modifier = Modifier.size(17.dp)) }
+                        2 -> Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(AppIcons.Download, tr("Скачать"), tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
                         else -> Spacer(Modifier.size(1.dp))
                     }
                 }
@@ -293,7 +294,7 @@ fun TtsOptions(
         ) {
             Icon(AppIcons.Play, null, tint = accentContent, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Чтение вслух", color = accentContent, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(tr("Чтение вслух"), color = accentContent, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -312,7 +313,7 @@ fun TtsOptions(
                     contentAlignment = Alignment.Center,
                     label = "tts-play",
                 ) { on ->
-                    com.flerty.wikiflerty.ui.ActionLabel(if (on) "Пауза" else "Слушать", accentContent, fontSize = 14.sp, iconSize = 23.dp, icon = if (on) AppIcons.Pause else AppIcons.Play)
+                    com.flerty.wikiflerty.ui.ActionLabel(if (on) tr("Пауза") else tr("Слушать"), accentContent, fontSize = 14.sp, iconSize = 23.dp, icon = if (on) AppIcons.Pause else AppIcons.Play)
                 }
             }
             Row(
@@ -321,7 +322,7 @@ fun TtsOptions(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                com.flerty.wikiflerty.ui.ActionLabel("Стоп", AppColors.Text, fontSize = 14.sp, iconSize = 21.dp, icon = AppIcons.Stop)
+                com.flerty.wikiflerty.ui.ActionLabel(tr("Стоп"), AppColors.Text, fontSize = 14.sp, iconSize = 21.dp, icon = AppIcons.Stop)
             }
         }
     }
@@ -336,14 +337,14 @@ fun TtsOptions(
         }
         val piperOk by produceState(false) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.flerty.wikiflerty.tts.PiperVoices.supported() } }
         val neuralOptions = if (piperOk) {
-            listOf(PickerOption(NeuralVoices.PIPER, "Офлайн · нейроголос", "Без интернета, голос скачивается один раз", icon = AppIcons.Voice))
+            listOf(PickerOption(NeuralVoices.PIPER, tr("Офлайн · нейроголос"), tr("Без интернета, голос скачивается один раз"), icon = AppIcons.Voice))
         } else {
             emptyList()
         }
         PickerRow(
-            label = "Движок",
+            label = tr("Движок"),
             icon = AppIcons.Engine,
-            options = neuralOptions + listOf(PickerOption("", "Как в системе", engines.firstOrNull()?.label)) +
+            options = neuralOptions + listOf(PickerOption("", tr("Как в системе"), engines.firstOrNull()?.label)) +
                 engines.map { PickerOption(it.packageName, it.label, it.packageName) },
             selectedId = settings.ttsEngine,
         ) { id ->
@@ -370,7 +371,7 @@ fun TtsOptions(
         } else if (kind == 1) {
             val list = NeuralVoices.voices(settings.ttsEngine)
             PickerRow(
-                label = "Голос",
+                label = tr("Голос"),
                 icon = AppIcons.Voice,
                 options = list.map { PickerOption(it.id, it.title, it.hint) },
                 selectedId = NeuralVoices.voiceOrDefault(settings.ttsEngine, settings.ttsVoice),
@@ -388,13 +389,13 @@ fun TtsOptions(
                 .thenBy { it.name },
         )
         PickerRow(
-            label = "Голос",
+            label = tr("Голос"),
             icon = AppIcons.Voice,
-            options = listOf(PickerOption("", "Автоматически", "По языку книги")) + sorted.map { v ->
+            options = listOf(PickerOption("", tr("Автоматически"), tr("По языку книги"))) + sorted.map { v ->
                 PickerOption(
                     v.name,
                     v.name,
-                    listOfNotNull(languageName(v), qualityName(v.quality), if (v.needsNetwork) "нужен интернет" else null).joinToString(" · "),
+                    listOfNotNull(languageName(v), qualityName(v.quality), if (v.needsNetwork) tr("нужен интернет") else null).joinToString(" · "),
                 )
             },
             selectedId = settings.ttsVoice,
@@ -413,7 +414,7 @@ fun TtsOptions(
         val top = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         var loud by remember { mutableStateOf(audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)) }
         StepSlider(
-            label = "Громкость",
+            label = tr("Громкость"),
             icon = AppIcons.Sound,
             value = loud.toDouble(),
             range = 0.0..top.toDouble(),
@@ -426,7 +427,7 @@ fun TtsOptions(
         )
     }
     StepSlider(
-        label = "Скорость",
+        label = tr("Скорость"),
         icon = AppIcons.Speed,
         value = settings.ttsSpeed,
         range = 0.5..3.0,
@@ -435,7 +436,7 @@ fun TtsOptions(
         onCommit = { v -> onSettingsChange { it.copy(ttsSpeed = v) } },
     )
     StepSlider(
-        label = "Тон голоса",
+        label = tr("Тон голоса"),
         icon = AppIcons.Sound,
         value = settings.ttsPitch,
         range = 0.5..2.0,
@@ -444,7 +445,7 @@ fun TtsOptions(
         onCommit = { v -> onSettingsChange { it.copy(ttsPitch = v) } },
     )
 
-    Group("Цвет подсветки", AppIcons.Palette) {
+    Group(tr("Цвет подсветки"), AppIcons.Palette) {
         DotRow(TtsColors.size + 1) { dot ->
             TtsColors.forEach { color ->
                 ColorDot(color, settings.ttsColor == color, onClick = { onSettingsChange { it.copy(ttsColor = color) } }, size = dot)
@@ -452,11 +453,11 @@ fun TtsOptions(
         }
     }
 
-    Group("Выделение слова", AppIcons.TextSize) {
+    Group(tr("Выделение слова"), AppIcons.TextSize) {
         val effective = settings.ttsWordColor
         DotRow(TtsColors.size + 1) { dot ->
             ColorDot(0L, effective == 0L, onClick = { onSettingsChange { it.copy(ttsWordColor = 0L) } }, size = dot) {
-                Icon(AppIcons.Close, "Без выделения слова", tint = AppColors.Muted, modifier = Modifier.size(14.dp))
+                Icon(AppIcons.Close, tr("Без выделения слова"), tint = AppColors.Muted, modifier = Modifier.size(14.dp))
             }
             TtsColors.forEach { color ->
                 androidx.compose.runtime.key(color) {
@@ -467,7 +468,7 @@ fun TtsOptions(
     }
 
     StepSlider(
-        label = "Насыщенность выделения",
+        label = tr("Насыщенность выделения"),
         icon = AppIcons.Palette,
         value = settings.ttsStrength,
         range = 0.1..0.9,
@@ -479,15 +480,15 @@ fun TtsOptions(
 
     com.flerty.wikiflerty.ui.Appear(active) {
         PickerRow(
-            label = "Таймер сна",
+            label = tr("Таймер сна"),
             icon = AppIcons.Moon,
             options = listOf(
-                PickerOption("off", "Выкл"),
-                PickerOption("15", "15 мин"),
-                PickerOption("30", "30 мин"),
-                PickerOption("45", "45 мин"),
-                PickerOption("60", "1 час"),
-                PickerOption("chapter", "Конец главы"),
+                PickerOption("off", tr("Выкл")),
+                PickerOption("15", tr("15 мин")),
+                PickerOption("30", tr("30 мин")),
+                PickerOption("45", tr("45 мин")),
+                PickerOption("60", tr("1 час")),
+                PickerOption("chapter", tr("Конец главы")),
             ),
             selectedId = when (sleep) {
                 null -> "off"
@@ -506,7 +507,7 @@ fun TtsOptions(
     }
 
     Text(
-        "Скачать голоса ›",
+        tr("Скачать голоса ›"),
         color = AppColors.Accent,
         fontSize = 14.sp,
         fontWeight = FontWeight.SemiBold,
@@ -537,6 +538,6 @@ fun TtsMini(playing: Boolean, onExpand: () -> Unit) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(AppIcons.Eye, "Показать чтение вслух", tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+        Icon(AppIcons.Eye, tr("Показать чтение вслух"), tint = AppColors.Accent, modifier = Modifier.size(18.dp))
     }
 }

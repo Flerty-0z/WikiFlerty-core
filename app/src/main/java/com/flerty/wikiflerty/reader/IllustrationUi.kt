@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -331,22 +332,22 @@ fun IllustrationViewer(
             ) { draw ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (draw) {
-                        ViewerButton(AppIcons.Trash, "Стереть всё", false, FeedbackSound.Trash, enabled = strokes.isNotEmpty()) {
+                        ViewerButton(AppIcons.Trash, tr("Стереть всё"), false, FeedbackSound.Trash, enabled = strokes.isNotEmpty()) {
                             strokes.clear()
                             commit()
                         }
-                        Text("Рисование", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
-                        ViewerButton(AppIcons.Undo, "Отменить", false, FeedbackSound.Undo, enabled = strokes.isNotEmpty()) {
+                        Text(tr("Рисование"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
+                        ViewerButton(AppIcons.Undo, tr("Отменить"), false, FeedbackSound.Undo, enabled = strokes.isNotEmpty()) {
                             if (strokes.isNotEmpty()) {
                                 strokes.removeAt(strokes.lastIndex)
                                 commit()
                             }
                         }
-                        ViewerButton(AppIcons.Check, "Готово", true, FeedbackSound.Confirm, filled = true) { drawing = false }
+                        ViewerButton(AppIcons.Check, tr("Готово"), true, FeedbackSound.Confirm, filled = true) { drawing = false }
                     } else {
-                        ViewerButton(AppIcons.Close, "Закрыть", false, FeedbackSound.Close) { onClose() }
+                        ViewerButton(AppIcons.Close, tr("Закрыть"), false, FeedbackSound.Close) { onClose() }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(open.chapter ?: "Иллюстрация", color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(open.chapter ?: tr("Иллюстрация"), color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             open.title?.let { Text(it, color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         }
                     }
@@ -390,18 +391,18 @@ fun IllustrationViewer(
                     ) {
                         DockButton(
                             if (favorite) AppIcons.HeartFilled else AppIcons.Heart,
-                            if (favorite) "Убрать из избранного" else "В избранное",
+                            if (favorite) tr("Убрать из избранного") else tr("В избранное"),
                             favorite,
                             iconModifier = Modifier.graphicsLayer { scaleX = beat.value; scaleY = beat.value },
                         ) { actions.onFavorite(open, !favorite) }
-                        DockButton(AppIcons.Pencil, "Рисовать", false) { drawing = true }
-                        DockButton(AppIcons.Fullscreen, "Масштаб", scale > 1.1f) {
+                        DockButton(AppIcons.Pencil, tr("Рисовать"), false) { drawing = true }
+                        DockButton(AppIcons.Fullscreen, tr("Масштаб"), scale > 1.1f) {
                             feedback?.play(FeedbackSound.Tick)
                             zoomTo(if (scale > 1.1f) 1f else 2.6f, center)
                         }
-                        DockButton(AppIcons.Share, "Поделиться", false) { actions.onShare(open, strokes.toList()) }
+                        DockButton(AppIcons.Share, tr("Поделиться"), false) { actions.onShare(open, strokes.toList()) }
                         if (open.fromGallery && open.locatorJson != null) {
-                            DockButton(AppIcons.Book, "К месту в книге", false) { actions.onGoTo(open) }
+                            DockButton(AppIcons.Book, tr("К месту в книге"), false) { actions.onGoTo(open) }
                         }
                     }
                 }
@@ -552,8 +553,8 @@ internal fun IllustrationGallery(items: List<Illustration>, actions: Illustratio
                 Icon(AppIcons.Image, null, tint = AppColors.Accent, modifier = Modifier.size(22.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("Иллюстраций нет", color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text("Зажми картинку в книге → ♡", color = AppColors.Muted, fontSize = 12.5.sp)
+                Text(tr("Иллюстраций нет"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("Зажми картинку в книге → ♡"), color = AppColors.Muted, fontSize = 12.5.sp)
             }
         }
         return

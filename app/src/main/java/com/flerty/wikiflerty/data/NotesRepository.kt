@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.data
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import java.io.File
 import java.util.UUID
@@ -63,14 +64,14 @@ data class Note(
 
 object NoteColors {
     val presets: List<Pair<String, Long>> = listOf(
-        "Жёлтый" to 0xFFE9C84A,
-        "Зелёный" to 0xFF6FCF97,
-        "Голубой" to 0xFF6FA8F5,
-        "Розовый" to 0xFFF08FA8,
-        "Фиолетовый" to 0xFFB79CFF,
-        "Оранжевый" to 0xFFF2A65A,
-        "Красный" to 0xFFEF6B6B,
-        "Бирюзовый" to 0xFF4FD1C5,
+        tr("Жёлтый") to 0xFFE9C84A,
+        tr("Зелёный") to 0xFF6FCF97,
+        tr("Голубой") to 0xFF6FA8F5,
+        tr("Розовый") to 0xFFF08FA8,
+        tr("Фиолетовый") to 0xFFB79CFF,
+        tr("Оранжевый") to 0xFFF2A65A,
+        tr("Красный") to 0xFFEF6B6B,
+        tr("Бирюзовый") to 0xFF4FD1C5,
     )
     val default: Long = presets.first().second
 }

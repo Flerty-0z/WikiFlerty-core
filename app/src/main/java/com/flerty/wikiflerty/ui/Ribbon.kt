@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,8 +69,8 @@ fun RibbonMore(rest: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        Text("Дальше", color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        Text("· ещё $rest", color = AppColors.Faint, fontSize = 13.sp, maxLines = 1)
+        Text(tr("Дальше"), color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(tr("· ещё {0}", rest), color = AppColors.Faint, fontSize = 13.sp, maxLines = 1)
         Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(15.dp).graphicsLayer { rotationZ = 90f })
     }
 }

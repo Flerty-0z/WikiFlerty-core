@@ -1,13 +1,14 @@
 package com.flerty.wikiflerty.data
 
+import com.flerty.wikiflerty.tr
 import org.json.JSONArray
 import org.json.JSONObject
 
 enum class ReadStatus(val id: String, val title: String) {
-    New("new", "Не начата"),
-    Reading("reading", "Читаю"),
-    Planned("planned", "В планах"),
-    Finished("finished", "Прочитано");
+    New("new", tr("Не начата")),
+    Reading("reading", tr("Читаю")),
+    Planned("planned", tr("В планах")),
+    Finished("finished", tr("Прочитано"));
 
     companion object {
         fun of(id: String?): ReadStatus? = entries.firstOrNull { it.id == id }
@@ -31,12 +32,12 @@ object BookFacts {
     val Shown = listOf(Publisher, Year, Language, Translator, Original, Isbn)
 
     fun title(key: String): String = when (key) {
-        Publisher -> "Издательство"
-        Year -> "Год"
-        Language -> "Язык"
-        Translator -> "Переводчик"
+        Publisher -> tr("Издательство")
+        Year -> tr("Год")
+        Language -> tr("Язык")
+        Translator -> tr("Переводчик")
         Isbn -> "ISBN"
-        Original -> "Оригинал"
+        Original -> tr("Оригинал")
         else -> key
     }
 

@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -70,7 +71,7 @@ object OpdsNav {
     val stack = mutableStateListOf<String>()
     var query by mutableStateOf("")
 
-    val title: String get() = catalog?.title ?: "Каталоги"
+    val title: String get() = catalog?.title ?: tr("Каталоги")
 
     fun open(c: OpdsCatalog) {
         catalog = c
@@ -122,10 +123,10 @@ private fun CatalogList() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp).navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TabbedFrame("Мои каталоги", icon = AppIcons.Globe, trailing = { CountBadge(catalogs.size) }) {
+        TabbedFrame(tr("Мои каталоги"), icon = AppIcons.Globe, trailing = { CountBadge(catalogs.size) }) {
             Column(Modifier.padding(vertical = 8.dp).animateContentSize(Motion.tween(240)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AnimatedVisibility(catalogs.isEmpty(), enter = expandVertically(Motion.tween(260)) + fadeIn(Motion.fade(200)), exit = shrinkVertically(Motion.tween(220)) + fadeOut(Motion.fade(120))) {
-                    Text("Пока пусто — добавь адрес каталога", color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
+                    Text(tr("Пока пусто — добавь адрес каталога"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
                 }
                 catalogs.forEach { c ->
                     androidx.compose.runtime.key(c.id) {
@@ -133,37 +134,37 @@ private fun CatalogList() {
                         AnimatedVisibility(shown, enter = expandVertically(Motion.tween(280)) + fadeIn(Motion.tween(240, 60))) {
                         CatalogRow(c, trailing = {
                             Box(Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Open) { editing = c }, contentAlignment = Alignment.Center) {
-                                Icon(AppIcons.Pencil, "Изменить", tint = AppColors.Muted, modifier = Modifier.size(17.dp))
+                                Icon(AppIcons.Pencil, tr("Изменить"), tint = AppColors.Muted, modifier = Modifier.size(17.dp))
                             }
                         }) { OpdsNav.open(c) }
                         }
                     }
                 }
-                ActionPill("Добавить каталог", AppIcons.Plus) { adding = true }
+                ActionPill(tr("Добавить каталог"), AppIcons.Plus) { adding = true }
             }
         }
         AnimatedVisibility(free.isNotEmpty(), enter = expandVertically(Motion.tween(260)) + fadeIn(Motion.fade(200)), exit = shrinkVertically(Motion.tween(220)) + fadeOut(Motion.fade(140))) {
-            TabbedFrame("Свободные библиотеки", icon = AppIcons.Book) {
+            TabbedFrame(tr("Свободные библиотеки"), icon = AppIcons.Book) {
                 Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     lastFree.forEach { s ->
                         CatalogRow(s, trailing = {
                             Box(Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Add) { app.opds.add(s) }, contentAlignment = Alignment.Center) {
-                                Icon(AppIcons.Plus, "Добавить", tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+                                Icon(AppIcons.Plus, tr("Добавить"), tint = AppColors.Accent, modifier = Modifier.size(18.dp))
                             }
                         }) { OpdsNav.open(s) }
                     }
                 }
             }
         }
-        HintNote("OPDS — открытый формат каталогов книг. Адрес даёт библиотека, сайт с книгами или твой сервер Calibre. Книги скачиваются прямо на полку.", AppIcons.Info)
+        HintNote(tr("OPDS — открытый формат каталогов книг. Адрес даёт библиотека, сайт с книгами или твой сервер Calibre. Книги скачиваются прямо на полку."), AppIcons.Info)
     }
     if (adding) CatalogSheet(null, onDismiss = { adding = false })
     editing?.let { c -> CatalogSheet(c, onDismiss = { editing = null }, onRemove = { editing = null; removing = c }) }
     removing?.let { c ->
         ConfirmSheet(
-            title = "Удалить каталог?",
-            text = "«${c.title}» пропадёт из списка. Скачанные книги останутся на полке.",
-            confirm = "Удалить",
+            title = tr("Удалить каталог?"),
+            text = tr("«{0}» пропадёт из списка. Скачанные книги останутся на полке.", c.title),
+            confirm = tr("Удалить"),
             icon = AppIcons.Globe,
             onConfirm = { app.opds.remove(c.id) },
             onDismiss = { removing = null },
@@ -200,28 +201,28 @@ private fun CatalogSheet(initial: OpdsCatalog?, onDismiss: () -> Unit, onRemove:
     var pass by remember { mutableStateOf(initial?.pass.orEmpty()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    AppSheet(onDismiss = onDismiss, title = if (initial == null) "Новый каталог" else "Каталог") {
+    AppSheet(onDismiss = onDismiss, title = if (initial == null) tr("Новый каталог") else tr("Каталог")) {
         val close = sheetClose(onDismiss)
         Column(Modifier.animateContentSize(Motion.tween(240)), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            InputField(url, { url = it.trim().take(400); error = null }, "Адрес каталога", icon = AppIcons.Link)
-            InputField(name, { name = it.take(40) }, "Название (необязательно)", icon = AppIcons.Pencil)
+            InputField(url, { url = it.trim().take(400); error = null }, tr("Адрес каталога"), icon = AppIcons.Link)
+            InputField(name, { name = it.take(40) }, tr("Название (необязательно)"), icon = AppIcons.Pencil)
             Column {
-                SettingSwitch("Нужен вход", login, icon = AppIcons.Lock) { login = it }
+                SettingSwitch(tr("Нужен вход"), login, icon = AppIcons.Lock) { login = it }
                 Appear(login) {
                     Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        InputField(user, { user = it.trim().take(80) }, "Логин", icon = AppIcons.Person)
-                        InputField(pass, { pass = it.take(120) }, "Пароль", secret = true)
+                        InputField(user, { user = it.trim().take(80) }, tr("Логин"), icon = AppIcons.Person)
+                        InputField(pass, { pass = it.take(120) }, tr("Пароль"), secret = true)
                     }
                 }
             }
             AnimatedVisibility(error != null, enter = expandVertically(Motion.tween(220)) + fadeIn(Motion.fade(180)), exit = shrinkVertically(Motion.tween(180)) + fadeOut(Motion.fade(120))) {
                 HintNote(error.orEmpty(), AppIcons.Alert)
             }
-            AppButton(if (busy) "Проверяю…" else "Сохранить", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Add) {
+            AppButton(if (busy) tr("Проверяю…") else tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Add) {
                 if (busy) return@AppButton
                 val raw = url.trim()
                 if (raw.length < 4) {
-                    error = "Впиши адрес каталога"
+                    error = tr("Впиши адрес каталога")
                     return@AppButton
                 }
                 val full = if (raw.startsWith("http://") || raw.startsWith("https://")) raw else "https://$raw"
@@ -230,18 +231,18 @@ private fun CatalogSheet(initial: OpdsCatalog?, onDismiss: () -> Unit, onRemove:
                 scope.launch {
                     runCatching { app.opds.check(draft) }
                         .onSuccess { feed ->
-                            val title = draft.title.ifBlank { feed.title.ifBlank { runCatching { java.net.URL(full).host }.getOrDefault("Каталог") } }
+                            val title = draft.title.ifBlank { feed.title.ifBlank { runCatching { java.net.URL(full).host }.getOrDefault(tr("Каталог")) } }
                             app.opds.add(draft.copy(title = title.take(40)))
                             feedCache.remove(full)
                             close()
                         }
-                        .onFailure { error = it.message ?: "Не удалось открыть каталог" }
+                        .onFailure { error = it.message ?: tr("Не удалось открыть каталог") }
                     busy = false
                 }
             }
             if (initial != null) {
                 Text(
-                    "Удалить каталог",
+                    tr("Удалить каталог"),
                     color = AppColors.Bad,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -271,7 +272,7 @@ private fun FeedPage(catalog: OpdsCatalog, url: String, onOpenBook: (Book) -> Un
         error = null
         runCatching { app.opds.fetch(catalog, url) }
             .onSuccess { feedCache[url] = it; feed = it; next = it.next; extra.clear() }
-            .onFailure { error = it.message ?: "Не удалось открыть каталог" }
+            .onFailure { error = it.message ?: tr("Не удалось открыть каталог") }
     }
     val template = feed?.search ?: feedCache[catalog.url]?.search
     LaunchedEffect(OpdsNav.query, template) {
@@ -301,7 +302,7 @@ private fun FeedPage(catalog: OpdsCatalog, url: String, onOpenBook: (Book) -> Un
                 val heading = feed?.title?.takeIf { it.isNotBlank() && OpdsNav.stack.size > 1 } ?: catalog.title
                 TitlePill(heading, icon = AppIcons.Globe)
                 if (template != null) {
-                    InputField(OpdsNav.query, { OpdsNav.query = it.take(80) }, "Поиск в каталоге", icon = AppIcons.Search)
+                    InputField(OpdsNav.query, { OpdsNav.query = it.take(80) }, tr("Поиск в каталоге"), icon = AppIcons.Search)
                 }
             }
         }
@@ -314,13 +315,13 @@ private fun FeedPage(catalog: OpdsCatalog, url: String, onOpenBook: (Book) -> Un
             item(key = "error") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     HintNote(e, AppIcons.Alert)
-                    ActionPill("Повторить", AppIcons.Rotate) { reload++ }
+                    ActionPill(tr("Повторить"), AppIcons.Rotate) { reload++ }
                 }
             }
         }
         if (!searching && feed != null && list.isEmpty()) {
             item(key = "empty") {
-                Text(if (found != null) "Ничего не нашлось" else "Здесь пусто", color = AppColors.Faint, fontSize = 14.sp, modifier = Modifier.padding(vertical = 16.dp, horizontal = 4.dp))
+                Text(if (found != null) tr("Ничего не нашлось") else tr("Здесь пусто"), color = AppColors.Faint, fontSize = 14.sp, modifier = Modifier.padding(vertical = 16.dp, horizontal = 4.dp))
             }
         }
         if (!searching) {
@@ -345,7 +346,7 @@ private fun FeedPage(catalog: OpdsCatalog, url: String, onOpenBook: (Book) -> Un
                     if (loadingMore) {
                         KitSpinner(Modifier.size(22.dp))
                     } else {
-                        ActionPill("Дальше · загрузить ещё", AppIcons.Forward) {
+                        ActionPill(tr("Дальше · загрузить ещё"), AppIcons.Forward) {
                             val n = next ?: return@ActionPill
                             loadingMore = true
                             scope.launch {
@@ -409,7 +410,7 @@ private fun BookEntryRow(entry: OpdsEntry, have: Boolean, onClick: () -> Unit) {
             if (entry.author.isNotBlank()) Text(entry.author, color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 OpdsFormats.sorted(entry.files).take(3).forEach { (f, _) -> FormatTag(f) }
-                if (have) Icon(AppIcons.Check, "Уже на полке", tint = AppColors.Good, modifier = Modifier.size(14.dp))
+                if (have) Icon(AppIcons.Check, tr("Уже на полке"), tint = AppColors.Good, modifier = Modifier.size(14.dp))
             }
         }
     }
@@ -456,12 +457,12 @@ private fun EntrySheet(catalog: OpdsCatalog, entry: OpdsEntry, onOpenBook: (Book
         val current = have
         Crossfade(current != null, animationSpec = Motion.fade(220), label = "opds-have") { ready ->
             if (ready && current != null) {
-                AppButton("Открыть", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Go) {
+                AppButton(tr("Открыть"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Go) {
                     close()
                     onOpenBook(current)
                 }
             } else if (formats.isEmpty()) {
-                HintNote("Каталог не дал файл в формате, который читает приложение", AppIcons.Alert)
+                HintNote(tr("Каталог не дал файл в формате, который читает приложение"), AppIcons.Alert)
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (busy != null) {
@@ -471,7 +472,7 @@ private fun EntrySheet(catalog: OpdsCatalog, entry: OpdsEntry, onOpenBook: (Book
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             KitSpinner(Modifier.size(18.dp))
-                            Text("Скачиваю ${busy!!.uppercase()}…", color = AppColors.Muted, fontSize = 14.sp)
+                            Text(tr("Скачиваю {0}…", busy!!.uppercase()), color = AppColors.Muted, fontSize = 14.sp)
                         }
                     } else {
                         fun get(format: String, link: com.flerty.wikiflerty.data.OpdsLink) {
@@ -485,13 +486,13 @@ private fun EntrySheet(catalog: OpdsCatalog, entry: OpdsEntry, onOpenBook: (Book
                                     have = book
                                     app.feedback.play(FeedbackSound.Add)
                                 }.onFailure { e ->
-                                    if (e !is kotlinx.coroutines.CancellationException) Toast.makeText(context, e.message ?: "Не удалось скачать", Toast.LENGTH_LONG).show()
+                                    if (e !is kotlinx.coroutines.CancellationException) Toast.makeText(context, e.message ?: tr("Не удалось скачать"), Toast.LENGTH_LONG).show()
                                 }
                                 busy = null
                             }
                         }
                         val (first, link) = formats.first()
-                        AppButton("Скачать ${first.uppercase()}", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Download) { get(first, link) }
+                        AppButton(tr("Скачать {0}", first.uppercase()), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Download) { get(first, link) }
                         if (formats.size > 1) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 formats.drop(1).forEach { (f, l) ->

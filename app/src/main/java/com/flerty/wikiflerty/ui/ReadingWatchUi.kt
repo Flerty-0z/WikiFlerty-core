@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.RepeatMode
@@ -176,16 +177,16 @@ private fun FocusMoon(modifier: Modifier = Modifier, size: Int = 44) {
     ) {
         Icon(
             AppIcons.Moon,
-            if (on) "Фокус включён" else "Фокус выключен",
+            if (on) tr("Фокус включён") else tr("Фокус выключен"),
             tint = if (on) AppColors.Accent else AppColors.Muted,
             modifier = Modifier.size((size * 0.45f).dp).graphicsLayer { rotationZ = -20f * fill },
         )
     }
     if (askAccess) {
         ConfirmSheet(
-            title = "Фокус-режим",
-            text = "Пока идёт сеанс, телефон будет в режиме «Не беспокоить», а после — вернётся как было.\n\nДля этого нужен доступ: в открывшихся настройках найди WikiFlerty и включи его.",
-            confirm = "Открыть",
+            title = tr("Фокус-режим"),
+            text = tr("Пока идёт сеанс, телефон будет в режиме «Не беспокоить», а после — вернётся как было.\n\nДля этого нужен доступ: в открывшихся настройках найди WikiFlerty и включи его."),
+            confirm = tr("Открыть"),
             danger = false,
             onConfirm = {
                 com.flerty.wikiflerty.system.FocusMode.setEnabled(context, true)
@@ -229,7 +230,7 @@ fun StopwatchIdle(note: String? = null, onStart: () -> Unit) {
         WatchBadge(running = false, pulse = null)
         CompactDigits(0L, Modifier.weight(1f).padding(start = 2.dp), dim = { true })
         FocusMoon(size = 36)
-        RoundControl(AppIcons.Play, "Засечь время", 40, filled = true, sound = FeedbackSound.Timer, onClick = onStart)
+        RoundControl(AppIcons.Play, tr("Засечь время"), 40, filled = true, sound = FeedbackSound.Timer, onClick = onStart)
     }
     if (note != null) Text(note, color = AppColors.Faint, fontSize = 12.sp, maxLines = 1)
 }
@@ -248,7 +249,7 @@ fun StopwatchActive(key: Any, elapsed: (Long) -> Long, running: Boolean, onToggl
         WatchBadge(running = running, pulse = { pulse.value })
         CompactDigits(elapsed(now), Modifier.weight(1f).padding(start = 4.dp), dim = { !running && pulse.value < 0.6f })
         FocusMoon(size = 36)
-        RoundControl(AppIcons.Stop, "Стоп", 36, filled = false, sound = FeedbackSound.Close, onClick = onStop)
+        RoundControl(AppIcons.Stop, tr("Стоп"), 36, filled = false, sound = FeedbackSound.Close, onClick = onStop)
         Box(
             Modifier.size(40.dp).liveClick(CircleShape, sound = FeedbackSound.Timer, pressedScale = 0.9f, onClick = onToggle).accentHighlight(CircleShape),
             contentAlignment = Alignment.Center,
@@ -258,7 +259,7 @@ fun StopwatchActive(key: Any, elapsed: (Long) -> Long, running: Boolean, onToggl
                 transitionSpec = { (fadeIn(Motion.fade(180)) + scaleIn(Motion.tween(220), initialScale = 0.5f)) togetherWith (fadeOut(Motion.fade(120)) + scaleOut(Motion.tween(160), targetScale = 0.5f)) },
                 label = "watch-icon",
             ) { on ->
-                Icon(if (on) AppIcons.Pause else AppIcons.Play, if (on) "Пауза" else "Продолжить", tint = accentContent, modifier = Modifier.size(18.dp))
+                Icon(if (on) AppIcons.Pause else AppIcons.Play, if (on) tr("Пауза") else tr("Продолжить"), tint = accentContent, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -293,22 +294,22 @@ private fun WatchResult(app: App, book: Book, result: ReadingSessionResult, onDo
             }
             .victoryBloom(shine, listOf(AppColors.Good, StarYellow, AppColors.Accent, Color.White)),
     ) {
-        StatePill("Итог сеанса", AppColors.Good)
+        StatePill(tr("Итог сеанса"), AppColors.Good)
     }
     StatPanel(
         null,
         listOf(
-            StatCell("Время", StatsCalc.duration(result.ms).ifBlank { "<1 мин" }, icon = AppIcons.Clock),
-            StatCell("Прочитано", if (total > 0) "+$pages стр." else "+${(delta * 100).toInt()}%", icon = AppIcons.Pages),
-            StatCell("Скорость", speed?.let { "${it.toInt()} стр/ч" } ?: "—", icon = AppIcons.Speed),
+            StatCell(tr("Время"), StatsCalc.duration(result.ms).ifBlank { tr("<1 мин") }, icon = AppIcons.Clock),
+            StatCell(tr("Прочитано"), if (total > 0) tr("+{0} стр.", pages) else "+${(delta * 100).toInt()}%", icon = AppIcons.Pages),
+            StatCell(tr("Скорость"), speed?.let { tr("{0} стр/ч", it.toInt()) } ?: "—", icon = AppIcons.Speed),
             StatCell(
-                "До конца",
+                tr("До конца"),
                 when {
-                    leftPages == 0 -> "Прочитано"
+                    leftPages == 0 -> tr("Прочитано")
                     leftMs != null -> "≈ " + StatsCalc.duration(leftMs)
                     else -> "—"
                 },
-                hint = leftPages?.takeIf { it > 0 }?.let { "$it стр." },
+                hint = leftPages?.takeIf { it > 0 }?.let { tr("{0} стр.", it) },
                 icon = AppIcons.Calendar,
                 content = if (leftPages == 0) {
                     { StatusPill(com.flerty.wikiflerty.data.ReadStatus.Finished, small = false, framed = true) }
@@ -322,5 +323,5 @@ private fun WatchResult(app: App, book: Book, result: ReadingSessionResult, onDo
     Box(
         Modifier.fillMaxWidth().heightIn(min = 46.dp).liveClick(shape, sound = FeedbackSound.Confirm, onClick = onDone).border(1.dp, AppColors.Line, shape),
         contentAlignment = Alignment.Center,
-    ) { ActionLabel("Готово", AppColors.Text) }
+    ) { ActionLabel(tr("Готово"), AppColors.Text) }
 }

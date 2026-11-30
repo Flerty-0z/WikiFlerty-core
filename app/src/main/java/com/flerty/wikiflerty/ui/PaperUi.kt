@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -95,8 +96,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val SessionFormat = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale("ru"))
-private val MonthsGen = listOf("января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря")
+private val SessionFormat = DateTimeFormatter.ofPattern("d MMM, HH:mm", com.flerty.wikiflerty.Lang.locale)
+private val MonthsGen = listOf(tr("января"), tr("февраля"), tr("марта"), tr("апреля"), tr("мая"), tr("июня"), tr("июля"), tr("августа"), tr("сентября"), tr("октября"), tr("ноября"), tr("декабря"))
 
 private fun dayMonth(d: LocalDate): String = "${d.dayOfMonth} ${MonthsGen[d.monthValue - 1]}"
 
@@ -105,7 +106,7 @@ internal fun clock(ms: Long): String {
     return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%02d:%02d".format(s / 60, s % 60)
 }
 
-private fun pagesWord(n: Int) = StatsCalc.plural(n, "страница", "страницы", "страниц")
+private fun pagesWord(n: Int) = StatsCalc.plural(n, tr("страница"), tr("страницы"), tr("страниц"))
 
 @Composable
 fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
@@ -137,7 +138,7 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
         val raw = result.contents ?: return@rememberLauncherForActivityResult
         val code = com.flerty.wikiflerty.data.BookMetaReader.isbn(raw)
         if (code == null) {
-            android.widget.Toast.makeText(context, "Это не ISBN. Наведи камеру на штрихкод на обороте книги", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(context, tr("Это не ISBN. Наведи камеру на штрихкод на обороте книги"), android.widget.Toast.LENGTH_LONG).show()
             return@rememberLauncherForActivityResult
         }
         looking = code
@@ -146,7 +147,7 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
             if (found == null) {
                 looking = null
                 facts = mapOf(com.flerty.wikiflerty.data.BookFacts.Isbn to code)
-                android.widget.Toast.makeText(context, "Книга с ISBN $code не нашлась — заполни вручную", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(context, tr("Книга с ISBN {0} не нашлась — заполни вручную", code), android.widget.Toast.LENGTH_LONG).show()
                 return@launch
             }
             title = found.title
@@ -166,7 +167,7 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
         }
     }
 
-    AppSheet(onDismiss, title = if (book == null) "Бумажная книга" else "Изменить книгу") {
+    AppSheet(onDismiss, title = if (book == null) tr("Бумажная книга") else tr("Изменить книгу")) {
         val close = sheetClose(onDismiss)
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(
@@ -189,11 +190,11 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
                 }
             }
             Column(Modifier.weight(1f).height(126.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                CoverButton(AppIcons.Image, "Из галереи", Modifier.weight(1f)) { pick.launch("image/*") }
-                CoverButton(AppIcons.Camera, "Сфотографировать", Modifier.weight(1f), onClick = camera)
-                CoverButton(AppIcons.Search, "Найти в интернете", Modifier.weight(1f)) {
+                CoverButton(AppIcons.Image, tr("Из галереи"), Modifier.weight(1f)) { pick.launch("image/*") }
+                CoverButton(AppIcons.Camera, tr("Сфотографировать"), Modifier.weight(1f), onClick = camera)
+                CoverButton(AppIcons.Search, tr("Найти в интернете"), Modifier.weight(1f)) {
                     if (title.isNotBlank()) searching = true
-                    else android.widget.Toast.makeText(context, "Сначала укажи название", android.widget.Toast.LENGTH_SHORT).show()
+                    else android.widget.Toast.makeText(context, tr("Сначала укажи название"), android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -207,7 +208,7 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
                         scan.launch(
                             com.journeyapps.barcodescanner.ScanOptions()
                                 .setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.EAN_13)
-                                .setPrompt("Наведи камеру на штрихкод ISBN на обороте книги")
+                                .setPrompt(tr("Наведи камеру на штрихкод ISBN на обороте книги"))
                                 .setBeepEnabled(false)
                                 .setOrientationLocked(false),
                         )
@@ -219,15 +220,15 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
             ) {
                 if (looking != null) KitSpinner(Modifier.size(22.dp), AppColors.Accent) else Icon(AppIcons.Barcode, null, tint = AppColors.Accent, modifier = Modifier.size(24.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(if (looking != null) "Ищу книгу…" else "Сканировать штрихкод", color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text(looking?.let { "ISBN $it" } ?: "Название, автор, страницы и обложка заполнятся сами", color = AppColors.Faint, fontSize = 12.sp)
+                    Text(if (looking != null) tr("Ищу книгу…") else tr("Сканировать штрихкод"), color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(looking?.let { "ISBN $it" } ?: tr("Название, автор, страницы и обложка заполнятся сами"), color = AppColors.Faint, fontSize = 12.sp)
                 }
             }
         }
-        PaperField(title, "Название", AppIcons.Book) { editing = 0 }
-        PaperField(author, "Автор", AppIcons.Pencil) { editing = 1 }
-        PaperField(pages, "Сколько страниц в книге", AppIcons.Pages) { editing = 2 }
-        AppButton(if (book == null) "Добавить на полку" else "Сохранить", primary = true, modifier = Modifier.fillMaxWidth()) {
+        PaperField(title, tr("Название"), AppIcons.Book) { editing = 0 }
+        PaperField(author, tr("Автор"), AppIcons.Pencil) { editing = 1 }
+        PaperField(pages, tr("Сколько страниц в книге"), AppIcons.Pages) { editing = 2 }
+        AppButton(if (book == null) tr("Добавить на полку") else tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth()) {
             if (!ready) return@AppButton
             app.appScope.launch {
                 if (book == null) {
@@ -241,15 +242,15 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
             close()
         }
         Appear(!ready && (title.isNotEmpty() || pages.isNotEmpty())) {
-            Text("Нужны название и число страниц", color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
+            Text(tr("Нужны название и число страниц"), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
         }
         if (searching) {
             CoverSearchSheet(title, author, onDismiss = { searching = false }) { uri, _ -> cover = uri }
         }
         when (editing) {
-            0 -> TextInputSheet("Название", title, "Название книги", onDismiss = { editing = -1 }, icon = AppIcons.Book) { title = it }
-            1 -> TextInputSheet("Автор", author, "Автор книги", onDismiss = { editing = -1 }, icon = AppIcons.Pencil, maxLength = 120) { author = it }
-            2 -> TextInputSheet("Страниц в книге", pages, "Например, 320", onDismiss = { editing = -1 }, icon = AppIcons.Pages, number = true, maxLength = 5) { pages = it }
+            0 -> TextInputSheet(tr("Название"), title, tr("Название книги"), onDismiss = { editing = -1 }, icon = AppIcons.Book) { title = it }
+            1 -> TextInputSheet(tr("Автор"), author, tr("Автор книги"), onDismiss = { editing = -1 }, icon = AppIcons.Pencil, maxLength = 120) { author = it }
+            2 -> TextInputSheet(tr("Страниц в книге"), pages, tr("Например, 320"), onDismiss = { editing = -1 }, icon = AppIcons.Pages, number = true, maxLength = 5) { pages = it }
         }
     }
 }
@@ -361,16 +362,16 @@ fun PaperMain(book: Book, onEdit: () -> Unit) {
 
     Appear(sessions.isNotEmpty()) {
         StatPanel(
-            "Темп",
+            tr("Темп"),
             listOf(
-                StatCell("Скорость", pace.pagesPerHour?.let { "${it.toInt()} стр/ч" } ?: "—", icon = AppIcons.Speed),
-                StatCell("Всего", StatsCalc.duration(pace.totalMs), hint = "${sessions.size} " + StatsCalc.plural(sessions.size, "сеанс", "сеанса", "сеансов"), icon = AppIcons.Clock),
+                StatCell(tr("Скорость"), pace.pagesPerHour?.let { tr("{0} стр/ч", it.toInt()) } ?: "—", icon = AppIcons.Speed),
+                StatCell(tr("Всего"), StatsCalc.duration(pace.totalMs), hint = "${sessions.size} " + StatsCalc.plural(sessions.size, tr("сеанс"), tr("сеанса"), tr("сеансов")), icon = AppIcons.Clock),
                 StatCell(
-                    "Осталось",
+                    tr("Осталось"),
                     when {
-                        pace.leftPages == 0 -> "Прочитано"
+                        pace.leftPages == 0 -> tr("Прочитано")
                         pace.leftMs != null -> "≈ " + StatsCalc.duration(pace.leftMs)
-                        else -> "${pace.leftPages} стр."
+                        else -> tr("{0} стр.", pace.leftPages)
                     },
                     hint = if (pace.leftPages > 0) "${pace.leftPages} ${pagesWord(pace.leftPages)}" else null,
                     icon = AppIcons.Pages,
@@ -381,9 +382,9 @@ fun PaperMain(book: Book, onEdit: () -> Unit) {
                     },
                 ),
                 StatCell(
-                    "Финиш",
+                    tr("Финиш"),
                     pace.finishDate?.let { "≈ " + dayMonth(it) } ?: if (pace.leftPages == 0) "🎉" else "—",
-                    hint = pace.leftDays?.takeIf { pace.leftPages > 0 }?.let { "через ${StatsCalc.days(it)}" } ?: if (pace.pagesPerHour == null && pace.leftPages > 0) "засеки время сеанса" else null,
+                    hint = pace.leftDays?.takeIf { pace.leftPages > 0 }?.let { tr("через {0}", StatsCalc.days(it)) } ?: if (pace.pagesPerHour == null && pace.leftPages > 0) tr("засеки время сеанса") else null,
                     icon = AppIcons.Calendar,
                 ),
             ),
@@ -391,7 +392,7 @@ fun PaperMain(book: Book, onEdit: () -> Unit) {
         )
     }
 
-    TabbedFrame("Сеансы", icon = AppIcons.Clock, inset = false) {
+    TabbedFrame(tr("Сеансы"), icon = AppIcons.Clock, inset = false) {
         val total = book.positions.coerceAtLeast(1)
         val fraction by animateFloatAsState((current.toFloat() / total).coerceIn(0f, 1f), Motion.tween(800), label = "paper")
         var grew by remember { mutableIntStateOf(0) }
@@ -412,7 +413,7 @@ fun PaperMain(book: Book, onEdit: () -> Unit) {
         }
     }
 
-    SettingsNavRow(AppIcons.Pencil, "Изменить книгу", "Название, автор, страницы, обложка", onClick = onEdit)
+    SettingsNavRow(AppIcons.Pencil, tr("Изменить книгу"), tr("Название, автор, страницы, обложка"), onClick = onEdit)
 
     form?.let { f ->
         SessionSheet(book, f, onSaved = { reached ->
@@ -453,9 +454,9 @@ private fun AddSessionCard(onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         ) {
             Icon(AppIcons.Plus, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp))
-            FitText("Добавить сеанс", AppColors.Accent, 13.5.sp, weight = FontWeight.Bold)
+            FitText(tr("Добавить сеанс"), AppColors.Accent, 13.5.sp, weight = FontWeight.Bold)
         }
-        FitText("Сколько прочитано?", AppColors.Muted, 12.5.sp)
+        FitText(tr("Сколько прочитано?"), AppColors.Muted, 12.5.sp)
     }
 }
 
@@ -493,7 +494,7 @@ private fun BookProgressBlock(current: Int, total: Int, fraction: Float, grew: I
         verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            FitText("Прогресс книги", AppColors.Muted, 12.5.sp, Modifier.weight(1f), weight = FontWeight.SemiBold)
+            FitText(tr("Прогресс книги"), AppColors.Muted, 12.5.sp, Modifier.weight(1f), weight = FontWeight.SemiBold)
             Text(
                 "$current/$total · ${(fraction * 100).toInt()}%",
                 color = AppColors.Accent,
@@ -516,7 +517,7 @@ private fun BookProgressBlock(current: Int, total: Int, fraction: Float, grew: I
             StatusPill(com.flerty.wikiflerty.data.ReadStatus.Finished, small = true, framed = true)
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                pace.pagesPerHour?.let { SessionPill(AppIcons.Speed, "${it.toInt()} стр/ч") }
+                pace.pagesPerHour?.let { SessionPill(AppIcons.Speed, tr("{0} стр/ч", it.toInt())) }
                 pace.leftMs?.let { SessionPill(AppIcons.Clock, "≈ " + StatsCalc.duration(it)) }
             }
         }
@@ -556,7 +557,7 @@ private fun DayCard(day: LocalDate, list: List<PaperSession>, total: Int, modifi
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 10.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             FitText(dayTitle(day), AppColors.Text, 14.sp, Modifier.weight(1f).padding(end = 8.dp), weight = FontWeight.ExtraBold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SessionPill(AppIcons.Pages, "+$pages стр.")
+                SessionPill(AppIcons.Pages, tr("+{0} стр.", pages))
                 if (ms >= 60_000) SessionPill(AppIcons.Clock, StatsCalc.duration(ms))
             }
         }
@@ -570,7 +571,7 @@ private fun DayCard(day: LocalDate, list: List<PaperSession>, total: Int, modifi
 @Composable
 private fun SessionRow(s: PaperSession, total: Int, onClick: () -> Unit) {
     val time = Instant.ofEpochMilli(s.startAt).atZone(ZoneId.systemDefault())
-    val speed = if (s.durationMs >= 60_000 && s.pages > 0) "${(s.pages / (s.durationMs / 3_600_000.0)).toInt()} стр/ч" else null
+    val speed = if (s.durationMs >= 60_000 && s.pages > 0) tr("{0} стр/ч", (s.pages / (s.durationMs / 3_600_000.0)).toInt()) else null
     val sub = listOfNotNull(speed, s.note.takeIf { it.isNotBlank() }?.let { "«$it»" }).joinToString(" · ")
     Row(
         Modifier
@@ -588,7 +589,7 @@ private fun SessionRow(s: PaperSession, total: Int, onClick: () -> Unit) {
             Text("%02d".format(time.minute), color = AppColors.Muted, fontSize = 15.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            FitText("Стр. ${s.fromPage} → ${s.toPage}", AppColors.Text, 14.sp, weight = FontWeight.Bold)
+            FitText(tr("Стр. {0} → {1}", s.fromPage, s.toPage), AppColors.Text, 14.sp, weight = FontWeight.Bold)
             if (sub.isNotEmpty()) Text(sub, color = AppColors.Faint, fontSize = 11.5.sp, lineHeight = 15.sp, maxLines = 2)
         }
         if (s.toPage >= total) {
@@ -603,8 +604,8 @@ private fun SessionRow(s: PaperSession, total: Int, onClick: () -> Unit) {
 private fun dayTitle(d: LocalDate): String {
     val today = LocalDate.now()
     return when (d) {
-        today -> "Сегодня"
-        today.minusDays(1) -> "Вчера"
+        today -> tr("Сегодня")
+        today.minusDays(1) -> tr("Вчера")
         else -> dayMonth(d)
     }
 }
@@ -625,17 +626,17 @@ private fun SessionSheet(book: Book, form: SessionForm, onSaved: (Boolean) -> Un
     var pickTime by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val ok = to > from
-    AppSheet(onDismiss, title = if (form.session == null) "Сеанс чтения" else "Изменить сеанс") {
+    AppSheet(onDismiss, title = if (form.session == null) tr("Сеанс чтения") else tr("Изменить сеанс")) {
         val close = sheetClose(onDismiss)
         if (form.fromStopwatch) {
-            Text("На какой странице остановился?", color = AppColors.Muted, fontSize = 14.sp, maxLines = 1)
+            Text(tr("На какой странице остановился?"), color = AppColors.Muted, fontSize = 14.sp, maxLines = 1)
         }
         SettingsGroup(null) {
             Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Stepper("С", AppIcons.Bookmark, from, 0..total) { from = it; if (to < it) to = it }
-                Stepper("До", AppIcons.Pages, to, 0..total) { to = it }
+                Stepper(tr("С"), AppIcons.Bookmark, from, 0..total) { from = it; if (to < it) to = it }
+                Stepper(tr("До"), AppIcons.Pages, to, 0..total) { to = it }
                 Text(
-                    if (ok) "+${to - from} ${pagesWord(to - from)} · ${to * 100 / total}% книги" else "В книге $total стр.",
+                    if (ok) tr("+{0} {1} · {2}% книги", to - from, pagesWord(to - from), to * 100 / total) else tr("В книге {0} стр.", total),
                     color = if (ok) AppColors.Accent else AppColors.Faint,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -645,7 +646,7 @@ private fun SessionSheet(book: Book, form: SessionForm, onSaved: (Boolean) -> Un
         }
         SettingsGroup(null) {
             Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Stepper("Минут", AppIcons.Clock, minutes, 0..600) { minutes = it }
+                Stepper(tr("Минут"), AppIcons.Clock, minutes, 0..600) { minutes = it }
                 val at = Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault())
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -653,7 +654,7 @@ private fun SessionSheet(book: Book, form: SessionForm, onSaved: (Boolean) -> Un
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     SettingIcon(AppIcons.Calendar)
-                    Text("Когда", color = AppColors.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Text(tr("Когда"), color = AppColors.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
                     QuickChip(dayLabel(at.toLocalDate())) { pickDate = true }
                     QuickChip("%02d:%02d".format(at.hour, at.minute)) { pickTime = true }
                 }
@@ -667,12 +668,12 @@ private fun SessionSheet(book: Book, form: SessionForm, onSaved: (Boolean) -> Un
             modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp).fieldSurface(appCorner(16)).padding(14.dp),
             decorationBox = { inner ->
                 Box {
-                    if (note.isEmpty()) Text("Мысли о прочитанном (необязательно)", color = AppColors.Faint, fontSize = 15.sp)
+                    if (note.isEmpty()) Text(tr("Мысли о прочитанном (необязательно)"), color = AppColors.Faint, fontSize = 15.sp)
                     inner()
                 }
             },
         )
-        AppButton("Сохранить", primary = true, modifier = Modifier.fillMaxWidth()) {
+        AppButton(tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth()) {
             if (!ok) return@AppButton
             val ms = minutes * 60_000L
             val existing = form.session
@@ -687,7 +688,7 @@ private fun SessionSheet(book: Book, form: SessionForm, onSaved: (Boolean) -> Un
         }
         if (form.session != null) {
             Text(
-                "Удалить сеанс",
+                tr("Удалить сеанс"),
                 color = AppColors.Bad,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -707,9 +708,9 @@ private fun SessionSheet(book: Book, form: SessionForm, onSaved: (Boolean) -> Un
                             start = LocalDateTime.of(day, time).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli().coerceAtMost(System.currentTimeMillis())
                         }
                         pickDate = false
-                    }) { ActionLabel("Готово", AppColors.Accent) }
+                    }) { ActionLabel(tr("Готово"), AppColors.Accent) }
                 },
-                dismissButton = { TextButton(onClick = { pickDate = false }) { ActionLabel("Отмена", AppColors.Muted) } },
+                dismissButton = { TextButton(onClick = { pickDate = false }) { ActionLabel(tr("Отмена"), AppColors.Muted) } },
             ) { DatePicker(state) }
         }
         if (pickTime) {
@@ -722,17 +723,17 @@ private fun SessionSheet(book: Book, form: SessionForm, onSaved: (Boolean) -> Un
                     TextButton(onClick = {
                         start = at.withHour(state.hour).withMinute(state.minute).toInstant().toEpochMilli()
                         pickTime = false
-                    }) { ActionLabel("Готово", AppColors.Accent) }
+                    }) { ActionLabel(tr("Готово"), AppColors.Accent) }
                 },
-                dismissButton = { TextButton(onClick = { pickTime = false }) { ActionLabel("Отмена", AppColors.Muted) } },
+                dismissButton = { TextButton(onClick = { pickTime = false }) { ActionLabel(tr("Отмена"), AppColors.Muted) } },
                 text = { TimePicker(state) },
             )
         }
         if (confirmDelete) {
             ConfirmSheet(
-                title = "Удалить сеанс?",
-                text = "Страницы и время этого сеанса уберутся из прогресса и статистики.",
-                confirm = "Удалить",
+                title = tr("Удалить сеанс?"),
+                text = tr("Страницы и время этого сеанса уберутся из прогресса и статистики."),
+                confirm = tr("Удалить"),
                 onConfirm = {
                     form.session?.let { app.paper.delete(book, it) }
                     onDismiss()
@@ -746,9 +747,9 @@ private fun SessionSheet(book: Book, form: SessionForm, onSaved: (Boolean) -> Un
 private fun dayLabel(d: LocalDate): String {
     val today = LocalDate.now()
     return when (d) {
-        today -> "Сегодня"
-        today.minusDays(1) -> "Вчера"
-        else -> DateTimeFormatter.ofPattern("d MMM", Locale("ru")).format(d)
+        today -> tr("Сегодня")
+        today.minusDays(1) -> tr("Вчера")
+        else -> DateTimeFormatter.ofPattern("d MMM", com.flerty.wikiflerty.Lang.locale).format(d)
     }
 }
 

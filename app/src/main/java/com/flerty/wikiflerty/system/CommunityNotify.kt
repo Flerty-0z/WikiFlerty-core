@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.system
 
+import com.flerty.wikiflerty.tr
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -50,14 +51,14 @@ object CommunityNotify {
         if (fresh.isEmpty()) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(CHANNEL) == null) {
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Ответы в сообществе", NotificationManager.IMPORTANCE_DEFAULT))
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, tr("Ответы в сообществе"), NotificationManager.IMPORTANCE_DEFAULT))
         }
         val top = fresh.maxBy { it.id }
         val open = Intent(context, MainActivity::class.java).setAction(ACTION_OPEN).putExtra(EXTRA_ROOM, top.room)
         if (top.room.startsWith("b:") && top.title.isNotBlank()) open.putExtra("title", top.title)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val tap = PendingIntent.getActivity(context, REQUEST + 1, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val title = if (fresh.size == 1) "${top.from} ответил(а) тебе" else "Ответов тебе: ${fresh.size}"
+        val title = if (fresh.size == 1) tr("{0} ответил(а) тебе", top.from) else tr("Ответов тебе: {0}", fresh.size)
         val where = top.title.ifBlank { "" }
         val text = (if (where.isNotBlank()) "«$where» · " else "") + top.text
         val notification = NotificationCompat.Builder(context, CHANNEL)

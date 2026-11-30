@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.drawscope.translate
@@ -155,36 +156,36 @@ private val FlagBottom = ((52 - FlagHeight) / 2).dp
 private val MiniBottom = FlagBottom + FlagHeight.dp + 8.dp
 
 enum class ReaderSheet(val title: String, val depth: Int) {
-    Options("Опции", 0),
-    Toc("Главы", 0),
-    Text("Текст", 1),
-    Scroll("Листание", 1),
-    Theme("Тема", 1),
-    Panel("Панель", 1),
-    Gestures("Жесты", 1),
-    Screen("Экран", 1),
-    Sound("Звук", 1),
-    Atmosphere("Атмосфера", 1),
-    Selection("Выделение", 1),
-    Dual("Двуязычное", 1),
-    Listen("Чтение вслух", 1),
-    Fonts("Шрифт", 2),
-    Notes("Заметки", 0),
-    Bookmarks("Закладки", 0),
-    People("Персонажи", 0),
-    Gallery("Иллюстрации", 0),
-    Quote("Цитата", 0),
-    NoteEditor("Заметка", 3),
-    AiMenu("ИИ", 0),
-    AiChat("ИИ", 0),
-    AiSetup("Нейросети", 1),
-    Search("Поиск", 0),
-    Jump("Переход", 0),
-    AiChapter("ИИ по главе", 1),
-    Heroes("Герои книги", 1),
-    HeroChat("Герой", 1),
-    AiHistory("История", 1),
-    Flag("Флажок", 2),
+    Options(tr("Опции"), 0),
+    Toc(tr("Главы"), 0),
+    Text(tr("Текст"), 1),
+    Scroll(tr("Листание"), 1),
+    Theme(tr("Тема"), 1),
+    Panel(tr("Панель"), 1),
+    Gestures(tr("Жесты"), 1),
+    Screen(tr("Экран"), 1),
+    Sound(tr("Звук"), 1),
+    Atmosphere(tr("Атмосфера"), 1),
+    Selection(tr("Выделение"), 1),
+    Dual(tr("Двуязычное"), 1),
+    Listen(tr("Чтение вслух"), 1),
+    Fonts(tr("Шрифт"), 2),
+    Notes(tr("Заметки"), 0),
+    Bookmarks(tr("Закладки"), 0),
+    People(tr("Персонажи"), 0),
+    Gallery(tr("Иллюстрации"), 0),
+    Quote(tr("Цитата"), 0),
+    NoteEditor(tr("Заметка"), 3),
+    AiMenu(tr("ИИ"), 0),
+    AiChat(tr("ИИ"), 0),
+    AiSetup(tr("Нейросети"), 1),
+    Search(tr("Поиск"), 0),
+    Jump(tr("Переход"), 0),
+    AiChapter(tr("ИИ по главе"), 1),
+    Heroes(tr("Герои книги"), 1),
+    HeroChat(tr("Герой"), 1),
+    AiHistory(tr("История"), 1),
+    Flag(tr("Флажок"), 2),
 }
 
 data class FlagInfo(
@@ -976,9 +977,9 @@ fun ReaderOverlay(
     state.nameMark?.let { mark ->
         androidx.compose.runtime.key(mark.id) {
             com.flerty.wikiflerty.ui.TextInputSheet(
-                "Закладка",
+                tr("Закладка"),
                 mark.label,
-                "Название закладки",
+                tr("Название закладки"),
                 onDismiss = { state.nameMark = null },
                 icon = AppIcons.Bookmark,
                 maxLength = 80,
@@ -1149,12 +1150,12 @@ private fun ReturnPill(onReturn: () -> Unit, onDismiss: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(AppIcons.Back, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-            Text("К тексту", color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(tr("К тексту"), color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         Box(
             Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Close, pressedScale = 0.85f, onClick = onDismiss),
             contentAlignment = Alignment.Center,
-        ) { Icon(AppIcons.Close, "Скрыть", tint = AppColors.Muted, modifier = Modifier.size(15.dp)) }
+        ) { Icon(AppIcons.Close, tr("Скрыть"), tint = AppColors.Muted, modifier = Modifier.size(15.dp)) }
     }
 }
 
@@ -1211,7 +1212,7 @@ internal fun ProgressFlag(info: FlagInfo, settings: ReaderSettings, onClick: (()
             chap -> add("pages" to "${info.chapterPage}/${info.chapterPages}")
         }
         if (settings.flagPercent) add("percent" to "${(info.progression * 100).roundToInt().coerceIn(0, 100)}%")
-        if (settings.flagTimeLeft) info.minutesLeft?.let { add("left" to if (it < 1) "<1 мин" else "≈" + com.flerty.wikiflerty.ui.StatsCalc.duration(it * 60_000L)) }
+        if (settings.flagTimeLeft) info.minutesLeft?.let { add("left" to if (it < 1) tr("<1 мин") else "≈" + com.flerty.wikiflerty.ui.StatsCalc.duration(it * 60_000L)) }
         if (settings.flagClock && clock.isNotEmpty()) add("clock" to clock)
     }
     val showChapter = settings.flagChapter && !info.chapter.isNullOrBlank()
@@ -1366,25 +1367,25 @@ private fun FlagOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSett
         if (settings.showFlag) {
             ProgressFlag(info, settings, onClick = null, modifier = Modifier)
         } else {
-            Text("Флажок скрыт", color = AppColors.Faint, fontSize = 13.sp)
+            Text(tr("Флажок скрыт"), color = AppColors.Faint, fontSize = 13.sp)
         }
     }
-    SwitchRow("Флажок внизу", settings.showFlag, icon = AppIcons.Flag) { v -> onSettingsChange { it.copy(showFlag = v) } }
-    Group("Что показывать", icon = AppIcons.Sliders) {
+    SwitchRow(tr("Флажок внизу"), settings.showFlag, icon = AppIcons.Flag) { v -> onSettingsChange { it.copy(showFlag = v) } }
+    Group(tr("Что показывать"), icon = AppIcons.Sliders) {
         Column(Modifier.clip(appCorner(16)).background(AppColors.Field).padding(horizontal = 14.dp)) {
             val on = settings.showFlag
-            SwitchRow("Название главы", settings.flagChapter, enabled = on, icon = AppIcons.Toc) { v -> onSettingsChange { it.copy(flagChapter = v) } }
-            SwitchRow("Страница в главе", settings.flagChapterPages, enabled = on, icon = AppIcons.Pages) { v -> onSettingsChange { it.copy(flagChapterPages = v) } }
-            SwitchRow("Страница в книге", settings.flagBookPages, enabled = on, icon = AppIcons.Book) { v -> onSettingsChange { it.copy(flagBookPages = v) } }
-            SwitchRow("Проценты", settings.flagPercent, enabled = on, icon = AppIcons.Percent) { v -> onSettingsChange { it.copy(flagPercent = v) } }
-            SwitchRow("Время до конца главы", settings.flagTimeLeft, enabled = on, icon = AppIcons.Target) { v -> onSettingsChange { it.copy(flagTimeLeft = v) } }
-            SwitchRow("Часы", settings.flagClock, enabled = on, icon = AppIcons.Clock) { v -> onSettingsChange { it.copy(flagClock = v) } }
-            SwitchRow("Заряд", settings.flagBattery, enabled = on, icon = AppIcons.Bulb) { v -> onSettingsChange { it.copy(flagBattery = v) } }
+            SwitchRow(tr("Название главы"), settings.flagChapter, enabled = on, icon = AppIcons.Toc) { v -> onSettingsChange { it.copy(flagChapter = v) } }
+            SwitchRow(tr("Страница в главе"), settings.flagChapterPages, enabled = on, icon = AppIcons.Pages) { v -> onSettingsChange { it.copy(flagChapterPages = v) } }
+            SwitchRow(tr("Страница в книге"), settings.flagBookPages, enabled = on, icon = AppIcons.Book) { v -> onSettingsChange { it.copy(flagBookPages = v) } }
+            SwitchRow(tr("Проценты"), settings.flagPercent, enabled = on, icon = AppIcons.Percent) { v -> onSettingsChange { it.copy(flagPercent = v) } }
+            SwitchRow(tr("Время до конца главы"), settings.flagTimeLeft, enabled = on, icon = AppIcons.Target) { v -> onSettingsChange { it.copy(flagTimeLeft = v) } }
+            SwitchRow(tr("Часы"), settings.flagClock, enabled = on, icon = AppIcons.Clock) { v -> onSettingsChange { it.copy(flagClock = v) } }
+            SwitchRow(tr("Заряд"), settings.flagBattery, enabled = on, icon = AppIcons.Bulb) { v -> onSettingsChange { it.copy(flagBattery = v) } }
         }
     }
     Segmented(
-        "Положение",
-        listOf("Слева", "Центр", "Справа"),
+        tr("Положение"),
+        listOf(tr("Слева"), tr("Центр"), tr("Справа")),
         when (settings.flagAlign) {
             "left" -> 0
             "right" -> 2
@@ -1393,7 +1394,7 @@ private fun FlagOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSett
         icon = AppIcons.Margins,
     ) { i -> onSettingsChange { it.copy(flagAlign = listOf("left", "center", "right")[i]) } }
     StepSlider(
-        label = "Размер",
+        label = tr("Размер"),
         icon = AppIcons.TextSize,
         value = settings.flagSize.coerceIn(0.8, 1.0),
         range = 0.8..1.0,
@@ -1402,7 +1403,7 @@ private fun FlagOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSett
         format = { "${(it * 100).roundToInt()}%" },
         onCommit = { v -> onSettingsChange { it.copy(flagSize = v) } },
     )
-    SwitchRow("Подложка", settings.flagBackground, enabled = settings.showFlag, icon = AppIcons.Panel) { v -> onSettingsChange { it.copy(flagBackground = v) } }
+    SwitchRow(tr("Подложка"), settings.flagBackground, enabled = settings.showFlag, icon = AppIcons.Panel) { v -> onSettingsChange { it.copy(flagBackground = v) } }
 }
 
 @Composable
@@ -1445,7 +1446,7 @@ internal fun TopPanel(
                 Modifier.fillMaxWidth().height(58.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RoundIconButton(AppIcons.Back, "Назад в библиотеку", sound = FeedbackSound.Back, onClick = onBack)
+                RoundIconButton(AppIcons.Back, tr("Назад в библиотеку"), sound = FeedbackSound.Back, onClick = onBack)
                 Row(
                     Modifier
                         .weight(1f)
@@ -1477,16 +1478,16 @@ internal fun TopPanel(
                     }
                 }
                 BookmarkButton(bookmarked, onBookmark)
-                RoundIconButton(AppIcons.Search, "Поиск по книге", sound = FeedbackSound.Search, onClick = onSearch)
+                RoundIconButton(AppIcons.Search, tr("Поиск по книге"), sound = FeedbackSound.Search, onClick = onSearch)
                 val turn by androidx.compose.animation.core.animateFloatAsState(if (menu) 90f else 0f, Motion.tween(260), label = "more-turn")
-                RoundIconButton(AppIcons.More, if (menu) "Скрыть меню" else "Ещё", sound = if (menu) FeedbackSound.Collapse else FeedbackSound.More, iconModifier = Modifier.rotate(turn)) { menu = !menu }
+                RoundIconButton(AppIcons.More, if (menu) tr("Скрыть меню") else tr("Ещё"), sound = if (menu) FeedbackSound.Collapse else FeedbackSound.More, iconModifier = Modifier.rotate(turn)) { menu = !menu }
             }
             AnimatedVisibility(
                 visible = menu,
                 enter = expandVertically(Motion.tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing), expandFrom = Alignment.Top) + fadeIn(Motion.tween(220, 60)),
                 exit = shrinkVertically(Motion.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing), shrinkTowards = Alignment.Top) + fadeOut(Motion.tween(150)),
             ) {
-                val plain = listOf<Pair<String, Pair<ImageVector, () -> Unit>>>("Перейти к странице" to (AppIcons.Percent to onJump)) +
+                val plain = listOf<Pair<String, Pair<ImageVector, () -> Unit>>>(tr("Перейти к странице") to (AppIcons.Percent to onJump)) +
                     extra.filter { !it.ai }.map { it.title to (quickIconVector(it) to { onQuick(it) }) }
                 val smart = extra.filter { it.ai }.map { it.title to (quickIconVector(it) to { onQuick(it) }) }
                 val context = androidx.compose.ui.platform.LocalContext.current
@@ -1529,7 +1530,7 @@ internal fun TopPanel(
                 Box(
                     Modifier.size(34.dp).liveClick(CircleShape, sound = FeedbackSound.Page, pressedScale = 0.85f) { onChapter(-1) },
                     contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.SkipPrev, "Прошлая глава", tint = AppColors.Muted, modifier = Modifier.size(17.dp)) }
+                ) { Icon(AppIcons.SkipPrev, tr("Прошлая глава"), tint = AppColors.Muted, modifier = Modifier.size(17.dp)) }
                 SeekBar(
                     progression = progression,
                     onPreview = { preview = it },
@@ -1540,7 +1541,7 @@ internal fun TopPanel(
                 Box(
                     Modifier.size(34.dp).liveClick(CircleShape, sound = FeedbackSound.Page, pressedScale = 0.85f) { onChapter(1) },
                     contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.SkipNext, "Следующая глава", tint = AppColors.Muted, modifier = Modifier.size(17.dp)) }
+                ) { Icon(AppIcons.SkipNext, tr("Следующая глава"), tint = AppColors.Muted, modifier = Modifier.size(17.dp)) }
                 Text(
                     when {
                         inPages && preview != null -> page(preview!!)
@@ -1579,7 +1580,7 @@ internal fun TopPanel(
                 if (!name.isNullOrBlank()) {
                     Text(name, color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
-                Text("стр. ${page(f)}", color = AppColors.Accent, fontSize = 12.sp, maxLines = 1)
+                Text(tr("стр. {0}", page(f)), color = AppColors.Accent, fontSize = 12.sp, maxLines = 1)
             }
         }
     }
@@ -1748,7 +1749,7 @@ internal fun BottomPanel(
             ) { QuickIcon(button, AppColors.Text) }
         }
         Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(34.dp).background(AppColors.Line))
-        PanelButton("Опции", sound = FeedbackSound.Sheet, onClick = onOptions, modifier = Modifier.weight(1f)) {
+        PanelButton(tr("Опции"), sound = FeedbackSound.Sheet, onClick = onOptions, modifier = Modifier.weight(1f)) {
             Icon(AppIcons.Options, contentDescription = null, tint = AppColors.Text, modifier = Modifier.size(24.dp))
         }
     }
@@ -1966,7 +1967,7 @@ private fun SheetContent(
                 else -> null
             }
             if (parent != null) {
-                RoundIconButton(AppIcons.Back, "Назад", sound = FeedbackSound.Back) { onOpen(parent) }
+                RoundIconButton(AppIcons.Back, tr("Назад"), sound = FeedbackSound.Back) { onOpen(parent) }
             } else if (sheet !in NavSheets) {
                 Spacer(Modifier.size(44.dp))
             }
@@ -1974,8 +1975,8 @@ private fun SheetContent(
                 NavTabs(sheet, onSelect = onOpen, modifier = Modifier.weight(1f).padding(end = 6.dp))
             } else Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 val title = when {
-                    sheet == ReaderSheet.NoteEditor && editor?.id == null -> "Новая заметка"
-                    sheet == ReaderSheet.Notes && notes.isNotEmpty() -> "Заметки · ${notes.size}"
+                    sheet == ReaderSheet.NoteEditor && editor?.id == null -> tr("Новая заметка")
+                    sheet == ReaderSheet.Notes && notes.isNotEmpty() -> tr("Заметки · {0}", notes.size)
                     sheet == ReaderSheet.AiChat -> ai.chat.action.title
                     sheet == ReaderSheet.HeroChat -> ai.heroes?.state?.current?.name ?: sheet.title
                     else -> sheet.title
@@ -1989,7 +1990,7 @@ private fun SheetContent(
                     },
                 )
             }
-            RoundIconButton(AppIcons.Close, "Закрыть", filled = true, sound = FeedbackSound.Close, onClick = onClose)
+            RoundIconButton(AppIcons.Close, tr("Закрыть"), filled = true, sound = FeedbackSound.Close, onClick = onClose)
         }
         com.flerty.wikiflerty.ui.SheetDivider()
 
@@ -2078,7 +2079,7 @@ private fun SheetContent(
                     ReaderSheet.Gestures -> OptionFrame { GestureOptions(settings, onSettingsChange) }
                     ReaderSheet.Screen -> OptionFrame { ScreenOptions(settings, onSettingsChange) }
                     ReaderSheet.Sound -> OptionFrame { SoundOptions(settings, onSettingsChange) }
-                    ReaderSheet.Atmosphere -> AmbienceOptions(title = "Звуки фона")
+                    ReaderSheet.Atmosphere -> AmbienceOptions(title = tr("Звуки фона"))
                     ReaderSheet.Selection -> OptionFrame { SelectionOptions(settings, onSettingsChange) }
                     ReaderSheet.Dual -> OptionFrame { DualOptions(settings, dualStatus, ai.manager.current() != null, onSettingsChange, onDualClear, onOpen) }
                     ReaderSheet.Listen -> OptionFrame { TtsOptions(settings, bookLanguage, ttsActive, ttsPlaying, ttsSleep, tts, onSettingsChange) }
@@ -2095,19 +2096,19 @@ private fun SheetContent(
 private fun OptionsHome(onOpen: (ReaderSheet) -> Unit) {
     data class Tile(val target: ReaderSheet, val hint: String, val icon: ImageVector, val from: Long, val to: Long, val dark: Boolean = false)
     val base = listOf(
-        Tile(ReaderSheet.Text, "Шрифт, размер", AppIcons.TextSize, 0xFF6E8EFF, 0xFF4C63D9),
-        Tile(ReaderSheet.Scroll, "Режим, анимация", AppIcons.Pages, 0xFFA78BFA, 0xFF7653E0),
-        Tile(ReaderSheet.Theme, "Фон страницы", AppIcons.Theme, 0xFFF6C770, 0xFFD9922B, dark = true),
-        Tile(ReaderSheet.Panel, "Кнопки, прогресс", AppIcons.Panel, 0xFF5EEAD4, 0xFF1FA392, dark = true),
-        Tile(ReaderSheet.Selection, "Меню, перевод", AppIcons.Select, 0xFFFDA4AF, 0xFFE0475F),
-        Tile(ReaderSheet.Dual, "Перевод абзацев", AppIcons.Translate, 0xFF93C5FD, 0xFF2F6FD6),
-        Tile(ReaderSheet.Gestures, "Тапы, свайпы", AppIcons.Gesture, 0xFFF49AC1, 0xFFD45A93),
-        Tile(ReaderSheet.Screen, "Яркость, поворот", AppIcons.Screen, 0xFFF7D774, 0xFFD9A92B, dark = true),
-        Tile(ReaderSheet.Listen, "Голос, скорость", AppIcons.Headphones, 0xFF8BD3A5, 0xFF3E9E66, dark = true),
-        Tile(ReaderSheet.Sound, "Кнопки, вибрация", AppIcons.Sound, 0xFFF6A26B, 0xFFD9692B),
-        Tile(ReaderSheet.Atmosphere, "Дождь, камин", AppIcons.Fire, 0xFFFCA5A5, 0xFFB45309),
-        Tile(ReaderSheet.AiChapter, "Пересказ, тест", AppIcons.Book, 0xFF7DD3FC, 0xFF3B82C4),
-        Tile(ReaderSheet.AiSetup, "Нейросети, модели", AppIcons.Sparkle, 0xFF8AB4F8, 0xFF7653E0),
+        Tile(ReaderSheet.Text, tr("Шрифт, размер"), AppIcons.TextSize, 0xFF6E8EFF, 0xFF4C63D9),
+        Tile(ReaderSheet.Scroll, tr("Режим, анимация"), AppIcons.Pages, 0xFFA78BFA, 0xFF7653E0),
+        Tile(ReaderSheet.Theme, tr("Фон страницы"), AppIcons.Theme, 0xFFF6C770, 0xFFD9922B, dark = true),
+        Tile(ReaderSheet.Panel, tr("Кнопки, прогресс"), AppIcons.Panel, 0xFF5EEAD4, 0xFF1FA392, dark = true),
+        Tile(ReaderSheet.Selection, tr("Меню, перевод"), AppIcons.Select, 0xFFFDA4AF, 0xFFE0475F),
+        Tile(ReaderSheet.Dual, tr("Перевод абзацев"), AppIcons.Translate, 0xFF93C5FD, 0xFF2F6FD6),
+        Tile(ReaderSheet.Gestures, tr("Тапы, свайпы"), AppIcons.Gesture, 0xFFF49AC1, 0xFFD45A93),
+        Tile(ReaderSheet.Screen, tr("Яркость, поворот"), AppIcons.Screen, 0xFFF7D774, 0xFFD9A92B, dark = true),
+        Tile(ReaderSheet.Listen, tr("Голос, скорость"), AppIcons.Headphones, 0xFF8BD3A5, 0xFF3E9E66, dark = true),
+        Tile(ReaderSheet.Sound, tr("Кнопки, вибрация"), AppIcons.Sound, 0xFFF6A26B, 0xFFD9692B),
+        Tile(ReaderSheet.Atmosphere, tr("Дождь, камин"), AppIcons.Fire, 0xFFFCA5A5, 0xFFB45309),
+        Tile(ReaderSheet.AiChapter, tr("Пересказ, тест"), AppIcons.Book, 0xFF7DD3FC, 0xFF3B82C4),
+        Tile(ReaderSheet.AiSetup, tr("Нейросети, модели"), AppIcons.Sparkle, 0xFF8AB4F8, 0xFF7653E0),
     )
     OptionTiles(base.map { OptionTile(it.target.title, it.hint, it.icon, it.from, it.to, it.dark) { onOpen(it.target) } })
 }
@@ -2185,7 +2186,7 @@ private fun TextOptions(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Шрифт", color = AppColors.Muted, fontSize = 12.sp)
+            Text(tr("Шрифт"), color = AppColors.Muted, fontSize = 12.sp)
             Text(
                 entry.title,
                 color = AppColors.Text,
@@ -2195,11 +2196,11 @@ private fun TextOptions(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Text("Выбрать", color = AppColors.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("Выбрать"), color = AppColors.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
     }
     StepSlider(
-        label = "Размер",
+        label = tr("Размер"),
         icon = AppIcons.TextSize,
         value = settings.fontSize,
         range = 0.6..2.0,
@@ -2208,7 +2209,7 @@ private fun TextOptions(
         onCommit = { v -> onSettingsChange { it.copy(fontSize = v) } },
     )
     StepSlider(
-        label = "Интервал",
+        label = tr("Интервал"),
         icon = AppIcons.LineHeight,
         value = settings.lineHeight,
         range = 1.0..2.0,
@@ -2217,7 +2218,7 @@ private fun TextOptions(
         onCommit = { v -> onSettingsChange { it.copy(lineHeight = v) } },
     )
     StepSlider(
-        label = "Поля",
+        label = tr("Поля"),
         icon = AppIcons.Margins,
         value = settings.margins,
         range = 0.0..3.0,
@@ -2227,36 +2228,36 @@ private fun TextOptions(
     )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ToggleTile("Жирный", settings.bold, Modifier.weight(1f), onClick = { onSettingsChange { it.copy(bold = !it.bold) } }) {
-            Text("Ж", color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        ToggleTile(tr("Жирный"), settings.bold, Modifier.weight(1f), onClick = { onSettingsChange { it.copy(bold = !it.bold) } }) {
+            Text(tr("Ж"), color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
         }
         ToggleTile(
-            "Курсив",
+            tr("Курсив"),
             settings.italic && entry.supportsItalic,
             Modifier.weight(1f),
             enabled = entry.supportsItalic,
             onClick = { onSettingsChange { it.copy(italic = !it.italic) } },
         ) {
-            Text("К", color = AppColors.Text, fontSize = 17.sp, fontFamily = FontFamily.Serif, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+            Text(tr("К"), color = AppColors.Text, fontSize = 17.sp, fontFamily = FontFamily.Serif, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
         }
-        ToggleTile("По ширине", settings.justify, Modifier.weight(1f), onClick = { onSettingsChange { it.copy(justify = true) } }) {
+        ToggleTile(tr("По ширине"), settings.justify, Modifier.weight(1f), onClick = { onSettingsChange { it.copy(justify = true) } }) {
             AlignIcon(justify = true)
         }
-        ToggleTile("По левому краю", !settings.justify, Modifier.weight(1f), onClick = { onSettingsChange { it.copy(justify = false) } }) {
+        ToggleTile(tr("По левому краю"), !settings.justify, Modifier.weight(1f), onClick = { onSettingsChange { it.copy(justify = false) } }) {
             AlignIcon(justify = false)
         }
     }
     com.flerty.wikiflerty.ui.Appear(!entry.supportsItalic) {
-        Text("У этого шрифта нет курсива", color = AppColors.Faint, fontSize = 12.sp)
+        Text(tr("У этого шрифта нет курсива"), color = AppColors.Faint, fontSize = 12.sp)
     }
     }
-    SwitchRow("Переносы", settings.hyphens, icon = AppIcons.Wrap) { v -> onSettingsChange { it.copy(hyphens = v) } }
-    SwitchRow("Бионическое чтение", settings.bionic, icon = AppIcons.Eye) { v -> onSettingsChange { it.copy(bionic = v) } }
+    SwitchRow(tr("Переносы"), settings.hyphens, icon = AppIcons.Wrap) { v -> onSettingsChange { it.copy(hyphens = v) } }
+    SwitchRow(tr("Бионическое чтение"), settings.bionic, icon = AppIcons.Eye) { v -> onSettingsChange { it.copy(bionic = v) } }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Column(Modifier.alpha(if (settings.scroll) 0.45f else 1f)) {
         Segmented(
-            "Колонки",
-            listOf("Авто", "Одна", "Две"),
+            tr("Колонки"),
+            listOf(tr("Авто"), tr("Одна"), tr("Две")),
             when (settings.columns) {
                 "1" -> 1
                 "2" -> 2
@@ -2266,7 +2267,7 @@ private fun TextOptions(
         ) { i -> if (!settings.scroll) onSettingsChange { it.copy(columns = listOf("auto", "1", "2")[i]) } }
     }
     com.flerty.wikiflerty.ui.Appear(settings.scroll) {
-        com.flerty.wikiflerty.ui.HintNote("Колонки работают в режиме «Страницы». Сейчас включена лента — переключить можно в «Листании»")
+        com.flerty.wikiflerty.ui.HintNote(tr("Колонки работают в режиме «Страницы». Сейчас включена лента — переключить можно в «Листании»"))
     }
     }
 }
@@ -2288,7 +2289,7 @@ private fun FontList(
             val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { UserFonts.add(context, uri) }
             busy = false
             result.onSuccess { e -> onSettingsChange { it.copy(font = e.id) } }
-                .onFailure { e -> android.widget.Toast.makeText(context, e.message?.takeIf { m -> m.any { it in 'а'..'я' } } ?: "Не удалось добавить шрифт", android.widget.Toast.LENGTH_SHORT).show() }
+                .onFailure { e -> android.widget.Toast.makeText(context, e.message?.takeIf { m -> m.any { it in 'а'..'я' } } ?: tr("Не удалось добавить шрифт"), android.widget.Toast.LENGTH_SHORT).show() }
         }
     }
     val ordered = remember(fonts) { fonts.filter { it.own } + fonts.filterNot { it.own } }
@@ -2314,8 +2315,8 @@ private fun FontList(
                         }
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Свой шрифт", color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        Text("Файл TTF или OTF — только для текста книги", color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(tr("Свой шрифт"), color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(tr("Файл TTF или OTF — только для текста книги"), color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -2339,7 +2340,7 @@ private fun FontList(
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(entry.title, color = AppColors.Text, fontSize = 18.sp, fontFamily = family, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
-                                if (entry.css == null) "Шрифт, который выбрал издатель книги" else "Съешь же ещё этих мягких французских булок",
+                                if (entry.css == null) tr("Шрифт, который выбрал издатель книги") else tr("Съешь же ещё этих мягких французских булок"),
                                 color = AppColors.Muted,
                                 fontSize = 13.sp,
                                 fontFamily = family,
@@ -2359,7 +2360,7 @@ private fun FontList(
                                     }
                                     .border(1.dp, AppColors.Line, CircleShape),
                                 contentAlignment = Alignment.Center,
-                            ) { Icon(AppIcons.Trash, "Удалить шрифт", tint = AppColors.Muted, modifier = Modifier.size(15.dp)) }
+                            ) { Icon(AppIcons.Trash, tr("Удалить шрифт"), tint = AppColors.Muted, modifier = Modifier.size(15.dp)) }
                         }
                         AnimatedVisibility(visible = selected, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
                             Box(
@@ -2387,25 +2388,25 @@ private fun ScrollOptions(
 ) {
     if (comicMode != null) {
         val modes = listOf(ComicModes.LTR, ComicModes.RTL, ComicModes.WEBTOON)
-        Segmented("Комикс", listOf("Обычный", "Манга", "Вебтун"), modes.indexOf(comicMode).coerceAtLeast(0), icon = AppIcons.Comic) { i -> onComicMode(modes[i]) }
+        Segmented(tr("Комикс"), listOf(tr("Обычный"), tr("Манга"), tr("Вебтун")), modes.indexOf(comicMode).coerceAtLeast(0), icon = AppIcons.Comic) { i -> onComicMode(modes[i]) }
     }
-    if (comicMode != ComicModes.WEBTOON) Segmented("Режим", listOf("Страницы", "Лента"), if (settings.scroll) 1 else 0, icon = AppIcons.Scroll) { i ->
+    if (comicMode != ComicModes.WEBTOON) Segmented(tr("Режим"), listOf(tr("Страницы"), tr("Лента")), if (settings.scroll) 1 else 0, icon = AppIcons.Scroll) { i ->
         onSettingsChange { it.copy(scroll = i == 1) }
     }
     PickerRow(
-        label = "Анимация листания",
+        label = tr("Анимация листания"),
         icon = AppIcons.Animation,
         options = PageAnimation.entries.map { a ->
             PickerOption(
                 a.id,
                 a.title,
                 when (a) {
-                    PageAnimation.Curl -> "Угол загибается, как в бумажной книге"
-                    PageAnimation.Flip -> "Страница поворачивается вокруг корешка"
-                    PageAnimation.Depth -> "Страница уходит вглубь и тает"
-                    PageAnimation.Fade -> "Мягкое растворение"
-                    PageAnimation.Cover -> "Новая страница накрывает старую"
-                    PageAnimation.None -> "Мгновенно, без эффекта"
+                    PageAnimation.Curl -> tr("Угол загибается, как в бумажной книге")
+                    PageAnimation.Flip -> tr("Страница поворачивается вокруг корешка")
+                    PageAnimation.Depth -> tr("Страница уходит вглубь и тает")
+                    PageAnimation.Fade -> tr("Мягкое растворение")
+                    PageAnimation.Cover -> tr("Новая страница накрывает старую")
+                    PageAnimation.None -> tr("Мгновенно, без эффекта")
                 },
                 icon = when (a) {
                     PageAnimation.Curl -> AppIcons.Book
@@ -2419,9 +2420,9 @@ private fun ScrollOptions(
         },
         selectedId = settings.animation.id,
     ) { id -> onSettingsChange { it.copy(pageAnimation = id) } }
-    SwitchRow("Кнопки громкости", settings.volumeKeys, icon = AppIcons.VolumeKeys) { v -> onSettingsChange { it.copy(volumeKeys = v) } }
+    SwitchRow(tr("Кнопки громкости"), settings.volumeKeys, icon = AppIcons.VolumeKeys) { v -> onSettingsChange { it.copy(volumeKeys = v) } }
     StepSlider(
-        label = "Автопрокрутка",
+        label = tr("Автопрокрутка"),
         value = settings.autoSpeed.toDouble(),
         range = 1.0..10.0,
         step = 1.0,
@@ -2440,7 +2441,7 @@ private fun ScrollOptions(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(AppIcons.Play, null, tint = accentContent, modifier = Modifier.size(20.dp))
-                Text("Автопрокрутка", color = accentContent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(tr("Автопрокрутка"), color = accentContent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
     }
@@ -2456,7 +2457,7 @@ private fun ScrollOptions(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(AppIcons.Speed, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
-                Text("Скорочтение по слову", color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(tr("Скорочтение по слову"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
     }
@@ -2470,7 +2471,7 @@ private fun ThemeOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSet
     if (com.flerty.wikiflerty.ui.PageBackgrounds.forKit(kit.id).isNotEmpty()) {
         val tune = style.tune(kit.id)
         val page = settings.pageTheme
-        Group("Фон · ${kit.title}") {
+        Group(tr("Фон · {0}", kit.title)) {
             com.flerty.wikiflerty.ui.PageBgRow(
                 kit.id,
                 tune.pageBg,
@@ -2485,7 +2486,7 @@ private fun ThemeOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSet
             }
         }
     }
-    Group(if (settings.autoNight) "Днём" else "Фон страницы") {
+    Group(if (settings.autoNight) tr("Днём") else tr("Фон страницы")) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PageTheme.shown.chunked(3).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2517,18 +2518,18 @@ private fun ThemeOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSet
             }
         }
     }
-    SwitchRow("Ночная тема по расписанию", settings.autoNight, icon = AppIcons.Moon) { v -> onSettingsChange { it.copy(autoNight = v) } }
+    SwitchRow(tr("Ночная тема по расписанию"), settings.autoNight, icon = AppIcons.Moon) { v -> onSettingsChange { it.copy(autoNight = v) } }
     com.flerty.wikiflerty.ui.Appear(settings.autoNight, spacing = 12.dp) {
         val times = (0 until 48).map { it * 30 }.map { m -> PickerOption(m.toString(), "%02d:%02d".format(m / 60, m % 60)) }
         PickerRow(
-            label = "Ночная тема",
+            label = tr("Ночная тема"),
             icon = AppIcons.Theme,
             options = PageTheme.shown.map { PickerOption(it.id, it.title, swatch = Color(it.background)) },
             selectedId = settings.nightTheme,
         ) { id -> onSettingsChange { it.copy(nightTheme = id) } }
         com.flerty.wikiflerty.ui.ListDivider()
         PickerRow(
-            label = "Включать в",
+            label = tr("Включать в"),
             icon = AppIcons.Moon,
             options = times,
             selectedId = (settings.nightFrom / 30 * 30).toString(),
@@ -2536,7 +2537,7 @@ private fun ThemeOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSet
         ) { id -> onSettingsChange { it.copy(nightFrom = id.toInt()) } }
         com.flerty.wikiflerty.ui.ListDivider()
         PickerRow(
-            label = "Выключать в",
+            label = tr("Выключать в"),
             icon = AppIcons.Sun,
             options = times,
             selectedId = (settings.nightTo / 30 * 30).toString(),
@@ -2547,7 +2548,7 @@ private fun ThemeOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSet
 
 @Composable
 private fun PanelOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> ReaderSettings) -> Unit, onOpen: (ReaderSheet) -> Unit) {
-    Segmented("Прогресс", listOf("Проценты", "Страницы"), if (settings.progressInPages) 1 else 0, icon = AppIcons.Percent) { i ->
+    Segmented(tr("Прогресс"), listOf(tr("Проценты"), tr("Страницы")), if (settings.progressInPages) 1 else 0, icon = AppIcons.Percent) { i ->
         onSettingsChange { it.copy(progressInPages = i == 1) }
     }
     Row(
@@ -2559,14 +2560,14 @@ private fun PanelOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSet
     ) {
         com.flerty.wikiflerty.ui.SettingIcon(AppIcons.Flag, 30.dp)
         Spacer(Modifier.width(12.dp))
-        Text("Флажок внизу", color = AppColors.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
-        Text(if (settings.showFlag) "Вкл" else "Выкл", color = AppColors.Muted, fontSize = 13.sp)
+        Text(tr("Флажок внизу"), color = AppColors.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Text(if (settings.showFlag) tr("Вкл") else tr("Выкл"), color = AppColors.Muted, fontSize = 13.sp)
         Icon(AppIcons.Chevron, null, tint = AppColors.Faint, modifier = Modifier.padding(start = 6.dp).size(16.dp))
     }
-    Group("Кнопки панели") {
+    Group(tr("Кнопки панели")) {
         QuickButtonList(QuickButton.entries.filter { !it.ai }, settings, onSettingsChange)
     }
-    Group("ИИ в панели", icon = AppIcons.Sparkle) {
+    Group(tr("ИИ в панели"), icon = AppIcons.Sparkle) {
         QuickButtonList(QuickButton.entries.filter { it.ai }, settings, onSettingsChange)
     }
 }
@@ -2574,7 +2575,7 @@ private fun PanelOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSet
 @Composable
 private fun SelectionOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> ReaderSettings) -> Unit) {
     val (main, more) = settings.selectionLayout()
-    Group("Капли выделения", icon = AppIcons.Select) {
+    Group(tr("Капли выделения"), icon = AppIcons.Select) {
         androidx.compose.foundation.lazy.LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 2.dp),
@@ -2585,20 +2586,20 @@ private fun SelectionOptions(settings: ReaderSettings, onSettingsChange: ((Reade
             }
         }
     }
-    Group("В меню · ${main.size}/${SelectionButton.MAX}", icon = AppIcons.Select) {
+    Group(tr("В меню · {0}/{1}", main.size, SelectionButton.MAX), icon = AppIcons.Select) {
         SelectionButtonList(main, settings.markerColor, toMain = false, canMove = true,
             onUp = { b -> onSettingsChange { s -> val (m, o) = s.selectionLayout(); s.withSelection(m.moveUp(b), o) } },
             onMove = { b -> onSettingsChange { s -> val (m, o) = s.selectionLayout(); s.withSelection(m - b, listOf(b) + o) } },
         )
     }
-    Group("Под «⋯»", icon = AppIcons.More) {
+    Group(tr("Под «⋯»"), icon = AppIcons.More) {
         SelectionButtonList(more, settings.markerColor, toMain = true, canMove = main.size < SelectionButton.MAX,
             onUp = { b -> onSettingsChange { s -> val (m, o) = s.selectionLayout(); s.withSelection(m, o.moveUp(b)) } },
             onMove = { b -> onSettingsChange { s -> val (m, o) = s.selectionLayout(); if (m.size >= SelectionButton.MAX) s else s.withSelection(m + b, o - b) } },
         )
     }
     PickerRow(
-        label = "Перевод на",
+        label = tr("Перевод на"),
         icon = AppIcons.Translate,
         options = Translator.languages.map { PickerOption(it.code, it.title) },
         selectedId = settings.translateTo,
@@ -2615,18 +2616,18 @@ private fun DualOptions(
     onOpen: (ReaderSheet) -> Unit,
 ) {
     var clearing by remember { mutableStateOf(false) }
-    SwitchRow("Двуязычное чтение", settings.dual, icon = AppIcons.Translate) { v -> onSettingsChange { it.copy(dual = v) } }
+    SwitchRow(tr("Двуязычное чтение"), settings.dual, icon = AppIcons.Translate) { v -> onSettingsChange { it.copy(dual = v) } }
     PickerRow(
-        label = "Перевод на",
+        label = tr("Перевод на"),
         icon = AppIcons.Translate,
         options = Translator.languages.map { PickerOption(it.code, it.title) },
         selectedId = settings.translateTo,
     ) { code -> onSettingsChange { it.copy(translateTo = code) } }
-    Segmented("Показ", listOf("Снизу", "Нажатие", "Замена"), when (settings.dualMode) { "tap" -> 1; "replace" -> 2; else -> 0 }, icon = AppIcons.Pages) { i ->
+    Segmented(tr("Показ"), listOf(tr("Снизу"), tr("Нажатие"), tr("Замена")), when (settings.dualMode) { "tap" -> 1; "replace" -> 2; else -> 0 }, icon = AppIcons.Pages) { i ->
         onSettingsChange { it.copy(dualMode = when (i) { 1 -> "tap"; 2 -> "replace"; else -> "under" }) }
     }
 
-    Segmented("Переводчик", listOf("ИИ", "Google"), if (settings.dualEngine == "google") 1 else 0, icon = AppIcons.Sparkle) { i ->
+    Segmented(tr("Переводчик"), listOf(tr("ИИ"), "Google"), if (settings.dualEngine == "google") 1 else 0, icon = AppIcons.Sparkle) { i ->
         onSettingsChange { it.copy(dualEngine = if (i == 1) "google" else "auto") }
     }
     com.flerty.wikiflerty.ui.Appear(settings.dualEngine != "google" && !hasAi) {
@@ -2636,21 +2637,21 @@ private fun DualOptions(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(AppIcons.Sparkle, null, tint = AppColors.Accent, modifier = Modifier.size(15.dp))
-            Text("ИИ не подключён — пока переводит Google. Подключить", color = AppColors.Muted, fontSize = 12.sp)
+            Text(tr("ИИ не подключён — пока переводит Google. Подключить"), color = AppColors.Muted, fontSize = 12.sp)
         }
     }
     com.flerty.wikiflerty.ui.Appear(status != null) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (status?.startsWith("Перевожу") == true) com.flerty.wikiflerty.ui.KitSpinner(Modifier.size(14.dp))
+            if (status?.startsWith(tr("Перевожу")) == true) com.flerty.wikiflerty.ui.KitSpinner(Modifier.size(14.dp))
             Text(status.orEmpty(), color = AppColors.Muted, fontSize = 12.sp)
         }
     }
-    TocTool("Удалить сохранённый перевод", AppIcons.Trash, false, Modifier.fillMaxWidth()) { clearing = true }
+    TocTool(tr("Удалить сохранённый перевод"), AppIcons.Trash, false, Modifier.fillMaxWidth()) { clearing = true }
     if (clearing) {
         com.flerty.wikiflerty.ui.ConfirmSheet(
-            title = "Удалить перевод книги?",
-            text = "Переведённые главы сотрутся и переведутся заново.",
-            confirm = "Удалить",
+            title = tr("Удалить перевод книги?"),
+            text = tr("Переведённые главы сотрутся и переведутся заново."),
+            confirm = tr("Удалить"),
             onConfirm = { onClear() },
             onDismiss = { clearing = false },
         )
@@ -2711,7 +2712,7 @@ private fun SelectionButtonList(
 ) {
     Column(Modifier.clip(appCorner(16)).background(AppColors.Field).animateContentSize(Motion.tween(260))) {
         if (buttons.isEmpty()) {
-            Text("Пусто", color = AppColors.Faint, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 15.dp))
+            Text(tr("Пусто"), color = AppColors.Faint, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 15.dp))
         }
         buttons.forEachIndexed { index, button ->
             key(button) {
@@ -2730,7 +2731,7 @@ private fun SelectionButtonList(
                             .graphicsLayer { alpha = upAlpha }
                             .liveClick(CircleShape, sound = FeedbackSound.Toggle, enabled = index > 0, pressedScale = 0.85f) { onUp(button) },
                         contentAlignment = Alignment.Center,
-                    ) { Icon(AppIcons.Chevron, "Выше", tint = AppColors.Muted, modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = -90f }) }
+                    ) { Icon(AppIcons.Chevron, tr("Выше"), tint = AppColors.Muted, modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = -90f }) }
                     val moveAlpha by androidx.compose.animation.core.animateFloatAsState(if (canMove) 1f else 0.3f, Motion.tween(200), label = "move")
                     Box(
                         Modifier
@@ -2738,7 +2739,7 @@ private fun SelectionButtonList(
                             .graphicsLayer { alpha = moveAlpha }
                             .liveClick(CircleShape, sound = FeedbackSound.Toggle, enabled = canMove, pressedScale = 0.85f) { onMove(button) },
                         contentAlignment = Alignment.Center,
-                    ) { Icon(if (toMain) AppIcons.Plus else AppIcons.More, if (toMain) "В меню" else "Под «⋯»", tint = AppColors.Accent, modifier = Modifier.size(18.dp)) }
+                    ) { Icon(if (toMain) AppIcons.Plus else AppIcons.More, if (toMain) tr("В меню") else tr("Под «⋯»"), tint = AppColors.Accent, modifier = Modifier.size(18.dp)) }
                 }
             }
         }
@@ -2785,9 +2786,9 @@ private fun QuickButtonList(buttons: List<QuickButton>, settings: ReaderSettings
 
 @Composable
 internal fun GestureOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> ReaderSettings) -> Unit) {
-    SwitchRow("Тап по краям листает", settings.edgeTaps, icon = AppIcons.Gesture) { v -> onSettingsChange { it.copy(edgeTaps = v) } }
+    SwitchRow(tr("Тап по краям листает"), settings.edgeTaps, icon = AppIcons.Gesture) { v -> onSettingsChange { it.copy(edgeTaps = v) } }
     StepSlider(
-        label = "Ширина зон у краёв",
+        label = tr("Ширина зон у краёв"),
         icon = AppIcons.EdgeZones,
         value = settings.edgeZone,
         range = 0.15..0.40,
@@ -2796,20 +2797,20 @@ internal fun GestureOptions(settings: ReaderSettings, onSettingsChange: ((Reader
         format = { "${(it * 100).roundToInt()}%" },
         onCommit = { v -> onSettingsChange { it.copy(edgeZone = v) } },
     )
-    SwitchRow("Левый край тоже вперёд", settings.leftTapForward, enabled = settings.edgeTaps, icon = AppIcons.Forward) { v ->
+    SwitchRow(tr("Левый край тоже вперёд"), settings.leftTapForward, enabled = settings.edgeTaps, icon = AppIcons.Forward) { v ->
         onSettingsChange { it.copy(leftTapForward = v) }
     }
-    SwitchRow("Яркость свайпом слева", settings.brightnessSwipe, icon = AppIcons.Sun) { v -> onSettingsChange { it.copy(brightnessSwipe = v) } }
+    SwitchRow(tr("Яркость свайпом слева"), settings.brightnessSwipe, icon = AppIcons.Sun) { v -> onSettingsChange { it.copy(brightnessSwipe = v) } }
 }
 
 @Composable
 internal fun ScreenOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> ReaderSettings) -> Unit) {
     val system = settings.brightness < 0
-    SwitchRow("Яркость как в системе", system, icon = AppIcons.Screen) { v ->
+    SwitchRow(tr("Яркость как в системе"), system, icon = AppIcons.Screen) { v ->
         onSettingsChange { it.copy(brightness = if (v) -1.0 else 0.6) }
     }
     StepSlider(
-        label = "Яркость",
+        label = tr("Яркость"),
         icon = AppIcons.Sun,
         value = if (system) 0.6 else settings.brightness,
         range = 0.05..1.0,
@@ -2819,16 +2820,16 @@ internal fun ScreenOptions(settings: ReaderSettings, onSettingsChange: ((ReaderS
         onCommit = { v -> onSettingsChange { it.copy(brightness = v) } },
     )
     PickerRow(
-        label = "Поворот экрана",
+        label = tr("Поворот экрана"),
         icon = AppIcons.Rotate,
         options = ScreenOrientation.entries.map { o ->
             PickerOption(
                 o.id,
                 o.title,
                 when (o) {
-                    ScreenOrientation.Auto -> "Как повернёшь телефон"
-                    ScreenOrientation.Portrait -> "Всегда вертикально"
-                    ScreenOrientation.Landscape -> "Всегда горизонтально"
+                    ScreenOrientation.Auto -> tr("Как повернёшь телефон")
+                    ScreenOrientation.Portrait -> tr("Всегда вертикально")
+                    ScreenOrientation.Landscape -> tr("Всегда горизонтально")
                 },
                 icon = when (o) {
                     ScreenOrientation.Auto -> AppIcons.Rotate
@@ -2840,8 +2841,8 @@ internal fun ScreenOptions(settings: ReaderSettings, onSettingsChange: ((ReaderS
         selectedId = ScreenOrientation.of(settings.orientation).id,
     ) { id -> onSettingsChange { it.copy(orientation = id) } }
     Column(Modifier.clip(appCorner(16)).background(AppColors.Field).padding(horizontal = 14.dp)) {
-        SwitchRow("Не гасить экран", settings.keepScreenOn, icon = AppIcons.Bulb) { v -> onSettingsChange { it.copy(keepScreenOn = v) } }
-        SwitchRow("Полный экран", settings.fullscreen, icon = AppIcons.Fullscreen) { v -> onSettingsChange { it.copy(fullscreen = v) } }
+        SwitchRow(tr("Не гасить экран"), settings.keepScreenOn, icon = AppIcons.Bulb) { v -> onSettingsChange { it.copy(keepScreenOn = v) } }
+        SwitchRow(tr("Полный экран"), settings.fullscreen, icon = AppIcons.Fullscreen) { v -> onSettingsChange { it.copy(fullscreen = v) } }
     }
 }
 
@@ -2849,9 +2850,9 @@ internal fun ScreenOptions(settings: ReaderSettings, onSettingsChange: ((ReaderS
 internal fun SoundOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> ReaderSettings) -> Unit) {
     val feedback = LocalFeedback.current
     val view = LocalView.current
-    SwitchRow("Звуки кнопок", settings.sounds, icon = AppIcons.Sound) { v -> onSettingsChange { it.copy(sounds = v) } }
+    SwitchRow(tr("Звуки кнопок"), settings.sounds, icon = AppIcons.Sound) { v -> onSettingsChange { it.copy(sounds = v) } }
     StepSlider(
-        label = "Громкость",
+        label = tr("Громкость"),
         icon = AppIcons.Sound,
         value = settings.soundVolume,
         range = 0.1..1.0,
@@ -2863,7 +2864,7 @@ internal fun SoundOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSe
             feedback?.play(FeedbackSound.Tap, null)
         },
     )
-    SwitchRow("Лёгкая вибрация", settings.haptics, icon = AppIcons.Vibration) { v ->
+    SwitchRow(tr("Лёгкая вибрация"), settings.haptics, icon = AppIcons.Vibration) { v ->
         onSettingsChange { it.copy(haptics = v) }
         if (v) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
     }
@@ -2890,13 +2891,13 @@ private fun TocList(toc: List<TocItem>, onSelect: (TocItem) -> Unit, modifier: M
     LazyColumn(modifier, state = list) {
         item(key = "toc-tools") {
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TocTool(if (actions.busy) "Ищу главы…" else "Найти главы", AppIcons.Search, actions.busy, Modifier.weight(1f)) { if (!actions.busy) actions.onFind() }
-                TocTool("Глава здесь", AppIcons.Plus, false, Modifier.weight(1f)) { naming = true }
+                TocTool(if (actions.busy) tr("Ищу главы…") else tr("Найти главы"), AppIcons.Search, actions.busy, Modifier.weight(1f)) { if (!actions.busy) actions.onFind() }
+                TocTool(tr("Глава здесь"), AppIcons.Plus, false, Modifier.weight(1f)) { naming = true }
             }
         }
         if (toc.isEmpty()) {
             item(key = "toc-empty") {
-                Text("В этой книге нет оглавления", color = AppColors.Muted, fontSize = 15.sp, modifier = Modifier.padding(vertical = 12.dp))
+                Text(tr("В этой книге нет оглавления"), color = AppColors.Muted, fontSize = 15.sp, modifier = Modifier.padding(vertical = 12.dp))
             }
         }
         itemsIndexed(toc, key = { i, it -> it.id ?: ("b$i") }) { index, item ->
@@ -2939,7 +2940,7 @@ private fun TocList(toc: List<TocItem>, onSelect: (TocItem) -> Unit, modifier: M
                         Modifier.size(34.dp).liveClick(CircleShape, sound = if (open) FeedbackSound.Collapse else FeedbackSound.Expand, pressedScale = 0.88f) { opened = if (open) null else rowKey },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(AppIcons.Chevron, if (open) "Свернуть" else "Действия с главой", tint = if (open) AppColors.Accent else AppColors.Faint, modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = turn })
+                        Icon(AppIcons.Chevron, if (open) tr("Свернуть") else tr("Действия с главой"), tint = if (open) AppColors.Accent else AppColors.Faint, modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = turn })
                     }
                 }
             }
@@ -2957,26 +2958,26 @@ private fun TocList(toc: List<TocItem>, onSelect: (TocItem) -> Unit, modifier: M
         if (actions.custom) {
             item(key = "toc-reset") {
                 Box(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                    TocTool("Вернуть оглавление книги", AppIcons.Undo, false, Modifier.fillMaxWidth()) { resetting = true }
+                    TocTool(tr("Вернуть оглавление книги"), AppIcons.Undo, false, Modifier.fillMaxWidth()) { resetting = true }
                 }
             }
         }
     }
     if (naming) {
-        com.flerty.wikiflerty.ui.TextInputSheet("Новая глава", "", "Например, Глава 3", onDismiss = { naming = false }, icon = AppIcons.Toc, maxLength = 80) { text ->
+        com.flerty.wikiflerty.ui.TextInputSheet(tr("Новая глава"), "", tr("Например, Глава 3"), onDismiss = { naming = false }, icon = AppIcons.Toc, maxLength = 80) { text ->
             actions.onAdd(text.trim())
         }
     }
     editing?.let { item ->
-        com.flerty.wikiflerty.ui.TextInputSheet("Название главы", item.title, "Оставь пустым, чтобы убрать", onDismiss = { editing = null }, icon = AppIcons.Toc, maxLength = 80) { text ->
+        com.flerty.wikiflerty.ui.TextInputSheet(tr("Название главы"), item.title, tr("Оставь пустым, чтобы убрать"), onDismiss = { editing = null }, icon = AppIcons.Toc, maxLength = 80) { text ->
             actions.onRename(item, text.trim())
         }
     }
     if (resetting) {
         com.flerty.wikiflerty.ui.ConfirmSheet(
-            title = "Вернуть оглавление книги?",
-            text = "Твои главы удалятся, вернётся оглавление из файла.",
-            confirm = "Вернуть",
+            title = tr("Вернуть оглавление книги?"),
+            text = tr("Твои главы удалятся, вернётся оглавление из файла."),
+            confirm = tr("Вернуть"),
             onConfirm = { actions.onReset() },
             onDismiss = { resetting = false },
         )
@@ -2989,18 +2990,18 @@ private class ChapterButton(val label: String, val icon: ImageVector, val sound:
 private fun ChapterMenu(item: TocItem, actions: TocActions, onRename: () -> Unit, onClose: () -> Unit, modifier: Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val buttons = mutableListOf<ChapterButton>()
-    actions.onListen?.let { go -> buttons += ChapterButton("Слушать", AppIcons.Headphones, FeedbackSound.Play) { onClose(); go(item) } }
-    actions.onBookmark?.let { go -> buttons += ChapterButton("Закладка", AppIcons.Bookmark, FeedbackSound.Bookmark) { onClose(); go(item) } }
-    actions.onTranslate?.let { go -> buttons += ChapterButton("С переводом", AppIcons.Translate, FeedbackSound.Ai) { onClose(); go(item) } }
-    buttons += ChapterButton("Название", AppIcons.Copy, FeedbackSound.Copy) {
+    actions.onListen?.let { go -> buttons += ChapterButton(tr("Слушать"), AppIcons.Headphones, FeedbackSound.Play) { onClose(); go(item) } }
+    actions.onBookmark?.let { go -> buttons += ChapterButton(tr("Закладка"), AppIcons.Bookmark, FeedbackSound.Bookmark) { onClose(); go(item) } }
+    actions.onTranslate?.let { go -> buttons += ChapterButton(tr("С переводом"), AppIcons.Translate, FeedbackSound.Ai) { onClose(); go(item) } }
+    buttons += ChapterButton(tr("Название"), AppIcons.Copy, FeedbackSound.Copy) {
         val clip = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
         clip.setPrimaryClip(android.content.ClipData.newPlainText("chapter", item.title))
-        android.widget.Toast.makeText(context, "Название скопировано", android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast.makeText(context, tr("Название скопировано"), android.widget.Toast.LENGTH_SHORT).show()
         onClose()
     }
     if (item.id != null) {
-        buttons += ChapterButton("Переименовать", AppIcons.Pencil, FeedbackSound.Edit) { onRename() }
-        buttons += ChapterButton("Убрать", AppIcons.Trash, FeedbackSound.Trash) { onClose(); actions.onRename(item, "") }
+        buttons += ChapterButton(tr("Переименовать"), AppIcons.Pencil, FeedbackSound.Edit) { onRename() }
+        buttons += ChapterButton(tr("Убрать"), AppIcons.Trash, FeedbackSound.Trash) { onClose(); actions.onRename(item, "") }
     }
     androidx.compose.foundation.lazy.LazyRow(
         modifier.fillMaxWidth(),
@@ -3292,7 +3293,7 @@ private fun FinishedPrompt(onMark: () -> Unit, onDismiss: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Книга дочитана?", color = AppColors.Text, fontSize = 14.sp)
+        Text(tr("Книга дочитана?"), color = AppColors.Text, fontSize = 14.sp)
         val button = appCorner(16)
         Box(
             Modifier
@@ -3302,12 +3303,12 @@ private fun FinishedPrompt(onMark: () -> Unit, onDismiss: () -> Unit) {
                 .padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Прочитано", color = accentContent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Прочитано"), color = accentContent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
         Box(
             Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Close, onClick = onDismiss),
             contentAlignment = Alignment.Center,
-        ) { Icon(AppIcons.Close, "Закрыть", tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
+        ) { Icon(AppIcons.Close, tr("Закрыть"), tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
     }
 }
 
@@ -3341,7 +3342,7 @@ private fun NextVolumePrompt(next: NextVolume, onOpen: () -> Unit, onDismiss: ()
         com.flerty.wikiflerty.ui.SmallCover(next.cover, Modifier.size(width = 30.dp, height = 44.dp).clip(appCorner(5)), title = next.title, author = "")
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                next.number?.let { "Следующий том · $it" } ?: "Следующий том",
+                next.number?.let { tr("Следующий том · {0}", it) } ?: tr("Следующий том"),
                 color = AppColors.Accent,
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -3358,23 +3359,19 @@ private fun NextVolumePrompt(next: NextVolume, onOpen: () -> Unit, onDismiss: ()
                 .padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Открыть", color = accentContent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Открыть"), color = accentContent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
         Box(
             Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Close, onClick = onDismiss),
             contentAlignment = Alignment.Center,
-        ) { Icon(AppIcons.Close, "Закрыть", tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
+        ) { Icon(AppIcons.Close, tr("Закрыть"), tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
     }
 }
 
 private fun daysWord(n: Int): String {
     val m10 = n % 10
     val m100 = n % 100
-    return when {
-        m10 == 1 && m100 != 11 -> "день"
-        m10 in 2..4 && m100 !in 12..14 -> "дня"
-        else -> "дней"
-    }
+    return com.flerty.wikiflerty.Lang.plural(n, "день", "дня", "дней")
 }
 
 @Composable
@@ -3389,9 +3386,9 @@ private fun PreviouslyPrompt(days: Int, onOpen: () -> Unit, onDismiss: () -> Uni
             Icon(AppIcons.Clock, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Ранее в книге", color = AppColors.Accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(tr("Ранее в книге"), color = AppColors.Accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text(
-                "Не читал $days ${daysWord(days)} — напомнить?",
+                tr("Не читал {0} {1} — напомнить?", days, daysWord(days)),
                 color = AppColors.Text,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -3409,12 +3406,12 @@ private fun PreviouslyPrompt(days: Int, onOpen: () -> Unit, onDismiss: () -> Uni
                 .padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Напомнить", color = accentContent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Напомнить"), color = accentContent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
         Box(
             Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Close, onClick = onDismiss),
             contentAlignment = Alignment.Center,
-        ) { Icon(AppIcons.Close, "Закрыть", tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
+        ) { Icon(AppIcons.Close, tr("Закрыть"), tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
     }
 }
 
@@ -3445,12 +3442,12 @@ private fun AutoBar(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        RoundIconButton(if (paused) AppIcons.Play else AppIcons.Pause, if (paused) "Продолжить" else "Пауза", filled = true, sound = if (paused) FeedbackSound.Play else FeedbackSound.Pause, onClick = onToggle)
-        AutoStepButton("−", "Медленнее", onSlower)
+        RoundIconButton(if (paused) AppIcons.Play else AppIcons.Pause, if (paused) tr("Продолжить") else tr("Пауза"), filled = true, sound = if (paused) FeedbackSound.Play else FeedbackSound.Pause, onClick = onToggle)
+        AutoStepButton("−", tr("Медленнее"), onSlower)
         Text(label, color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp))
-        AutoStepButton("+", "Быстрее", onFaster)
-        RoundIconButton(AppIcons.EyeOff, "Скрыть панель", sound = FeedbackSound.Close, onClick = onCollapse)
-        RoundIconButton(AppIcons.Close, "Остановить", sound = FeedbackSound.Close, onClick = onStop)
+        AutoStepButton("+", tr("Быстрее"), onFaster)
+        RoundIconButton(AppIcons.EyeOff, tr("Скрыть панель"), sound = FeedbackSound.Close, onClick = onCollapse)
+        RoundIconButton(AppIcons.Close, tr("Остановить"), sound = FeedbackSound.Close, onClick = onStop)
     }
     if (progress != null) {
         Box(
@@ -3493,7 +3490,7 @@ private fun AutoMini(paused: Boolean, progress: Float?, onExpand: () -> Unit) {
             .alpha(0.9f)
             .panelSurface(CircleShape, elevation = 8.dp)
             .liveClick(CircleShape, sound = FeedbackSound.Expand, pressedScale = 0.85f, onClick = onExpand)
-            .semantics { contentDescription = "Показать автопрокрутку" },
+            .semantics { contentDescription = tr("Показать автопрокрутку") },
         contentAlignment = Alignment.Center,
     ) {
         if (progress != null) {
@@ -3530,13 +3527,13 @@ private fun JumpContent(jump: JumpInfo, onClose: () -> Unit) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (jump.total > 1) {
-            Segmented("Куда", listOf("Страница", "Процент"), if (pages) 0 else 1, icon = AppIcons.Pages) { i ->
+            Segmented(tr("Куда"), listOf(tr("Страница"), tr("Процент")), if (pages) 0 else 1, icon = AppIcons.Pages) { i ->
                 pages = i == 0
                 input = ""
             }
         }
         Text(
-            if (pages) "Сейчас: ${jump.position ?: 1}/${jump.total}" else "Сейчас: ${(jump.progression * 100).roundToInt()}%",
+            if (pages) tr("Сейчас: {0}/{1}", jump.position ?: 1, jump.total) else tr("Сейчас: {0}%", (jump.progression * 100).roundToInt()),
             color = AppColors.Muted,
             fontSize = 13.sp,
             maxLines = 1,
@@ -3576,7 +3573,7 @@ private fun JumpContent(jump: JumpInfo, onClose: () -> Unit) {
                     .liveClick(appCorner(14), sound = FeedbackSound.Go, enabled = target != null, onClick = go)
                     .background(if (target != null) AppColors.Accent else AppColors.Line, appCorner(14)),
                 contentAlignment = Alignment.Center,
-            ) { Icon(AppIcons.Forward, "Перейти", tint = if (target != null) AppColors.OnAccent else AppColors.Faint, modifier = Modifier.size(24.dp)) }
+            ) { Icon(AppIcons.Forward, tr("Перейти"), tint = if (target != null) AppColors.OnAccent else AppColors.Faint, modifier = Modifier.size(24.dp)) }
         }
     }
 }
@@ -3585,21 +3582,21 @@ private fun JumpContent(jump: JumpInfo, onClose: () -> Unit) {
 private fun AiChapterContent(modifier: Modifier, hasAi: Boolean, onPreviously: () -> Unit, onRecap: () -> Unit, onQuiz: () -> Unit, onTeacher: () -> Unit, onHeroes: () -> Unit, onHistory: () -> Unit, onSetup: () -> Unit) {
     Column(modifier.revealScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (hasAi) {
-            AiChapterButton(AppIcons.Clock, "Ранее в книге", "Напомнить, что было до этого места", onPreviously)
-            AiChapterButton(AppIcons.Book, "Пересказ главы", "Что было до этого места", onRecap)
-            AiChapterButton(AppIcons.Check, "Тест по главе", "5 вопросов, ответы проверит ИИ", onQuiz)
-            AiChapterButton(AppIcons.Pencil, "ИИ-Учитель", "Отвечай своими словами, ИИ разберёт", onTeacher)
-            AiChapterButton(AppIcons.Voice, "Герои книги", "Поговори с персонажем или автором", onHeroes)
-            AiChapterButton(AppIcons.Chat, "История", "Прошлые чаты с ИИ по этой книге", onHistory)
+            AiChapterButton(AppIcons.Clock, tr("Ранее в книге"), tr("Напомнить, что было до этого места"), onPreviously)
+            AiChapterButton(AppIcons.Book, tr("Пересказ главы"), tr("Что было до этого места"), onRecap)
+            AiChapterButton(AppIcons.Check, tr("Тест по главе"), tr("5 вопросов, ответы проверит ИИ"), onQuiz)
+            AiChapterButton(AppIcons.Pencil, tr("ИИ-Учитель"), tr("Отвечай своими словами, ИИ разберёт"), onTeacher)
+            AiChapterButton(AppIcons.Voice, tr("Герои книги"), tr("Поговори с персонажем или автором"), onHeroes)
+            AiChapterButton(AppIcons.Chat, tr("История"), tr("Прошлые чаты с ИИ по этой книге"), onHistory)
             Text(
-                "ИИ видит только прочитанную часть книги",
+                tr("ИИ видит только прочитанную часть книги"),
                 color = AppColors.Faint,
                 fontSize = 12.sp,
                 maxLines = 1,
                 modifier = Modifier.padding(start = 4.dp),
             )
         } else {
-            AiChapterButton(AppIcons.Sparkle, "Подключить нейросеть", "Нужен ключ любой нейросети", onSetup)
+            AiChapterButton(AppIcons.Sparkle, tr("Подключить нейросеть"), tr("Нужен ключ любой нейросети"), onSetup)
         }
     }
 }
@@ -3655,9 +3652,9 @@ private fun ReaderCoach(scroll: Boolean, leftForward: Boolean, onDone: () -> Uni
         if (!scroll) {
             Row(Modifier.fillMaxSize()) {
                 listOf(
-                    (if (leftForward) "Вперёд" else "Назад") to AppIcons.Back,
-                    "Меню" to AppIcons.Options,
-                    "Вперёд" to AppIcons.Chevron,
+                    (if (leftForward) tr("Вперёд") else tr("Назад")) to AppIcons.Back,
+                    tr("Меню") to AppIcons.Options,
+                    tr("Вперёд") to AppIcons.Chevron,
                 ).forEachIndexed { i, (label, icon) ->
                     Box(
                         Modifier
@@ -3676,7 +3673,7 @@ private fun ReaderCoach(scroll: Boolean, leftForward: Boolean, onDone: () -> Uni
                                     Icon(icon, null, tint = AppColors.OnAccent, modifier = Modifier.size(22.dp))
                                 }
                             }
-                            Text("Тап", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+                            Text(tr("Тап"), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
                             Text(label, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -3690,8 +3687,8 @@ private fun ReaderCoach(scroll: Boolean, leftForward: Boolean, onDone: () -> Uni
                         Icon(AppIcons.Options, null, tint = AppColors.OnAccent, modifier = Modifier.size(22.dp))
                     }
                 }
-                Text("Тап — меню", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text("Листай пальцем вверх. В конце главы потяни дальше — откроется следующая", color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 40.dp))
+                Text(tr("Тап — меню"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Листай пальцем вверх. В конце главы потяни дальше — откроется следующая"), color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 40.dp))
             }
         }
         Column(
@@ -3705,9 +3702,9 @@ private fun ReaderCoach(scroll: Boolean, leftForward: Boolean, onDone: () -> Uni
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(AppIcons.Select, null, tint = accent, modifier = Modifier.size(22.dp))
-                Text("Зажми слово — заметка, перевод, словарь, персонаж", color = Color.White, fontSize = 13.sp, lineHeight = 18.sp)
+                Text(tr("Зажми слово — заметка, перевод, словарь, персонаж"), color = Color.White, fontSize = 13.sp, lineHeight = 18.sp)
             }
-            Text("Нажми, чтобы начать", color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp)
+            Text(tr("Нажми, чтобы начать"), color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp)
         }
     }
 }
@@ -3730,7 +3727,7 @@ private fun SelectionNextBar(handle: Color, modifier: Modifier = Modifier, onCli
     )
     val motionOn = Motion.enabled
     fun move(): Float = if (motionOn) nudge.value else 0f
-    val label = if (decor == com.flerty.wikiflerty.ui.Decor.News || decor == com.flerty.wikiflerty.ui.Decor.Comic) "ДАЛЕЕ" else "Далее"
+    val label = if (decor == com.flerty.wikiflerty.ui.Decor.News || decor == com.flerty.wikiflerty.ui.Decor.Comic) tr("ДАЛЕЕ") else tr("Далее")
     val labelColor = when (decor) {
         com.flerty.wikiflerty.ui.Decor.Library -> gold
         com.flerty.wikiflerty.ui.Decor.Zen, com.flerty.wikiflerty.ui.Decor.News -> text
@@ -3749,7 +3746,7 @@ private fun SelectionNextBar(handle: Color, modifier: Modifier = Modifier, onCli
         modifier
             .height(34.dp)
             .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.92f, onClick = onClick)
-            .semantics { contentDescription = "Продолжить выделение на следующей странице" }
+            .semantics { contentDescription = tr("Продолжить выделение на следующей странице") }
             .drawBehind {
                 val d = density
                 val w = size.width

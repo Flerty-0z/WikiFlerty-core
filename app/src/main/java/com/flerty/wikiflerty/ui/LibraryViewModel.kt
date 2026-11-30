@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -42,12 +43,12 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     fun import(uri: Uri, openAfterImport: Boolean = false) {
         viewModelScope.launch {
-            _busy.value = "Добавляю книгу…"
+            _busy.value = tr("Добавляю книгу…")
             app.library.import(uri)
                 .onSuccess { book ->
-                    if (openAfterImport) open(book) else _messages.emit("Добавлено: ${book.title}")
+                    if (openAfterImport) open(book) else _messages.emit(tr("Добавлено: {0}", book.title))
                 }
-                .onFailure { _messages.emit(it.message ?: "Не удалось добавить книгу") }
+                .onFailure { _messages.emit(it.message ?: tr("Не удалось добавить книгу")) }
             _busy.value = null
         }
     }
@@ -60,17 +61,17 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         app.imports.onFinished = { p ->
             _messages.tryEmit(
                 buildString {
-                    append("Добавлено книг: ${p.added}")
-                    if (p.same > 0) append(" · уже были: ${p.same}")
-                    if (p.failed > 0) append(" · не открылись: ${p.failed}")
+                    append(tr("Добавлено книг: {0}", p.added))
+                    if (p.same > 0) append(tr(" · уже были: {0}", p.same))
+                    if (p.failed > 0) append(tr(" · не открылись: {0}", p.failed))
                 },
             )
         }
         viewModelScope.launch {
             app.imports.progress.collect { p ->
                 if (p != null) {
-                    _busy.value = "Добавляю книги ${p.done + 1}/${p.total}…"
-                } else if (_busy.value?.startsWith("Добавляю книги") == true) {
+                    _busy.value = tr("Добавляю книги {0}/{1}…", p.done + 1, p.total)
+                } else if (_busy.value?.startsWith(tr("Добавляю книги")) == true) {
                     _busy.value = null
                 }
             }
@@ -81,7 +82,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     fun open(book: Book, startAt: Locator? = null) {
         if (book.paper) {
-            _messages.tryEmit("Это бумажная книга — отмечай чтение в её карточке")
+            _messages.tryEmit(tr("Это бумажная книга — отмечай чтение в её карточке"))
             return
         }
         BookOpening.begin(app, book)
@@ -90,12 +91,12 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             return
         }
         viewModelScope.launch {
-            _busy.value = "Открываю…"
+            _busy.value = tr("Открываю…")
             app.prepareReader(book, startAt)
                 .onSuccess { _openReader.emit(Unit) }
                 .onFailure {
                     BookOpening.fail()
-                    _messages.emit(it.message ?: "Не удалось открыть книгу")
+                    _messages.emit(it.message ?: tr("Не удалось открыть книгу"))
                 }
             _busy.value = null
         }
@@ -105,7 +106,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             var b = book
             if (app.library.needsPdfText(b)) {
-                _busy.value = "Готовлю PDF…"
+                _busy.value = tr("Готовлю PDF…")
                 b = app.library.ensurePdfText(b)
                 _busy.value = null
             }
@@ -113,7 +114,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             val original = !b.pdfText
             if (original) {
                 if (!app.library.pdfFile(b).exists()) {
-                    BookOpening.fail(); _messages.emit("Файл книги не найден")
+                    BookOpening.fail(); _messages.emit(tr("Файл книги не найден"))
                     return@launch
                 }
                 val page = startAt?.let { com.flerty.wikiflerty.reader.PdfLocators.pageOf(it, map, map?.pages ?: b.positions) } ?: -1
@@ -122,10 +123,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             }
             val saved = b.locatorJson?.let { runCatching { Locator.fromJSON(org.json.JSONObject(it)) }.getOrNull() }
             val start = com.flerty.wikiflerty.reader.PdfLocators.toText(startAt ?: saved, map)
-            _busy.value = "Открываю…"
+            _busy.value = tr("Открываю…")
             app.prepareReader(b.copy(locatorJson = null), start)
                 .onSuccess { _openReader.emit(Unit) }
-                .onFailure { BookOpening.fail(); _messages.emit(it.message ?: "Не удалось открыть книгу") }
+                .onFailure { BookOpening.fail(); _messages.emit(it.message ?: tr("Не удалось открыть книгу")) }
             _busy.value = null
         }
     }
@@ -142,7 +143,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         }
         val book = app.library.books.value.firstOrNull { it.id == note.bookId }
         if (book == null) {
-            _messages.tryEmit("Книга этой заметки удалена")
+            _messages.tryEmit(tr("Книга этой заметки удалена"))
             return
         }
         open(book, note.locator)
@@ -153,7 +154,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     fun openDictionaryEntry(entry: DictionaryEntry) {
         val book = app.library.books.value.firstOrNull { it.id == entry.bookId }
         if (book == null) {
-            _messages.tryEmit("Книга этого слова удалена")
+            _messages.tryEmit(tr("Книга этого слова удалена"))
             return
         }
         open(book, entry.locator)
@@ -175,7 +176,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             app.characters.deleteForBook(book.id)
             app.illustrations.deleteForBook(book.id)
             if (book.paper) app.paper.removeBook(book)
-            _messages.emit("Удалено: ${book.title}")
+            _messages.emit(tr("Удалено: {0}", book.title))
         }
     }
 }

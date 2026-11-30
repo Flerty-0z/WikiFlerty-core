@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.animateContentSize
 
 import androidx.compose.ui.draw.shadow
@@ -109,7 +110,7 @@ private fun medalTier(achievement: Achievement): Int {
 }
 
 private val MetalRims = listOf(Color(0xFFC99A78), Color(0xFFDCE3EA), Color(0xFFFFD86B))
-private val MetalNames = listOf("Бронза", "Серебро", "Золото")
+private val MetalNames = listOf(tr("Бронза"), tr("Серебро"), tr("Золото"))
 
 private val MedalMetals = listOf(
     Triple(Color(0xFFEDB386), Color(0xFF9A5A2E), Color(0xFF6E3C1C)),
@@ -207,7 +208,7 @@ fun AchievementMedal(achievement: Achievement, earned: Boolean, fraction: Float,
     }
 }
 
-private val ruLocale = Locale("ru")
+private val ruLocale = com.flerty.wikiflerty.Lang.locale
 private val shortDate = DateTimeFormatter.ofPattern("d MMM", ruLocale)
 private val longDate = DateTimeFormatter.ofPattern("d MMM yyyy", ruLocale)
 
@@ -220,7 +221,7 @@ private fun number(n: Long): String = String.format(ruLocale, "%,d", n)
 
 private fun progressLabel(achievement: Achievement, progress: AchievementProgress): String {
     val value = progress.value(achievement).coerceAtMost(achievement.target)
-    if (achievement.target == 1L) return if (value >= 1) "готово" else "ещё нет"
+    if (achievement.target == 1L) return if (value >= 1) tr("готово") else tr("ещё нет")
     val base = "${number(value)}/${number(achievement.target)}"
     return achievement.unit?.let { "$base $it" } ?: base
 }
@@ -228,7 +229,7 @@ private fun progressLabel(achievement: Achievement, progress: AchievementProgres
 @Composable
 fun AchievementsSection(progress: AchievementProgress, unlocked: Map<String, Long>) {
     val earnedCount = Achievements.all.count { it.id in unlocked }
-    TabbedFrame("Достижения", icon = AppIcons.Trophy, inset = false, trailing = { InfoChip("$earnedCount/${Achievements.all.size}", AppColors.Accent) }) {
+    TabbedFrame(tr("Достижения"), icon = AppIcons.Trophy, inset = false, trailing = { InfoChip("$earnedCount/${Achievements.all.size}", AppColors.Accent) }) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -293,16 +294,16 @@ fun YearGoalCard(goal: Int, inPages: Boolean, finishedBooks: Int, pagesRead: Int
     if (goal > 0) lastGoal = goal
     var custom by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().then(if (framed) Modifier.fieldSurface(appCorner(18)) else Modifier).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        GoalHeader(AppIcons.Trophy, if (goal > 0) "Год · $finished из $goal" + (if (inPages) " стр." else "") else "Год · без цели") { custom = true }
+        GoalHeader(AppIcons.Trophy, if (goal > 0) tr("Год · {0} из {1}", finished, goal) + (if (inPages) tr(" стр.") else "") else tr("Год · без цели")) { custom = true }
         GoalReveal(goal > 0) {
             Box(Modifier.padding(top = 12.dp)) { YearShelf(finished, lastGoal, inPages, bookIds) }
         }
     }
     if (custom) {
-        val units = listOf(InputUnit("книг", 1..1000, 10), InputUnit("стр", 1..100000, 3000))
+        val units = listOf(InputUnit(tr("книг"), 1..1000, 10), InputUnit(tr("стр"), 1..100000, 3000))
         NumberInputSheet(
-            "Цель на год",
-            "книг",
+            tr("Цель на год"),
+            tr("книг"),
             goal.takeIf { it > 0 } ?: units[if (inPages) 1 else 0].default,
             1..1000,
             onDismiss = { custom = false },
@@ -447,14 +448,14 @@ private fun ToastCard(achievement: Achievement, count: Int, onClick: () -> Unit)
         }
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
-                if (count > 1) "Новые достижения" else "Новое достижение",
+                if (count > 1) tr("Новые достижения") else tr("Новое достижение"),
                 color = AppColors.Accent,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
             )
             Text(
-                if (count > 1) "Получено значков: $count" else achievement.title,
+                if (count > 1) tr("Получено значков: {0}", count) else achievement.title,
                 color = AppColors.Text,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
@@ -518,7 +519,7 @@ fun AchievementsButton(earned: Int, total: Int, unlocked: Map<String, Long>, onC
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    "Достижения",
+                    tr("Достижения"),
                     color = AppColors.Text,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
@@ -538,16 +539,16 @@ fun AchievementsButton(earned: Int, total: Int, unlocked: Map<String, Long>, onC
 }
 
 private fun kindTitle(kind: AchievementKind) = when (kind) {
-    AchievementKind.Streak -> "Серии"
-    AchievementKind.Books -> "Книги"
-    AchievementKind.Pages -> "Страницы"
-    AchievementKind.Time -> "Время"
-    AchievementKind.Notes -> "Заметки"
-    AchievementKind.Words -> "Слова"
-    AchievementKind.Rhythm -> "Ритм"
-    AchievementKind.Marathon -> "Марафоны"
-    AchievementKind.Library -> "Библиотека"
-    AchievementKind.Discovery -> "Открытия"
+    AchievementKind.Streak -> tr("Серии")
+    AchievementKind.Books -> tr("Книги")
+    AchievementKind.Pages -> tr("Страницы")
+    AchievementKind.Time -> tr("Время")
+    AchievementKind.Notes -> tr("Заметки")
+    AchievementKind.Words -> tr("Слова")
+    AchievementKind.Rhythm -> tr("Ритм")
+    AchievementKind.Marathon -> tr("Марафоны")
+    AchievementKind.Library -> tr("Библиотека")
+    AchievementKind.Discovery -> tr("Открытия")
 }
 
 private val KindOrder = listOf(
@@ -576,7 +577,7 @@ fun AchievementsPage(modifier: Modifier = Modifier, onBack: () -> Unit) {
         modifier.revealScroll().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        PageBar("Достижения", onBack, icon = AppIcons.Trophy, trailing = { CountBadge(earned) })
+        PageBar(tr("Достижения"), onBack, icon = AppIcons.Trophy, trailing = { CountBadge(earned) })
 
         Row(
             Modifier.fillMaxWidth().scrollReveal().fieldSurface(appCorner(22)).padding(16.dp),
@@ -586,7 +587,7 @@ fun AchievementsPage(modifier: Modifier = Modifier, onBack: () -> Unit) {
             TotalRing(earned, all.size, 88.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (hero != null) {
-                    Text("СЛЕДУЮЩЕЕ", color = AppColors.Faint, fontSize = 11.sp, letterSpacing = 1.sp, maxLines = 1)
+                    Text(tr("СЛЕДУЮЩЕЕ"), color = AppColors.Faint, fontSize = 11.sp, letterSpacing = 1.sp, maxLines = 1)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AchievementMedal(hero, earned = false, fraction = progress.fraction(hero), size = 30.dp, focus = true)
                         Text(
@@ -602,7 +603,7 @@ fun AchievementsPage(modifier: Modifier = Modifier, onBack: () -> Unit) {
                     ProgressLine(progress.fraction(hero), Color(medalStyle(hero.kind).to))
                     Text(progressLabel(hero, progress) + " · " + hero.hint, color = AppColors.Muted, fontSize = 11.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 } else {
-                    Text("Все значки собраны", color = AppColors.Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(tr("Все значки собраны"), color = AppColors.Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
         }
@@ -637,7 +638,7 @@ fun AchievementsPage(modifier: Modifier = Modifier, onBack: () -> Unit) {
                             Text(shown.hint, color = AppColors.Muted, fontSize = 11.5.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(
-                                    if (picked != null) shown.title else "Дальше: ${shown.title}",
+                                    if (picked != null) shown.title else tr("Дальше: {0}", shown.title),
                                     color = AppColors.Faint,
                                     fontSize = 11.sp,
                                     maxLines = 1,
@@ -652,7 +653,7 @@ fun AchievementsPage(modifier: Modifier = Modifier, onBack: () -> Unit) {
                                 )
                             }
                         } else {
-                            Text("Все получены", color = Color(style.from), fontSize = 11.sp, maxLines = 1)
+                            Text(tr("Все получены"), color = Color(style.from), fontSize = 11.sp, maxLines = 1)
                         }
                     }
                 }
@@ -779,7 +780,7 @@ private fun TotalRing(earned: Int, total: Int, size: Dp) {
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("$earned", color = AppColors.Text, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            Text("из $total", color = AppColors.Faint, fontSize = 10.5.sp, maxLines = 1)
+            Text(tr("из {0}", total), color = AppColors.Faint, fontSize = 10.5.sp, maxLines = 1)
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -54,10 +55,10 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
-private val ru = Locale.forLanguageTag("ru")
-private val MonthShort = listOf("Янв", "Фев", "Мар", "Апр", "Май", "Июн", "Июл", "Авг", "Сен", "Окт", "Ноя", "Дек")
-private val DayShort = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
-private val MonthGen = listOf("января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря")
+private val ru = com.flerty.wikiflerty.Lang.locale
+private val MonthShort = listOf(tr("Янв"), tr("Фев"), tr("Мар"), tr("Апр"), tr("Май"), tr("Июн"), tr("Июл"), tr("Авг"), tr("Сен"), tr("Окт"), tr("Ноя"), tr("Дек"))
+private val DayShort = listOf(tr("Пн"), tr("Вт"), tr("Ср"), tr("Чт"), tr("Пт"), tr("Сб"), tr("Вс"))
+private val MonthGen = listOf(tr("января"), tr("февраля"), tr("марта"), tr("апреля"), tr("мая"), tr("июня"), tr("июля"), tr("августа"), tr("сентября"), tr("октября"), tr("ноября"), tr("декабря"))
 
 private fun dayTitle(d: LocalDate): String = "${DayShort[d.dayOfWeek.value - 1]}, ${d.dayOfMonth} ${MonthGen[d.monthValue - 1]}"
 
@@ -91,7 +92,7 @@ fun YearHeatmapCard(days: Map<String, Map<String, DayEntry>>, perDay: Map<LocalD
     val freezes by app.streakFreeze.freezes.collectAsStateWithLifecycle()
     val frozen = remember(freezes) { com.flerty.wikiflerty.data.StreakFreezeStore.days(freezes) }
 
-    TabbedFrame("Год чтения", icon = AppIcons.Calendar, inset = false, trailing = {
+    TabbedFrame(tr("Год чтения"), icon = AppIcons.Calendar, inset = false, trailing = {
             Row(
                 Modifier.clip(CircleShape).border(1.dp, AppColors.Line, CircleShape).padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -101,12 +102,12 @@ fun YearHeatmapCard(days: Map<String, Map<String, DayEntry>>, perDay: Map<LocalD
                 Box(
                     Modifier.size(26.dp).clip(CircleShape).liveClick(CircleShape, sound = FeedbackSound.SkipBack) { if (prev != null) year = prev },
                     contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.Back, "Прошлый год", tint = if (prev != null) AppColors.Text else AppColors.Line, modifier = Modifier.size(14.dp)) }
+                ) { Icon(AppIcons.Back, tr("Прошлый год"), tint = if (prev != null) AppColors.Text else AppColors.Line, modifier = Modifier.size(14.dp)) }
                 Text("$year", color = AppColors.Text, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 2.dp))
                 Box(
                     Modifier.size(26.dp).clip(CircleShape).liveClick(CircleShape, sound = FeedbackSound.SkipNext) { if (next != null) year = next },
                     contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.Back, "Следующий год", tint = if (next != null) AppColors.Text else AppColors.Line, modifier = Modifier.size(14.dp).rotate(180f)) }
+                ) { Icon(AppIcons.Back, tr("Следующий год"), tint = if (next != null) AppColors.Text else AppColors.Line, modifier = Modifier.size(14.dp).rotate(180f)) }
             }
     }) {
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -124,11 +125,11 @@ fun YearHeatmapCard(days: Map<String, Map<String, DayEntry>>, perDay: Map<LocalD
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally)) {
             if (frozen.any { it.year == year }) {
-                Icon(AppIcons.Snow, "Заморозка", tint = IceColor, modifier = Modifier.padding(end = 4.dp).size(13.dp))
+                Icon(AppIcons.Snow, tr("Заморозка"), tint = IceColor, modifier = Modifier.padding(end = 4.dp).size(13.dp))
             }
-            Icon(AppIcons.Forward, "Меньше", tint = AppColors.Faint, modifier = Modifier.padding(end = 2.dp).size(13.dp).rotate(90f))
+            Icon(AppIcons.Forward, tr("Меньше"), tint = AppColors.Faint, modifier = Modifier.padding(end = 2.dp).size(13.dp).rotate(90f))
             (0..4).forEach { Box(Modifier.size(10.dp).clip(appCorner(3)).background(cellColor(it))) }
-            Icon(AppIcons.Forward, "Больше", tint = AppColors.Faint, modifier = Modifier.padding(start = 2.dp).size(13.dp).rotate(-90f))
+            Icon(AppIcons.Forward, tr("Больше"), tint = AppColors.Faint, modifier = Modifier.padding(start = 2.dp).size(13.dp).rotate(-90f))
         }
 
         DayDetail(selected, days, perDay, books, frozen)
@@ -152,9 +153,9 @@ fun YearHeatmapCard(days: Map<String, Map<String, DayEntry>>, perDay: Map<LocalD
         StatPanel(
             null,
             listOf(
-                StatCell("Дней чтения", "$readDays", icon = AppIcons.Calendar),
-                StatCell("Лучшая серия", StatsCalc.days(best), icon = AppIcons.Fire),
-                StatCell("Сильнее всего", strongest?.let { DayShort[it.value - 1] } ?: "—", icon = AppIcons.Chart),
+                StatCell(tr("Дней чтения"), "$readDays", icon = AppIcons.Calendar),
+                StatCell(tr("Лучшая серия"), StatsCalc.days(best), icon = AppIcons.Fire),
+                StatCell(tr("Сильнее всего"), strongest?.let { DayShort[it.value - 1] } ?: "—", icon = AppIcons.Chart),
             ),
             columns = 3,
         )
@@ -337,8 +338,8 @@ private fun DayDetail(selected: LocalDate, days: Map<String, Map<String, DayEntr
                 Text(
                     dayTitle(day) + when {
                         minutes > 0 -> " · " + StatsCalc.duration(minutes * 60_000)
-                        frozen -> " · заморозка ❄"
-                        read.isEmpty() -> " · без чтения"
+                        frozen -> tr(" · заморозка ❄")
+                        read.isEmpty() -> tr(" · без чтения")
                         else -> ""
                     },
                     color = AppColors.Text,
@@ -351,7 +352,7 @@ private fun DayDetail(selected: LocalDate, days: Map<String, Map<String, DayEntr
                 BookTag(book.id, book.title, coverWidth = 28.dp) {
                     if (e.pages > 0) {
                         Text(
-                            "${e.pages} стр.",
+                            tr("{0} стр.", e.pages),
                             color = AppColors.Muted,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,

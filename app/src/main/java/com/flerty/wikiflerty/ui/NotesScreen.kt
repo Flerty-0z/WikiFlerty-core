@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,7 +64,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
 
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.flerty.wikiflerty.App
     val synced by app.sync.store.state.collectAsStateWithLifecycle()
-    val titles = synced.foreignBooks.associate { "fp:${it.fingerprint}" to it.title } + books.associate { it.id to it.title } + (COMMUNITY_NOTES to "Из сообщества")
+    val titles = synced.foreignBooks.associate { "fp:${it.fingerprint}" to it.title } + books.associate { it.id to it.title } + (COMMUNITY_NOTES to tr("Из сообщества"))
     val libraryPrefs by app.libraryPrefs.prefs.collectAsStateWithLifecycle()
     val inPages = libraryPrefs.progressInPages
     val positions = books.associate { it.id to it.positions }
@@ -97,9 +98,9 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("Заметок пока нет", color = AppColors.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Заметок пока нет"), color = AppColors.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                "Выдели текст в книге → «Заметка» или «Маркер».",
+                tr("Выдели текст в книге → «Заметка» или «Маркер»."),
                 color = AppColors.Muted,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -133,7 +134,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
                         Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
                             Icon(AppIcons.Search, null, tint = AppColors.Muted, modifier = Modifier.size(20.dp))
                             Box(Modifier.padding(start = 10.dp).weight(1f)) {
-                                if (query.isEmpty()) Text("Поиск по заметкам", color = AppColors.Faint, fontSize = 15.sp)
+                                if (query.isEmpty()) Text(tr("Поиск по заметкам"), color = AppColors.Faint, fontSize = 15.sp)
                                 inner()
                             }
                         }
@@ -145,7 +146,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
                         .liveClick(CircleShape, sound = FeedbackSound.Open) { exporting = true }
                         .fieldSurface(CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.Send, "Экспорт", tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
+                ) { Icon(AppIcons.Send, tr("Экспорт"), tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
             }
         }
         if (noteBooks.size > 1) {
@@ -179,7 +180,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            "Все · ${scoped.size}",
+                            tr("Все · {0}", scoped.size),
                             color = if (colorFilter == null) AppColors.OnAccent else AppColors.Text,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -195,7 +196,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
                                     colorFilter = if (selected) null else color
                                 }
                                 .border(2.dp, if (selected) AppColors.Text else Color.Transparent, CircleShape)
-                                .semantics { contentDescription = "Фильтр по цвету" },
+                                .semantics { contentDescription = tr("Фильтр по цвету") },
                             contentAlignment = Alignment.Center,
                         ) {
                             Box(Modifier.size(24.dp).clip(CircleShape).background(Color(color)))
@@ -208,7 +209,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
         }
         if (filtered.isEmpty()) {
             item(key = "empty") {
-                Text("Ничего не найдено", color = AppColors.Muted, fontSize = 15.sp, modifier = motionItem().padding(vertical = 16.dp))
+                Text(tr("Ничего не найдено"), color = AppColors.Muted, fontSize = 15.sp, modifier = motionItem().padding(vertical = 16.dp))
             }
         }
         groups.forEach { (bookId, bookNotes) ->
@@ -219,7 +220,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
                         onOpen = { viewModel.openNote(note) },
                         onEdit = { toDelete = note },
                         editIcon = AppIcons.Trash,
-                        editLabel = "Удалить заметку",
+                        editLabel = tr("Удалить заметку"),
                         pages = if (inPages) positions[note.bookId] ?: 0 else 0,
                         pill = true,
                         footer = { BookTag(bookId, titles[bookId], coverWidth = 30.dp) },
@@ -234,7 +235,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
 
     if (bookSheet) {
         BookPickerSheet(
-            title = "Книги",
+            title = tr("Книги"),
             choices = choices,
             total = kindNotes.size,
             selectedId = bookFilter,
@@ -248,15 +249,15 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
         var scopeSheet by remember { mutableStateOf(false) }
         val withNotes = books.filter { b -> notes.any { it.bookId == b.id } }
         val chosen = { if (scope == "all") notes else notes.filter { it.bookId == scope } }
-        val base = if (scope == "all") "Заметки" else (titles[scope] ?: "Заметки").take(40)
+        val base = if (scope == "all") tr("Заметки") else (titles[scope] ?: tr("Заметки")).take(40)
         ExportSheet(
-            title = "Экспорт заметок",
+            title = tr("Экспорт заметок"),
             onDismiss = { exporting = false },
             formats = listOf(
-                ExportFormat("md", "Markdown", "Цитаты с заметками по книгам. Открывается в Obsidian, Notion и любом редакторе", "$base ${exportStamp()}.md", "text/markdown") {
+                ExportFormat("md", "Markdown", tr("Цитаты с заметками по книгам. Открывается в Obsidian, Notion и любом редакторе"), "$base ${exportStamp()}.md", "text/markdown") {
                     com.flerty.wikiflerty.data.Exporter.notesMarkdown(chosen(), books)
                 },
-                ExportFormat("txt", "Простой текст", "Удобно переслать в мессенджер или вставить в документ", "$base ${exportStamp()}.txt", "text/plain") {
+                ExportFormat("txt", tr("Простой текст"), tr("Удобно переслать в мессенджер или вставить в документ"), "$base ${exportStamp()}.txt", "text/plain") {
                     com.flerty.wikiflerty.data.Exporter.notesText(chosen(), books)
                 },
             ),
@@ -270,7 +271,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
                 ) { scopeSheet = true }
                 if (scopeSheet) {
                     BookPickerSheet(
-                        title = "Книги",
+                        title = tr("Книги"),
                         choices = withNotes.map { b -> BookChoice(b.id, b.title, notes.count { it.bookId == b.id }) },
                         total = notes.size,
                         selectedId = selected,
@@ -284,9 +285,9 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
 
     toDelete?.let { note ->
         ConfirmSheet(
-            title = "Удалить заметку?",
+            title = tr("Удалить заметку?"),
             text = "«${note.text.take(120)}»",
-            confirm = "Удалить",
+            confirm = tr("Удалить"),
             onConfirm = { viewModel.deleteNote(note) },
             onDismiss = { toDelete = null },
         )
@@ -296,7 +297,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
 
 @Composable
 private fun NotesKindCapsule(kind: Int, modifier: Modifier, onKind: (Int) -> Unit) {
-    val items = listOf(Triple(AppIcons.Note, "Заметки", 0), Triple(AppIcons.ListView, "Все", 1), Triple(AppIcons.Ink, "Отметки", 2))
+    val items = listOf(Triple(AppIcons.Note, tr("Заметки"), 0), Triple(AppIcons.ListView, tr("Все"), 1), Triple(AppIcons.Ink, tr("Отметки"), 2))
     val shape = appCorner(22)
     Box(modifier) {
     Row(

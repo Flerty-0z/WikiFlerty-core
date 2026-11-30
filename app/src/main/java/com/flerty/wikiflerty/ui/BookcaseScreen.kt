@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.horizontalScroll
@@ -1136,7 +1137,7 @@ fun NewShelfButton(onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(AppIcons.ShelfAdd, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-            Text("Новая полка", color = AppColors.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Новая полка"), color = AppColors.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -1422,7 +1423,7 @@ private fun AddSlot(onClick: () -> Unit) {
                 )
             },
         contentAlignment = Alignment.Center,
-    ) { Icon(AppIcons.Plus, "Добавить книги", tint = line.copy(alpha = 0.6f), modifier = Modifier.size(22.dp)) }
+    ) { Icon(AppIcons.Plus, tr("Добавить книги"), tint = line.copy(alpha = 0.6f), modifier = Modifier.size(22.dp)) }
 }
 
 @Composable

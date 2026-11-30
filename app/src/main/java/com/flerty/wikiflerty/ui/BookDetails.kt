@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
@@ -266,12 +267,12 @@ private fun TagStrip(tags: List<String>, hide: Boolean, onReveal: () -> Unit, on
             Icon(AppIcons.Tag, null, tint = AppColors.Accent, modifier = Modifier.size(15.dp))
         }
         if (tags.isEmpty()) {
-            Text("Нет тегов", color = AppColors.Faint, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f).padding(top = 7.dp))
+            Text(tr("Нет тегов"), color = AppColors.Faint, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f).padding(top = 7.dp))
         } else {
             ChipsFold(Modifier.weight(1f)) {
                 tags.forEach { tag ->
                     val hidden = hide && tagSpoiler(tag)
-                    TagChip(if (hidden) "#спойлер" else tagTitle(tag), if (hidden) AppIcons.EyeOff else null) { if (hidden) onReveal() else onOpen() }
+                    TagChip(if (hidden) tr("#спойлер") else tagTitle(tag), if (hidden) AppIcons.EyeOff else null) { if (hidden) onReveal() else onOpen() }
                 }
             }
         }
@@ -283,7 +284,7 @@ private fun TagStrip(tags: List<String>, hide: Boolean, onReveal: () -> Unit, on
                     .clip(appCorner(10))
                     .border(1.dp, AppColors.Accent.copy(alpha = 0.35f), appCorner(10)),
                 contentAlignment = Alignment.Center,
-            ) { Icon(AppIcons.Plus, "Теги", tint = AppColors.Accent, modifier = Modifier.size(16.dp)) }
+            ) { Icon(AppIcons.Plus, tr("Теги"), tint = AppColors.Accent, modifier = Modifier.size(16.dp)) }
         }
     }
 }
@@ -308,14 +309,14 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
             app.getSharedPreferences("reader_screens", android.content.Context.MODE_PRIVATE).getString(book.id, null)
                 ?.let { org.json.JSONObject(it).optInt("total", 0) } ?: 0
         }.getOrDefault(0)
-        if (screens > 0 && !book.pdf) FactItem(AppIcons.Pages, "Объём", "$screens стр.", wide = false)
-        else FactItem(AppIcons.Pages, "Объём", "≈ $std стр.", wide = false)
+        if (screens > 0 && !book.pdf) FactItem(AppIcons.Pages, tr("Объём"), tr("{0} стр.", screens), wide = false)
+        else FactItem(AppIcons.Pages, tr("Объём"), tr("≈ {0} стр.", std), wide = false)
     })
     val finished = book.status == ReadStatus.Finished
     val library by app.library.books.collectAsStateWithLifecycle()
     val sequel = remember(library, book.id, finished) { if (finished) nextInSeries(library, book) else null }
     val empty = description.isBlank() && facts.isEmpty() && book.series.isEmpty()
-    TabbedFrame("О книге", icon = AppIcons.Info) {
+    TabbedFrame(tr("О книге"), icon = AppIcons.Info) {
         Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             var long by remember(description) { mutableStateOf(false) }
             if (description.isNotBlank()) {
@@ -346,7 +347,7 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
                                 label = "about-more",
                             ) { open ->
                                 Text(
-                                    if (open) "Свернуть" else "Читать полностью",
+                                    if (open) tr("Свернуть") else tr("Читать полностью"),
                                     color = AppColors.Accent,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -358,14 +359,14 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
                     }
                     Box(Modifier.weight(1f))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        HeaderAction(AppIcons.Search, "Найти сведения") { lookup = true }
-                        HeaderAction(AppIcons.Pencil, "Изменить") { editing = true }
+                        HeaderAction(AppIcons.Search, tr("Найти сведения")) { lookup = true }
+                        HeaderAction(AppIcons.Pencil, tr("Изменить")) { editing = true }
                     }
                 }
                 ListDivider()
             }
             if (empty) {
-                CardButton("Найти сведения", AppIcons.Search, Modifier.fillMaxWidth()) { lookup = true }
+                CardButton(tr("Найти сведения"), AppIcons.Search, Modifier.fillMaxWidth()) { lookup = true }
             }
             if (book.series.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { book.series.forEach { s -> SeriesLine(s) { series = s } } }
@@ -407,8 +408,8 @@ private fun SeriesEditRow(draft: SeriesDraft, onClick: () -> Unit) {
             Icon(AppIcons.Series, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(draft.name.ifBlank { "Без названия" }, color = if (draft.name.isBlank()) AppColors.Faint else AppColors.Text, fontSize = 14.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            partLabel(draft.number)?.let { Text("Том $it", color = AppColors.Muted, fontSize = 12.sp, maxLines = 1) }
+            Text(draft.name.ifBlank { tr("Без названия") }, color = if (draft.name.isBlank()) AppColors.Faint else AppColors.Text, fontSize = 14.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            partLabel(draft.number)?.let { Text(tr("Том {0}", it), color = AppColors.Muted, fontSize = 12.sp, maxLines = 1) }
         }
         Icon(AppIcons.Pencil, null, tint = AppColors.Faint, modifier = Modifier.size(15.dp))
     }
@@ -419,24 +420,24 @@ private fun SeriesEditSheet(draft: SeriesDraft, onRemove: () -> Unit, onDismiss:
     var naming by remember { mutableStateOf(false) }
     val app = LocalContext.current.applicationContext as App
     val known = remember { app.library.books.value.flatMap { b -> b.series.map { it.name.trim() } }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() } }
-    AppSheet(onDismiss, title = "Серия") {
+    AppSheet(onDismiss, title = tr("Серия")) {
         val close = sheetClose(onDismiss)
-        PaperField(draft.name, "Название серии", AppIcons.Series) { naming = true }
+        PaperField(draft.name, tr("Название серии"), AppIcons.Series) { naming = true }
         val others = known.filter { !it.equals(draft.name.trim(), ignoreCase = true) }
         if (others.isNotEmpty()) {
-            TabbedFrame("Мои серии", icon = AppIcons.Series) {
+            TabbedFrame(tr("Мои серии"), icon = AppIcons.Series) {
                 ChipsFold(Modifier.padding(vertical = 8.dp)) {
                     others.forEach { n -> TagChip(n, AppIcons.Series) { draft.name = n } }
                 }
             }
         }
-        AppButton("Готово", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) { close() }
-        DeleteRow("Убрать серию") {
+        AppButton(tr("Готово"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) { close() }
+        DeleteRow(tr("Убрать серию")) {
             onRemove()
             close()
         }
         if (naming) {
-            TextInputSheet("Серия", draft.name, "Название серии", onDismiss = { naming = false }, icon = AppIcons.Series, maxLength = 120) { draft.name = it.trim() }
+            TextInputSheet(tr("Серия"), draft.name, tr("Название серии"), onDismiss = { naming = false }, icon = AppIcons.Series, maxLength = 120) { draft.name = it.trim() }
         }
     }
 }
@@ -450,12 +451,12 @@ fun BookDetailsSheet(book: Book, onDismiss: () -> Unit) {
     val series = remember { androidx.compose.runtime.mutableStateListOf<SeriesDraft>().apply { book.series.forEach { add(SeriesDraft(it.name, it.numberLabel.orEmpty())) } } }
     var field by remember { mutableStateOf<String?>(null) }
     var open by remember { mutableStateOf<SeriesDraft?>(null) }
-    AppSheet(onDismiss, title = "Сведения о книге") {
+    AppSheet(onDismiss, title = tr("Сведения о книге")) {
         val close = sheetClose(onDismiss)
-        TabbedFrame("Серия", icon = AppIcons.Series) {
+        TabbedFrame(tr("Серия"), icon = AppIcons.Series) {
             Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 series.forEach { s -> SeriesEditRow(s) { open = s } }
-                CardButton("Добавить серию", AppIcons.Plus, Modifier.fillMaxWidth()) {
+                CardButton(tr("Добавить серию"), AppIcons.Plus, Modifier.fillMaxWidth()) {
                     val draft = SeriesDraft("", "")
                     series.add(draft)
                     open = draft
@@ -463,7 +464,7 @@ fun BookDetailsSheet(book: Book, onDismiss: () -> Unit) {
             }
         }
         keys.forEach { k -> PaperField(values[k].orEmpty(), BookFacts.title(k), icons.getValue(k)) { field = k } }
-        AppButton("Сохранить", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
+        AppButton(tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
             val facts = keys.associateWith { values[it].orEmpty() }
             val all = app.library.books.value
             val list = series.filter { it.name.isNotBlank() }.map { d ->
@@ -533,7 +534,7 @@ fun BookLookupSheet(book: Book, onDismiss: () -> Unit) {
         value = runCatching { BookLookup.find(book.title, book.author) }.getOrDefault(BookLookup.Outcome(emptyList(), true))
     }
     val results = outcome?.items
-    AppSheet(onDismiss, title = "Найти сведения") {
+    AppSheet(onDismiss, title = tr("Найти сведения")) {
         val close = sheetClose(onDismiss)
         AnimatedContent(
             targetState = results?.let { if (it.isEmpty()) 1 else 2 } ?: 0,
@@ -544,8 +545,8 @@ fun BookLookupSheet(book: Book, onDismiss: () -> Unit) {
                 0 -> Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) { KitSpinner(Modifier.size(34.dp)) }
                 1 -> Column(Modifier.fillMaxWidth().padding(vertical = 30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(AppIcons.Search, null, tint = AppColors.Faint, modifier = Modifier.size(30.dp))
-                    Text(if (outcome?.offline == true) "Нет связи с каталогами" else "Ничего не нашлось", color = AppColors.Muted, fontSize = 15.sp)
-                    Text(if (outcome?.offline == true) "Проверь интернет или VPN" else "Проверь название и автора", color = AppColors.Faint, fontSize = 13.sp)
+                    Text(if (outcome?.offline == true) tr("Нет связи с каталогами") else tr("Ничего не нашлось"), color = AppColors.Muted, fontSize = 15.sp)
+                    Text(if (outcome?.offline == true) tr("Проверь интернет или VPN") else tr("Проверь название и автора"), color = AppColors.Faint, fontSize = 13.sp)
                 }
                 else -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     results.orEmpty().forEach { r ->
@@ -585,15 +586,15 @@ fun BookTagsSheet(book: Book, onDismiss: () -> Unit) {
     fun save(tags: List<String>) {
         scope.launch { app.library.setTags(book.id, tags) }
     }
-    AppSheet(onDismiss, title = "Теги") {
-        TabbedFrame("У этой книги", icon = AppIcons.Tag) {
+    AppSheet(onDismiss, title = tr("Теги")) {
+        TabbedFrame(tr("У этой книги"), icon = AppIcons.Tag) {
             Column(Modifier.padding(vertical = 8.dp)) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = current.tags.isEmpty(),
                     enter = androidx.compose.animation.expandVertically(Motion.tween(280)) + androidx.compose.animation.fadeIn(Motion.fade(220)),
                     exit = androidx.compose.animation.shrinkVertically(Motion.tween(240)) + androidx.compose.animation.fadeOut(Motion.fade(140)),
                 ) {
-                    Text("Пока нет тегов", color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+                    Text(tr("Пока нет тегов"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
                 }
                 AnimatedItems(current.tags, key = { it.removePrefix(SpoilerMark).lowercase() }) { tag ->
                     val spoiler = tagSpoiler(tag)
@@ -609,16 +610,16 @@ fun BookTagsSheet(book: Book, onDismiss: () -> Unit) {
                             contentAlignment = Alignment.Center,
                         ) {
                             androidx.compose.animation.Crossfade(spoiler, animationSpec = Motion.fade(180), label = "tag-eye-icon") { on ->
-                                Icon(if (on) AppIcons.EyeOff else AppIcons.Eye, if (on) "Спойлер" else "Сделать спойлером", tint = tint, modifier = Modifier.size(17.dp))
+                                Icon(if (on) AppIcons.EyeOff else AppIcons.Eye, if (on) tr("Спойлер") else tr("Сделать спойлером"), tint = tint, modifier = Modifier.size(17.dp))
                             }
                         }
                         Box(
                             Modifier.size(38.dp).liveClick(appCorner(12), sound = FeedbackSound.Trash, pressedScale = 0.88f) { save(current.tags - tag) }.border(1.dp, AppColors.PanelBorder, appCorner(12)),
                             contentAlignment = Alignment.Center,
-                        ) { Icon(AppIcons.Trash, "Убрать тег", tint = AppColors.Muted, modifier = Modifier.size(17.dp)) }
+                        ) { Icon(AppIcons.Trash, tr("Убрать тег"), tint = AppColors.Muted, modifier = Modifier.size(17.dp)) }
                     }
                 }
-                CardButton("Новый тег", AppIcons.Plus, Modifier.fillMaxWidth().padding(top = 8.dp)) { adding = true }
+                CardButton(tr("Новый тег"), AppIcons.Plus, Modifier.fillMaxWidth().padding(top = 8.dp)) { adding = true }
             }
         }
         val lastPopular = remember { arrayOf(popular) }
@@ -628,14 +629,14 @@ fun BookTagsSheet(book: Book, onDismiss: () -> Unit) {
             enter = androidx.compose.animation.expandVertically(Motion.tween(300)) + androidx.compose.animation.fadeIn(Motion.fade(240)),
             exit = androidx.compose.animation.shrinkVertically(Motion.tween(260)) + androidx.compose.animation.fadeOut(Motion.fade(160)),
         ) {
-            TabbedFrame("Мои теги", icon = AppIcons.Hash, inset = false) {
+            TabbedFrame(tr("Мои теги"), icon = AppIcons.Hash, inset = false) {
                 ChipsFold(Modifier.padding(vertical = 12.dp).animateContentSize(Motion.tween(260)), rowPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp)) {
                     lastPopular[0].forEach { t -> androidx.compose.runtime.key(t) { InfoChip("#$t", AppIcons.Plus) { save(current.tags + t) } } }
                 }
             }
         }
         if (adding) {
-            TextInputSheet("Новый тег", "", "Например, Тёмное фэнтези", onDismiss = { adding = false }, icon = AppIcons.Tag, maxLength = 40) { text ->
+            TextInputSheet(tr("Новый тег"), "", tr("Например, Тёмное фэнтези"), onDismiss = { adding = false }, icon = AppIcons.Tag, maxLength = 40) { text ->
                 val clean = text.trim().trimStart('#').trim()
                 if (clean.isNotEmpty() && clean.lowercase() !in have) save(current.tags + clean)
             }
@@ -667,14 +668,14 @@ fun SeriesSheet(name: String, currentId: String?, onOpenBook: ((Book) -> Unit)?,
     val start = remember { items.indexOfFirst { it.id == currentId }.takeIf { it >= 0 } ?: items.indexOfFirst { it.status == ReadStatus.Reading }.takeIf { it >= 0 } ?: items.indexOfFirst { it.status != ReadStatus.Finished }.coerceAtLeast(0) }
     val pos = remember { androidx.compose.animation.core.Animatable(start.toFloat()) }
     val center = shown.getOrNull(kotlin.math.round(pos.value).toInt().coerceIn(0, (shown.size - 1).coerceAtLeast(0)))
-    AppSheet(onDismiss, title = "Серия") {
+    AppSheet(onDismiss, title = tr("Серия")) {
         val close = sheetClose(onDismiss)
         Column(Modifier.fillMaxWidth().sheetReveal(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(name, color = AppColors.Text, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("${items.size} ${seriesBooksWord(items.size)} · прочитано $done", color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1)
+            Text(tr("{0} {1} · прочитано {2}", items.size, seriesBooksWord(items.size), done), color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1)
         }
         if (shown.isEmpty()) {
-            EmptyNote(AppIcons.Series, "В серии пока нет книг", "")
+            EmptyNote(AppIcons.Series, tr("В серии пока нет книг"), "")
         } else {
             SeriesCarousel(
                 shown,
@@ -722,25 +723,25 @@ fun SeriesSheet(name: String, currentId: String?, onOpenBook: ((Book) -> Unit)?,
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (move) {
                                 Box(Modifier.weight(1f).height(48.dp).fieldSurface(appCorner(14)), contentAlignment = Alignment.Center) {
-                                    Text("Листай, чтобы переставить", color = AppColors.Muted, fontSize = 13.sp, maxLines = 1)
+                                    Text(tr("Листай, чтобы переставить"), color = AppColors.Muted, fontSize = 13.sp, maxLines = 1)
                                 }
                             } else {
                                 val read = onRead?.takeIf { !b.paper } ?: onOpenBook?.takeIf { b.id != currentId }
                                 if (read != null) {
-                                    AppButton(if (onRead != null && !b.paper) "Читать" else "Открыть", primary = true, modifier = Modifier.weight(1f).height(48.dp), labeled = true) {
+                                    AppButton(if (onRead != null && !b.paper) tr("Читать") else tr("Открыть"), primary = true, modifier = Modifier.weight(1f).height(48.dp), labeled = true) {
                                         close()
                                         read(b)
                                     }
                                 } else {
                                     Box(Modifier.weight(1f))
                                 }
-                                SeriesIconButton(AppIcons.Plus, "Добавить книгу", false) { adding = true }
-                                SeriesIconButton(AppIcons.Shelf, "Полка в шкафу", pinned) {
+                                SeriesIconButton(AppIcons.Plus, tr("Добавить книгу"), false) { adding = true }
+                                SeriesIconButton(AppIcons.Shelf, tr("Полка в шкафу"), pinned) {
                                     app.libraryPrefs.update { p ->
                                         p.copy(seriesShelves = if (!pinned) (p.seriesShelves + name).distinctBy { it.lowercase() } else p.seriesShelves.filterNot { it.equals(name, true) })
                                     }
                                 }
-                                SeriesIconButton(AppIcons.Trash, "Убрать из серии", false) { removing = b }
+                                SeriesIconButton(AppIcons.Trash, tr("Убрать из серии"), false) { removing = b }
                             }
                         }
                     }
@@ -749,9 +750,9 @@ fun SeriesSheet(name: String, currentId: String?, onOpenBook: ((Book) -> Unit)?,
         }
         removing?.let { b ->
             ConfirmSheet(
-                title = "Убрать из серии?",
-                text = "«${b.title}» останется в библиотеке.",
-                confirm = "Убрать",
+                title = tr("Убрать из серии?"),
+                text = tr("«{0}» останется в библиотеке.", b.title),
+                confirm = tr("Убрать"),
                 onConfirm = { app.appScope.launch { app.library.removeFromSeries(b.id, name) } },
                 onDismiss = { removing = null },
             )
@@ -766,11 +767,7 @@ fun SeriesSheet(name: String, currentId: String?, onOpenBook: ((Book) -> Unit)?,
 private fun seriesBooksWord(n: Int): String {
     val m10 = n % 10
     val m100 = n % 100
-    return when {
-        m10 == 1 && m100 != 11 -> "книга"
-        m10 in 2..4 && m100 !in 12..14 -> "книги"
-        else -> "книг"
-    }
+    return com.flerty.wikiflerty.Lang.plural(n, "книга", "книги", "книг")
 }
 
 @Composable
@@ -976,7 +973,7 @@ private fun SeriesCarousel(
                             .clip(appCorner(8))
                             .background(AppColors.Accent)
                             .padding(horizontal = 8.dp, vertical = 3.dp),
-                    ) { Text("Том $label", color = AppColors.OnAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                    ) { Text(tr("Том {0}", label), color = AppColors.OnAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                 }
             }
         }
@@ -989,22 +986,22 @@ private fun SeriesAddSheet(name: String, next: Double, inSeries: Set<String>, on
     val books by app.library.books.collectAsStateWithLifecycle()
     val choices = remember(books, inSeries) { books.filter { it.id !in inSeries && !it.paper }.sortedBy { it.title.lowercase() } }
     val picked = remember { androidx.compose.runtime.mutableStateListOf<String>() }
-    AppSheet(onDismiss, title = "Добавить в серию") {
+    AppSheet(onDismiss, title = tr("Добавить в серию")) {
         val close = sheetClose(onDismiss)
         if (choices.isEmpty()) {
-            EmptyNote(AppIcons.Book, "Все книги уже в серии", "")
+            EmptyNote(AppIcons.Book, tr("Все книги уже в серии"), "")
         }
         if (choices.isNotEmpty()) {
             BookPickList(
-                "Книги",
+                tr("Книги"),
                 choices,
                 picked,
                 onToggle = { b -> if (b.id in picked) picked.remove(b.id) else picked.add(b.id) },
-                note = { b -> picked.indexOf(b.id).takeIf { it >= 0 }?.let { "Том " + BookSeries(name, next + it).numberLabel.orEmpty() } },
+                note = { b -> picked.indexOf(b.id).takeIf { it >= 0 }?.let { tr("Том ") + BookSeries(name, next + it).numberLabel.orEmpty() } },
             )
         }
         if (choices.isNotEmpty()) {
-            AppButton(if (picked.isEmpty()) "Выбери книги" else "Добавить · ${picked.size}", primary = picked.isNotEmpty(), modifier = Modifier.fillMaxWidth(), labeled = true) {
+            AppButton(if (picked.isEmpty()) tr("Выбери книги") else tr("Добавить · {0}", picked.size), primary = picked.isNotEmpty(), modifier = Modifier.fillMaxWidth(), labeled = true) {
                 if (picked.isEmpty()) return@AppButton
                 val ids = picked.toList()
                 app.appScope.launch { ids.forEachIndexed { i, id -> app.library.addToSeries(id, name, next + i) } }

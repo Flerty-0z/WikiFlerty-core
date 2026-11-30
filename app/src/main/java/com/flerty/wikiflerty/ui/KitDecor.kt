@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -439,7 +440,7 @@ private fun DrawScope.comicExtras(light: Boolean, measurer: androidx.compose.ui.
     val ink = Color(0xFF111111)
     val c = Offset(w * 0.9f, h * 0.1f)
     rotate(-10f, c) {
-        val layout = measurer.measure("БАМ!", androidx.compose.ui.text.TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Black, color = Color(0xFFFF3B3B).copy(alpha = if (light) 0.55f else 0.45f)))
+        val layout = measurer.measure(tr("БАМ!"), androidx.compose.ui.text.TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Black, color = Color(0xFFFF3B3B).copy(alpha = if (light) 0.55f else 0.45f)))
         drawText(layout, topLeft = Offset(c.x - layout.size.width / 2f, c.y - layout.size.height / 2f))
     }
     val bx = w * 0.06f
@@ -451,7 +452,7 @@ private fun DrawScope.comicExtras(light: Boolean, measurer: androidx.compose.ui.
         val tail = Path().apply { moveTo(bx + 22 * d, by + 13 * d); lineTo(bx + 16 * d, by + 26 * d); lineTo(bx + 32 * d, by + 14 * d) }
         drawPath(tail, Color.White.copy(alpha = alpha))
         drawPath(tail, ink.copy(alpha = alpha), style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f * d))
-        val layout = measurer.measure("ВЖУХ!", androidx.compose.ui.text.TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Black, color = ink.copy(alpha = alpha)))
+        val layout = measurer.measure(tr("ВЖУХ!"), androidx.compose.ui.text.TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Black, color = ink.copy(alpha = alpha)))
         drawText(layout, topLeft = Offset(bx + 48 * d - layout.size.width / 2f, by - 1 * d - layout.size.height / 2f))
     }
 }

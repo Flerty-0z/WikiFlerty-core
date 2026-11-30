@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.data
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -59,7 +60,7 @@ class LibraryRepository(
         val source = File(booksDir, "$id.src")
         try {
             val input = context.contentResolver.openInputStream(uri)
-                ?: return@withContext Result.failure(Exception("Не удалось прочитать файл"))
+                ?: return@withContext Result.failure(Exception(tr("Не удалось прочитать файл")))
             input.use { stream -> source.outputStream().use { stream.copyTo(it) } }
             val shownName = displayName(uri)
             val wrapped = BookConverter.unwrap(source, shownName)
@@ -73,13 +74,13 @@ class LibraryRepository(
                 }
                 BookConverter.Kind.Fb2, BookConverter.Kind.Fb2Zip, BookConverter.Kind.Txt, BookConverter.Kind.Html, BookConverter.Kind.Md,
                 BookConverter.Kind.Docx, BookConverter.Kind.Odt, BookConverter.Kind.Rtf, BookConverter.Kind.Mobi, BookConverter.Kind.Cbz, BookConverter.Kind.Cbr -> {
-                    val name = shownName?.substringBeforeLast('.')?.removeSuffix(".fb2")?.replace('_', ' ')?.trim()?.takeIf { it.isNotBlank() } ?: "Без названия"
+                    val name = shownName?.substringBeforeLast('.')?.removeSuffix(".fb2")?.replace('_', ' ')?.trim()?.takeIf { it.isNotBlank() } ?: tr("Без названия")
                     if (kind != BookConverter.Kind.Cbz && kind != BookConverter.Kind.Cbr) {
                         val rt = Runtime.getRuntime()
                         val free = rt.maxMemory() - (rt.totalMemory() - rt.freeMemory())
                         if (source.length() * 5 > free) {
                             source.delete()
-                            return@withContext Result.failure(Exception("Файл слишком большой для телефона"))
+                            return@withContext Result.failure(Exception(tr("Файл слишком большой для телефона")))
                         }
                     }
                     try {
@@ -89,8 +90,8 @@ class LibraryRepository(
                         if (e is com.flerty.wikiflerty.data.convert.NotABookException || e is com.flerty.wikiflerty.data.convert.DrmException) return@withContext Result.failure(Exception(e.message))
                         val own = (e as? IllegalArgumentException)?.message?.takeIf { m -> m.any { it in 'а'..'я' || it in 'А'..'Я' } }
                         if (own != null) return@withContext Result.failure(Exception(own))
-                        if (e is OutOfMemoryError) return@withContext Result.failure(Exception("Файл слишком большой для телефона"))
-                        return@withContext Result.failure(Exception("Не удалось прочитать ${kind.label}: файл повреждён или в необычном формате"))
+                        if (e is OutOfMemoryError) return@withContext Result.failure(Exception(tr("Файл слишком большой для телефона")))
+                        return@withContext Result.failure(Exception(tr("Не удалось прочитать {0}: файл повреждён или в необычном формате", kind.label)))
                     } finally {
                         source.delete()
                     }
@@ -101,7 +102,7 @@ class LibraryRepository(
                 }
                 BookConverter.Kind.Unknown -> {
                     source.delete()
-                    return@withContext Result.failure(Exception("Этот формат не поддерживается. Подойдут EPUB, FB2, MOBI, AZW3, DOCX, ODT, RTF, TXT, HTML, PDF и комиксы CBZ/CBR"))
+                    return@withContext Result.failure(Exception(tr("Этот формат не поддерживается. Подойдут EPUB, FB2, MOBI, AZW3, DOCX, ODT, RTF, TXT, HTML, PDF и комиксы CBZ/CBR")))
                 }
             }
             val fingerprint = fingerprintOf(file)
@@ -113,7 +114,7 @@ class LibraryRepository(
             try {
                 val title = publication.metadata.title?.trim()?.takeIf { it.isNotEmpty() && !placeholderName(it) }
                     ?: displayName(uri)?.substringBeforeLast('.')?.trim()?.takeIf { it.isNotEmpty() }
-                    ?: "Без названия"
+                    ?: tr("Без названия")
                 val author = publication.metadata.authors.joinToString(", ") { it.name }.takeUnless { placeholderName(it) }.orEmpty()
                 val sameText = author.isNotBlank() && !placeholderName(title)
 
@@ -160,7 +161,7 @@ class LibraryRepository(
             file.delete()
             source.delete()
             if (e is kotlinx.coroutines.CancellationException) throw e
-            Result.failure(if (e is OutOfMemoryError) Exception("Книга слишком большая для памяти телефона") else e)
+            Result.failure(if (e is OutOfMemoryError) Exception(tr("Книга слишком большая для памяти телефона")) else e)
         }
     }
 
@@ -194,11 +195,11 @@ class LibraryRepository(
             val meta = runCatching { PdfSupport.inspect(file) }.getOrElse { e ->
                 file.delete()
                 val locked = e is SecurityException || e.message?.contains("password", true) == true
-                return Result.failure(Exception(if (locked) "PDF защищён паролем" else "Не удалось открыть PDF: файл повреждён"))
+                return Result.failure(Exception(if (locked) tr("PDF защищён паролем") else tr("Не удалось открыть PDF: файл повреждён")))
             }
             if (meta.pages <= 0) {
                 file.delete()
-                return Result.failure(Exception("В PDF нет страниц"))
+                return Result.failure(Exception(tr("В PDF нет страниц")))
             }
             val fingerprint = fingerprintOf(file)
             val fileTitle = displayName(uri)?.substringBeforeLast('.')?.replace('_', ' ')?.trim()?.takeIf { it.isNotBlank() }
@@ -206,8 +207,8 @@ class LibraryRepository(
                 file.delete()
                 return Result.success(existing)
             }
-            val text = buildPdfText(id, file, hint?.title ?: meta.title ?: fileTitle ?: "Без названия", fingerprint.take(24))
-            val title = hint?.title ?: text?.title ?: meta.title ?: fileTitle ?: "Без названия"
+            val text = buildPdfText(id, file, hint?.title ?: meta.title ?: fileTitle ?: tr("Без названия"), fingerprint.take(24))
+            val title = hint?.title ?: text?.title ?: meta.title ?: fileTitle ?: tr("Без названия")
             val author = hint?.authors?.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: text?.author ?: meta.author.orEmpty()
             val coverName = PdfSupport.cover(file, 600)?.takeUnless { PdfSupport.isBlank(it) }?.let { bitmap ->
                 val name = "$id.jpg"
@@ -238,7 +239,7 @@ class LibraryRepository(
             File(booksDir, "$id.epub").delete()
             source.delete()
             if (e is kotlinx.coroutines.CancellationException) throw e
-            return Result.failure(if (e is OutOfMemoryError) Exception("Книга слишком большая для памяти телефона") else Exception("Не удалось открыть PDF"))
+            return Result.failure(if (e is OutOfMemoryError) Exception(tr("Книга слишком большая для памяти телефона")) else Exception(tr("Не удалось открыть PDF")))
         }
     }
 
@@ -284,7 +285,7 @@ class LibraryRepository(
         val coverName = cover?.let { saveCover(id, it) }
         val book = Book(
             id = id,
-            title = title.trim().ifBlank { "Без названия" },
+            title = title.trim().ifBlank { tr("Без названия") },
             author = author.trim(),
             fileName = "$id.paper",
             coverFileName = coverName,
@@ -558,7 +559,7 @@ class LibraryRepository(
 
     private fun placeholderName(text: String): Boolean {
         val t = text.trim().lowercase().trim('[', ']', '(', ')', '.', ' ')
-        return t.isEmpty() || t in setOf("unknown", "untitled", "no title", "без названия", "неизвестно", "неизвестный", "неизвестный автор", "unknown author", "author", "автор", "title", "название", "аноним", "anonymous", "n/a", "none")
+        return t.isEmpty() || t in setOf("unknown", "untitled", "no title", tr("без названия"), tr("неизвестно"), tr("неизвестный"), tr("неизвестный автор"), "unknown author", "author", tr("автор"), "title", tr("название"), tr("аноним"), "anonymous", "n/a", "none")
     }
 
     private fun fingerprintOf(file: File): String {

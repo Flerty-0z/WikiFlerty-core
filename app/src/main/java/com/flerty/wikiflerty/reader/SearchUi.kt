@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import com.flerty.wikiflerty.ui.revealScroll
 import com.flerty.wikiflerty.ui.Reveal
 import androidx.compose.foundation.background
@@ -123,7 +124,7 @@ internal fun SearchContent(search: SearchActions, modifier: Modifier) {
                 modifier = Modifier.weight(1f).focusRequester(focus),
                 decorationBox = { inner ->
                     Box {
-                        if (state.query.isEmpty()) Text("Слово или фраза", color = AppColors.Faint, fontSize = 16.sp)
+                        if (state.query.isEmpty()) Text(tr("Слово или фраза"), color = AppColors.Faint, fontSize = 16.sp)
                         inner()
                     }
                 },
@@ -136,7 +137,7 @@ internal fun SearchContent(search: SearchActions, modifier: Modifier) {
                         runCatching { focus.requestFocus() }
                     },
                     contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.Close, "Очистить", tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
+                ) { Icon(AppIcons.Close, tr("Очистить"), tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
             }
             Box(
                 Modifier
@@ -144,15 +145,15 @@ internal fun SearchContent(search: SearchActions, modifier: Modifier) {
                     .liveClick(CircleShape, sound = FeedbackSound.Search) { submit() }
                     .background(if (state.query.isNotBlank()) AppColors.Accent else AppColors.Line, CircleShape),
                 contentAlignment = Alignment.Center,
-            ) { Icon(AppIcons.Send, "Искать", tint = AppColors.OnAccent, modifier = Modifier.size(18.dp)) }
+            ) { Icon(AppIcons.Send, tr("Искать"), tint = AppColors.OnAccent, modifier = Modifier.size(18.dp)) }
         }
 
         val status = when {
             state.error != null -> state.error
-            state.running -> "Ищу… найдено ${state.results.size}"
-            state.searched && state.results.isEmpty() -> "Ничего не найдено"
-            state.searched && state.limited -> "Показаны первые ${state.results.size} совпадений"
-            state.searched -> "Найдено: ${state.results.size}"
+            state.running -> tr("Ищу… найдено {0}", state.results.size)
+            state.searched && state.results.isEmpty() -> tr("Ничего не найдено")
+            state.searched && state.limited -> tr("Показаны первые {0} совпадений", state.results.size)
+            state.searched -> tr("Найдено: {0}", state.results.size)
             else -> null
         }
         if (status != null) {
@@ -221,7 +222,7 @@ internal fun SearchNavBar(search: SearchActions, onReopen: () -> Unit, modifier:
             .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RoundIconButton(AppIcons.Back, "Предыдущее", sound = FeedbackSound.SkipBack) {
+        RoundIconButton(AppIcons.Back, tr("Предыдущее"), sound = FeedbackSound.SkipBack) {
             if (total > 0) search.onOpen((state.current - 1 + total) % total)
         }
         Text(
@@ -234,10 +235,10 @@ internal fun SearchNavBar(search: SearchActions, onReopen: () -> Unit, modifier:
                 .liveClick(appCorner(12), sound = FeedbackSound.Open, onClick = onReopen)
                 .padding(horizontal = 10.dp, vertical = 10.dp),
         )
-        RoundIconButton(AppIcons.Chevron, "Следующее", sound = FeedbackSound.SkipNext) {
+        RoundIconButton(AppIcons.Chevron, tr("Следующее"), sound = FeedbackSound.SkipNext) {
             if (total > 0) search.onOpen((state.current + 1) % total)
         }
-        RoundIconButton(AppIcons.Close, "Закрыть поиск", sound = FeedbackSound.Close) { search.onClear() }
+        RoundIconButton(AppIcons.Close, tr("Закрыть поиск"), sound = FeedbackSound.Close) { search.onClear() }
     }
 }
 
@@ -255,13 +256,13 @@ internal fun FootnotePopup(note: FootnoteInfo, onGo: () -> Unit, onClose: () -> 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(AppIcons.Note, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
             Text(
-                "Сноска",
+                tr("Сноска"),
                 color = AppColors.Text,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f).padding(start = 8.dp),
             )
-            RoundIconButton(AppIcons.Close, "Закрыть", sound = FeedbackSound.Close, onClick = onClose)
+            RoundIconButton(AppIcons.Close, tr("Закрыть"), sound = FeedbackSound.Close, onClick = onClose)
         }
         Text(
             note.text,
@@ -274,7 +275,7 @@ internal fun FootnotePopup(note: FootnoteInfo, onGo: () -> Unit, onClose: () -> 
                 .revealScroll(),
         )
         Text(
-            "Открыть в книге ›",
+            tr("Открыть в книге ›"),
             color = AppColors.Accent,
             fontSize = 13.sp,
             modifier = Modifier

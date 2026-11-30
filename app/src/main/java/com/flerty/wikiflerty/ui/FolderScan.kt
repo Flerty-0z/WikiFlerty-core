@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -136,12 +137,12 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
         stage = ScanStage.Found(folderLabel(t))
     }
 
-    AppSheet(onDismiss = onDismiss, title = "Найти книги") {
+    AppSheet(onDismiss = onDismiss, title = tr("Найти книги")) {
         val close = sheetClose(onDismiss)
         when (val s = stage) {
             ScanStage.Pick -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                HintNote("Выбери папку — например, «Download» или «Books». Найдём EPUB, FB2, TXT и PDF во всех вложенных папках.", AppIcons.FolderSearch)
-                AppButton("Выбрать папку", primary = true, modifier = Modifier.fillMaxWidth()) { launcher.launch(null) }
+                HintNote(tr("Выбери папку — например, «Download» или «Books». Найдём EPUB, FB2, TXT и PDF во всех вложенных папках."), AppIcons.FolderSearch)
+                AppButton(tr("Выбрать папку"), primary = true, modifier = Modifier.fillMaxWidth()) { launcher.launch(null) }
             }
             ScanStage.Scanning -> Row(
                 Modifier.fillMaxWidth().padding(vertical = 24.dp),
@@ -149,7 +150,7 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 com.flerty.wikiflerty.ui.KitSpinner(Modifier.size(22.dp), AppColors.Accent)
-                Text("Ищу книги…", color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.padding(start = 12.dp))
+                Text(tr("Ищу книги…"), color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.padding(start = 12.dp))
             }
             is ScanStage.Found -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val formats = remember(found.size) { found.groupingBy { formatLabel(it.name) }.eachCount() }
@@ -161,12 +162,12 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
                 TabbedFrame(s.folder, icon = AppIcons.Folder, trailing = { CountBadge(found.size) }) {
                     Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (found.isEmpty()) {
-                            Text("Книг в этой папке не нашлось", color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 12.dp))
+                            Text(tr("Книг в этой папке не нашлось"), color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 12.dp))
                         } else {
                             val count = { set: Set<String> -> formats.filterKeys { it in set }.values.sum() }
                             SettingSegmented(
                                 null,
-                                listOf("Книги · ${count(ScanKinds.books)}", "Всё · ${found.size}"),
+                                listOf(tr("Книги · {0}", count(ScanKinds.books)), tr("Всё · {0}", found.size)),
                                 ScanKinds.presets.indexOf(preset).coerceAtLeast(0),
                             ) { i ->
                                 preset = ScanKinds.presets[i]
@@ -176,7 +177,7 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
                             Column {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        formats.keys.filter { it in kinds }.sortedByDescending { formats[it] }.joinToString(" · ").ifEmpty { "Нет файлов этого вида" },
+                                        formats.keys.filter { it in kinds }.sortedByDescending { formats[it] }.joinToString(" · ").ifEmpty { tr("Нет файлов этого вида") },
                                         color = AppColors.Muted,
                                         fontSize = 12.5.sp,
                                         maxLines = 1,
@@ -189,7 +190,7 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
                                         Icon(AppIcons.Sliders, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
-                                        Text("Настроить", color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(tr("Настроить"), color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
                                 Appear(tune) {
@@ -209,7 +210,7 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
                                 }
                             }
                             if (shown.isEmpty()) {
-                                Text("Нет файлов выбранного вида", color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 8.dp))
+                                Text(tr("Нет файлов выбранного вида"), color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 8.dp))
                             } else {
                                 Ribbon(shown, key = { it.uri.toString() }, preview = 6, maxHeight = 380.dp, spacing = 6.dp) { _, book ->
                                     FoundRow(book, book.uri in checked) {
@@ -217,13 +218,13 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
                                     }
                                 }
                             }
-                            ActionPill("Другая папка", AppIcons.FolderSearch) { launcher.launch(null) }
+                            ActionPill(tr("Другая папка"), AppIcons.FolderSearch) { launcher.launch(null) }
                         }
                     }
                 }
-                HintNote("«Книги» — это EPUB, FB2, MOBI, AZW3, TXT, CBZ. «Всё» — ещё и PDF, DOCX, RTF, ODT. Выбор запоминается.", AppIcons.Bulb)
+                HintNote(tr("«Книги» — это EPUB, FB2, MOBI, AZW3, TXT, CBZ. «Всё» — ещё и PDF, DOCX, RTF, ODT. Выбор запоминается."), AppIcons.Bulb)
                 AppButton(
-                    if (checked.isEmpty()) "Ничего не выбрано" else "Добавить: ${checked.size}",
+                    if (checked.isEmpty()) tr("Ничего не выбрано") else tr("Добавить: {0}", checked.size),
                     primary = checked.isNotEmpty(),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -308,7 +309,7 @@ private fun FoundRow(book: FoundBook, checked: Boolean, onToggle: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                listOfNotNull(formatLabel(book.name), sizeLabel(book.size), book.folder.ifEmpty { null }, if (book.known) "уже в библиотеке" else null)
+                listOfNotNull(formatLabel(book.name), sizeLabel(book.size), book.folder.ifEmpty { null }, if (book.known) tr("уже в библиотеке") else null)
                     .joinToString(" · "),
                 color = AppColors.Faint,
                 fontSize = 12.sp,
@@ -340,12 +341,12 @@ private fun formatLabel(name: String): String {
 
 private fun sizeLabel(size: Long): String? = when {
     size <= 0 -> null
-    size < 1024 * 1024 -> "${(size / 1024).coerceAtLeast(1)} КБ"
-    else -> String.format(java.util.Locale.US, "%.1f МБ", size / 1048576.0)
+    size < 1024 * 1024 -> tr("{0} КБ", (size / 1024).coerceAtLeast(1))
+    else -> String.format(java.util.Locale.US, tr("%.1f МБ"), size / 1048576.0)
 }
 
 internal fun folderLabel(tree: Uri): String {
     val id = runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrNull().orEmpty()
     val path = id.substringAfter(':', id).trimEnd('/')
-    return path.substringAfterLast('/').ifEmpty { "Память телефона" }
+    return path.substringAfterLast('/').ifEmpty { tr("Память телефона") }
 }

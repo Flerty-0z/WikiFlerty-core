@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -182,7 +183,7 @@ fun ChipsFold(
                 ) {
                     androidx.compose.material3.Icon(
                         AppIcons.Chevron,
-                        if (open) "Свернуть" else "Развернуть",
+                        if (open) tr("Свернуть") else tr("Развернуть"),
                         tint = AppColors.Accent,
                         modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = turn },
                     )

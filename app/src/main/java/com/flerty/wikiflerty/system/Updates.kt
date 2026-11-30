@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.system
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -66,7 +67,7 @@ class Updates(private val context: Context) {
             prefs.edit().putLong("lastCheck", System.currentTimeMillis()).apply()
             if (info != null && info.code > currentCode) UpdateState.Available(info) else UpdateState.UpToDate
         } catch (e: Exception) {
-            UpdateState.Failed("Не удалось проверить. Проверь интернет")
+            UpdateState.Failed(tr("Не удалось проверить. Проверь интернет"))
         }
     }
 

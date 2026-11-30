@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -115,14 +116,14 @@ internal fun PeopleList(people: List<BookCharacter>, focus: String?, onAdd: () -
                 horizontalArrangement = Arrangement.Center,
             ) {
                 Icon(AppIcons.Plus, null, tint = accentContent, modifier = Modifier.size(20.dp))
-                Text("Добавить персонажа", color = accentContent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(start = 10.dp))
+                Text(tr("Добавить персонажа"), color = accentContent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(start = 10.dp))
             }
             Box(
                 Modifier
                     .size(52.dp)
                     .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.94f, onClick = onFlag)
                     .fieldSurface(shape)
-                    .semantics { contentDescription = "Флажок персонажа" },
+                    .semantics { contentDescription = tr("Флажок персонажа") },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(AppIcons.Flag, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
@@ -137,7 +138,7 @@ internal fun PeopleList(people: List<BookCharacter>, focus: String?, onAdd: () -
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Icon(AppIcons.Person, null, tint = AppColors.Faint, modifier = Modifier.size(20.dp))
-                    Text("Выдели имя в тексте → «Персонаж»", color = AppColors.Muted, fontSize = 14.sp, lineHeight = 20.sp)
+                    Text(tr("Выдели имя в тексте → «Персонаж»"), color = AppColors.Muted, fontSize = 14.sp, lineHeight = 20.sp)
                 }
             }
         }
@@ -197,8 +198,8 @@ internal fun PersonPopup(person: BookCharacter, onEdit: () -> Unit, onClose: () 
                 )
                 RoleBadge(person.role)
             }
-            RoundIconButton(AppIcons.Person, "Профиль", sound = FeedbackSound.Open, onClick = onEdit)
-            RoundIconButton(AppIcons.Close, "Закрыть", sound = FeedbackSound.Close, onClick = onClose)
+            RoundIconButton(AppIcons.Person, tr("Профиль"), sound = FeedbackSound.Open, onClick = onEdit)
+            RoundIconButton(AppIcons.Close, tr("Закрыть"), sound = FeedbackSound.Close, onClick = onClose)
         }
         if (person.note.isNotBlank()) {
             Text(
@@ -254,7 +255,7 @@ internal fun PersonSheet(draft: PersonDraft, onDismiss: () -> Unit, actions: Peo
                 .padding(top = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SheetHeader(if (draft.id == null) "Новый персонаж" else "Персонаж", close)
+            SheetHeader(if (draft.id == null) tr("Новый персонаж") else tr("Персонаж"), close)
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 60.dp).fieldSurface(appCorner(18)).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -262,7 +263,7 @@ internal fun PersonSheet(draft: PersonDraft, onDismiss: () -> Unit, actions: Peo
                 Icon(AppIcons.Person, null, tint = AppColors.Muted, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(12.dp))
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if (name.text.isEmpty()) Text("Имя", color = AppColors.Faint, fontSize = 19.sp, maxLines = 1)
+                    if (name.text.isEmpty()) Text(tr("Имя"), color = AppColors.Faint, fontSize = 19.sp, maxLines = 1)
                     BasicTextField(
                         value = name,
                         onValueChange = { v -> name = v.copy(text = v.text.replace("\n", " ").take(80)) },
@@ -279,7 +280,7 @@ internal fun PersonSheet(draft: PersonDraft, onDismiss: () -> Unit, actions: Peo
                 Modifier.fillMaxWidth().fieldSurface(appCorner(18)).padding(horizontal = 16.dp, vertical = 14.dp),
                 contentAlignment = Alignment.TopStart,
             ) {
-                if (note.text.isEmpty()) Text("Кто это", color = AppColors.Faint, fontSize = 16.sp, maxLines = 1)
+                if (note.text.isEmpty()) Text(tr("Кто это"), color = AppColors.Faint, fontSize = 16.sp, maxLines = 1)
                 BasicTextField(
                     value = note,
                     onValueChange = { v -> note = v.copy(text = v.text.take(3000)) },
@@ -310,7 +311,7 @@ internal fun PersonSheet(draft: PersonDraft, onDismiss: () -> Unit, actions: Peo
                         contentAlignment = Alignment.Center,
                     ) {
                         AnimatedContent(confirmDelete, transitionSpec = { fadeIn(Motion.fade(200)) togetherWith fadeOut(Motion.fade(140)) }, label = "person-delete") { sure ->
-                            if (sure) ActionLabel("Удалить", AppColors.Bad) else Icon(AppIcons.Trash, "Удалить", tint = AppColors.Muted, modifier = Modifier.size(20.dp))
+                            if (sure) ActionLabel(tr("Удалить"), AppColors.Bad) else Icon(AppIcons.Trash, tr("Удалить"), tint = AppColors.Muted, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
@@ -322,7 +323,7 @@ internal fun PersonSheet(draft: PersonDraft, onDismiss: () -> Unit, actions: Peo
                         .liveClick(shape, sound = FeedbackSound.Confirm) { save() }
                         .accentHighlight(shape),
                     contentAlignment = Alignment.Center,
-                ) { ActionLabel("Сохранить", accentContent) }
+                ) { ActionLabel(tr("Сохранить"), accentContent) }
             }
         }
     }

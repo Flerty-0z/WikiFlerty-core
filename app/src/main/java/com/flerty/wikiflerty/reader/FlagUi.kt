@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
@@ -54,7 +55,7 @@ import com.flerty.wikiflerty.ui.liveClick
 import com.flerty.wikiflerty.ui.sheetClose
 
 private const val PREVIEW = "Гринёв поднял глаза: перед ним стоял Пугачёв. За его спиной Швабрин молча отвёл взгляд."
-private val NAMES = listOf("Гринёв", "Пугачёв", "Швабрин")
+private val NAMES = listOf(tr("Гринёв"), tr("Пугачёв"), tr("Швабрин"))
 
 @Composable
 fun FlagSheet(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> ReaderSettings) -> Unit, onDismiss: () -> Unit) {
@@ -69,7 +70,7 @@ fun FlagSheet(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> R
     val shown = if (custom) edited else chosen
     val flagColor by animateColorAsState(if (shown == 0L) accent else Color(shown), Motion.fade(220), label = "flag-color")
     fun pick(value: Long) = onSettingsChange { it.copy(heroFlag = value) }
-    AppSheet(onDismiss, title = "Флажок персонажа") {
+    AppSheet(onDismiss, title = tr("Флажок персонажа")) {
         val close = sheetClose(onDismiss)
         FlagPreview(settings, flagColor)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -83,10 +84,10 @@ fun FlagSheet(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> R
                     pick(0L)
                 }
                 if (chosen != 0L && chosen !in palette) {
-                    PaletteDot(chosen, "Свой цвет", selected = !custom, showSettings = false) { custom = false }
+                    PaletteDot(chosen, tr("Свой цвет"), selected = !custom, showSettings = false) { custom = false }
                 }
                 palette.forEachIndexed { i, value ->
-                    PaletteDot(value, "Цвет ${i + 1}", selected = chosen == value && !custom, showSettings = false) {
+                    PaletteDot(value, tr("Цвет {0}", i + 1), selected = chosen == value && !custom, showSettings = false) {
                         custom = false
                         pick(value)
                     }
@@ -106,7 +107,7 @@ fun FlagSheet(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> R
                             custom = !custom
                         }
                         .dashedCircle(if (custom) AppColors.Accent else AppColors.Faint)
-                        .semantics { contentDescription = "Свой цвет" },
+                        .semantics { contentDescription = tr("Свой цвет") },
                     contentAlignment = Alignment.Center,
                 ) {
                     if (custom) Box(Modifier.size(28.dp).clip(CircleShape).background(Color(edited)))
@@ -135,7 +136,7 @@ fun FlagSheet(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> R
                 )
             }
         }
-        AppButton("Готово", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Confirm) {
+        AppButton(tr("Готово"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Confirm) {
             if (custom) pick(edited)
             close()
         }
@@ -150,11 +151,11 @@ private fun AccentDot(accent: Color, selected: Boolean, onClick: () -> Unit) {
             .size(40.dp)
             .liveClick(CircleShape, sound = FeedbackSound.Color, pressedScale = 0.85f, onClick = onClick)
             .border(2.dp, ring, CircleShape)
-            .semantics { contentDescription = "Акцент темы" },
+            .semantics { contentDescription = tr("Акцент темы") },
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(28.dp).clip(CircleShape).background(accent), contentAlignment = Alignment.Center) {
-            Text("А", color = AppColors.OnAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(tr("А"), color = AppColors.OnAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

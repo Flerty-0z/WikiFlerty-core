@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.widget
 
+import com.flerty.wikiflerty.tr
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -62,9 +63,9 @@ class ReadingWidget : AppWidgetProvider() {
             val minutes = todayMs / 60_000
             val pagesToday = app.stats.days.value[LocalDate.now().toString()].orEmpty().values.sumOf { it.pages }
             val today = when {
-                goal > 0 && app.libraryPrefs.prefs.value.dailyGoalPages -> "сегодня $pagesToday/$goal стр."
-                goal > 0 -> "сегодня $minutes/$goal мин"
-                else -> "сегодня " + com.flerty.wikiflerty.ui.StatsCalc.duration(todayMs)
+                goal > 0 && app.libraryPrefs.prefs.value.dailyGoalPages -> tr("сегодня {0}/{1} стр.", pagesToday, goal)
+                goal > 0 -> tr("сегодня {0}/{1} мин", minutes, goal)
+                else -> tr("сегодня ") + com.flerty.wikiflerty.ui.StatsCalc.duration(todayMs)
             }
             val art = WidgetArt(context, skin)
             ids.forEach { id ->
@@ -85,8 +86,8 @@ class ReadingWidget : AppWidgetProvider() {
         fun preview(context: Context, art: WidgetArt, skin: WidgetSkin): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_reading)
             val c = art.base(280, 120)
-            val title = "Мастер и Маргарита"
-            paint(art, skin, c, title, 0.34, "сегодня 21/30 мин", skin.placeholderCover(title, "Михаил Булгаков", 64, 96))
+            val title = tr("Мастер и Маргарита")
+            paint(art, skin, c, title, 0.34, tr("сегодня 21/30 мин"), skin.placeholderCover(title, tr("Михаил Булгаков"), 64, 96))
             views.setImageViewBitmap(R.id.widget_art, c.bitmap)
             return views
         }
@@ -98,7 +99,7 @@ class ReadingWidget : AppWidgetProvider() {
             val ringPx = ringSize * d
             if (title == null) {
                 art.label(c, "WikiFlerty", pad, pad)
-                val text = art.fit("Открой книгу — она появится здесь, чтобы продолжить с того же места", art.serifFace, skin.text, c.w - pad * 2, c.h - pad * 2 - art.labelHeight() - 8 * d, 17f, 12f)
+                val text = art.fit(tr("Открой книгу — она появится здесь, чтобы продолжить с того же места"), art.serifFace, skin.text, c.w - pad * 2, c.h - pad * 2 - art.labelHeight() - 8 * d, 17f, 12f)
                 art.draw(c, text, pad, pad + art.labelHeight() + 8 * d)
                 return
             }
@@ -116,7 +117,7 @@ class ReadingWidget : AppWidgetProvider() {
             val name = art.fit(title, art.monoFace, skin.text, textW, titleRoom.coerceAtLeast(16 * d), 15.5f, 12f, weight = 700, spacing = 1.08f)
             val block = labelH + 6 * d + name.height + 6 * d + info.height
             var y = (c.h - block) / 2f
-            art.label(c, "Продолжить", textX, y)
+            art.label(c, tr("Продолжить"), textX, y)
             y += labelH + 6 * d
             art.draw(c, name, textX, y)
             y += name.height + 6 * d

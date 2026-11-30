@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -36,15 +37,15 @@ fun AddBookFab(onFile: () -> Unit, onScan: () -> Unit, onAudio: () -> Unit = {})
     val turn by animateFloatAsState(if (open) 45f else 0f, Motion.spring(), label = "fabTurn")
     BackHandler(enabled = open) { open = false }
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        FabItem(open, delay = 2, icon = AppIcons.Headphones, text = "Аудио") {
+        FabItem(open, delay = 2, icon = AppIcons.Headphones, text = tr("Аудио")) {
             open = false
             onAudio()
         }
-        FabItem(open, delay = 1, icon = AppIcons.Search, text = "Скан") {
+        FabItem(open, delay = 1, icon = AppIcons.Search, text = tr("Скан")) {
             open = false
             onScan()
         }
-        FabItem(open, delay = 0, icon = AppIcons.Book, text = "Файл") {
+        FabItem(open, delay = 0, icon = AppIcons.Book, text = tr("Файл")) {
             open = false
             onFile()
         }
@@ -60,7 +61,7 @@ fun AddBookFab(onFile: () -> Unit, onScan: () -> Unit, onAudio: () -> Unit = {})
         ) {
             val tint = if (open) AppColors.Text else accentContent
             Icon(AppIcons.Plus, null, tint = tint, modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = turn })
-            Text(if (open) "Закрыть" else "Книга", color = tint, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(if (open) tr("Закрыть") else tr("Книга"), color = tint, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }

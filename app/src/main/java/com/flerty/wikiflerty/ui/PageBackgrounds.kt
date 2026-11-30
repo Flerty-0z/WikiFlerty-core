@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -61,60 +62,60 @@ object PageBackgrounds {
 
     private val all: Map<String, List<PageBg>> = mapOf(
         "library" to listOf(
-            PageBg("library.parchment", "Пергамент", listOf(BgLayer.Vignette("#8A5A1E", 0.24f, 0.5f), BgLayer.Glow(0.5f, 0.4f, 0.7f, "#F3D9A0", 0.07f))),
-            PageBg("library.leather", "Кожаный переплёт", listOf(BgLayer.Dots(5f, 1.4f, "fg", 0.05f), BgLayer.Dots(5f, 1.1f, "#5A3414", 0.08f, 2.5f, 2.5f), BgLayer.Vignette("#000000", 0.28f, 0.45f))),
-            PageBg("library.map", "Старая карта", listOf(BgLayer.Lines(45, 26f, 1f, "acc", 0.09f), BgLayer.Lines(-45, 26f, 1f, "acc", 0.09f), BgLayer.Vignette("#8A5A1E", 0.2f))),
-            PageBg("library.candle", "При свече", listOf(BgLayer.Glow(0.5f, 0f, 0.95f, "#FFB347", 0.16f), BgLayer.Fade(180, "#000000", 0f, "#000000", 0.16f, 0.55f))),
-            PageBg("library.marble", "Мраморная бумага", listOf(BgLayer.Lines(115, 96f, 3f, "fg", 0.045f), BgLayer.Lines(62, 150f, 2f, "acc", 0.06f), BgLayer.Lines(20, 210f, 1.5f, "fg", 0.035f))),
+            PageBg("library.parchment", tr("Пергамент"), listOf(BgLayer.Vignette("#8A5A1E", 0.24f, 0.5f), BgLayer.Glow(0.5f, 0.4f, 0.7f, "#F3D9A0", 0.07f))),
+            PageBg("library.leather", tr("Кожаный переплёт"), listOf(BgLayer.Dots(5f, 1.4f, "fg", 0.05f), BgLayer.Dots(5f, 1.1f, "#5A3414", 0.08f, 2.5f, 2.5f), BgLayer.Vignette("#000000", 0.28f, 0.45f))),
+            PageBg("library.map", tr("Старая карта"), listOf(BgLayer.Lines(45, 26f, 1f, "acc", 0.09f), BgLayer.Lines(-45, 26f, 1f, "acc", 0.09f), BgLayer.Vignette("#8A5A1E", 0.2f))),
+            PageBg("library.candle", tr("При свече"), listOf(BgLayer.Glow(0.5f, 0f, 0.95f, "#FFB347", 0.16f), BgLayer.Fade(180, "#000000", 0f, "#000000", 0.16f, 0.55f))),
+            PageBg("library.marble", tr("Мраморная бумага"), listOf(BgLayer.Lines(115, 96f, 3f, "fg", 0.045f), BgLayer.Lines(62, 150f, 2f, "acc", 0.06f), BgLayer.Lines(20, 210f, 1.5f, "fg", 0.035f))),
         ),
         "zen" to listOf(
-            PageBg("zen.rice", "Рисовая бумага", listOf(BgLayer.Lines(90, 10f, 1f, "fg", 0.03f), BgLayer.Lines(0, 13f, 1f, "fg", 0.022f))),
-            PageBg("zen.bamboo", "Бамбук", listOf(BgLayer.Lines(90, 140f, 7f, "#7D9A5A", 0.1f), BgLayer.Lines(0, 180f, 2f, "#7D9A5A", 0.08f))),
-            PageBg("zen.sakura", "Сакура", listOf(BgLayer.Glow(0.9f, 0.08f, 0.35f, "#F2B7C0", 0.24f), BgLayer.Glow(0.06f, 0.94f, 0.28f, "#F2B7C0", 0.2f), BgLayer.Spots(stars(7, 14, "#F2B7C0", 2f, 4f), 0.3f))),
-            PageBg("zen.garden", "Каменный сад", listOf(BgLayer.Rings(0.82f, 0.88f, 9f, 1f, "fg", 0.06f))),
-            PageBg("zen.ink", "Тушь", listOf(BgLayer.Glow(0.12f, 0.08f, 0.75f, "fg", 0.07f), BgLayer.Glow(0.92f, 0.96f, 0.55f, "fg", 0.05f))),
+            PageBg("zen.rice", tr("Рисовая бумага"), listOf(BgLayer.Lines(90, 10f, 1f, "fg", 0.03f), BgLayer.Lines(0, 13f, 1f, "fg", 0.022f))),
+            PageBg("zen.bamboo", tr("Бамбук"), listOf(BgLayer.Lines(90, 140f, 7f, "#7D9A5A", 0.1f), BgLayer.Lines(0, 180f, 2f, "#7D9A5A", 0.08f))),
+            PageBg("zen.sakura", tr("Сакура"), listOf(BgLayer.Glow(0.9f, 0.08f, 0.35f, "#F2B7C0", 0.24f), BgLayer.Glow(0.06f, 0.94f, 0.28f, "#F2B7C0", 0.2f), BgLayer.Spots(stars(7, 14, "#F2B7C0", 2f, 4f), 0.3f))),
+            PageBg("zen.garden", tr("Каменный сад"), listOf(BgLayer.Rings(0.82f, 0.88f, 9f, 1f, "fg", 0.06f))),
+            PageBg("zen.ink", tr("Тушь"), listOf(BgLayer.Glow(0.12f, 0.08f, 0.75f, "fg", 0.07f), BgLayer.Glow(0.92f, 0.96f, 0.55f, "fg", 0.05f))),
         ),
         "comic" to listOf(
-            PageBg("comic.halftone", "Растровые точки", listOf(BgLayer.Dots(10f, 2.4f, "acc", 0.13f))),
-            PageBg("comic.rays", "Лучи", listOf(BgLayer.Rays(1f, 0f, 36, "acc", 0.07f))),
-            PageBg("comic.grid", "Тетрадь в клетку", listOf(BgLayer.Lines(0, 14f, 1f, "#5AA0E0", 0.13f), BgLayer.Lines(90, 14f, 1f, "#5AA0E0", 0.13f))),
-            PageBg("comic.kraft", "Крафт", listOf(BgLayer.Dots(5f, 1f, "fg", 0.06f), BgLayer.Vignette("#B98A4A", 0.16f))),
-            PageBg("comic.city", "Ночной город", listOf(BgLayer.Fade(180, "#FF3B3B", 0f, "#FF3B3B", 0.13f, 0.6f), BgLayer.Dots(10f, 2f, "acc", 0.07f))),
+            PageBg("comic.halftone", tr("Растровые точки"), listOf(BgLayer.Dots(10f, 2.4f, "acc", 0.13f))),
+            PageBg("comic.rays", tr("Лучи"), listOf(BgLayer.Rays(1f, 0f, 36, "acc", 0.07f))),
+            PageBg("comic.grid", tr("Тетрадь в клетку"), listOf(BgLayer.Lines(0, 14f, 1f, "#5AA0E0", 0.13f), BgLayer.Lines(90, 14f, 1f, "#5AA0E0", 0.13f))),
+            PageBg("comic.kraft", tr("Крафт"), listOf(BgLayer.Dots(5f, 1f, "fg", 0.06f), BgLayer.Vignette("#B98A4A", 0.16f))),
+            PageBg("comic.city", tr("Ночной город"), listOf(BgLayer.Fade(180, "#FF3B3B", 0f, "#FF3B3B", 0.13f, 0.6f), BgLayer.Dots(10f, 2f, "acc", 0.07f))),
         ),
         "news" to listOf(
-            PageBg("news.paper", "Газетная бумага", listOf(BgLayer.Dots(4f, 0.8f, "fg", 0.07f))),
-            PageBg("news.columns", "Колонки", listOf(BgLayer.Lines(90, 180f, 1f, "fg", 0.08f), BgLayer.Lines(0, 360f, 1f, "fg", 0.06f))),
-            PageBg("news.old", "Старый выпуск", listOf(BgLayer.Vignette("#B49A5E", 0.24f, 0.45f), BgLayer.Dots(4f, 0.8f, "fg", 0.05f))),
-            PageBg("news.ruled", "Линовка", listOf(BgLayer.Lines(0, 16f, 1f, "#C8102E", 0.08f))),
-            PageBg("news.evening", "Вечерний выпуск", listOf(BgLayer.Fade(180, "#000000", 0f, "#000000", 0.18f, 0.3f), BgLayer.Dots(4f, 0.7f, "fg", 0.05f))),
+            PageBg("news.paper", tr("Газетная бумага"), listOf(BgLayer.Dots(4f, 0.8f, "fg", 0.07f))),
+            PageBg("news.columns", tr("Колонки"), listOf(BgLayer.Lines(90, 180f, 1f, "fg", 0.08f), BgLayer.Lines(0, 360f, 1f, "fg", 0.06f))),
+            PageBg("news.old", tr("Старый выпуск"), listOf(BgLayer.Vignette("#B49A5E", 0.24f, 0.45f), BgLayer.Dots(4f, 0.8f, "fg", 0.05f))),
+            PageBg("news.ruled", tr("Линовка"), listOf(BgLayer.Lines(0, 16f, 1f, "#C8102E", 0.08f))),
+            PageBg("news.evening", tr("Вечерний выпуск"), listOf(BgLayer.Fade(180, "#000000", 0f, "#000000", 0.18f, 0.3f), BgLayer.Dots(4f, 0.7f, "fg", 0.05f))),
         ),
         "sea" to listOf(
-            PageBg("sea.deep", "Глубина", listOf(BgLayer.Fade(180, "#001A2A", 0f, "#001A2A", 0.35f, 0.2f))),
-            PageBg("sea.lagoon", "Лагуна", listOf(BgLayer.Glow(0.3f, 0.04f, 0.85f, "#45E6CF", 0.14f))),
-            PageBg("sea.sand", "Песок", listOf(BgLayer.Dots(6f, 1.2f, "#C2A26A", 0.16f), BgLayer.Fade(180, "#E5D4AA", 0f, "#E5D4AA", 0.14f, 0.5f))),
-            PageBg("sea.bubbles", "Пузырьки", listOf(BgLayer.Spots(stars(11, 18, "acc", 3f, 9f), 0.22f, ring = true))),
-            PageBg("sea.coral", "Кораллы", listOf(BgLayer.Glow(1f, 1f, 0.65f, "#FF8A7A", 0.18f), BgLayer.Glow(0f, 1f, 0.55f, "#FFB36B", 0.14f))),
+            PageBg("sea.deep", tr("Глубина"), listOf(BgLayer.Fade(180, "#001A2A", 0f, "#001A2A", 0.35f, 0.2f))),
+            PageBg("sea.lagoon", tr("Лагуна"), listOf(BgLayer.Glow(0.3f, 0.04f, 0.85f, "#45E6CF", 0.14f))),
+            PageBg("sea.sand", tr("Песок"), listOf(BgLayer.Dots(6f, 1.2f, "#C2A26A", 0.16f), BgLayer.Fade(180, "#E5D4AA", 0f, "#E5D4AA", 0.14f, 0.5f))),
+            PageBg("sea.bubbles", tr("Пузырьки"), listOf(BgLayer.Spots(stars(11, 18, "acc", 3f, 9f), 0.22f, ring = true))),
+            PageBg("sea.coral", tr("Кораллы"), listOf(BgLayer.Glow(1f, 1f, 0.65f, "#FF8A7A", 0.18f), BgLayer.Glow(0f, 1f, 0.55f, "#FFB36B", 0.14f))),
         ),
         "clay" to listOf(
-            PageBg("clay.pastel", "Пастель", listOf(BgLayer.Fade(160, "#FFB6D0", 0.12f, "#B9A6FF", 0.12f))),
-            PageBg("clay.confetti", "Конфетти", listOf(BgLayer.Dots(22f, 3f, "#FF8FB6", 0.22f), BgLayer.Dots(22f, 3f, "#8AD09A", 0.22f, 11f, 11f))),
-            PageBg("clay.mint", "Мятный", listOf(BgLayer.Glow(0.85f, 0f, 0.85f, "#7EE8B5", 0.18f))),
-            PageBg("clay.prints", "Отпечатки", listOf(BgLayer.Rings(0.7f, 0.3f, 6f, 1f, "acc", 0.07f))),
-            PageBg("clay.dusk", "Сумерки", listOf(BgLayer.Fade(160, "#7A5CFF", 0.14f, "#FF7AB6", 0.08f))),
+            PageBg("clay.pastel", tr("Пастель"), listOf(BgLayer.Fade(160, "#FFB6D0", 0.12f, "#B9A6FF", 0.12f))),
+            PageBg("clay.confetti", tr("Конфетти"), listOf(BgLayer.Dots(22f, 3f, "#FF8FB6", 0.22f), BgLayer.Dots(22f, 3f, "#8AD09A", 0.22f, 11f, 11f))),
+            PageBg("clay.mint", tr("Мятный"), listOf(BgLayer.Glow(0.85f, 0f, 0.85f, "#7EE8B5", 0.18f))),
+            PageBg("clay.prints", tr("Отпечатки"), listOf(BgLayer.Rings(0.7f, 0.3f, 6f, 1f, "acc", 0.07f))),
+            PageBg("clay.dusk", tr("Сумерки"), listOf(BgLayer.Fade(160, "#7A5CFF", 0.14f, "#FF7AB6", 0.08f))),
         ),
         "newyear" to listOf(
-            PageBg("newyear.frost", "Иней", listOf(BgLayer.Glow(0.5f, 0f, 0.75f, "snow", 0.16f), BgLayer.Spots(stars(3, 16, "snow", 1f, 2.2f), 0.35f))),
-            PageBg("newyear.snow", "Снегопад", listOf(BgLayer.Dots(26f, 2f, "snow", 0.3f), BgLayer.Dots(19f, 1.5f, "snow", 0.22f, 9f, 6f))),
-            PageBg("newyear.pine", "Хвоя", listOf(BgLayer.Glow(0f, 0f, 0.65f, "#2F6B4A", 0.26f), BgLayer.Glow(1f, 1f, 0.55f, "#2F6B4A", 0.2f))),
+            PageBg("newyear.frost", tr("Иней"), listOf(BgLayer.Glow(0.5f, 0f, 0.75f, "snow", 0.16f), BgLayer.Spots(stars(3, 16, "snow", 1f, 2.2f), 0.35f))),
+            PageBg("newyear.snow", tr("Снегопад"), listOf(BgLayer.Dots(26f, 2f, "snow", 0.3f), BgLayer.Dots(19f, 1.5f, "snow", 0.22f, 9f, 6f))),
+            PageBg("newyear.pine", tr("Хвоя"), listOf(BgLayer.Glow(0f, 0f, 0.65f, "#2F6B4A", 0.26f), BgLayer.Glow(1f, 1f, 0.55f, "#2F6B4A", 0.2f))),
             PageBg(
                 "newyear.lights",
-                "Гирлянда",
+                tr("Гирлянда"),
                 listOf(
                     BgLayer.Fade(180, "#FFD36B", 0.08f, "#FFD36B", 0f, 0f),
                     BgLayer.Spots((0 until 9).map { i -> Spot(0.06f + i * 0.11f, if (i % 2 == 0) 0.012f else 0.022f, 3f, listOf("#F25C5C", "#FFD36B", "#6BD3FF", "#8AFF9A")[i % 4]) }, 0.9f),
                 ),
             ),
-            PageBg("newyear.night", "Зимняя ночь", listOf(BgLayer.Fade(180, "#1E2A50", 0.2f, "#1E2A50", 0f, 0f), BgLayer.Spots(stars(21, 26, "snow", 0.8f, 1.8f, 0f, 0.6f), 0.55f))),
+            PageBg("newyear.night", tr("Зимняя ночь"), listOf(BgLayer.Fade(180, "#1E2A50", 0.2f, "#1E2A50", 0f, 0f), BgLayer.Spots(stars(21, 26, "snow", 0.8f, 1.8f, 0f, 0.6f), 0.55f))),
         ),
     )
 
@@ -290,7 +291,7 @@ fun PageBgRow(kit: String, selected: String, page: Long, text: Long, accent: Lon
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        PageBgTile("Без фона", null, selected.isEmpty() || list.none { it.id == selected }, page, text, accent, light, tile, screen) { onPick("") }
+        PageBgTile(tr("Без фона"), null, selected.isEmpty() || list.none { it.id == selected }, page, text, accent, light, tile, screen) { onPick("") }
         list.forEach { bg ->
             PageBgTile(bg.title, bg, bg.id == selected, page, text, accent, light, tile, screen) { onPick(bg.id) }
         }

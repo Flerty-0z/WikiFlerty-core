@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ai
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,7 +49,7 @@ class AiManager(context: Context) {
         val key = rawKey.trim().removePrefix("Bearer ").trim()
         val candidates = AiProvider.candidates(key)
         if (candidates.isEmpty()) {
-            return Result.failure(AiException("Не узнал этот ключ. Выбери нейросеть в списке или «Другое»"))
+            return Result.failure(AiException(tr("Не узнал этот ключ. Выбери нейросеть в списке или «Другое»")))
         }
         val errors = mutableListOf<String>()
         for (provider in candidates) {
@@ -59,13 +60,13 @@ class AiManager(context: Context) {
                 _checks.value = _checks.value + (provider.id to KeyCheck.Ok(models.size))
                 return Result.success(provider)
             } catch (e: Exception) {
-                errors += e.message ?: "Ключ не подошёл"
+                errors += e.message ?: tr("Ключ не подошёл")
             }
         }
         val message = when {
-            errors.all { it.startsWith("Нет связи") } -> errors.first()
-            candidates.size == AiProvider.builtIn.size -> "Ключ не подошёл ни к одной нейросети. Проверь его или выбери «Другое»"
-            candidates.size > 1 -> "Ключ не подошёл. Проверены: ${candidates.joinToString { it.title }}"
+            errors.all { it.startsWith(tr("Нет связи")) } -> errors.first()
+            candidates.size == AiProvider.builtIn.size -> tr("Ключ не подошёл ни к одной нейросети. Проверь его или выбери «Другое»")
+            candidates.size > 1 -> tr("Ключ не подошёл. Проверены: {0}", candidates.joinToString { it.title })
             else -> "${candidates.first().title}: ${errors.first()}"
         }
         return Result.failure(AiException(message))
@@ -73,14 +74,14 @@ class AiManager(context: Context) {
 
     suspend fun connectCustom(title: String, baseUrl: String, model: String, key: String, port: Int? = null, kind: String = "custom"): Result<AiProvider> {
         val raw = baseUrl.trim()
-        if (raw.isBlank()) return Result.failure(AiException("Укажи адрес сервера"))
+        if (raw.isBlank()) return Result.failure(AiException(tr("Укажи адрес сервера")))
         val url = normalizeUrl(raw, port)
         val cleanKey = key.trim().removePrefix("Bearer ").trim()
         val hasPath = url.substringAfter("://").contains('/')
         val candidates = if (hasPath) listOf(url) else listOf("$url/v1", url)
         var failure: Exception? = null
         for (candidate in candidates) {
-            val item = CustomAi(kind + "_" + System.currentTimeMillis().toString(36), title.trim().ifBlank { "Другое" }, candidate, model.trim())
+            val item = CustomAi(kind + "_" + System.currentTimeMillis().toString(36), title.trim().ifBlank { tr("Другое") }, candidate, model.trim())
             val provider = item.provider()
             try {
                 val models = AiClient.listModels(provider, cleanKey.ifBlank { "none" })
@@ -93,7 +94,7 @@ class AiManager(context: Context) {
                 if (failure == null) failure = e
             }
         }
-        return Result.failure(failure ?: AiException("Не получилось"))
+        return Result.failure(failure ?: AiException(tr("Не получилось")))
     }
 
     private fun normalizeUrl(raw: String, port: Int? = null): String {
@@ -146,12 +147,12 @@ class AiManager(context: Context) {
             remember(provider, models)
             _checks.value = _checks.value + (provider.id to KeyCheck.Ok(models.size))
         } catch (e: Exception) {
-            _checks.value = _checks.value + (provider.id to KeyCheck.Failed(e.message ?: "Не удалось проверить ключ"))
+            _checks.value = _checks.value + (provider.id to KeyCheck.Failed(e.message ?: tr("Не удалось проверить ключ")))
         }
     }
 
     fun chat(provider: AiProvider, model: String, system: String, messages: List<ChatMessage>): Flow<String> {
-        val key = vault.get(provider) ?: throw AiException("Нет ключа для ${provider.title}")
+        val key = vault.get(provider) ?: throw AiException(tr("Нет ключа для {0}", provider.title))
         return AiClient.streamChat(provider, key, model, system, messages)
     }
 }

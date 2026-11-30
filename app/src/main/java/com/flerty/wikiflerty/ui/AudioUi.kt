@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -104,9 +105,9 @@ fun audioLeft(ms: Long): String {
     val m = (ms / 60_000).coerceAtLeast(0)
     val h = m / 60
     return when {
-        h > 0 -> "$h ч ${m % 60} мин"
-        m > 0 -> "$m мин"
-        else -> "меньше минуты"
+        h > 0 -> tr("{0} ч {1} мин", h, m % 60)
+        m > 0 -> tr("{0} мин", m)
+        else -> tr("меньше минуты")
     }
 }
 
@@ -157,7 +158,7 @@ fun AudioShelf(modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(AppIcons.Headphones, null, tint = AppColors.Accent, modifier = Modifier.size(17.dp))
-            Text("Аудиокниги", color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(tr("Аудиокниги"), color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Text("${books.size}", color = AppColors.Faint, fontSize = 12.sp)
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -197,7 +198,7 @@ private fun AudioCard(book: Audiobook, playing: Boolean, onClick: () -> Unit) {
         Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(AppColors.Line)) {
             Box(Modifier.fillMaxWidth(book.progress.coerceAtLeast(0.02f)).height(4.dp).background(AppColors.Accent, CircleShape))
         }
-        Text("осталось " + audioLeft(book.totalMs - book.elapsedMs), color = AppColors.Faint, fontSize = 11.sp, maxLines = 1)
+        Text(tr("осталось ") + audioLeft(book.totalMs - book.elapsedMs), color = AppColors.Faint, fontSize = 11.sp, maxLines = 1)
     }
 }
 
@@ -214,7 +215,7 @@ private fun AudioAddCard(onClick: () -> Unit) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(AppIcons.Plus, null, tint = AppColors.Accent, modifier = Modifier.size(22.dp))
-            Text("Аудиокнига", color = AppColors.Accent, fontSize = 12.sp)
+            Text(tr("Аудиокнига"), color = AppColors.Accent, fontSize = 12.sp)
         }
     }
 }
@@ -227,7 +228,7 @@ fun AudioImportHost() {
     fun done(b: Audiobook?) {
         AudioNav.busy = false
         if (b == null) {
-            android.widget.Toast.makeText(context, "Не нашлось аудиофайлов", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(context, tr("Не нашлось аудиофайлов"), android.widget.Toast.LENGTH_LONG).show()
         } else {
             app.audio.open(b.id, play = false)
             AudioNav.player = true
@@ -246,14 +247,14 @@ fun AudioImportHost() {
         }
     }
     if (AudioNav.importing) {
-        AppSheet(onDismiss = { AudioNav.importing = false }, title = "Аудиокнига") {
+        AppSheet(onDismiss = { AudioNav.importing = false }, title = tr("Аудиокнига")) {
             val close = sheetClose { AudioNav.importing = false }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                AudioChoice(AppIcons.Folder, "Папка", "Все аудиофайлы из папки — по порядку") {
+                AudioChoice(AppIcons.Folder, tr("Папка"), tr("Все аудиофайлы из папки — по порядку")) {
                     close()
                     runCatching { folder.launch(null) }
                 }
-                AudioChoice(AppIcons.Headphones, "Файлы", "MP3, M4B, M4A, OGG, FLAC — один или несколько") {
+                AudioChoice(AppIcons.Headphones, tr("Файлы"), tr("MP3, M4B, M4A, OGG, FLAC — один или несколько")) {
                     close()
                     runCatching { files.launch(arrayOf("audio/*")) }
                 }
@@ -261,11 +262,11 @@ fun AudioImportHost() {
         }
     }
     if (AudioNav.busy) {
-        AppSheet(onDismiss = {}, title = "Добавляю аудиокнигу") {
+        AppSheet(onDismiss = {}, title = tr("Добавляю аудиокнигу")) {
             Row(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 KitSpinner(Modifier.size(22.dp))
                 Spacer(Modifier.width(12.dp))
-                Text("Читаю главы и обложку…", color = AppColors.Muted, fontSize = 13.sp)
+                Text(tr("Читаю главы и обложку…"), color = AppColors.Muted, fontSize = 13.sp)
             }
         }
     }
@@ -320,7 +321,7 @@ fun AudioMiniPlayer(modifier: Modifier = Modifier) {
                 Box(
                     Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Close, pressedScale = 0.88f) { app.audio.close() },
                     contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.Close, "Закрыть плеер", tint = AppColors.Faint, modifier = Modifier.size(17.dp)) }
+                ) { Icon(AppIcons.Close, tr("Закрыть плеер"), tint = AppColors.Faint, modifier = Modifier.size(17.dp)) }
             }
             Box(Modifier.fillMaxWidth().height(3.dp).background(AppColors.Line)) {
                 Box(Modifier.fillMaxWidth(progress).height(3.dp).background(AppColors.Accent))
@@ -336,7 +337,7 @@ private fun PlayButton(playing: Boolean, size: Dp, onClick: () -> Unit) {
             .size(size)
             .liveClick(CircleShape, sound = if (playing) FeedbackSound.Pause else FeedbackSound.Play, pressedScale = 0.88f, onClick = onClick)
             .background(AppColors.Accent, CircleShape)
-            .semantics { contentDescription = if (playing) "Пауза" else "Слушать" },
+            .semantics { contentDescription = if (playing) tr("Пауза") else tr("Слушать") },
         contentAlignment = Alignment.Center,
     ) {
         AnimatedContent(
@@ -367,11 +368,11 @@ fun AudioPlayerHost() {
         AudioMain(book) { panel = it }
         if (panel != AudioPanel.Main) {
             val title = when (panel) {
-                AudioPanel.Chapters -> "Главы"
-                AudioPanel.Speed -> "Скорость"
-                AudioPanel.Sleep -> "Таймер сна"
-                AudioPanel.Link -> "Текст этой книги"
-                AudioPanel.Delete -> "Убрать аудиокнигу?"
+                AudioPanel.Chapters -> tr("Главы")
+                AudioPanel.Speed -> tr("Скорость")
+                AudioPanel.Sleep -> tr("Таймер сна")
+                AudioPanel.Link -> tr("Текст этой книги")
+                AudioPanel.Delete -> tr("Убрать аудиокнигу?")
                 AudioPanel.Main -> ""
             }
             AppSheet(onDismiss = { panel = AudioPanel.Main }, title = title) {
@@ -406,7 +407,7 @@ private fun AudioMain(book: Audiobook, open: (AudioPanel) -> Unit) {
             Text(book.title, color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val length = (end - start).coerceAtLeast(1)
             Text(
-                (chapter?.title.orEmpty()) + " · " + audioTime(global - start) + " из " + audioTime(length),
+                (chapter?.title.orEmpty()) + " · " + audioTime(global - start) + tr(" из ") + audioTime(length),
                 color = AppColors.Muted,
                 fontSize = 12.sp,
                 maxLines = 1,
@@ -435,32 +436,32 @@ private fun AudioMain(book: Audiobook, open: (AudioPanel) -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RoundTool(AppIcons.SkipPrev, "Предыдущая глава", FeedbackSound.SkipBack, size = 44.dp) { app.audio.prevChapter() }
-            RoundTool(AppIcons.Rewind, "Назад на 15 секунд", FeedbackSound.SkipBack, label = "15", size = 48.dp) { app.audio.skip(-15_000) }
+            RoundTool(AppIcons.SkipPrev, tr("Предыдущая глава"), FeedbackSound.SkipBack, size = 44.dp) { app.audio.prevChapter() }
+            RoundTool(AppIcons.Rewind, tr("Назад на 15 секунд"), FeedbackSound.SkipBack, label = "15", size = 48.dp) { app.audio.skip(-15_000) }
             PlayButton(state.playing, 64.dp) { app.audio.toggle() }
-            RoundTool(AppIcons.FastForward, "Вперёд на 30 секунд", FeedbackSound.SkipNext, label = "30", size = 48.dp) { app.audio.skip(30_000) }
-            RoundTool(AppIcons.SkipNext, "Следующая глава", FeedbackSound.SkipNext, size = 44.dp) { app.audio.nextChapter() }
+            RoundTool(AppIcons.FastForward, tr("Вперёд на 30 секунд"), FeedbackSound.SkipNext, label = "30", size = 48.dp) { app.audio.skip(30_000) }
+            RoundTool(AppIcons.SkipNext, tr("Следующая глава"), FeedbackSound.SkipNext, size = 44.dp) { app.audio.nextChapter() }
         }
         state.error?.let { HintNote(it, AppIcons.Info) }
         androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 2.dp)) {
-            item { FrameTool(AppIcons.Speed, "Скорость", "%.2f×".format(state.speed).replace(".00", "").replace(",00", "")) { open(AudioPanel.Speed) } }
+            item { FrameTool(AppIcons.Speed, tr("Скорость"), "%.2f×".format(state.speed).replace(".00", "").replace(",00", "")) { open(AudioPanel.Speed) } }
             item {
-                val left = if (state.sleepAt > 0) audioLeft(state.sleepAt - System.currentTimeMillis()) else if (state.sleepChapter) "глава" else null
-                FrameTool(AppIcons.Moon, "Таймер сна", left, active = left != null) { open(AudioPanel.Sleep) }
+                val left = if (state.sleepAt > 0) audioLeft(state.sleepAt - System.currentTimeMillis()) else if (state.sleepChapter) tr("глава") else null
+                FrameTool(AppIcons.Moon, tr("Таймер сна"), left, active = left != null) { open(AudioPanel.Sleep) }
             }
             item {
                 val near = app.audio.markNear(book, state.track, state.positionMs) != null
                 MarkTool(near) {
                     val added = app.audio.toggleMark()
-                    android.widget.Toast.makeText(app, if (added) "Закладка на " + audioTime(app.audio.positionNow()) else "Закладка убрана", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(app, if (added) tr("Закладка на ") + audioTime(app.audio.positionNow()) else tr("Закладка убрана"), android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
-            item { FrameTool(AppIcons.Toc, "Главы", null) { open(AudioPanel.Chapters) } }
+            item { FrameTool(AppIcons.Toc, tr("Главы"), null) { open(AudioPanel.Chapters) } }
             if (book.bookId != null && app.audioSync.has(book.id)) {
-                item { FrameTool(AppIcons.Book, "Текст", null, sound = FeedbackSound.Read) { AudioNav.openText = book.id } }
+                item { FrameTool(AppIcons.Book, tr("Текст"), null, sound = FeedbackSound.Read) { AudioNav.openText = book.id } }
             }
-            item { FrameTool(AppIcons.Link, "Книга", null, active = book.bookId != null) { open(AudioPanel.Link) } }
-            item { FrameTool(AppIcons.Trash, "Удалить", null, sound = FeedbackSound.Trash) { open(AudioPanel.Delete) } }
+            item { FrameTool(AppIcons.Link, tr("Книга"), null, active = book.bookId != null) { open(AudioPanel.Link) } }
+            item { FrameTool(AppIcons.Trash, tr("Удалить"), null, sound = FeedbackSound.Trash) { open(AudioPanel.Delete) } }
         }
     }
 }
@@ -536,7 +537,7 @@ private fun WaveSeek(value: Float, seed: Int, onDrag: (Float) -> Unit, onDone: (
         Modifier
             .fillMaxWidth()
             .height(34.dp)
-            .semantics { contentDescription = "Позиция в главе" }
+            .semantics { contentDescription = tr("Позиция в главе") }
             .pointerInput(Unit) {
                 detectTapGestures { p ->
                     latestDrag((p.x / size.width).coerceIn(0f, 1f))
@@ -594,7 +595,7 @@ private fun MarkTool(on: Boolean, onClick: () -> Unit) {
             .liveClick(shape, sound = FeedbackSound.Bookmark, pressedScale = 0.9f, onClick = onClick)
             .fieldSurface(shape, selected = on)
             .background(fill, shape)
-            .semantics { contentDescription = if (on) "Убрать закладку" else "Поставить закладку" },
+            .semantics { contentDescription = if (on) tr("Убрать закладку") else tr("Поставить закладку") },
         contentAlignment = Alignment.Center,
     ) {
         Icon(AppIcons.Bookmark, null, tint = tint, modifier = Modifier.size(19.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value })
@@ -635,7 +636,7 @@ private fun FrameTool(icon: ImageVector, description: String, value: String?, ac
 private fun PanelHeader(title: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(40.dp).liveClick(CircleShape, sound = FeedbackSound.Back, pressedScale = 0.88f, onClick = onBack), contentAlignment = Alignment.Center) {
-            Icon(AppIcons.Back, "Назад", tint = AppColors.Text, modifier = Modifier.size(18.dp))
+            Icon(AppIcons.Back, tr("Назад"), tint = AppColors.Text, modifier = Modifier.size(18.dp))
         }
         Text(title, color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
@@ -650,7 +651,7 @@ private fun AudioChapters(book: Audiobook, onBack: () -> Unit) {
     val heights = remember(book.id, book.chapters, book.tracks) { spineHeights(book) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (book.marks.isNotEmpty()) {
-            Text("Закладки", color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+            Text(tr("Закладки"), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
             Ribbon(book.marks, key = { "${it.track}:${it.ms}:${it.at}" }, preview = 5, maxHeight = 300.dp, spacing = 4.dp) { _, m ->
                 val at = book.offsetOf(m.track) + m.ms
                 val title = book.chapters.getOrNull(book.chapterAt(m.track, m.ms))?.title.orEmpty()
@@ -659,7 +660,7 @@ private fun AudioChapters(book: Audiobook, onBack: () -> Unit) {
                     onBack()
                 }
             }
-            Text("Главы", color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            Text(tr("Главы"), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         }
         book.chapters.forEachIndexed { i, c ->
             val on = i == current
@@ -782,7 +783,7 @@ private fun AudioSpeed(speed: Float, onBack: () -> Unit) {
                 Text(speedLabel(SpeedOptions[i]), color = AppColors.Accent, fontSize = 40.sp, fontWeight = FontWeight.Bold)
             }
         }
-        AppButton("Готово", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Confirm) { onBack() }
+        AppButton(tr("Готово"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Confirm) { onBack() }
     }
 }
 
@@ -790,7 +791,7 @@ private fun AudioSpeed(speed: Float, onBack: () -> Unit) {
 private fun AudioSleep(onBack: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
     val state by app.audio.state.collectAsStateWithLifecycle()
-    val options = listOf(15 to "15 минут", 30 to "30 минут", 45 to "45 минут", 60 to "1 час", -1 to "До конца главы", 0 to "Выключить")
+    val options = listOf(15 to tr("15 минут"), 30 to tr("30 минут"), 45 to tr("45 минут"), 60 to tr("1 час"), -1 to tr("До конца главы"), 0 to tr("Выключить"))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (m, label) ->
             val on = when {
@@ -813,10 +814,10 @@ private fun AudioLink(book: Audiobook, onBack: () -> Unit) {
     val words = remember(book.title) { book.title.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 } }
     val books = remember(library) { library.filter { !it.paper && !it.isPdf } }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        HintNote("Свяжи аудиокнигу с её текстом из библиотеки — по нему появится подсветка во время прослушивания.", AppIcons.Link)
+        HintNote(tr("Свяжи аудиокнигу с её текстом из библиотеки — по нему появится подсветка во время прослушивания."), AppIcons.Link)
         if (book.bookId != null) AudioSyncCard(book)
         BookPickList(
-            title = "Текст аудиокниги",
+            title = tr("Текст аудиокниги"),
             books = books,
             selected = listOfNotNull(book.bookId),
             onToggle = { b ->
@@ -837,8 +838,8 @@ private fun AudioLink(book: Audiobook, onBack: () -> Unit) {
 private fun AudioDelete(book: Audiobook, onBack: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        HintNote("Аудиокнига пропадёт из библиотеки. Сами файлы на телефоне останутся.", AppIcons.Trash)
-        AppButton("Убрать", primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Trash) {
+        HintNote(tr("Аудиокнига пропадёт из библиотеки. Сами файлы на телефоне останутся."), AppIcons.Trash)
+        AppButton(tr("Убрать"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Trash) {
             if (app.audio.state.value.bookId == book.id) app.audio.close()
             app.audiobooks.remove(book.id)
             AudioNav.player = false
@@ -1000,7 +1001,7 @@ fun AudioPlank(modifier: Modifier = Modifier) {
                             app.audio.open(b.id, play = false)
                             AudioNav.player = true
                         }
-                        .semantics(mergeDescendants = true) { contentDescription = "Аудиокнига «${b.title}»" },
+                        .semantics(mergeDescendants = true) { contentDescription = tr("Аудиокнига «{0}»", b.title) },
                 ) {
                     AudioCover(b.id, b.title, Modifier.fillMaxSize(), 10.dp)
                     Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color.Black.copy(alpha = 0.35f))) {
@@ -1020,12 +1021,12 @@ fun AudioPlank(modifier: Modifier = Modifier) {
             Box(
                 Modifier.size(78.dp).liveClick(addShape, sound = FeedbackSound.Add, pressedScale = 0.92f) { AudioNav.importing = true }
                     .border(1.5.dp, AppColors.Accent.copy(alpha = 0.4f), addShape)
-                    .semantics { contentDescription = "Добавить аудиокнигу" },
+                    .semantics { contentDescription = tr("Добавить аудиокнигу") },
                 contentAlignment = Alignment.Center,
             ) { Icon(AppIcons.Plus, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
         }
         Spacer(Modifier.height(2.dp))
-        Plank("Аудиокниги · ${books.size}", false, null)
+        Plank(tr("Аудиокниги · {0}", books.size), false, null)
     }
 }
 
@@ -1056,7 +1057,7 @@ fun AudioContinueStrip(modifier: Modifier = Modifier) {
             Text(b.title, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Icon(AppIcons.Headphones, null, tint = AppColors.Accent, modifier = Modifier.size(12.dp))
-                Text((chapter?.title.orEmpty()) + " · осталось " + audioLeft(((b.totalMs - global) / state.speed).toLong()), color = AppColors.Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text((chapter?.title.orEmpty()) + tr(" · осталось ") + audioLeft(((b.totalMs - global) / state.speed).toLong()), color = AppColors.Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(AppColors.Accent.copy(alpha = 0.2f))) {
                 Box(Modifier.fillMaxWidth(progress).height(3.dp).background(AppColors.Accent, CircleShape))
@@ -1066,7 +1067,7 @@ fun AudioContinueStrip(modifier: Modifier = Modifier) {
         Box(
             Modifier.size(32.dp).liveClick(CircleShape, sound = FeedbackSound.Close, pressedScale = 0.86f) { app.audio.close() },
             contentAlignment = Alignment.Center,
-        ) { Icon(AppIcons.Close, "Закрыть плеер", tint = AppColors.Faint, modifier = Modifier.size(15.dp)) }
+        ) { Icon(AppIcons.Close, tr("Закрыть плеер"), tint = AppColors.Faint, modifier = Modifier.size(15.dp)) }
     }
 }
 
@@ -1092,7 +1093,7 @@ private fun AudioSyncCard(book: Audiobook) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (done) "Готово" else "Сопоставление", color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(if (done) tr("Готово") else tr("Сопоставление"), color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             androidx.compose.animation.AnimatedContent(
                 targetState = when {
                     done -> "ok"
@@ -1104,7 +1105,7 @@ private fun AudioSyncCard(book: Audiobook) {
             ) { mode ->
                 when (mode) {
                     "ok" -> Text(
-                        "совпало $coverage%",
+                        tr("совпало {0}%", coverage),
                         color = AppColors.Good,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -1117,28 +1118,28 @@ private fun AudioSyncCard(book: Audiobook) {
         }
         SyncShelf(fill, pulse = running && st?.stage == "match")
         val (icon, line) = when {
-            st?.stage == "model" -> AppIcons.Download to "скачиваю распознавание речи"
-            st?.stage == "listen" -> AppIcons.Headphones to "слушаю аудио"
-            st?.stage == "match" -> AppIcons.Search to "сверяю с текстом"
+            st?.stage == "model" -> AppIcons.Download to tr("скачиваю распознавание речи")
+            st?.stage == "listen" -> AppIcons.Headphones to tr("слушаю аудио")
+            st?.stage == "match" -> AppIcons.Search to tr("сверяю с текстом")
             st?.stage == "error" -> AppIcons.Info to st.message
-            done -> AppIcons.Check to "$count ${countWord(count, "предложение", "предложения", "предложений")} с подсветкой"
-            else -> AppIcons.Link to "ещё не сделано"
+            done -> AppIcons.Check to tr("{0} {1} с подсветкой", count, countWord(count, tr("предложение"), tr("предложения"), tr("предложений")))
+            else -> AppIcons.Link to tr("ещё не сделано")
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(icon, null, tint = if (st?.stage == "error") AppColors.Accent else if (done) AppColors.Good else AppColors.Accent, modifier = Modifier.size(14.dp))
             Text(line, color = if (st?.stage == "error") AppColors.Accent else AppColors.Muted, fontSize = 12.sp)
         }
         if (running) {
-            AppButton("Остановить", primary = false, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Close) { app.audioSync.cancel(book.id) }
+            AppButton(tr("Остановить"), primary = false, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Close) { app.audioSync.cancel(book.id) }
         } else {
             if (!has) {
                 HintNote(
-                    if (com.flerty.wikiflerty.audio.AsrModel.ready(app)) "Телефон прослушает аудиокнигу без интернета и найдёт, где какое предложение. Это делается один раз."
-                    else "Телефон прослушает аудиокнигу и найдёт, где какое предложение. Один раз скачается распознавание речи — ${com.flerty.wikiflerty.audio.AsrModel.SIZE_MB} МБ, дальше всё без интернета.",
+                    if (com.flerty.wikiflerty.audio.AsrModel.ready(app)) tr("Телефон прослушает аудиокнигу без интернета и найдёт, где какое предложение. Это делается один раз.")
+                    else tr("Телефон прослушает аудиокнигу и найдёт, где какое предложение. Один раз скачается распознавание речи — {0} МБ, дальше всё без интернета.", com.flerty.wikiflerty.audio.AsrModel.SIZE_MB),
                     AppIcons.Info,
                 )
             }
-            AppButton(if (has) "Сопоставить заново" else "Сопоставить с текстом", primary = !has, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Go) {
+            AppButton(if (has) tr("Сопоставить заново") else tr("Сопоставить с текстом"), primary = !has, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Go) {
                 if (has) app.audioSync.clear(book.id)
                 app.audioSync.start(book.id)
             }
@@ -1146,15 +1147,7 @@ private fun AudioSyncCard(book: Audiobook) {
     }
 }
 
-private fun countWord(n: Int, one: String, few: String, many: String): String {
-    val m10 = n % 10
-    val m100 = n % 100
-    return when {
-        m10 == 1 && m100 != 11 -> one
-        m10 in 2..4 && m100 !in 12..14 -> few
-        else -> many
-    }
-}
+private fun countWord(n: Int, one: String, few: String, many: String): String = com.flerty.wikiflerty.Lang.plural(n, one, few, many)
 
 @Composable
 private fun SyncShelf(fill: Float, pulse: Boolean) {
@@ -1195,14 +1188,14 @@ fun rememberAudioShelf(): List<com.flerty.wikiflerty.audio.Audiobook> {
 
 private fun leftText(ms: Long): String {
     val m = (ms / 60_000).coerceAtLeast(0)
-    return if (m >= 60) "${m / 60} ч ${m % 60} м" else "$m м"
+    return if (m >= 60) tr("{0} ч {1} м", m / 60, m % 60) else tr("{0} м", m)
 }
 
 private fun chapterLine(b: com.flerty.wikiflerty.audio.Audiobook): String {
-    if (b.chapters.isEmpty()) return "Часть ${b.track + 1} из ${b.tracks.size.coerceAtLeast(1)}"
+    if (b.chapters.isEmpty()) return tr("Часть {0} из {1}", b.track + 1, b.tracks.size.coerceAtLeast(1))
     val i = b.chapterAt(b.track, b.positionMs)
     val title = b.chapters.getOrNull(i)?.title.orEmpty().trim()
-    return title.ifBlank { "Глава ${i + 1} из ${b.chapters.size}" }
+    return title.ifBlank { tr("Глава {0} из {1}", i + 1, b.chapters.size) }
 }
 
 @Composable
@@ -1214,7 +1207,7 @@ fun LibrarySectionLabel(icon: ImageVector, title: String, count: Int, modifier: 
         Box(Modifier.weight(1f).height(1.dp).background(AppColors.Line))
         if (onAdd != null) {
             Box(
-                Modifier.size(30.dp).liveClick(CircleShape, sound = FeedbackSound.Add, pressedScale = 0.88f, onClick = onAdd).semantics { contentDescription = "Добавить аудиокнигу" },
+                Modifier.size(30.dp).liveClick(CircleShape, sound = FeedbackSound.Add, pressedScale = 0.88f, onClick = onAdd).semantics { contentDescription = tr("Добавить аудиокнигу") },
                 contentAlignment = Alignment.Center,
             ) { Icon(AppIcons.Plus, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp)) }
         }
@@ -1258,7 +1251,7 @@ fun AudioGridCell(b: com.flerty.wikiflerty.audio.Audiobook, modifier: Modifier =
                 app.audio.open(b.id, play = false)
                 AudioNav.player = true
             }
-            .semantics(mergeDescendants = true) { contentDescription = "Аудиокнига «${b.title}»" },
+            .semantics(mergeDescendants = true) { contentDescription = tr("Аудиокнига «{0}»", b.title) },
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(shape)) {
@@ -1324,10 +1317,10 @@ fun AudioListBlock(books: List<com.flerty.wikiflerty.audio.Audiobook>, modifier:
         ) {
             AudioCover(current.id, current.title, Modifier.size(76.dp), 10.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(if (playing) "СЕЙЧАС ИГРАЕТ" else "ПРОДОЛЖИТЬ СЛУШАТЬ", color = AppColors.Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(if (playing) tr("СЕЙЧАС ИГРАЕТ") else tr("ПРОДОЛЖИТЬ СЛУШАТЬ"), color = AppColors.Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Text(current.title, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    "${chapterLine(current)} · осталось ${leftText(((current.totalMs - current.elapsedMs) / current.speed.coerceAtLeast(0.25f)).toLong())}",
+                    tr("{0} · осталось {1}", chapterLine(current), leftText(((current.totalMs - current.elapsedMs) / current.speed.coerceAtLeast(0.25f)).toLong())),
                     color = AppColors.Muted,
                     fontSize = 10.5.sp,
                     maxLines = 1,
@@ -1359,7 +1352,7 @@ fun AudioListBlock(books: List<com.flerty.wikiflerty.audio.Audiobook>, modifier:
                             .size(32.dp)
                             .liveClick(CircleShape, sound = FeedbackSound.Tap, pressedScale = 0.88f) { playPause(b) }
                             .border(1.dp, if (on) AppColors.Accent else AppColors.PanelBorder, CircleShape)
-                            .semantics { contentDescription = if (on) "Пауза" else "Слушать" },
+                            .semantics { contentDescription = if (on) tr("Пауза") else tr("Слушать") },
                         contentAlignment = Alignment.Center,
                     ) { Icon(if (on) AppIcons.Pause else AppIcons.Play, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp)) }
                 }
@@ -1377,7 +1370,7 @@ fun AudioListBlock(books: List<com.flerty.wikiflerty.audio.Audiobook>, modifier:
             Box(Modifier.size(36.dp).border(1.dp, AppColors.Accent.copy(alpha = 0.4f), appCorner(7)), contentAlignment = Alignment.Center) {
                 Icon(AppIcons.Plus, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
             }
-            Text("Добавить аудиокнигу", color = AppColors.Muted, fontSize = 12.sp)
+            Text(tr("Добавить аудиокнигу"), color = AppColors.Muted, fontSize = 12.sp)
         }
     }
 }

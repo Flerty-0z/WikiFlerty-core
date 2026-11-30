@@ -114,6 +114,7 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Lang.init(this)
         crashLog.install()
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: android.app.Activity) = account.screenShown()

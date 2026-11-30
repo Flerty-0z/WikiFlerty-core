@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -117,7 +118,7 @@ fun AvatarEditMarker(modifier: Modifier = Modifier) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch {
             val ok = withContext(Dispatchers.IO) { AccountAvatar.set(context, uri) }
-            if (!ok) Toast.makeText(context, "Не удалось открыть картинку", Toast.LENGTH_SHORT).show()
+            if (!ok) Toast.makeText(context, tr("Не удалось открыть картинку"), Toast.LENGTH_SHORT).show()
         }
     }
     Box(
@@ -126,11 +127,11 @@ fun AvatarEditMarker(modifier: Modifier = Modifier) {
             .liveClick(appCorner(11), sound = FeedbackSound.Photo, pressedScale = 0.9f, onLongClick = if (has) {
                 {
                     AccountAvatar.clear(context)
-                    Toast.makeText(context, "Аватар убран", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, tr("Аватар убран"), Toast.LENGTH_SHORT).show()
                 }
             } else null) { pick.launch("image/*") }
             .background(AppColors.AccentSoft, appCorner(11))
             .border(1.dp, AppColors.Accent.copy(alpha = 0.3f), appCorner(11)),
         contentAlignment = Alignment.Center,
-    ) { Icon(AppIcons.Pencil, "Сменить аватар", tint = AppColors.Accent, modifier = Modifier.size(17.dp)) }
+    ) { Icon(AppIcons.Pencil, tr("Сменить аватар"), tint = AppColors.Accent, modifier = Modifier.size(17.dp)) }
 }

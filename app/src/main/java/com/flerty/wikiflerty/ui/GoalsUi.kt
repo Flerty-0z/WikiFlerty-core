@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -51,7 +52,7 @@ import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
 
 private val GoalYellow = Color(0xFFF2C14E)
-private val WeekLetters = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+private val WeekLetters = listOf(tr("Пн"), tr("Вт"), tr("Ср"), tr("Чт"), tr("Пт"), tr("Сб"), tr("Вс"))
 
 @Composable
 fun GoalHeader(icon: ImageVector, title: String, onEdit: () -> Unit) {
@@ -65,7 +66,7 @@ fun GoalHeader(icon: ImageVector, title: String, onEdit: () -> Unit) {
         Box(
             Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Edit, pressedScale = 0.88f, onClick = onEdit).fieldSurface(CircleShape),
             contentAlignment = Alignment.Center,
-        ) { Icon(AppIcons.Pencil, "Изменить", tint = AppColors.Muted, modifier = Modifier.size(16.dp)) }
+        ) { Icon(AppIcons.Pencil, tr("Изменить"), tint = AppColors.Muted, modifier = Modifier.size(16.dp)) }
     }
 }
 

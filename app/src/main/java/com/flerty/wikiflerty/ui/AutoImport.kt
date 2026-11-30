@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -258,12 +259,12 @@ internal fun AutoImportRow(modifier: Modifier = Modifier) {
                     }
                 }
                 Column(Modifier.weight(1f).padding(start = 12.dp), horizontalAlignment = Alignment.End) {
-                    Text("Автоимпорт", color = AppColors.Text, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(tr("Автоимпорт"), color = AppColors.Text, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     AnimatedContent(
                         when {
-                            !on -> "Выбери папку"
-                            busy -> "ищу новые…"
-                            else -> "${info.count} " + StatsCalc.plural(info.count, "книга", "книги", "книг") + " · следит"
+                            !on -> tr("Выбери папку")
+                            busy -> tr("ищу новые…")
+                            else -> "${info.count} " + StatsCalc.plural(info.count, tr("книга"), tr("книги"), tr("книг")) + tr(" · следит")
                         },
                         transitionSpec = { fadeIn(Motion.fade(200)) togetherWith fadeOut(Motion.fade(140)) },
                         label = "auto-sub",
@@ -275,22 +276,22 @@ internal fun AutoImportRow(modifier: Modifier = Modifier) {
             Box(Modifier.padding(top = 12.dp, bottom = 10.dp).fillMaxWidth().height(1.dp).background(AppColors.Line))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (on) "При запуске" else "Новые книги добавятся сами",
+                    if (on) tr("При запуске") else tr("Новые книги добавятся сами"),
                     color = AppColors.Muted,
                     fontSize = 11.5.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Text(if (on) "Сменить ›" else "Выбрать ›", color = accentText, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(if (on) tr("Сменить ›") else tr("Выбрать ›"), color = accentText, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
             if (on) {
                 val shelvesOn by AutoImport.shelves.collectAsState()
                 Box(Modifier.padding(top = 10.dp, bottom = 8.dp).fillMaxWidth().height(1.dp).background(AppColors.Line))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Полки по папкам", color = AppColors.Text, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        Text("Каждая подпапка станет полкой", color = AppColors.Faint, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(tr("Полки по папкам"), color = AppColors.Text, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text(tr("Каждая подпапка станет полкой"), color = AppColors.Faint, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     KitSwitch(shelvesOn, { AutoImport.setShelves(app, it) })
                 }
@@ -325,13 +326,13 @@ internal fun AutoImportRow(modifier: Modifier = Modifier) {
         ) {
             Icon(AppIcons.Folder, null, tint = accentText, modifier = Modifier.size(13.dp))
             AnimatedContent(folder, transitionSpec = { fadeIn(Motion.fade(200)) togetherWith fadeOut(Motion.fade(140)) }, label = "auto-tab") { f ->
-                Text(if (f == null) "Папка" else folderLabel(f), color = accentText, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 180.dp))
+                Text(if (f == null) tr("Папка") else folderLabel(f), color = accentText, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 180.dp))
             }
             androidx.compose.animation.AnimatedVisibility(on, enter = fadeIn(Motion.fade(200)) + scaleIn(Motion.tween(220), initialScale = 0.6f), exit = fadeOut(Motion.fade(140)) + scaleOut(Motion.tween(160), targetScale = 0.6f)) {
                 Box(
                     Modifier.size(22.dp).liveClick(CircleShape, sound = FeedbackSound.Close, pressedScale = 0.85f) { AutoImport.set(context, null) },
                     contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.Close, "Выключить автоимпорт", tint = AppColors.Muted, modifier = Modifier.size(11.dp)) }
+                ) { Icon(AppIcons.Close, tr("Выключить автоимпорт"), tint = AppColors.Muted, modifier = Modifier.size(11.dp)) }
             }
         }
     }

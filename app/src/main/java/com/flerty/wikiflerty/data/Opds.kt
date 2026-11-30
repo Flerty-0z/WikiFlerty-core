@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.data
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.util.Base64
 import java.io.File
@@ -115,7 +116,7 @@ class OpdsStore(private val context: Context) {
         val (body, finalUrl) = get(catalog, url, "application/atom+xml, application/xml;q=0.9, */*;q=0.5")
         val text = body.toString(Charsets.UTF_8)
         if (text.trimStart().startsWith("<!DOCTYPE html", true) || text.trimStart().startsWith("<html", true)) {
-            throw OpdsException("По этому адресу сайт, а не каталог OPDS")
+            throw OpdsException(tr("По этому адресу сайт, а не каталог OPDS"))
         }
         val feed = parse(text, finalUrl)
         val template = feed.search?.let { resolveSearch(catalog, it) }
@@ -153,10 +154,10 @@ class OpdsStore(private val context: Context) {
 
     suspend fun download(catalog: OpdsCatalog, link: OpdsLink, name: String, format: String): File = withContext(Dispatchers.IO) {
         val (body, _) = get(catalog, link.href, "*/*", limit = 200L * 1024 * 1024)
-        if (body.size < 64) throw OpdsException("Каталог отдал пустой файл")
+        if (body.size < 64) throw OpdsException(tr("Каталог отдал пустой файл"))
         val head = String(body, 0, minOf(body.size, 200), Charsets.ISO_8859_1).trimStart()
         if (head.startsWith("<!DOCTYPE html", true) || head.startsWith("<html", true)) {
-            throw OpdsException("Каталог не отдал файл — возможно, нужен вход")
+            throw OpdsException(tr("Каталог не отдал файл — возможно, нужен вход"))
         }
         val dir = File(context.cacheDir, "opds").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
@@ -185,29 +186,29 @@ class OpdsStore(private val context: Context) {
                 val code = try {
                     conn.responseCode
                 } catch (e: java.net.UnknownHostException) {
-                    throw OpdsException("Нет связи с каталогом")
+                    throw OpdsException(tr("Нет связи с каталогом"))
                 } catch (e: java.net.SocketTimeoutException) {
-                    throw OpdsException("Каталог долго не отвечает")
+                    throw OpdsException(tr("Каталог долго не отвечает"))
                 } catch (e: javax.net.ssl.SSLException) {
-                    throw OpdsException("Не удалось установить защищённое соединение")
+                    throw OpdsException(tr("Не удалось установить защищённое соединение"))
                 } catch (e: java.io.IOException) {
-                    throw OpdsException("Нет связи с каталогом")
+                    throw OpdsException(tr("Нет связи с каталогом"))
                 }
                 if (code in 300..399) {
-                    val loc = conn.getHeaderField("Location") ?: throw OpdsException("Каталог перенаправил в никуда")
+                    val loc = conn.getHeaderField("Location") ?: throw OpdsException(tr("Каталог перенаправил в никуда"))
                     current = URL(URL(current), loc).toString()
                     return@repeat
                 }
-                if (code == 401 || code == 403) throw OpdsException(if (catalog.user.isBlank()) "Каталог просит логин и пароль" else "Логин или пароль не подошли")
-                if (code == 404) throw OpdsException("Страница каталога не найдена")
+                if (code == 401 || code == 403) throw OpdsException(if (catalog.user.isBlank()) tr("Каталог просит логин и пароль") else tr("Логин или пароль не подошли"))
+                if (code == 404) throw OpdsException(tr("Страница каталога не найдена"))
                 if ((code == 503 || code == 429 || code == 502) && !retried) {
                     retried = true
                     Thread.sleep(1500)
                     return@repeat
                 }
-                if (code == 503 || code == 502) throw OpdsException("Каталог сейчас недоступен — попробуй позже")
-                if (code == 429) throw OpdsException("Каталог просит подождать — слишком много запросов")
-                if (code !in 200..299) throw OpdsException("Каталог ответил ошибкой $code")
+                if (code == 503 || code == 502) throw OpdsException(tr("Каталог сейчас недоступен — попробуй позже"))
+                if (code == 429) throw OpdsException(tr("Каталог просит подождать — слишком много запросов"))
+                if (code !in 200..299) throw OpdsException(tr("Каталог ответил ошибкой {0}", code))
                 val out = java.io.ByteArrayOutputStream()
                 conn.inputStream.use { input ->
                     val buf = ByteArray(32 * 1024)
@@ -216,7 +217,7 @@ class OpdsStore(private val context: Context) {
                         val n = input.read(buf)
                         if (n < 0) break
                         total += n
-                        if (total > limit) throw OpdsException("Файл слишком большой")
+                        if (total > limit) throw OpdsException(tr("Файл слишком большой"))
                         out.write(buf, 0, n)
                     }
                 }
@@ -225,7 +226,7 @@ class OpdsStore(private val context: Context) {
                 conn.disconnect()
             }
         }
-        throw OpdsException("Слишком много перенаправлений")
+        throw OpdsException(tr("Слишком много перенаправлений"))
     }
 
     companion object {
@@ -302,7 +303,7 @@ class OpdsStore(private val context: Context) {
                             val summary = stripHtml(eSummary.ifBlank { eContent })
                             entries += OpdsEntry(
                                 id = eId.ifBlank { eTitle + "|" + (files.firstOrNull()?.href ?: eNav.orEmpty()) },
-                                title = eTitle.ifBlank { "Без названия" },
+                                title = eTitle.ifBlank { tr("Без названия") },
                                 author = eAuthors.distinct().joinToString(", "),
                                 summary = summary,
                                 cover = eThumb ?: eCover,

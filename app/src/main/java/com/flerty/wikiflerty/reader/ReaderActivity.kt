@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import android.content.ActivityNotFoundException
@@ -349,7 +350,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val pending = pendingQuoteSave
         pendingQuoteSave = null
         if (granted && pending != null) saveQuote(pending.first, pending.second, pending.third)
-        else if (!granted) Toast.makeText(this, "Нет доступа к галерее", Toast.LENGTH_SHORT).show()
+        else if (!granted) Toast.makeText(this, tr("Нет доступа к галерее"), Toast.LENGTH_SHORT).show()
     }
     private var coverPath: String? = null
     private var pageSpan = 0.02
@@ -561,7 +562,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val provider = app.ai.current()
         chat.provider = provider
         chat.model = provider?.let { app.ai.settings.value.modelFor(it) }.orEmpty()
-        if (provider == null) chat.error = "Подключи нейросеть, чтобы продолжить чат"
+        if (provider == null) chat.error = tr("Подключи нейросеть, чтобы продолжить чат")
         ui.chatFromHistory = true
         ui.sheet = ReaderSheet.AiChat
     }
@@ -584,7 +585,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (uri == null) return@registerForActivityResult
         lifecycleScope.launch {
             val ok = withContext(Dispatchers.IO) { heroStore.setAvatar(bookId, id, uri) }
-            if (ok) heroUi.avatarVersion++ else Toast.makeText(this@ReaderActivity, "Не удалось открыть картинку", Toast.LENGTH_SHORT).show()
+            if (ok) heroUi.avatarVersion++ else Toast.makeText(this@ReaderActivity, tr("Не удалось открыть картинку"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -637,7 +638,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (heroUi.loading) return
         val provider = app.ai.current()
         if (provider == null) {
-            heroUi.error = "Подключи нейросеть, чтобы найти героев"
+            heroUi.error = tr("Подключи нейросеть, чтобы найти героев")
             return
         }
         heroUi.loading = true
@@ -645,17 +646,17 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         lifecycleScope.launch {
             try {
                 val text = bookTextSoFar(60_000, whole = !heroUi.noSpoilers)
-                if (text.isBlank()) throw AiException("Не удалось прочитать текст книги")
+                if (text.isBlank()) throw AiException(tr("Не удалось прочитать текст книги"))
                 val model = app.ai.settings.value.modelFor(provider)
                 val answer = StringBuilder()
                 app.ai.chat(
                     provider,
                     model,
-                    "Ты помогаешь читателю разобраться в книге. Отвечай только JSON.",
+                    tr("Ты помогаешь читателю разобраться в книге. Отвечай только JSON."),
                     listOf(ChatMessage(true, AiPrompts.heroesPrompt(text))),
                 ).collect { answer.append(it) }
                 val found = com.flerty.wikiflerty.data.HeroStore.parse(answer.toString())
-                if (found.isEmpty()) throw AiException("ИИ не нашёл героев. Попробуй ещё раз или добавь героя вручную.")
+                if (found.isEmpty()) throw AiException(tr("ИИ не нашёл героев. Попробуй ещё раз или добавь героя вручную."))
                 val custom = heroUi.heroes.filter { it.custom }
                 val known = heroUi.heroes.filter { !it.custom }.associateBy { it.name.lowercase() }
                 val merged = found.map { known[it.name.lowercase()] ?: it } + custom.filter { c -> found.none { it.name.equals(c.name, true) } }
@@ -666,7 +667,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                heroUi.error = e.message ?: "Не удалось найти героев"
+                heroUi.error = e.message ?: tr("Не удалось найти героев")
                 heroUi.searched = true
             } finally {
                 heroUi.loading = false
@@ -695,11 +696,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         heroUi.input = ""
         heroUi.current = hero
         heroContext = null
-        heroUi.place = ui.chapter?.takeIf { it.isNotBlank() }?.let { "до «${it.take(28)}»" } ?: "до ${(ui.progression * 100).roundToInt()}%"
+        heroUi.place = ui.chapter?.takeIf { it.isNotBlank() }?.let { tr("до «{0}»", it.take(28)) } ?: tr("до {0}%", (ui.progression * 100).roundToInt())
         ui.sheet = ReaderSheet.HeroChat
         val provider = app.ai.current()
         if (provider == null) {
-            hc.error = "Подключи нейросеть в настройках ИИ"
+            hc.error = tr("Подключи нейросеть в настройках ИИ")
             return
         }
         hc.provider = provider
@@ -709,7 +710,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             hc.bubbles.addAll(saved.map { AiBubble(it.fromUser, it.shown, it.sent) })
             return
         }
-        hc.bubbles.add(AiBubble(fromUser = true, shown = "", sent = "Поздоровайся со мной в своей манере — коротко, в 1–3 предложениях — и спроси, о чём я хочу поговорить."))
+        hc.bubbles.add(AiBubble(fromUser = true, shown = "", sent = tr("Поздоровайся со мной в своей манере — коротко, в 1–3 предложениях — и спроси, о чём я хочу поговорить.")))
         sendHero()
     }
 
@@ -753,13 +754,13 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     val t = answer.toString()
                     if (hc.bubbles.isNotEmpty()) hc.bubbles[hc.bubbles.lastIndex] = AiBubble(false, t, t)
                 }
-                if (answer.isEmpty()) throw AiException("Модель вернула пустой ответ. Попробуй другую модель.")
+                if (answer.isEmpty()) throw AiException(tr("Модель вернула пустой ответ. Попробуй другую модель."))
             } catch (e: CancellationException) {
                 if (answer.isEmpty()) dropEmpty(hc)
                 throw e
             } catch (e: Exception) {
                 if (answer.isEmpty()) dropEmpty(hc)
-                hc.error = e.message ?: "Не удалось получить ответ"
+                hc.error = e.message ?: tr("Не удалось получить ответ")
             } finally {
                 hc.streaming = false
                 if (answer.isNotEmpty()) {
@@ -782,11 +783,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
-            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Говори")
+            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, tr("Говори"))
         try {
             voiceInput.launch(intent)
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(this, "Голосовой ввод на телефоне недоступен", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr("Голосовой ввод на телефоне недоступен"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1113,7 +1114,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 ui.translate = current.copy(loading = false, result = r, error = null)
             }.onFailure { e ->
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                ui.translate = current.copy(loading = false, error = "Нет связи с переводчиком")
+                ui.translate = current.copy(loading = false, error = tr("Нет связи с переводчиком"))
             }
         }
     }
@@ -1143,7 +1144,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             onCopy = {
                 ui.translate?.result?.let { r ->
                     getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("WikiFlerty", r.text))
-                    Toast.makeText(this, "Скопировано", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr("Скопировано"), Toast.LENGTH_SHORT).show()
                 }
             },
             onClose = {
@@ -1210,7 +1211,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val person = peopleNow.firstOrNull { it.id == id } ?: return
         val provider = app.ai.current()
         if (provider == null) {
-            ui.personAiError = "Подключи нейросеть в настройках ИИ"
+            ui.personAiError = tr("Подключи нейросеть в настройках ИИ")
             return
         }
         ui.personAi = id
@@ -1219,16 +1220,16 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             try {
                 val text = bookTextSoFar(3_000_000)
                 val passages = withContext(Dispatchers.Default) { PersonPassages.pick(text, person.name) }
-                if (passages.isBlank()) throw AiException("В прочитанном «${person.name}» пока не встречается")
+                if (passages.isBlank()) throw AiException(tr("В прочитанном «{0}» пока не встречается", person.name))
                 val model = app.ai.settings.value.modelFor(provider)
                 val answer = StringBuilder()
                 app.ai.chat(
                     provider,
                     model,
-                    "Ты помогаешь читателю вести досье на персонажей книги. Отвечай только JSON.",
+                    tr("Ты помогаешь читателю вести досье на персонажей книги. Отвечай только JSON."),
                     listOf(ChatMessage(true, AiPrompts.characterProfile(person.name, bookTitle, bookAuthor, passages))),
                 ).collect { answer.append(it) }
-                val found = PersonPassages.parse(answer.toString()) ?: throw AiException("ИИ ответил не по форме. Попробуй ещё раз")
+                val found = PersonPassages.parse(answer.toString()) ?: throw AiException(tr("ИИ ответил не по форме. Попробуй ещё раз"))
                 val refresh = person.filled >= 4
                 app.characters.edit(id) { c ->
                     fun merge(mine: String, theirs: String) = if (theirs.isNotBlank() && (refresh || mine.isBlank())) theirs else mine
@@ -1244,7 +1245,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                ui.personAiError = e.message ?: "Не удалось заполнить профиль"
+                ui.personAiError = e.message ?: tr("Не удалось заполнить профиль")
             } finally {
                 ui.personAi = null
             }
@@ -1295,7 +1296,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     app.notes.delete(id)
                     ui.sheet = if (ui.editor?.fromList == true) ReaderSheet.Notes else null
                     ui.editor = null
-                    Toast.makeText(this@ReaderActivity, "Заметка удалена", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@ReaderActivity, tr("Заметка удалена"), Toast.LENGTH_SHORT).show()
                 }
             },
             onGoTo = { note ->
@@ -1327,7 +1328,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     val clipboard = getSystemService(ClipboardManager::class.java)
                     clipboard?.setPrimaryClip(ClipData.newPlainText("WikiFlerty", selection.text))
                     endSelection()
-                    Toast.makeText(this, "Скопировано", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr("Скопировано"), Toast.LENGTH_SHORT).show()
                 }
             },
             onSelectionAi = {
@@ -1478,10 +1479,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val at = chapterAt(locator)
         lifecycleScope.launch {
             val list = seedChapters()
-            val name = title.ifBlank { "Глава ${list.count { it.at < at } + 1}" }
+            val name = title.ifBlank { tr("Глава {0}", list.count { it.at < at } + 1) }
             val item = CustomChapter(java.util.UUID.randomUUID().toString(), name, locator.copy(title = name).toJSON().toString(), at)
             app.customToc.set(bookId, list.filterNot { kotlin.math.abs(it.at - at) < 0.00001 } + item)
-            Toast.makeText(this@ReaderActivity, "Глава добавлена в оглавление", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@ReaderActivity, tr("Глава добавлена в оглавление"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1511,7 +1512,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val dest = chapterStart(item) ?: return
         lifecycleScope.launch {
             app.bookmarks.create(bookId, dest, item.title, "")
-            Toast.makeText(this@ReaderActivity, "Закладка на начало главы", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@ReaderActivity, tr("Закладка на начало главы"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1528,11 +1529,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             val found = runCatching { ChapterFinder.find(pub, pos) }.getOrDefault(emptyList())
             tocBusy.value = false
             if (found.size < 2) {
-                Toast.makeText(this@ReaderActivity, "Главы не нашлись. Выдели заголовок → «Глава»", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@ReaderActivity, tr("Главы не нашлись. Выдели заголовок → «Глава»"), Toast.LENGTH_LONG).show()
                 return@launch
             }
             app.customToc.set(bookId, found.map { CustomChapter(java.util.UUID.randomUUID().toString(), it.title, it.locator.toJSON().toString(), it.at) })
-            Toast.makeText(this@ReaderActivity, "Нашёл глав: ${found.size}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@ReaderActivity, tr("Нашёл глав: {0}", found.size), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1713,7 +1714,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             val target = s.translateTo
             val bookLang = publication?.metadata?.language?.code
             if (bookLang != null && bookLang.substringBefore('-').equals(target.substringBefore('-'), ignoreCase = true)) {
-                ui.dualStatus = "Книга уже на этом языке. Выбери другой язык перевода"
+                ui.dualStatus = tr("Книга уже на этом языке. Выбери другой язык перевода")
                 return@launch
             }
             runCatching { navigator.evaluateJavascript(DualTranslate.SCRIPT) }
@@ -1746,13 +1747,13 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             val ai = dualUsesAi(s)
             var done = scan.items.size - missing.size
             for (batch in DualTranslate.batches(ordered, ai)) {
-                ui.dualStatus = "Перевожу главу · ${done * 100 / scan.items.size}%"
+                ui.dualStatus = tr("Перевожу главу · {0}%", done * 100 / scan.items.size)
                 val got = try {
                     dualTranslate(batch, target, ai)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    ui.dualStatus = "Нет связи с переводчиком. Перевод продолжится при следующем открытии главы"
+                    ui.dualStatus = tr("Нет связи с переводчиком. Перевод продолжится при следующем открытии главы")
                     return@launch
                 }
                 batch.forEach { p -> got[p.key]?.let { cache[DualCache.key(p.text)] = it } }
@@ -1777,7 +1778,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             val text = got[key]
             if (text.isNullOrBlank()) {
                 runCatching { navigator.evaluateJavascript("window.__wfDual && window.__wfDual.fail($key)") }
-                Toast.makeText(this@ReaderActivity, "Нет связи с переводчиком", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ReaderActivity, tr("Нет связи с переводчиком"), Toast.LENGTH_SHORT).show()
                 return@launch
             }
             if (dualHref == href) {
@@ -1867,7 +1868,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         lifecycleScope.launch {
             val built = withContext(Dispatchers.Default) { runCatching { buildSpeed(pub, start) }.getOrNull() }
             if (built == null || built.words.isEmpty()) {
-                Toast.makeText(this@ReaderActivity, "Здесь нет текста для скорочтения", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ReaderActivity, tr("Здесь нет текста для скорочтения"), Toast.LENGTH_SHORT).show()
                 return@launch
             }
             speedSession = built
@@ -2009,7 +2010,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         search.searched = false
         search.running = true
         if (!BookSearch.searchable(publication)) {
-            search.error = "В этой книге поиск недоступен"
+            search.error = tr("В этой книге поиск недоступен")
             search.running = false
             return
         }
@@ -2325,7 +2326,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 }
             }
             if (opened.isFailure) {
-                android.widget.Toast.makeText(this, "Системный WebView обновляется — попробуй открыть книгу через минуту", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(this, tr("Системный WebView обновляется — попробуй открыть книгу через минуту"), android.widget.Toast.LENGTH_LONG).show()
                 finish()
                 return
             }
@@ -2723,7 +2724,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             val at = if (snippet.isNullOrBlank()) base else base.copy(text = org.readium.r2.shared.publication.Locator.Text(highlight = snippet))
             val ms = app.audioSync.msFor(ab.id, at)
             if (ms == null) {
-                android.widget.Toast.makeText(this@ReaderActivity, "На этой странице нет сопоставленного текста", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(this@ReaderActivity, tr("На этой странице нет сопоставленного текста"), android.widget.Toast.LENGTH_SHORT).show()
                 return@launch
             }
             app.readAloud.stop()
@@ -2731,7 +2732,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             app.audio.seekGlobal(ms)
             app.audio.play()
             manualTurnAt = 0L
-            android.widget.Toast.makeText(this@ReaderActivity, "Аудио с этой страницы", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(this@ReaderActivity, tr("Аудио с этой страницы"), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -2984,7 +2985,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 val text = bookTextSoFar(36_000)
                 chat.streaming = false
                 if (text.isBlank()) {
-                    chat.error = "Не удалось прочитать текст книги"
+                    chat.error = tr("Не удалось прочитать текст книги")
                     return@launch
                 }
                 chat.context = text
@@ -2996,7 +2997,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             val text = raw?.let { runCatching { org.json.JSONTokener(it).nextValue() as? String }.getOrNull() }.orEmpty()
             chat.streaming = false
             if (text.isBlank()) {
-                chat.error = "Не удалось прочитать текст главы"
+                chat.error = tr("Не удалось прочитать текст главы")
                 return@launch
             }
             chat.context = text
@@ -3054,17 +3055,17 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     } catch (e: AiBusyException) {
                         if (answer.isNotEmpty() || attempt >= 2) throw e
                         attempt++
-                        chat.retryNote = "Модель перегружена, пробую ещё раз ($attempt из 2)…"
+                        chat.retryNote = tr("Модель перегружена, пробую ещё раз ({0} из 2)…", attempt)
                         delay(if (attempt == 1) 2_000L else 5_000L)
                     }
                 }
-                if (answer.isEmpty()) throw AiException("Модель вернула пустой ответ. Попробуй другую модель.")
+                if (answer.isEmpty()) throw AiException(tr("Модель вернула пустой ответ. Попробуй другую модель."))
             } catch (e: CancellationException) {
                 if (answer.isEmpty()) dropEmptyAnswer()
                 throw e
             } catch (e: Exception) {
                 if (answer.isEmpty()) dropEmptyAnswer()
-                chat.error = e.message ?: "Не удалось получить ответ"
+                chat.error = e.message ?: tr("Не удалось получить ответ")
             } finally {
                 chat.retryNote = null
                 chat.streaming = false
@@ -3084,7 +3085,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         lifecycleScope.launch {
             app.dictionary.add(word, answer, chat.context.take(400), bookId, bookTitle, chat.locator)
             chat.savedToDictionary = true
-            Toast.makeText(this@ReaderActivity, "Добавлено в словарь", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@ReaderActivity, tr("Добавлено в словарь"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -3108,14 +3109,14 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 openSearchHit(index)
                 return@launch
             }
-            Toast.makeText(this@ReaderActivity, "Не нашёл это место в книге", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@ReaderActivity, tr("Не нашёл это место в книге"), Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun aiPlace(): String {
         val percent = (ui.progression * 100).toInt().coerceIn(0, 100)
         val chapter = ui.chapter?.takeIf { it.isNotBlank() }
-        return (if (chapter != null) "глава «$chapter», " else "") + "прочитано $percent% книги"
+        return (if (chapter != null) tr("глава «{0}», ", chapter) else "") + tr("прочитано {0}% книги", percent)
     }
 
     private fun offerPreviously(book: com.flerty.wikiflerty.data.Book?, idleSince: Long?) {
@@ -3139,7 +3140,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private fun rememberFact(key: String, fact: String) {
         lifecycleScope.launch {
             app.dictionary.add(key, fact, chat.context.take(400), bookId, bookTitle, chat.locator)
-            Toast.makeText(this@ReaderActivity, "Добавлено в карточки", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@ReaderActivity, tr("Добавлено в карточки"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -3149,7 +3150,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         lifecycleScope.launch {
             app.notes.create(bookId, locator, chat.fragment, answer, settings.markerColor, ui.chapter)
             chat.savedToNotes = true
-            Toast.makeText(this@ReaderActivity, "Сохранено в заметки", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@ReaderActivity, tr("Сохранено в заметки"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -3232,11 +3233,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     .putExtra(Intent.EXTRA_STREAM, uri)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 intent.clipData = ClipData.newRawUri("quote", uri)
-                startActivity(Intent.createChooser(intent, "Поделиться цитатой"))
+                startActivity(Intent.createChooser(intent, tr("Поделиться цитатой")))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Toast.makeText(this@ReaderActivity, "Не удалось поделиться", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ReaderActivity, tr("Не удалось поделиться"), Toast.LENGTH_SHORT).show()
             } finally {
                 quoteActions.busy = false
             }
@@ -3268,7 +3269,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             } finally {
                 quoteActions.busy = false
             }
-            Toast.makeText(this@ReaderActivity, if (saved) "Сохранено в галерею" else "Не удалось сохранить", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@ReaderActivity, if (saved) tr("Сохранено в галерею") else tr("Не удалось сохранить"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -3439,7 +3440,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 .putExtra(android.content.Intent.EXTRA_STREAM, uri)
                 .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             intent.clipData = ClipData.newRawUri("illustration", uri)
-            runCatching { startActivity(android.content.Intent.createChooser(intent, "Поделиться")) }
+            runCatching { startActivity(android.content.Intent.createChooser(intent, tr("Поделиться"))) }
         }
     }
 
@@ -3468,7 +3469,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             onOpen = { item ->
                 lifecycleScope.launch {
                     val image = loadImage(item.href, 2048) ?: run {
-                        Toast.makeText(this@ReaderActivity, "Не удалось открыть", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@ReaderActivity, tr("Не удалось открыть"), Toast.LENGTH_SHORT).show()
                         return@launch
                     }
                     app.feedback.play(FeedbackSound.Open)
@@ -4666,7 +4667,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         ReaderTransitions.opened(this@ReaderActivity)
                         finish()
                     }
-                    .onFailure { Toast.makeText(this@ReaderActivity, it.message ?: "Не удалось открыть книгу", Toast.LENGTH_LONG).show() }
+                    .onFailure { Toast.makeText(this@ReaderActivity, it.message ?: tr("Не удалось открыть книгу"), Toast.LENGTH_LONG).show() }
             }
             return
         }

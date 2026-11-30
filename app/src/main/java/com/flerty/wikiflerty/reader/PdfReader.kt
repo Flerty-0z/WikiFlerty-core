@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.tr
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -578,7 +579,7 @@ class PdfReaderActivity : ComponentActivity() {
                     state.doc = doc
                     if (!found.pdfText && found.positions != doc.count) app.library.setPositions(found.id, doc.count)
                 }
-                .onFailure { state.error = if (it is SecurityException) "PDF защищён паролем" else "Не удалось открыть PDF" }
+                .onFailure { state.error = if (it is SecurityException) tr("PDF защищён паролем") else tr("Не удалось открыть PDF") }
         }
         lifecycleScope.launch {
             state.outline = withContext(Dispatchers.IO) { loadOutline(file, File(meta, "${found.id}.toc.json")) }
@@ -655,12 +656,12 @@ class PdfReaderActivity : ComponentActivity() {
                     startActivity(Intent(this@PdfReaderActivity, ReaderActivity::class.java))
                     finish()
                 }
-                .onFailure { Toast.makeText(this@PdfReaderActivity, "Не удалось открыть текст", Toast.LENGTH_SHORT).show() }
+                .onFailure { Toast.makeText(this@PdfReaderActivity, tr("Не удалось открыть текст"), Toast.LENGTH_SHORT).show() }
         }
     }
 
     internal fun searchUnavailable() {
-        val text = if (map != null) "Поиск по тексту — в виде «Текст»" else "В этом PDF нет текстового слоя"
+        val text = if (map != null) tr("Поиск по тексту — в виде «Текст»") else tr("В этом PDF нет текстового слоя")
         Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
         if (map != null) {
             state.sheet = ReaderSheet.Theme
@@ -738,8 +739,8 @@ class PdfReaderActivity : ComponentActivity() {
             if (existing.isNotEmpty()) {
                 app.bookmarks.delete(existing.map { it.id })
             } else {
-                val snippet = state.doc?.text(page)?.replace(Regex("\\s+"), " ")?.trim()?.take(140)?.takeIf { it.isNotBlank() } ?: "Страница ${page + 1}"
-                state.nameMark = app.bookmarks.create(bookId, locator(page), state.chapterAt(page) ?: "Страница ${page + 1}", snippet)
+                val snippet = state.doc?.text(page)?.replace(Regex("\\s+"), " ")?.trim()?.take(140)?.takeIf { it.isNotBlank() } ?: tr("Страница {0}", page + 1)
+                state.nameMark = app.bookmarks.create(bookId, locator(page), state.chapterAt(page) ?: tr("Страница {0}", page + 1), snippet)
             }
         }
     }
@@ -760,7 +761,7 @@ class PdfReaderActivity : ComponentActivity() {
     internal fun beginSelection(page: Int, x: Float, y: Float): Boolean {
         val doc = state.doc ?: return false
         if (!doc.textSupported) {
-            state.editor = NoteDraft(null, locator(page), "Страница ${page + 1}", "", app.readerSettings.settings.value.markerColor, fromList = false)
+            state.editor = NoteDraft(null, locator(page), tr("Страница {0}", page + 1), "", app.readerSettings.settings.value.markerColor, fromList = false)
             state.sheet = ReaderSheet.NoteEditor
             state.ui = false
             return true
@@ -830,7 +831,7 @@ class PdfReaderActivity : ComponentActivity() {
                     app.notes.delete(id)
                     state.sheet = if (state.editor?.fromList == true) ReaderSheet.Notes else null
                     state.editor = null
-                    Toast.makeText(this@PdfReaderActivity, "Заметка удалена", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@PdfReaderActivity, tr("Заметка удалена"), Toast.LENGTH_SHORT).show()
                 }
             },
             onGoTo = { note ->
@@ -858,7 +859,7 @@ class PdfReaderActivity : ComponentActivity() {
             onSelectionCopy = {
                 state.selection?.let { sel ->
                     getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("WikiFlerty", cleanText(sel.text)))
-                    Toast.makeText(this, "Скопировано", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr("Скопировано"), Toast.LENGTH_SHORT).show()
                 }
                 endSelection()
             },
@@ -904,7 +905,7 @@ class PdfReaderActivity : ComponentActivity() {
                 state.translate = current.copy(loading = false, result = r, error = null)
             }.onFailure { e ->
                 if (e is CancellationException) throw e
-                state.translate = current.copy(loading = false, error = "Нет связи с переводчиком")
+                state.translate = current.copy(loading = false, error = tr("Нет связи с переводчиком"))
             }
         }
     }
@@ -942,7 +943,7 @@ class PdfReaderActivity : ComponentActivity() {
             onCopy = {
                 state.translate?.result?.let { r ->
                     getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("WikiFlerty", r.text))
-                    Toast.makeText(this, "Скопировано", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr("Скопировано"), Toast.LENGTH_SHORT).show()
                 }
             },
             onClose = {
@@ -1009,7 +1010,7 @@ class PdfReaderActivity : ComponentActivity() {
                         val after = text.substring(end, min(text.length, end + 80)).replace(Regex("\\s+"), " ").trimEnd()
                         s.results += SearchHit(
                             locator(i, bounds.getOrNull(k).orEmpty(), text.substring(at, end)),
-                            state.chapterAt(i) ?: "Страница ${i + 1}",
+                            state.chapterAt(i) ?: tr("Страница {0}", i + 1),
                             before,
                             text.substring(at, end),
                             after,
@@ -1070,11 +1071,11 @@ class PdfReaderActivity : ComponentActivity() {
                     .putExtra(Intent.EXTRA_STREAM, uri)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 intent.clipData = ClipData.newRawUri("quote", uri)
-                startActivity(Intent.createChooser(intent, "Поделиться цитатой"))
+                startActivity(Intent.createChooser(intent, tr("Поделиться цитатой")))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Toast.makeText(this@PdfReaderActivity, "Не удалось поделиться", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@PdfReaderActivity, tr("Не удалось поделиться"), Toast.LENGTH_SHORT).show()
             } finally {
                 quoteActions.busy = false
             }
@@ -1095,7 +1096,7 @@ class PdfReaderActivity : ComponentActivity() {
             } finally {
                 quoteActions.busy = false
             }
-            Toast.makeText(this@PdfReaderActivity, if (saved) "Сохранено в галерею" else "Не удалось сохранить", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@PdfReaderActivity, if (saved) tr("Сохранено в галерею") else tr("Не удалось сохранить"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1140,7 +1141,7 @@ class PdfReaderActivity : ComponentActivity() {
         }
         val uri = link.uri ?: return
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri))) }
-            .onFailure { Toast.makeText(this, "Не удалось открыть ссылку", Toast.LENGTH_SHORT).show() }
+            .onFailure { Toast.makeText(this, tr("Не удалось открыть ссылку"), Toast.LENGTH_SHORT).show() }
     }
 
     internal fun editNote(note: Note, fromList: Boolean) {
@@ -1151,7 +1152,7 @@ class PdfReaderActivity : ComponentActivity() {
 
     internal fun noteForPage(page: Int) {
         if (state.doc == null) return
-        state.editor = NoteDraft(null, locator(page), "Страница ${page + 1}", "", app.readerSettings.settings.value.markerColor, fromList = false)
+        state.editor = NoteDraft(null, locator(page), tr("Страница {0}", page + 1), "", app.readerSettings.settings.value.markerColor, fromList = false)
         state.sheet = ReaderSheet.NoteEditor
         state.ui = false
     }
@@ -1202,31 +1203,31 @@ private val PdfOptionPages = listOf(ReaderSheet.Theme, ReaderSheet.Screen, Reade
 private fun PdfViewOptions(host: PdfReaderActivity, state: PdfUiState) {
     if (host.map != null) {
         PickerRow(
-            label = "Вид",
+            label = tr("Вид"),
             icon = AppIcons.Book,
             options = listOf(
-                PickerOption("text", "Текст", "Как обычная книга: шрифты, темы, озвучка", icon = AppIcons.TextSize),
-                PickerOption("pages", "Оригинал", "Страницы как в файле", icon = AppIcons.Pages),
+                PickerOption("text", tr("Текст"), tr("Как обычная книга: шрифты, темы, озвучка"), icon = AppIcons.TextSize),
+                PickerOption("pages", tr("Оригинал"), tr("Страницы как в файле"), icon = AppIcons.Pages),
             ),
             selectedId = "pages",
         ) { id -> if (id == "text") host.openText() }
     }
     PickerRow(
-        label = "Прокрутка",
+        label = tr("Прокрутка"),
         icon = AppIcons.Scroll,
         options = listOf(
-            PickerOption("scroll", "Лента", "Страницы идут сплошной лентой", icon = AppIcons.Scroll),
-            PickerOption("pages", "Листание", "По одной странице", icon = AppIcons.Pages),
+            PickerOption("scroll", tr("Лента"), tr("Страницы идут сплошной лентой"), icon = AppIcons.Scroll),
+            PickerOption("pages", tr("Листание"), tr("По одной странице"), icon = AppIcons.Pages),
         ),
         selectedId = if (state.paged) "pages" else "scroll",
     ) { id -> state.pickPaged(id == "pages") }
     PickerRow(
-        label = "Цвет страниц",
+        label = tr("Цвет страниц"),
         icon = AppIcons.Theme,
         options = listOf(
-            PickerOption(PdfFilter.Day.name, "Как в файле", "Белые страницы", icon = AppIcons.Sun, swatch = Color.White),
-            PickerOption(PdfFilter.Sepia.name, "Сепия", "Тёплая бумага", icon = AppIcons.Drop, swatch = PdfFilter.Sepia.paper),
-            PickerOption(PdfFilter.Night.name, "Ночь", "Светлый текст на тёмном", icon = AppIcons.Moon, swatch = PdfFilter.Night.paper),
+            PickerOption(PdfFilter.Day.name, tr("Как в файле"), tr("Белые страницы"), icon = AppIcons.Sun, swatch = Color.White),
+            PickerOption(PdfFilter.Sepia.name, tr("Сепия"), tr("Тёплая бумага"), icon = AppIcons.Drop, swatch = PdfFilter.Sepia.paper),
+            PickerOption(PdfFilter.Night.name, tr("Ночь"), tr("Светлый текст на тёмном"), icon = AppIcons.Moon, swatch = PdfFilter.Night.paper),
         ),
         selectedId = state.filter.name,
     ) { id -> PdfFilter.entries.firstOrNull { it.name == id }?.let(state::pickFilter) }
@@ -1298,8 +1299,8 @@ private fun PdfReaderScreen(host: PdfReaderActivity, state: PdfUiState) {
                 ) {
                     Icon(AppIcons.Alert, null, tint = AppColors.Muted, modifier = Modifier.size(34.dp))
                     Text(state.error.orEmpty(), color = AppColors.Text, fontSize = 16.sp)
-                    if (host.map != null) AppButton("Открыть как текст", primary = true) { host.openText() }
-                    AppButton("Назад", primary = host.map == null) { host.finish() }
+                    if (host.map != null) AppButton(tr("Открыть как текст"), primary = true) { host.openText() }
+                    AppButton(tr("Назад"), primary = host.map == null) { host.finish() }
                 }
                 else -> state.doc?.let { PdfContent(host, it, state, marksByPage, bookmarkedPages, settings) }
             }
@@ -1415,9 +1416,9 @@ private fun PdfReaderScreen(host: PdfReaderActivity, state: PdfUiState) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(AppIcons.Flag, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
-                Text("Книга прочитана?", color = AppColors.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                RoundIconButton(AppIcons.Check, "Прочитано", filled = true, sound = FeedbackSound.Success) { host.markFinished() }
-                RoundIconButton(AppIcons.Close, "Позже", sound = FeedbackSound.Close) { state.askFinish = false }
+                Text(tr("Книга прочитана?"), color = AppColors.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                RoundIconButton(AppIcons.Check, tr("Прочитано"), filled = true, sound = FeedbackSound.Success) { host.markFinished() }
+                RoundIconButton(AppIcons.Close, tr("Позже"), sound = FeedbackSound.Close) { state.askFinish = false }
             }
         }
 
@@ -1490,9 +1491,9 @@ private fun PdfReaderScreen(host: PdfReaderActivity, state: PdfUiState) {
     state.nameMark?.let { mark ->
         key(mark.id) {
             TextInputSheet(
-                "Закладка",
+                tr("Закладка"),
                 mark.label,
-                "Название закладки",
+                tr("Название закладки"),
                 onDismiss = { state.nameMark = null },
                 icon = AppIcons.Bookmark,
                 maxLength = 80,
@@ -1501,7 +1502,7 @@ private fun PdfReaderScreen(host: PdfReaderActivity, state: PdfUiState) {
     }
     if (state.goTo && doc != null) {
         TextInputSheet(
-            "Страница",
+            tr("Страница"),
             "",
             "1–${doc.count}",
             onDismiss = { state.goTo = false },
@@ -1542,7 +1543,7 @@ private fun PdfSheet(
                 else -> null
             }
             if (back != null) {
-                RoundIconButton(AppIcons.Back, "Назад", sound = FeedbackSound.Back) { state.sheet = back }
+                RoundIconButton(AppIcons.Back, tr("Назад"), sound = FeedbackSound.Back) { state.sheet = back }
             } else if (sheet !in PdfNav) {
                 Spacer(Modifier.size(44.dp))
             }
@@ -1552,14 +1553,14 @@ private fun PdfSheet(
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     HeaderLabel(
                         when {
-                            sheet == ReaderSheet.NoteEditor && state.editor?.id == null -> "Новая заметка"
-                            sheet == ReaderSheet.Theme -> "Вид"
+                            sheet == ReaderSheet.NoteEditor && state.editor?.id == null -> tr("Новая заметка")
+                            sheet == ReaderSheet.Theme -> tr("Вид")
                             else -> sheet.title
                         },
                     )
                 }
             }
-            RoundIconButton(AppIcons.Close, "Закрыть", filled = true, sound = FeedbackSound.Close) { state.sheet = null }
+            RoundIconButton(AppIcons.Close, tr("Закрыть"), filled = true, sound = FeedbackSound.Close) { state.sheet = null }
         }
         SheetDivider()
         AnimatedContent(
@@ -1603,11 +1604,11 @@ private fun PdfSheet(
                             when (tab) {
                                 ReaderSheet.Options -> OptionTiles(
                                     listOf(
-                                        OptionTile("Вид", "Текст, лента, цвет", AppIcons.Pages, 0xFFA78BFA, 0xFF7653E0) { state.sheet = ReaderSheet.Theme },
-                                        OptionTile("Экран", "Яркость, поворот", AppIcons.Screen, 0xFFF7D774, 0xFFD9A92B, dark = true) { state.sheet = ReaderSheet.Screen },
-                                        OptionTile("Звук", "Кнопки, вибрация", AppIcons.Sound, 0xFFF6A26B, 0xFFD9692B) { state.sheet = ReaderSheet.Sound },
-                                        OptionTile("Атмосфера", "Дождь, камин", AppIcons.Fire, 0xFFFCA5A5, 0xFFB45309) { state.sheet = ReaderSheet.Atmosphere },
-                                        OptionTile("Страницы", "Сетка всех страниц", AppIcons.Grid, 0xFF5EEAD4, 0xFF1FA392, dark = true) {
+                                        OptionTile(tr("Вид"), tr("Текст, лента, цвет"), AppIcons.Pages, 0xFFA78BFA, 0xFF7653E0) { state.sheet = ReaderSheet.Theme },
+                                        OptionTile(tr("Экран"), tr("Яркость, поворот"), AppIcons.Screen, 0xFFF7D774, 0xFFD9A92B, dark = true) { state.sheet = ReaderSheet.Screen },
+                                        OptionTile(tr("Звук"), tr("Кнопки, вибрация"), AppIcons.Sound, 0xFFF6A26B, 0xFFD9692B) { state.sheet = ReaderSheet.Sound },
+                                        OptionTile(tr("Атмосфера"), tr("Дождь, камин"), AppIcons.Fire, 0xFFFCA5A5, 0xFFB45309) { state.sheet = ReaderSheet.Atmosphere },
+                                        OptionTile(tr("Страницы"), tr("Сетка всех страниц"), AppIcons.Grid, 0xFF5EEAD4, 0xFF1FA392, dark = true) {
                                             state.sheet = null
                                             state.grid = true
                                         },
@@ -1616,7 +1617,7 @@ private fun PdfSheet(
                                 ReaderSheet.Theme -> OptionFrame { PdfViewOptions(host, state) }
                                 ReaderSheet.Screen -> OptionFrame { ScreenOptions(settings, change) }
                                 ReaderSheet.Sound -> OptionFrame { SoundOptions(settings, change) }
-                                else -> AmbienceOptions(title = "Звуки фона")
+                                else -> AmbienceOptions(title = tr("Звуки фона"))
                             }
                         }
                     }
@@ -1632,8 +1633,8 @@ private fun PdfToc(state: PdfUiState) {
     val outline = state.outline
     if (outline.isEmpty()) {
         Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("В этом PDF нет оглавления", color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text("Перейти можно по сетке страниц или номеру страницы.", color = AppColors.Muted, fontSize = 14.sp, lineHeight = 20.sp)
+            Text(tr("В этом PDF нет оглавления"), color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Перейти можно по сетке страниц или номеру страницы."), color = AppColors.Muted, fontSize = 14.sp, lineHeight = 20.sp)
         }
         return
     }
@@ -2108,7 +2109,7 @@ private fun SelectionHandle(anchor: Offset, start: Boolean, onMove: (Offset) -> 
 
 @Composable
 private fun PdfGridSheet(doc: PdfDoc, state: PdfUiState, bookmarked: Set<Int>, noted: Set<Int>) {
-    AppSheet(onDismiss = { state.grid = false }, title = "Страницы") {
+    AppSheet(onDismiss = { state.grid = false }, title = tr("Страницы")) {
         val close = sheetClose { state.grid = false }
         val height = (LocalConfiguration.current.screenHeightDp * 0.72f).dp
         val grid = rememberLazyGridState(initialFirstVisibleItemIndex = (state.page - 3).coerceAtLeast(0))

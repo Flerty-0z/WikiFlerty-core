@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.AnimatedVisibility
@@ -86,9 +87,9 @@ private fun DictionaryEmpty(modifier: Modifier) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Словарь пуст", color = AppColors.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("Словарь пуст"), color = AppColors.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         Text(
-            "Выдели слово в книге → ✦ → «В словарь» под ответом.",
+            tr("Выдели слово в книге → ✦ → «В словарь» под ответом."),
             color = AppColors.Muted,
             fontSize = 14.sp,
             lineHeight = 20.sp,
@@ -169,7 +170,7 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
                         Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
                             Icon(AppIcons.Search, null, tint = AppColors.Muted, modifier = Modifier.size(20.dp))
                             Box(Modifier.padding(start = 10.dp).weight(1f)) {
-                                if (query.isEmpty()) Text("Поиск · слов: ${entries.size}", color = AppColors.Faint, fontSize = 15.sp)
+                                if (query.isEmpty()) Text(tr("Поиск · слов: {0}", entries.size), color = AppColors.Faint, fontSize = 15.sp)
                                 inner()
                             }
                         }
@@ -181,7 +182,7 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
                         .liveClick(CircleShape, sound = FeedbackSound.Open) { exporting = true }
                         .fieldSurface(CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.Send, "Экспорт", tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
+                ) { Icon(AppIcons.Send, tr("Экспорт"), tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
             }
         }
         items(filtered, key = { it.id }) { entry ->
@@ -247,7 +248,7 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
                                         .liveClick(buttonShape, sound = FeedbackSound.Open) { viewModel.openDictionaryEntry(entry) }
                                         .border(1.dp, AppColors.Accent.copy(alpha = 0.33f), buttonShape),
                                     contentAlignment = Alignment.Center,
-                                ) { ActionLabel("Открыть в книге", AppColors.Accent, fontSize = 14.sp, iconSize = 20.dp) }
+                                ) { ActionLabel(tr("Открыть в книге"), AppColors.Accent, fontSize = 14.sp, iconSize = 20.dp) }
                             }
                             val deleteShape = appCorner(12)
                             Box(
@@ -257,7 +258,7 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
                                     .border(1.dp, Color(0x55F08A8A), deleteShape)
                                     .padding(horizontal = 14.dp),
                                 contentAlignment = Alignment.Center,
-                            ) { Icon(AppIcons.Trash, "Удалить слово", tint = AppColors.Bad, modifier = Modifier.size(18.dp)) }
+                            ) { Icon(AppIcons.Trash, tr("Удалить слово"), tint = AppColors.Bad, modifier = Modifier.size(18.dp)) }
                         }
                     }
                 }
@@ -269,7 +270,7 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
     if (adding) OwnWordSheet(onDismiss = { adding = false })
 
     if (filterSheet) {
-        AppSheet(onDismiss = { filterSheet = false }, title = "Показать") {
+        AppSheet(onDismiss = { filterSheet = false }, title = tr("Показать")) {
             val close = sheetClose { filterSheet = false }
             SettingsGroup(null) {
                 wordFilters(entries).forEachIndexed { index, f ->
@@ -306,13 +307,13 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
 
     if (exporting) {
         ExportSheet(
-            title = "Экспорт словаря",
+            title = tr("Экспорт словаря"),
             onDismiss = { exporting = false },
             formats = listOf(
-                ExportFormat("md", "Markdown", "Список слов со значениями и цитатами", "Словарь ${exportStamp()}.md", "text/markdown") {
+                ExportFormat("md", "Markdown", tr("Список слов со значениями и цитатами"), tr("Словарь {0}.md", exportStamp()), "text/markdown") {
                     com.flerty.wikiflerty.data.Exporter.wordsMarkdown(entries)
                 },
-                ExportFormat("csv", "Таблица CSV", "Открывается в Excel и Google Таблицах", "Словарь ${exportStamp()}.csv", "text/csv") {
+                ExportFormat("csv", tr("Таблица CSV"), tr("Открывается в Excel и Google Таблицах"), tr("Словарь {0}.csv", exportStamp()), "text/csv") {
                     com.flerty.wikiflerty.data.Exporter.wordsCsv(entries)
                 },
             ),
@@ -321,9 +322,9 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
 
     toDelete?.let { entry ->
         ConfirmSheet(
-            title = "Удалить слово?",
-            text = "«${entry.word}» и его карточка удалятся из словаря.",
-            confirm = "Удалить",
+            title = tr("Удалить слово?"),
+            text = tr("«{0}» и его карточка удалятся из словаря.", entry.word),
+            confirm = tr("Удалить"),
             onConfirm = {
                 viewModel.deleteDictionaryEntry(entry)
                 if (openId == entry.id) openId = null
@@ -336,11 +337,11 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
 private data class WordFilter(val id: String, val title: String, val count: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector, val color: Color)
 
 private fun wordFilters(entries: List<DictionaryEntry>): List<WordFilter> = listOf(
-    WordFilter("all", "Все слова", entries.size, AppIcons.Translate, AppColors.Accent),
-    WordFilter("new", "Новые", entries.count { it.srs.isNew }, AppIcons.Sparkle, AppColors.Info),
-    WordFilter("learn", "Учу", entries.count { it.srs.isLearning }, AppIcons.Bulb, AppColors.Warn),
-    WordFilter("review", "Повтор", entries.count { it.srs.isReview }, AppIcons.Rotate, AppColors.Good),
-    WordFilter("done", "Выучено", entries.count { it.srs.isMastered }, AppIcons.Check, AppColors.Good),
+    WordFilter("all", tr("Все слова"), entries.size, AppIcons.Translate, AppColors.Accent),
+    WordFilter("new", tr("Новые"), entries.count { it.srs.isNew }, AppIcons.Sparkle, AppColors.Info),
+    WordFilter("learn", tr("Учу"), entries.count { it.srs.isLearning }, AppIcons.Bulb, AppColors.Warn),
+    WordFilter("review", tr("Повтор"), entries.count { it.srs.isReview }, AppIcons.Rotate, AppColors.Good),
+    WordFilter("done", tr("Выучено"), entries.count { it.srs.isMastered }, AppIcons.Check, AppColors.Good),
 )
 
 private fun contextAround(context: String, word: String): String {

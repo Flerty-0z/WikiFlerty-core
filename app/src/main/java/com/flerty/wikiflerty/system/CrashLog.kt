@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.system
 
+import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.os.Build
 import java.io.File
@@ -57,7 +58,7 @@ class CrashLog(private val context: Context) {
     }
 
     fun report(): String = buildString {
-        appendLine("Отчёт о сбоях WikiFlerty")
+        appendLine(tr("Отчёт о сбоях WikiFlerty"))
         appendLine(deviceInfo())
         _entries.value.forEach { entry ->
             appendLine()
@@ -70,9 +71,9 @@ class CrashLog(private val context: Context) {
         dir.mkdirs()
         val time = System.currentTimeMillis()
         val text = buildString {
-            appendLine("Время: ${format(time)}")
-            appendLine("Версия: ${version()}")
-            appendLine("Поток: ${thread.name}")
+            appendLine(tr("Время: {0}", format(time)))
+            appendLine(tr("Версия: {0}", version()))
+            appendLine(tr("Поток: {0}", thread.name))
             appendLine()
             append(error.stackTraceToString().lines().take(80).joinToString("\n"))
         }
@@ -86,7 +87,7 @@ class CrashLog(private val context: Context) {
             .mapNotNull { file ->
                 val time = file.name.removePrefix("crash-").removeSuffix(".txt").toLongOrNull() ?: return@mapNotNull null
                 val lines = runCatching { file.readLines() }.getOrDefault(emptyList())
-                val title = lines.dropWhile { it.isNotBlank() }.firstOrNull { it.isNotBlank() }?.trim() ?: "Ошибка"
+                val title = lines.dropWhile { it.isNotBlank() }.firstOrNull { it.isNotBlank() }?.trim() ?: tr("Ошибка")
                 CrashEntry(file, time, title)
             }
             .sortedByDescending { it.time }
@@ -97,9 +98,9 @@ class CrashLog(private val context: Context) {
     }.getOrDefault("?")
 
     private fun deviceInfo(): String =
-        "Устройство: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), версия приложения ${version()}"
+        tr("Устройство: {0} {1}, Android {2} (API {3}), версия приложения {4}", Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT, version())
 
     companion object {
-        fun format(time: Long): String = SimpleDateFormat("d MMM yyyy, HH:mm", Locale("ru")).format(Date(time))
+        fun format(time: Long): String = SimpleDateFormat("d MMM yyyy, HH:mm", com.flerty.wikiflerty.Lang.locale).format(Date(time))
     }
 }

@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -106,7 +107,7 @@ fun BookChoiceButton(selectedId: String?, allIds: List<String>, fallbackTitle: S
     ) {
         if (selectedId == null) CoverStack(allIds, 26.dp) else BookCover(selectedId, 30.dp)
         Text(
-            if (selectedId == null) "Все книги" else bookTitle(selectedId, fallbackTitle),
+            if (selectedId == null) tr("Все книги") else bookTitle(selectedId, fallbackTitle),
             color = AppColors.Text,
             fontSize = 14.sp,
             lineHeight = 18.sp,
@@ -125,7 +126,7 @@ fun bookTitle(bookId: String?, fallback: String?): String {
     val app = LocalContext.current.applicationContext as App
     val books by app.library.books.collectAsStateWithLifecycle()
     val synced by app.sync.store.state.collectAsStateWithLifecycle()
-    return remember(books, bookId) { app.library.find(bookId) }?.title ?: synced.let { app.syncedTitle(bookId) } ?: fallback ?: "Удалённая книга"
+    return remember(books, bookId) { app.library.find(bookId) }?.title ?: synced.let { app.syncedTitle(bookId) } ?: fallback ?: tr("Удалённая книга")
 }
 
 data class BookChoice(val id: String, val title: String?, val count: Int)
@@ -146,7 +147,7 @@ fun BookPickerSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(key = "all") {
-                BookChoiceRow(selectedId == null, total, { CoverStack(choices.map { it.id }, 28.dp) }, "Все книги") {
+                BookChoiceRow(selectedId == null, total, { CoverStack(choices.map { it.id }, 28.dp) }, tr("Все книги")) {
                     onSelect(null)
                     close()
                 }
@@ -207,7 +208,7 @@ fun BookTag(
     val books by app.library.books.collectAsStateWithLifecycle()
     val book = remember(books, bookId) { app.library.find(bookId) }
     val synced by app.sync.store.state.collectAsStateWithLifecycle()
-    val title = book?.title ?: synced.let { app.syncedTitle(bookId) } ?: fallbackTitle ?: "Удалённая книга"
+    val title = book?.title ?: synced.let { app.syncedTitle(bookId) } ?: fallbackTitle ?: tr("Удалённая книга")
     val shape = appCorner(14)
     Row(
         modifier

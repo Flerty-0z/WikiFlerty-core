@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.tr
 import androidx.compose.foundation.layout.statusBarsPadding
 
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -99,14 +100,14 @@ import com.flerty.wikiflerty.reader.ReaderActivity
 import kotlin.math.roundToInt
 
 enum class Section(val title: String, val icon: ImageVector) {
-    Library("Библиотека", AppIcons.Book),
-    Notes("Заметки", AppIcons.Note),
-    Dictionary("Словарь", AppIcons.TextSize),
-    Stats("Статистика", AppIcons.Chart),
-    Settings("Настройки", AppIcons.Options),
-    About("О приложении", AppIcons.Info),
-    Community("Сообщество", AppIcons.Chat),
-    Catalogs("Каталоги", AppIcons.Globe),
+    Library(tr("Библиотека"), AppIcons.Book),
+    Notes(tr("Заметки"), AppIcons.Note),
+    Dictionary(tr("Словарь"), AppIcons.TextSize),
+    Stats(tr("Статистика"), AppIcons.Chart),
+    Settings(tr("Настройки"), AppIcons.Options),
+    About(tr("О приложении"), AppIcons.Info),
+    Community(tr("Сообщество"), AppIcons.Chat),
+    Catalogs(tr("Каталоги"), AppIcons.Globe),
 }
 
 @Composable
@@ -198,10 +199,10 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
     val todayMinutes = (statsDays[java.time.LocalDate.now().toString()]?.values?.sumOf { it.ms } ?: 0L) / 60_000
     val todayPagesRead = statsDays[java.time.LocalDate.now().toString()]?.values?.sumOf { it.pages } ?: 0
     val greeting = if (libraryPrefsState.dailyGoalMinutes > 0) {
-        if (libraryPrefsState.dailyGoalPages) "Привет! Сегодня $todayPagesRead/${libraryPrefsState.dailyGoalMinutes} стр."
-        else "Привет! Сегодня $todayMinutes/${libraryPrefsState.dailyGoalMinutes} мин"
+        if (libraryPrefsState.dailyGoalPages) tr("Привет! Сегодня {0}/{1} стр.", todayPagesRead, libraryPrefsState.dailyGoalMinutes)
+        else tr("Привет! Сегодня {0}/{1} мин", todayMinutes, libraryPrefsState.dailyGoalMinutes)
     } else {
-        "Привет! Сегодня " + StatsCalc.duration(todayMinutes * 60_000L)
+        tr("Привет! Сегодня ") + StatsCalc.duration(todayMinutes * 60_000L)
     }
     var addMenu by remember { mutableStateOf(false) }
     var paperSheet by remember { mutableStateOf(false) }
@@ -250,11 +251,11 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                             },
                         ) {
                             if (section == Section.Library) {
-                                HeaderButton(AppIcons.Sort, "Вид и сортировка") { libraryControls.showViewSheet = true }
-                                HeaderButton(if (libraryControls.searchOpen) AppIcons.Close else AppIcons.Search, "Поиск") {
+                                HeaderButton(AppIcons.Sort, tr("Вид и сортировка")) { libraryControls.showViewSheet = true }
+                                HeaderButton(if (libraryControls.searchOpen) AppIcons.Close else AppIcons.Search, tr("Поиск")) {
                                     libraryControls.searchOpen = !libraryControls.searchOpen
                                 }
-                                HeaderButton(AppIcons.Options, "Настройки") { section = Section.Settings }
+                                HeaderButton(AppIcons.Options, tr("Настройки")) { section = Section.Settings }
                             }
                             if (section == Section.Settings) ReadingNow()
                             if (section == Section.Community) {
@@ -447,9 +448,9 @@ private fun DrawerTodayCard() {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 when {
-                    goal > 0 && goalPages -> "Сегодня $todayPages/$goal стр."
-                    goal > 0 -> "Сегодня ${todayMs / 60_000}/$goal мин"
-                    else -> "Сегодня ${StatsCalc.duration(todayMs)}"
+                    goal > 0 && goalPages -> tr("Сегодня {0}/{1} стр.", todayPages, goal)
+                    goal > 0 -> tr("Сегодня {0}/{1} мин", todayMs / 60_000, goal)
+                    else -> tr("Сегодня {0}", StatsCalc.duration(todayMs))
                 },
                 color = AppColors.Text,
                 fontSize = 14.sp,
@@ -458,7 +459,7 @@ private fun DrawerTodayCard() {
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             Text(
-                if (streak > 0) "Серия: ${StatsCalc.days(streak)}" else "Серия ещё не начата",
+                if (streak > 0) tr("Серия: {0}", StatsCalc.days(streak)) else tr("Серия ещё не начата"),
                 color = AppColors.Muted,
                 fontSize = 12.sp,
                 maxLines = 1,
@@ -611,7 +612,7 @@ private fun DrawerLogo() {
                     maxLines = 1,
                 )
                 if (version.isNotBlank()) {
-                    Text("Версия $version", color = AppColors.Faint, fontSize = 12.sp, fontWeight = FontWeight.Light)
+                    Text(tr("Версия {0}", version), color = AppColors.Faint, fontSize = 12.sp, fontWeight = FontWeight.Light)
                 }
             }
         }
@@ -630,11 +631,11 @@ private fun BottomNav(section: Section, addOpen: Boolean, onSelect: (Section) ->
                 .height(66.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BottomItem(Section.Library, "Полка", section, onSelect, Modifier.weight(1f))
-            BottomItem(Section.Notes, "Заметки", section, onSelect, Modifier.weight(1f))
+            BottomItem(Section.Library, tr("Полка"), section, onSelect, Modifier.weight(1f))
+            BottomItem(Section.Notes, tr("Заметки"), section, onSelect, Modifier.weight(1f))
             Spacer(Modifier.weight(1f))
-            BottomItem(Section.Dictionary, "Словарь", section, onSelect, Modifier.weight(1f))
-            BottomItem(Section.Stats, "Итоги", section, onSelect, Modifier.weight(1f))
+            BottomItem(Section.Dictionary, tr("Словарь"), section, onSelect, Modifier.weight(1f))
+            BottomItem(Section.Stats, tr("Итоги"), section, onSelect, Modifier.weight(1f))
         }
         Box(
             Modifier
@@ -649,7 +650,7 @@ private fun BottomNav(section: Section, addOpen: Boolean, onSelect: (Section) ->
             contentAlignment = Alignment.Center,
         ) {
             val turn by androidx.compose.animation.core.animateFloatAsState(if (addOpen) 45f else 0f, Motion.tween(320), label = "fab-turn")
-            Icon(AppIcons.Plus, if (addOpen) "Закрыть" else "Добавить книгу", tint = AppColors.OnAccent, modifier = Modifier.size(28.dp).graphicsLayer { rotationZ = turn })
+            Icon(AppIcons.Plus, if (addOpen) tr("Закрыть") else tr("Добавить книгу"), tint = AppColors.OnAccent, modifier = Modifier.size(28.dp).graphicsLayer { rotationZ = turn })
         }
     }
 }
@@ -686,9 +687,9 @@ private fun AddFan(open: Boolean, onClose: () -> Unit, onFile: () -> Unit, onSca
     )
     data class Item(val icon: androidx.compose.ui.graphics.vector.ImageVector, val label: String, val from: Long, val to: Long, val dx: Float, val dy: Float, val action: () -> Unit)
     val items = listOf(
-        Item(AppIcons.Book, "Файл", 0xFF6E8EFF, 0xFF4C63D9, -82f, -48f, onFile),
-        Item(AppIcons.FolderSearch, "Скан", 0xFF5EEAD4, 0xFF1FA392, 0f, -94f, onScan),
-        Item(AppIcons.Pages, "Бумажная", 0xFFF49AC1, 0xFFD45A93, 82f, -48f, onPaper),
+        Item(AppIcons.Book, tr("Файл"), 0xFF6E8EFF, 0xFF4C63D9, -82f, -48f, onFile),
+        Item(AppIcons.FolderSearch, tr("Скан"), 0xFF5EEAD4, 0xFF1FA392, 0f, -94f, onScan),
+        Item(AppIcons.Pages, tr("Бумажная"), 0xFFF49AC1, 0xFFD45A93, 82f, -48f, onPaper),
     )
     Box(Modifier.fillMaxSize().padding(bottom = fabCenter - 55.dp), contentAlignment = Alignment.BottomCenter) {
         items.forEachIndexed { i, item ->
@@ -741,7 +742,7 @@ private fun AddFan(open: Boolean, onClose: () -> Unit, onFile: () -> Unit, onSca
                 .background(AppColors.Accent),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(AppIcons.Plus, "Закрыть", tint = AppColors.OnAccent, modifier = Modifier.size(28.dp).graphicsLayer { rotationZ = 45f * p.coerceIn(0f, 1f) })
+            Icon(AppIcons.Plus, tr("Закрыть"), tint = AppColors.OnAccent, modifier = Modifier.size(28.dp).graphicsLayer { rotationZ = 45f * p.coerceIn(0f, 1f) })
         }
     }
 }
@@ -769,7 +770,7 @@ private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -
         onDismiss()
         pending[0]?.invoke()
         pending[0] = null
-    }, title = "Добавить книгу") {
+    }, title = tr("Добавить книгу")) {
         val close = sheetClose(onDismiss)
         val scope = rememberCoroutineScope()
         var picked by remember { mutableStateOf(-1) }
@@ -777,11 +778,11 @@ private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -
         val accent = AppColors.Accent
         val panel = AppColors.Panel
         val spines = listOf(
-            Spine(AppIcons.Book, "Файл", AppColors.AccentLight, accent, AppColors.OnAccent, 168, -2.5f, onFile),
-            Spine(AppIcons.FolderSearch, "Скан", accent.copy(alpha = 0.34f).compositeOver(panel), accent.copy(alpha = 0.2f).compositeOver(panel), AppColors.Text, 148, 0f, onScan),
-            Spine(AppIcons.Pages, "Бумажная", accent.copy(alpha = 0.62f).compositeOver(panel), accent.copy(alpha = 0.44f).compositeOver(panel), AppColors.Text, 160, 1.2f, onPaper),
-            Spine(AppIcons.Headphones, "Аудио", accent.copy(alpha = 0.48f).compositeOver(panel), accent.copy(alpha = 0.3f).compositeOver(panel), AppColors.Text, 154, 0f, onAudio),
-            Spine(AppIcons.Globe, "Каталоги", accent.copy(alpha = 0.4f).compositeOver(panel), accent.copy(alpha = 0.24f).compositeOver(panel), AppColors.Text, 164, 2.5f, onCatalog),
+            Spine(AppIcons.Book, tr("Файл"), AppColors.AccentLight, accent, AppColors.OnAccent, 168, -2.5f, onFile),
+            Spine(AppIcons.FolderSearch, tr("Скан"), accent.copy(alpha = 0.34f).compositeOver(panel), accent.copy(alpha = 0.2f).compositeOver(panel), AppColors.Text, 148, 0f, onScan),
+            Spine(AppIcons.Pages, tr("Бумажная"), accent.copy(alpha = 0.62f).compositeOver(panel), accent.copy(alpha = 0.44f).compositeOver(panel), AppColors.Text, 160, 1.2f, onPaper),
+            Spine(AppIcons.Headphones, tr("Аудио"), accent.copy(alpha = 0.48f).compositeOver(panel), accent.copy(alpha = 0.3f).compositeOver(panel), AppColors.Text, 154, 0f, onAudio),
+            Spine(AppIcons.Globe, tr("Каталоги"), accent.copy(alpha = 0.4f).compositeOver(panel), accent.copy(alpha = 0.24f).compositeOver(panel), AppColors.Text, 164, 2.5f, onCatalog),
         )
         Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(
@@ -877,8 +878,8 @@ private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -
 }
 
 private fun sectionTitle(section: Section): String = when (section) {
-    Section.Library -> "Моя полка"
-    Section.Stats -> "Итоги"
+    Section.Library -> tr("Моя полка")
+    Section.Stats -> tr("Итоги")
     Section.Community -> CommunityNav.title
     Section.Catalogs -> OpdsNav.title
     else -> section.title
@@ -895,7 +896,7 @@ private fun MainHeader(section: Section, greeting: String?, onBack: (() -> Unit)
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (onBack != null) HeaderButton(AppIcons.Back, "Назад", onClick = onBack)
+        if (onBack != null) HeaderButton(AppIcons.Back, tr("Назад"), onClick = onBack)
         Column(Modifier.weight(1f)) {
             if (greeting != null) {
                 Text(
@@ -923,10 +924,10 @@ private fun MainHeader(section: Section, greeting: String?, onBack: (() -> Unit)
 @Composable
 private fun HeaderButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, tint: androidx.compose.ui.graphics.Color = AppColors.Text, onClick: () -> Unit) {
     val sound = when (description) {
-        "Поиск" -> FeedbackSound.Search
-        "Вид и сортировка" -> FeedbackSound.Sheet
-        "Настройки" -> FeedbackSound.Nav
-        "Назад" -> FeedbackSound.Back
+        tr("Поиск") -> FeedbackSound.Search
+        tr("Вид и сортировка") -> FeedbackSound.Sheet
+        tr("Настройки") -> FeedbackSound.Nav
+        tr("Назад") -> FeedbackSound.Back
         else -> FeedbackSound.Open
     }
     Box(
