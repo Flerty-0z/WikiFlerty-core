@@ -1,0 +1,154 @@
+{
+ "title": "Этап 1",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Сетка",
+   "exact": true,
+   "timeout": 3000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "view"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Словарь",
+   "timeout": 4000,
+   "after": 2500,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "dictionary"
+  },
+  {
+   "do": "tap",
+   "text": "Добавить своё слово",
+   "desc": true,
+   "timeout": 3000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "ownword"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Полка",
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "desc": true,
+   "timeout": 5000,
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Поиск по настройкам и функциям",
+   "timeout": 3000,
+   "after": 800,
+   "optional": true
+  },
+  {
+   "do": "type",
+   "text": "озвуч",
+   "after": 2500,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "search"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Ещё",
+   "desc": true,
+   "exact": true,
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "ribbon"
+  },
+  {
+   "do": "tap",
+   "text": "Слушать",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "listen"
+  }
+ ]
+}

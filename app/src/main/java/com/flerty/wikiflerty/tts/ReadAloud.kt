@@ -84,6 +84,11 @@ class ReadAloud(private val app: App) : TtsNavigator.Listener {
                     _seeking.value = false
                 }
                 android.util.Log.i("ReadAloud", "aligned ${android.os.SystemClock.uptimeMillis() - began}ms at ${navigator.location.value.utteranceLocator.href} «${navigator.location.value.utterance.take(40)}»")
+                if (start != null && !reach(navigator, publication, start)) {
+                    runCatching { navigator.close() }
+                    _problems.emit(Problem("Не получилось начать чтение с этого места. Пришли этот скрин в @F1erty0z (${clue(publication, start)})"))
+                    return@launch
+                }
                 _session.value = ReadAloudSession(bookId, navigator)
                 app.achievements.event("tts")
                 runCatching { app.startService(Intent(app, ReadAloudService::class.java)) }
@@ -362,6 +367,26 @@ class ReadAloud(private val app: App) : TtsNavigator.Listener {
         }.getOrDefault(false)
     }
 
+    private fun indexOf(locator: Locator): Int = order.indexOf(place(locator.href.toString()))
+
+    private suspend fun reach(navigator: AndroidTtsNavigator, publication: Publication, target: Locator): Boolean {
+        val home = indexOf(target)
+        if (home < 0) return true
+        fun here() = indexOf(navigator.location.value.utteranceLocator)
+        if (here() >= home) return true
+        android.util.Log.w("ReadAloud", "behind: at ${here()} want $home")
+        jump(navigator, target)
+        if (here() >= home) return true
+        val base = runCatching { publication.locatorFromLink(publication.readingOrder[home]) }.getOrNull() ?: return false
+        val before = navigator.location.value.utteranceLocator
+        navigator.go(base)
+        navigator.skipToNextUtterance()
+        navigator.skipToPreviousUtterance()
+        withTimeoutOrNull(900) { navigator.location.first { it.utteranceLocator != before } }
+        android.util.Log.w("ReadAloud", "reach base -> ${here()}")
+        return here() >= home
+    }
+
     private suspend fun jump(navigator: AndroidTtsNavigator, locator: Locator) {
         val before = navigator.location.value.utteranceLocator
         if (!speakable(locator)) return
@@ -379,12 +404,15 @@ class ReadAloud(private val app: App) : TtsNavigator.Listener {
             _seeking.value = true
             try {
                 if (playing) halt(navigator)
+                val back = navigator.location.value.utteranceLocator
                 jump(navigator, locator)
                 val found = align(navigator, snippet, locator, if (near) 80 else 2000)
                 if (!found && fallback != null && !snippet.isNullOrBlank()) {
                     jump(navigator, fallback)
                     align(navigator, snippet, fallback)
                 }
+                val pub = book
+                if (pub != null && !reach(navigator, pub, locator)) jump(navigator, back)
             } finally {
                 _seeking.value = false
                 if (playing) navigator.play()
