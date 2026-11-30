@@ -123,6 +123,7 @@ private fun OtherReadersGroup() {
     val app = context.applicationContext as App
     val scope = rememberCoroutineScope()
     var reading by remember { mutableStateOf(false) }
+    var help by remember { mutableStateOf<String?>(null) }
     var found by remember { mutableStateOf<Pair<com.flerty.wikiflerty.sync.OtherReaders.Backup, List<com.flerty.wikiflerty.sync.OtherReaders.Match>>?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -135,7 +136,7 @@ private fun OtherReadersGroup() {
         }
     }
     TabbedFrame("Из другой читалки", icon = AppIcons.Download) {
-        Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(vertical = 8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Moon+ Reader" to ".mrstd · .mrpro", "ReadEra" to ".bak").forEach { (name, ext) ->
                     Column(
@@ -143,23 +144,40 @@ private fun OtherReadersGroup() {
                             .weight(1f)
                             .liveClick(appCorner(14), sound = FeedbackSound.Open, pressedScale = 0.96f, enabled = !reading) { pick.launch(arrayOf("*/*")) }
                             .fieldSurface(appCorner(14))
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                            .padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         SettingIcon(AppIcons.Book, 32.dp)
-                        Text(name, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                name,
+                                color = AppColors.Text,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            HelpFlag(help == name) { help = if (help == name) null else name }
+                        }
                         Text(ext, color = AppColors.Faint, fontSize = 11.5.sp, maxLines = 1)
                     }
                 }
             }
+            val helps = mapOf(
+                "Moon+ Reader" to "Сделай резервную копию в настройках Moon+ Reader и выбери здесь этот файл. Перенесутся прогресс, выделения с заметками и цветом, закладки, избранное и оценки. Файлов книг в копии нет — добавь их в библиотеку заранее, повторный перенос ничего не задвоит.",
+                "ReadEra" to "Сделай резервную копию в настройках ReadEra и выбери здесь этот файл. Перенесутся прогресс, цитаты с заметками, закладки, статусы «Прочитано» и «В планах», избранное и оценки. Файлов книг в копии нет — добавь их в библиотеку заранее, повторный перенос ничего не задвоит.",
+            )
+            var lastHelp by remember { mutableStateOf("Moon+ Reader") }
+            help?.let { lastHelp = it }
+            HelpReveal(help != null, helps[lastHelp].orEmpty(), top = 8.dp)
             Appear(reading) {
-                Row(Modifier.padding(start = 4.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(start = 4.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     KitSpinner(Modifier.size(16.dp), AppColors.Accent)
                     Spacer(Modifier.width(8.dp))
                     Text("Читаю копию…", color = AppColors.Muted, fontSize = 13.sp)
                 }
             }
-            HintNote("Перенесутся прогресс, выделения, заметки, закладки, оценки и статусы. Сами книги в копиях этих читалок не хранятся — добавь их файлы в библиотеку заранее.", AppIcons.Info)
         }
     }
     found?.let { (backup, matches) -> OtherReadersSheet(backup, matches) { found = null } }
