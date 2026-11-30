@@ -206,7 +206,7 @@ private fun sorted(books: List<Book>, prefs: LibraryPrefs): List<Book> {
         LibrarySort.Progress -> compareBy<Book> { if (it.status == ReadStatus.Finished) 1.0 else it.progress }
     }
     val ordered = books.sortedWith(if (prefs.descending) comparator.reversed() else comparator)
-    if (!prefs.finishedLast || prefs.view == LibraryView.Shelves || prefs.sort == LibrarySort.Progress) return ordered
+    if (prefs.view == LibraryView.Shelves || prefs.sort == LibrarySort.Progress) return ordered
     return ordered.sortedBy { it.status == ReadStatus.Finished }
 }
 
