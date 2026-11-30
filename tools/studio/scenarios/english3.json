@@ -1,0 +1,693 @@
+{
+ "title": "English UI 3",
+ "note": "Английский: разделы настроек и опции чтения",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Later",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "My shelf",
+   "timeout": 8000,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Settings",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Account",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "account",
+   "scroll": 4
+  },
+  {
+   "do": "dump",
+   "text": "account"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "account2"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Later",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "My shelf",
+   "timeout": 8000,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Settings",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Sound & feedback",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "sound",
+   "scroll": 4
+  },
+  {
+   "do": "dump",
+   "text": "sound"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "sound2"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Later",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "My shelf",
+   "timeout": 8000,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Settings",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Hints",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "hints",
+   "scroll": 4
+  },
+  {
+   "do": "dump",
+   "text": "hints"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "hints2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "hints3"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "hints4"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Later",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "My shelf",
+   "timeout": 8000,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Settings",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Backup",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "backup",
+   "scroll": 4
+  },
+  {
+   "do": "dump",
+   "text": "backup"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "backup2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "backup3"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Later",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "My shelf",
+   "timeout": 8000,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Settings",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "About",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "about",
+   "scroll": 4
+  },
+  {
+   "do": "dump",
+   "text": "about"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "about2"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Later",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "My shelf",
+   "timeout": 8000,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Settings",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "What's new?",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "news",
+   "scroll": 4
+  },
+  {
+   "do": "dump",
+   "text": "news"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "news2"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Later",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "My shelf",
+   "timeout": 8000,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Settings",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Community",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "community",
+   "scroll": 4
+  },
+  {
+   "do": "dump",
+   "text": "community"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "community2"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Later",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "My shelf",
+   "timeout": 8000,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Settings",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "AI assistant",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "ai",
+   "scroll": 4
+  },
+  {
+   "do": "dump",
+   "text": "ai"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "ai2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "ai3"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Later",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "My shelf",
+   "timeout": 8000,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Settings",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "E-Ink mode",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "eink",
+   "scroll": 4
+  },
+  {
+   "do": "dump",
+   "text": "eink"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Later",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "My shelf",
+   "timeout": 8000,
+   "after": 1200
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6000
+  },
+  {
+   "do": "tap",
+   "text": "Tap to start",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Options",
+   "desc": true,
+   "timeout": 4000,
+   "after": 2000,
+   "mark": "options"
+  },
+  {
+   "do": "tap",
+   "text": "Page turning",
+   "exact": true,
+   "timeout": 3000,
+   "after": 2000,
+   "mark": "turning",
+   "scroll": 2
+  },
+  {
+   "do": "dump",
+   "text": "turning"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "turning2"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Theme",
+   "exact": true,
+   "timeout": 3000,
+   "after": 2000,
+   "mark": "theme",
+   "scroll": 2
+  },
+  {
+   "do": "dump",
+   "text": "theme"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "theme2"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Panel",
+   "exact": true,
+   "timeout": 3000,
+   "after": 2000,
+   "mark": "panel",
+   "scroll": 2
+  },
+  {
+   "do": "dump",
+   "text": "panel"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "panel2"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Selection",
+   "exact": true,
+   "timeout": 3000,
+   "after": 2000,
+   "mark": "selection",
+   "scroll": 2
+  },
+  {
+   "do": "dump",
+   "text": "selection"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "selection2"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Gestures",
+   "exact": true,
+   "timeout": 3000,
+   "after": 2000,
+   "mark": "gestures",
+   "scroll": 2
+  },
+  {
+   "do": "dump",
+   "text": "gestures"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "gestures2"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "pause",
+   "ms": 1000
+  }
+ ]
+}
