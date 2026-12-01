@@ -4731,15 +4731,23 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 return@launch
             }
             var sent = -1.0
+            var seen = -1L
+            var loaded = 0L
             while (true) {
                 val p = ui.progression
                 if (kotlin.math.abs(p - sent) > 0.0005) {
                     app.clubs.progress(club, p, clubChapter(ui.chapter), ui.chapter.orEmpty())
                     sent = p
                 }
-                app.clubs.load(club, p)
-                syncClubNotes(club)
-                kotlinx.coroutines.delay(45_000)
+                val pulse = app.community.pulse.value
+                val now = System.currentTimeMillis()
+                if (pulse != seen || now - loaded > 60_000) {
+                    seen = pulse
+                    loaded = now
+                    app.clubs.load(club, p)
+                    syncClubNotes(club)
+                }
+                kotlinx.coroutines.delay(4_000)
             }
         }
     }

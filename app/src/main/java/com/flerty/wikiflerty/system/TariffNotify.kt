@@ -66,7 +66,7 @@ object TariffNotify {
         }
         val name = title(state.plan)
         val head = if (stage == "last") tr("{0} заканчивается завтра", name) else tr("{0} закончится через {1} дн.", name, days)
-        val text = tr("Книги в облаке останутся, но загружать новые сверх 500 МБ не получится. Продлить можно заранее — дни прибавятся")
+        val text = tr("Книги в облаке останутся, но загружать новые сверх {0} не получится. Продлить можно заранее — дни прибавятся", com.flerty.wikiflerty.ui.cloudSize(state.base))
         val tap = PendingIntent.getActivity(
             context,
             REQUEST + 1,

@@ -1,5 +1,8 @@
 package com.flerty.wikiflerty.reader
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -133,9 +136,34 @@ internal fun ClubNotePage() {
             }
         }
         if (note.excerpt.isNotBlank()) {
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.width(3.dp).fillMaxHeight().clip(appCorner(2)).background(clubColor(note.from)))
-                Text(note.excerpt, color = AppColors.Text.copy(alpha = 0.85f), fontSize = 14.5.sp, lineHeight = 21.sp, maxLines = 8, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            var open by remember(note.id) { mutableStateOf(false) }
+            var long by remember(note.id) { mutableStateOf(false) }
+            Column(Modifier.fillMaxWidth().animateContentSize(Motion.tween(260)), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.width(3.dp).fillMaxHeight().clip(appCorner(2)).background(clubColor(note.from)))
+                    Text(
+                        note.excerpt, color = AppColors.Text.copy(alpha = 0.85f), fontSize = 14.5.sp, lineHeight = 21.sp,
+                        maxLines = if (open) Int.MAX_VALUE else 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                        onTextLayout = { if (it.hasVisualOverflow) long = true },
+                    )
+                }
+                if (long || open) {
+                    Row(
+                        Modifier.padding(start = 9.dp).clip(CircleShape)
+                            .liveClick(CircleShape, sound = if (open) FeedbackSound.Collapse else FeedbackSound.Expand) { open = !open }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        androidx.compose.animation.AnimatedContent(
+                            open,
+                            transitionSpec = { androidx.compose.animation.fadeIn(Motion.tween(220)) togetherWith androidx.compose.animation.fadeOut(Motion.tween(160)) },
+                            label = "club-note-more",
+                        ) { o -> Text(if (o) tr("Свернуть") else tr("Развернуть"), color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+                        val turn by androidx.compose.animation.core.animateFloatAsState(if (open) -90f else 90f, Motion.tween(240), label = "club-note-turn")
+                        Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = turn })
+                    }
+                }
             }
         }
         if (note.text.isNotBlank()) {

@@ -44,7 +44,7 @@ class Account(private val app: App) {
 
     data class Gift(val from: String, val plan: String, val year: Boolean, val at: Long)
 
-    data class Family(val owner: String, val members: List<String>, val seats: Int, val active: Boolean, val until: Long, val pool: Long, val used: Long)
+    data class Family(val owner: String, val members: List<String>, val seats: Int, val active: Boolean, val until: Long, val pool: Long, val used: Long, val usage: Map<String, Long> = emptyMap())
 
     data class State(
         val login: String? = null,
@@ -137,6 +137,7 @@ class Account(private val app: App) {
                     until = f.optLong("until"),
                     pool = f.optLong("pool"),
                     used = f.optLong("used"),
+                    usage = f.optJSONObject("usage")?.let { u -> u.keys().asSequence().associateWith { k -> u.optLong(k) } }.orEmpty(),
                 )
             },
         )
@@ -327,6 +328,7 @@ class Account(private val app: App) {
         visible++
         if (visible == 1) {
             poke(1_500)
+            app.community.startPulse()
             presenceJob?.cancel()
             presenceJob = app.appScope.launch {
                 while (true) {
@@ -343,7 +345,10 @@ class Account(private val app: App) {
             presenceJob?.cancel()
             presenceJob = app.appScope.launch {
                 delay(3_000)
-                if (visible == 0) ping(false)
+                if (visible == 0) {
+                    ping(false)
+                    app.community.stopPulse()
+                }
             }
         }
     }

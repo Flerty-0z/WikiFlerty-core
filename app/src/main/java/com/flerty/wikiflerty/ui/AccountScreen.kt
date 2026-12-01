@@ -127,7 +127,7 @@ fun SignIn(account: Account, onLater: (() -> Unit)? = null, onSigned: () -> Unit
     ) {
         ShelfSyncScene()
         Text(tr("Твоя полка — на любом устройстве"), color = AppColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
-        Text(tr("500 МБ для книг бесплатно"), color = AppColors.Accent, fontSize = 12.sp, textAlign = TextAlign.Center)
+        Text(tr("50 МБ для книг бесплатно"), color = AppColors.Accent, fontSize = 12.sp, textAlign = TextAlign.Center)
     }
     Column(
         Modifier.fillMaxWidth().fieldSurface(appCorner(20)).animateContentSize(Motion.tween(260)).padding(14.dp),
@@ -665,38 +665,86 @@ private fun FamilyFrame(account: Account, state: Account.State, family: Account.
             login = ""
         }
     }
-    TabbedFrame(tr("Семья"), icon = AppIcons.People, trailing = { CountBadge(family.members.size + 1) }) {
-        Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    var adding by remember { mutableStateOf(false) }
+    val people = listOf(family.owner) + family.members
+    TabbedFrame(tr("Семья"), icon = AppIcons.People, trailing = {
+        Text("${people.size}/${family.seats}", color = AppColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }) {
+        Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (family.active && family.pool > 0) {
-                Text(tr("Занято {0} из {1} на всех", cloudSize(family.used), cloudSize(family.pool)), color = AppColors.Muted, fontSize = 13.sp)
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(cloudNumber(family.used), color = AppColors.Text, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(" " + tr("из {0}", cloudSize(family.pool)), color = AppColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 3.dp).weight(1f))
+                    if (family.until > 0) Text(tr("до {0}", shortDay.format(java.util.Date(family.until))), color = AppColors.Faint, fontSize = 12.5.sp, modifier = Modifier.padding(bottom = 3.dp))
+                }
+                FamilyBar(people, family)
             } else if (!family.active) {
-                Text(tr("Тариф «Семья» закончился — общее место вернётся после продления"), color = AppColors.Bad, fontSize = 13.sp, lineHeight = 18.sp)
+                HintNote(tr("Тариф «Семья» закончился — общее место вернётся после продления"), AppIcons.Alert)
             }
-            (listOf(family.owner) + family.members).forEach { who ->
+            AnimatedItems(people, key = { it }) { who ->
                 Row(
-                    Modifier.fillMaxWidth().fieldSurface(appCorner(14)).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp).heightIn(min = 44.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 44.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Icon(if (who == family.owner) AppIcons.StarFilled else AppIcons.Person, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-                    Text(who + if (who == state.login) tr(" · ты") else "", color = AppColors.Text, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    ClubAvatar(who, 34.dp, ring = who == state.login)
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(who, color = AppColors.Text, fontSize = 14.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        if (who == family.owner) Icon(AppIcons.StarFilled, tr("Владелец"), tint = AppColors.Accent, modifier = Modifier.size(14.dp))
+                        if (who == state.login) Text(tr("ты"), color = AppColors.Accent, fontSize = 13.sp)
+                    }
+                    family.usage[who]?.let { Text(cloudSize(it), color = AppColors.Muted, fontSize = 13.sp, maxLines = 1) }
                     if (owner && who != family.owner) {
-                        Box(Modifier.size(40.dp).liveClick(CircleShape, sound = FeedbackSound.Close) { run("remove", who) }, contentAlignment = Alignment.Center) {
-                            Icon(AppIcons.Close, tr("Убрать из семьи"), tint = AppColors.Muted, modifier = Modifier.size(17.dp))
+                        Box(Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Close) { run("remove", who) }, contentAlignment = Alignment.Center) {
+                            Icon(AppIcons.Close, tr("Убрать из семьи"), tint = AppColors.Muted, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
             }
             if (owner && family.active && family.members.size < family.seats - 1) {
-                InputField(login, { login = it.trim().removePrefix("@").take(24) }, tr("Логин читателя"), icon = AppIcons.Person)
-                AppButton(if (busy) tr("Подожди…") else tr("Добавить в семью"), primary = login.length >= 3, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Add) {
-                    if (login.length >= 3) run("add", login)
+                Appear(adding) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        InputField(login, { login = it.trim().removePrefix("@").take(24) }, tr("Логин читателя"), icon = AppIcons.Person)
+                        AppButton(if (busy) tr("Подожди…") else tr("Добавить в семью"), primary = login.length >= 3, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Add) {
+                            if (login.length >= 3) run("add", login)
+                        }
+                    }
+                }
+                Appear(!adding) {
+                    CardButton(tr("Пригласить в семью"), AppIcons.Plus, Modifier.fillMaxWidth()) { adding = true }
                 }
             }
             if (!owner) {
                 ActionPill(tr("Выйти из семьи"), AppIcons.Close) { run("remove", "") }
             }
         }
+    }
+}
+
+private val shortDay = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault())
+
+private fun cloudNumber(bytes: Long): String {
+    val gb = bytes / 1_073_741_824.0
+    return if (gb >= 1) String.format(com.flerty.wikiflerty.Lang.locale, "%.1f", gb) + " " + tr("ГБ") else String.format(com.flerty.wikiflerty.Lang.locale, "%.0f", bytes / 1_048_576.0) + " " + tr("МБ")
+}
+
+@Composable
+private fun FamilyBar(people: List<String>, family: Account.Family) {
+    val pool = family.pool.coerceAtLeast(1L).toFloat()
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    val parts = if (family.usage.isNotEmpty()) people.map { it to (family.usage[it] ?: 0L) } else listOf(family.owner to family.used)
+    val sizes = parts.mapIndexed { i, (_, bytes) ->
+        val target = if (shown) (bytes / pool).coerceIn(0f, 1f) else 0f
+        val f by androidx.compose.animation.core.animateFloatAsState(target, Motion.tween(700, 120 * i), label = "family-bar")
+        f
+    }
+    Row(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(AppColors.Line)) {
+        parts.forEachIndexed { i, (who, _) ->
+            if (sizes[i] > 0.0005f) Box(Modifier.weight(sizes[i]).fillMaxHeight().background(if (family.usage.isNotEmpty()) clubColor(who) else AppColors.Accent))
+        }
+        val rest = 1f - sizes.sum()
+        if (rest > 0.0005f) Box(Modifier.weight(rest).fillMaxHeight())
     }
 }
 

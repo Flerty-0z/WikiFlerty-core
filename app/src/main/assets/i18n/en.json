@@ -70,7 +70,6 @@
 "5 книг за месяц": "5 books in a month",
 "5 с": "5 s",
 "50 книг на полке": "50 books on the shelf",
-"500 МБ для книг бесплатно": "500 MB for books for free",
 "< 1 мин": "< 1 min",
 "<1 мин": "<1 min",
 "API-ключ": "API key",
@@ -880,7 +879,6 @@
 "Книги": "Books",
 "Книги · {0}": "Books · {0}",
 "Книги в облаке": "Books in the cloud",
-"Книги в облаке останутся, но загружать новые сверх 500 МБ не получится. Продлить можно заранее — дни прибавятся": "Books in the cloud will stay, but you won't be able to upload more than 500 MB. You can renew early — days will add up",
 "Книги загрузятся сами, когда будет связь": "Books will upload by themselves when there's a connection",
 "Книги на полке": "Books on the shelf",
 "Книги останутся в библиотеке, удалится только полка «{0}».": "The books will stay in the library; only the “{0}” shelf will be deleted.",
@@ -2890,5 +2888,11 @@
 "ещё {0} событий после твоего места": "{0} more events past your spot",
 "ещё {0} события после твоего места": "{0} more events past your spot",
 "присоединился(ась) к клубу": "joined the club",
-"оставил(а) заметку": "left a note"
+"оставил(а) заметку": "left a note",
+"50 МБ для книг бесплатно": "50 MB for books for free",
+"Книги в облаке останутся, но загружать новые сверх {0} не получится. Продлить можно заранее — дни прибавятся": "Books in the cloud will stay, but you won't be able to upload beyond {0}. You can renew early — days will add up",
+"Владелец": "Owner",
+"ГБ": "GB",
+"МБ": "MB",
+"Пригласить в семью": "Invite to family"
 }

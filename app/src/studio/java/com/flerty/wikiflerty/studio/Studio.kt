@@ -225,7 +225,7 @@ object Studio {
 private fun familyDemo(app: App) {
     val now = System.currentTimeMillis()
     val gb = 1L shl 30
-    val family = com.flerty.wikiflerty.sync.Account.Family(owner = "flerty", members = listOf("mama_reads", "danya"), seats = 4, active = true, until = now + 24L * 86_400_000, pool = 30 * gb, used = 7 * gb + 380L * (1L shl 20))
+    val family = com.flerty.wikiflerty.sync.Account.Family(owner = "flerty", members = listOf("mama_reads", "danya"), seats = 4, active = true, until = now + 24L * 86_400_000, pool = 30 * gb, used = 7 * gb + 380L * (1L shl 20), usage = mapOf("flerty" to 4 * gb + 200L * (1L shl 20), "mama_reads" to 2 * gb + 100L * (1L shl 20), "danya" to gb + 80L * (1L shl 20)))
     app.account.demo(
         com.flerty.wikiflerty.sync.Account.State(
             login = "flerty", used = 3 * gb + 120L * (1L shl 20), limit = 30 * gb - 4 * gb, plan = "family", until = now + 24L * 86_400_000,

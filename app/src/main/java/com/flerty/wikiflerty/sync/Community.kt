@@ -166,6 +166,54 @@ class Community(private val app: App) {
 
     private fun base(): JSONObject = JSONObject().put("viewer", viewer)
 
+    private var pulseJob: Job? = null
+    private val _pulse = MutableStateFlow(0L)
+    val pulse: StateFlow<Long> = _pulse.asStateFlow()
+
+    fun startPulse() {
+        if (!account.available || demoRoom != null || pulseJob?.isActive == true) return
+        pulseJob = scope.launch {
+            var u = -1L
+            var g = -1L
+            var who: String? = null
+            var fails = 0
+            while (isActive) {
+                val login = account.state.value.login
+                if (login == null) {
+                    delay(5_000)
+                    continue
+                }
+                if (login != who) {
+                    who = login
+                    u = -1L
+                }
+                try {
+                    val j = account.chat("wait", JSONObject().put("u", u).put("g", g), timeout = 40_000)
+                    val nu = j.optLong("u")
+                    val ng = j.optLong("g")
+                    if (u >= 0 && nu != u) {
+                        refresh()
+                        app.clubs.refresh()
+                        _pulse.value = _pulse.value + 1
+                    }
+                    if (g >= 0 && ng != g) sprintState()
+                    u = nu
+                    g = ng
+                    fails = 0
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    fails++
+                    delay(minOf(30_000L, 3_000L * fails))
+                }
+            }
+        }
+    }
+
+    fun stopPulse() {
+        pulseJob?.cancel()
+        pulseJob = null
+    }
+
     suspend fun refresh(): Result<State> = withContext(Dispatchers.IO) {
         if (demoRoom != null) return@withContext Result.success(_state.value)
         runCatching {
@@ -485,7 +533,7 @@ class Community(private val app: App) {
         if (account.state.value.login == null || demoRoom != null) return
         val day = java.time.LocalDate.now().toString()
         val now = System.currentTimeMillis()
-        if (now - prefs.getLong("goalAt", 0L) < 10 * 60_000L) return
+        if (now - prefs.getLong("goalAt", 0L) < 60_000L) return
         val sentDay = prefs.getString("goalDay", "")
         val sent = if (sentDay == day) prefs.getInt("goalSent", 0) else 0
         val total = todayPages()

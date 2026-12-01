@@ -122,12 +122,9 @@ fun ClubSheet(book: Book, onDismiss: () -> Unit) {
     var inviting by remember { mutableStateOf(false) }
     var members by remember { mutableStateOf(false) }
     fun toast(e: Throwable) = Toast.makeText(context, e.message ?: tr("Не получилось"), Toast.LENGTH_SHORT).show()
-    LaunchedEffect(club?.id) {
-        club?.let {
-            app.clubs.load(it, book.progress)
-            app.clubs.offerSource(it, book)
-        }
-    }
+    val pulse by app.community.pulse.collectAsStateWithLifecycle()
+    LaunchedEffect(club?.id) { club?.let { app.clubs.offerSource(it, book) } }
+    LaunchedEffect(club?.id, pulse) { club?.let { app.clubs.load(it, book.progress) } }
     AppSheet(onDismiss, title = tr("Читаем вместе")) {
         val stage = when {
             club != null -> 2
