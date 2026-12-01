@@ -58,16 +58,23 @@ private sealed interface Search {
     data class Found(val hits: List<Hit>) : Search
 }
 
+internal var clubSearchTrace: ((String) -> Unit)? = null
+
+internal suspend fun clubSearchProbe(app: App, title: String, author: String): String = searchCatalogs(app, title, author).let { if (it is Search.Found) "found ${it.hits.size}: " + it.hits.joinToString { h -> h.entry.title } else it.toString() }
+
 private suspend fun searchCatalogs(app: App, title: String, author: String): Search {
     val catalogs = app.opds.catalogs.value
     if (catalogs.isEmpty()) return Search.NoCatalogs
     val hits = coroutineScope {
         catalogs.map { c ->
             async {
-                withTimeoutOrNull(30_000) {
+                withTimeoutOrNull(45_000) {
                     runCatching {
-                        val template = app.opds.fetch(c, c.url).search ?: return@runCatching emptyList()
+                        val template = app.opds.fetch(c, c.url).search
+                        clubSearchTrace?.invoke("${c.title} template=$template")
+                        if (template == null) return@runCatching emptyList()
                         var feed = app.opds.fetch(c, app.opds.searchUrl(template, title))
+                        clubSearchTrace?.invoke("${c.title} found=${feed.entries.size} books=${feed.entries.count { it.isBook }} first=${feed.entries.take(4).joinToString { it.title + "|" + it.author + "|" + it.nav }}")
                         if (feed.entries.none { it.isBook }) {
                             val kind = feed.entries.firstOrNull { e ->
                                 val n = e.nav ?: return@firstOrNull false
@@ -80,15 +87,20 @@ private suspend fun searchCatalogs(app: App, title: String, author: String): Sea
                             feed.entries.filter { it.nav != null && app.clubs.score(it.title, it.author, title, author) > 0 }
                                 .sortedByDescending { app.clubs.score(it.title, it.author, title, author) }
                                 .take(3)
-                                .flatMap { e -> runCatching { app.opds.fetch(c, e.nav!!).entries.filter { it.isBook } }.getOrDefault(emptyList()) }
+                                .flatMap { e ->
+                                    runCatching { app.opds.fetch(c, e.nav!!).entries.filter { it.isBook } }
+                                        .onFailure { clubSearchTrace?.invoke("${c.title} nav error=$it") }
+                                        .getOrDefault(emptyList())
+                                }
                         }
                         entries
                             .filter { OpdsFormats.sorted(it.files).isNotEmpty() }
                             .distinctBy { it.id }
                             .map { Hit(c, it, app.clubs.score(it.title, it.author, title, author)) }
                             .filter { it.score > 0 }
-                    }.getOrDefault(emptyList())
-                }.orEmpty()
+                            .also { clubSearchTrace?.invoke("${c.title} hits=${it.size}") }
+                    }.onFailure { clubSearchTrace?.invoke("${c.title} error=$it") }.getOrDefault(emptyList())
+                }.orEmpty().also { if (it.isEmpty()) clubSearchTrace?.invoke("${c.title} empty or timeout") }
             }
         }.awaitAll().flatten()
     }

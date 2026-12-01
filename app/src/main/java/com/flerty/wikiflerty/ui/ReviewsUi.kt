@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -56,6 +57,7 @@ private fun reviewAgo(at: Long): String {
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun CommunityRating(book: Book) {
     val context = LocalContext.current
@@ -72,33 +74,83 @@ internal fun CommunityRating(book: Book) {
         if (s != null && s.count > 0) shown[0] = s
         shown[0]?.let { sum ->
             Column(
-                Modifier.fillMaxWidth().fieldSurface(appCorner(18)).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                Modifier.fillMaxWidth().fieldSurface(appCorner(18)).padding(vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                RatingHeader(sum)
-                sum.reviews.take(2).forEach { r ->
-                    ReviewItem(r, mine = r.login == app.account.state.value.login,
-                        onLike = { scope.launch { app.reviews.like(book, r).onFailure { Toast.makeText(context, it.message ?: tr("Не получилось"), Toast.LENGTH_SHORT).show() } } },
-                        onReport = { scope.launch { app.reviews.report(book, r).onSuccess { Toast.makeText(context, tr("Жалоба отправлена"), Toast.LENGTH_SHORT).show() } } },
-                    )
-                }
-                if (sum.total > 2) {
-                    val shape = appCorner(14)
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 44.dp).liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f) { all = true }
-                            .border(1.dp, AppColors.PanelBorder, shape).padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(AppIcons.Chat, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
-                        Text(tr("Все отзывы · {0}", sum.total), color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 10.dp))
-                        Icon(AppIcons.Chevron, null, tint = AppColors.Faint, modifier = Modifier.size(16.dp))
+                SummaryLine(sum, Modifier.padding(horizontal = 14.dp).liveClick(appCorner(12), sound = FeedbackSound.Open, pressedScale = 0.98f) { all = true })
+                val list = sum.reviews.take(3)
+                if (list.isNotEmpty()) {
+                    val extra = sum.total > list.size
+                    val count = list.size + if (extra) 1 else 0
+                    val pager = androidx.compose.foundation.pager.rememberPagerState { count }
+                    androidx.compose.foundation.pager.HorizontalPager(
+                        pager,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 14.dp, end = if (count > 1) 44.dp else 14.dp),
+                        pageSpacing = 8.dp,
+                        verticalAlignment = Alignment.Top,
+                    ) { i ->
+                        val r = list.getOrNull(i)
+                        if (r == null) {
+                            MoreCard(sum.total) { all = true }
+                        } else {
+                            ReviewItem(r, mine = r.login == app.account.state.value.login, compact = true,
+                                onLike = { scope.launch { app.reviews.like(book, r).onFailure { Toast.makeText(context, it.message ?: tr("Не получилось"), Toast.LENGTH_SHORT).show() } } },
+                                onReport = { scope.launch { app.reviews.report(book, r).onSuccess { Toast.makeText(context, tr("Жалоба отправлена"), Toast.LENGTH_SHORT).show() } } },
+                                onOpen = { all = true },
+                            )
+                        }
                     }
+                    if (count > 1) PagerDots(count, pager.currentPage)
                 }
             }
         }
     }
     if (all) ReviewsSheet(book) { all = false }
 }
+
+@Composable
+private fun SummaryLine(sum: Reviews.Summary, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(avgText(sum.avg), color = AppColors.Accent, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        StarRating(sum.avg, 13.dp, gap = 2.dp)
+        Text("· ${sum.count}", color = AppColors.Muted, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
+        val max = (sum.dist.maxOrNull() ?: 0).coerceAtLeast(1)
+        Row(Modifier.height(22.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (i in 0..4) {
+                val f = (sum.dist.getOrElse(i) { 0 }.toFloat() / max).coerceAtLeast(0.14f)
+                Box(Modifier.width(6.dp).fillMaxHeight(f).clip(appCorner(2)).background(StarYellow))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PagerDots(count: Int, current: Int) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+        repeat(count) { i ->
+            val on = i == current
+            val w by androidx.compose.animation.core.animateDpAsState(if (on) 16.dp else 5.dp, Motion.tween(220), label = "dot")
+            val c by androidx.compose.animation.animateColorAsState(if (on) AppColors.Accent else AppColors.Line, Motion.tween(220), label = "dot-c")
+            Box(Modifier.width(w).height(5.dp).clip(CircleShape).background(c))
+        }
+    }
+}
+
+@Composable
+private fun MoreCard(total: Int, onClick: () -> Unit) {
+    val shape = appCorner(14)
+    Column(
+        Modifier.fillMaxWidth().height(ReviewCardHeight).clip(shape).liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onClick)
+            .border(1.dp, AppColors.PanelBorder, shape).padding(12.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(AppIcons.Chat, null, tint = AppColors.Accent, modifier = Modifier.size(22.dp))
+        Text(tr("Все отзывы · {0}", total), color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+private val ReviewCardHeight = 152.dp
 
 @Composable
 private fun RatingHeader(sum: Reviews.Summary) {
@@ -126,12 +178,14 @@ private fun RatingHeader(sum: Reviews.Summary) {
 }
 
 @Composable
-private fun ReviewItem(r: Reviews.Review, mine: Boolean, onLike: () -> Unit, onReport: () -> Unit) {
+private fun ReviewItem(r: Reviews.Review, mine: Boolean, onLike: () -> Unit, onReport: () -> Unit, compact: Boolean = false, onOpen: (() -> Unit)? = null) {
     var open by remember(r.login, r.text) { mutableStateOf(!r.spoiler) }
     var asking by remember { mutableStateOf(false) }
     val shape = appCorner(14)
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(AppColors.Line.copy(alpha = 0.22f)).border(1.dp, AppColors.PanelBorder, shape).padding(12.dp),
+        Modifier.fillMaxWidth().then(if (compact) Modifier.height(ReviewCardHeight) else Modifier).clip(shape)
+            .then(if (onOpen != null) Modifier.liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.99f, onClick = onOpen) else Modifier)
+            .background(AppColors.Line.copy(alpha = 0.22f)).border(1.dp, AppColors.PanelBorder, shape).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -156,7 +210,7 @@ private fun ReviewItem(r: Reviews.Review, mine: Boolean, onLike: () -> Unit, onR
         }
         AnimatedContent(open, transitionSpec = { fadeIn(Motion.tween(200)) togetherWith fadeOut(Motion.tween(140)) }, label = "review-spoiler") { shown ->
             if (shown) {
-                Text(r.text, color = AppColors.Text, fontSize = 14.sp, lineHeight = 20.sp)
+                Text(r.text, color = AppColors.Text, fontSize = 14.sp, lineHeight = 20.sp, maxLines = if (compact) 2 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
             } else {
                 Row(
                     Modifier.fillMaxWidth().clip(appCorner(10)).liveClick(appCorner(10), sound = FeedbackSound.Reveal, pressedScale = 0.98f) { open = true }

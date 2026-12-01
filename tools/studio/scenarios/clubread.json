@@ -1,0 +1,171 @@
+{
+ "title": "Читаем вместе: в книге",
+ "note": "Клуб на трёх участников во время чтения",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2500
+  },
+  {
+   "do": "wait",
+   "text": "зовёт читать вместе",
+   "timeout": 15000,
+   "after": 1500,
+   "mark": "invite"
+  },
+  {
+   "do": "tap",
+   "text": "Принять",
+   "desc": true,
+   "exact": true,
+   "timeout": 5000,
+   "after": 3500,
+   "mark": "accept"
+  },
+  {
+   "do": "wait",
+   "text": "Участники",
+   "timeout": 8000,
+   "after": 2500,
+   "mark": "sheet",
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "sheet"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.75,
+   "x2": 0.5,
+   "y2": 0.4,
+   "after": 1800,
+   "mark": "sheet2"
+  },
+  {
+   "do": "dump",
+   "text": "sheet2"
+  },
+  {
+   "do": "backIf",
+   "text": "Участники",
+   "timeout": 2000,
+   "after": 1200
+  },
+  {
+   "do": "backIf",
+   "text": "Читать вместе",
+   "timeout": 2000,
+   "after": 1200
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 5000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "dump",
+   "text": "reader0"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.93,
+   "y": 0.55,
+   "after": 2500
+  },
+  {
+   "do": "pause",
+   "ms": 4000,
+   "mark": "text"
+  },
+  {
+   "do": "dump",
+   "text": "text"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 2000,
+   "mark": "panel"
+  },
+  {
+   "do": "dump",
+   "text": "panel"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.35,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "девять человек детей",
+   "timeout": 3000,
+   "after": 2500,
+   "mark": "note",
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "note"
+  },
+  {
+   "do": "backIf",
+   "text": "Ответить",
+   "timeout": 2000,
+   "after": 1500
+  },
+  {
+   "do": "tapAt",
+   "x": 0.93,
+   "y": 0.55,
+   "after": 3000,
+   "mark": "text2"
+  },
+  {
+   "do": "dump",
+   "text": "text2"
+  },
+  {
+   "do": "tap",
+   "text": "Савельичу",
+   "timeout": 3000,
+   "after": 2500,
+   "mark": "note2",
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "note2"
+  },
+  {
+   "do": "pause",
+   "ms": 2000,
+   "mark": "end"
+  }
+ ]
+}

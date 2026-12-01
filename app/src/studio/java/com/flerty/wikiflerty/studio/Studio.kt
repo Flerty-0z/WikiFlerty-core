@@ -160,7 +160,8 @@ object Studio {
             runCatching {
                 val prepared = prepare(app)
                 log("prepared books=${prepared.first} files=${prepared.second}")
-                if (scene == "clubjoin") withContext(Dispatchers.IO) { ClubJoin.setup(app as App, ::log) }
+                com.flerty.wikiflerty.ui.clubSearchTrace = { log("CLUBSEARCH $it") }
+                if (scene == "clubjoin" || scene == "clubread") withContext(Dispatchers.IO) { ClubJoin.setup(app as App, scene, ::log) }
                 val scenario = scenario(app, scene) ?: error("no scenario $scene")
                 var driver = StudioDriver.instance
                 val end = SystemClock.uptimeMillis() + 20_000
@@ -191,7 +192,7 @@ object Studio {
                     if (driver.screen.isNotEmpty()) File(dir, "screen.txt").writeText(driver.screen)
                     log("result ok=$ok $message")
                     memory.cancel()
-                    if (scene == "clubjoin") kotlinx.coroutines.runBlocking(Dispatchers.IO) { ClubJoin.cleanup(app as App, ::log) }
+                    if (scene == "clubjoin" || scene == "clubread") kotlinx.coroutines.runBlocking(Dispatchers.IO) { ClubJoin.cleanup(app as App, ::log) }
                     if (scene == "memsoak") {
                         runCatching {
                             Runtime.getRuntime().gc()
@@ -271,34 +272,62 @@ private fun communityDemo(app: App) {
 private object ClubJoin {
     private const val PASS = "studio-pass-1"
     private var guest = ""
-    private var host = ""
-    private var hostToken: String? = null
+    private val tokens = mutableListOf<String>()
 
-    suspend fun setup(app: App, log: (String) -> Unit) {
+    private fun reg(app: App, login: String): String {
+        val sync = java.util.UUID.randomUUID().toString().replace("-", "")
+        val t = app.account.studioCall("register", JSONObject().put("login", login).put("password", PASS).put("sync", sync), null).getString("token")
+        tokens += t
+        return t
+    }
+
+    private fun loc(text: String, progression: Double) = JSONObject()
+        .put("href", "OEBPS/c1.xhtml").put("type", "application/xhtml+xml")
+        .put("locations", JSONObject().put("progression", progression).put("totalProgression", 0.001))
+        .put("text", JSONObject().put("highlight", text)).toString()
+
+    suspend fun setup(app: App, scene: String, log: (String) -> Unit) {
         runCatching {
             if (app.opds.catalogs.value.none { it.url == com.flerty.wikiflerty.data.OpdsStore.suggested.first().url }) app.opds.add(com.flerty.wikiflerty.data.OpdsStore.suggested.first())
             val tag = java.lang.Long.toString(System.currentTimeMillis() % 1_000_000L, 36)
             guest = "studio_g$tag"
-            host = "studio_h$tag"
             app.account.register(guest, PASS).getOrThrow()
             log("club guest=$guest")
-            val sync = java.util.UUID.randomUUID().toString().replace("-", "")
-            val reg = app.account.studioCall("register", JSONObject().put("login", host).put("password", PASS).put("sync", sync), null)
-            hostToken = reg.getString("token")
-            log("club host=$host")
-            val title = "Pride and Prejudice"
-            val author = "Jane Austen"
-            val created = app.account.studioCall("chat/club/create", JSONObject().put("key", app.clubs.key(title, author)).put("title", title).put("author", author), hostToken)
-            val id = created.getJSONObject("club").getString("id")
-            app.account.studioCall("chat/club/invite", JSONObject().put("club", id).put("login", guest), hostToken)
-            app.account.studioCall("chat/club/progress", JSONObject().put("club", id).put("p", 0.18).put("ch", 6).put("chTitle", "Chapter 7"), hostToken)
+            val host = reg(app, "lisa_$tag")
+            val book = app.library.books.value.firstOrNull { it.title.contains("Капитанская") }
+            val title = if (scene == "clubread" && book != null) book.title else "Pride and Prejudice"
+            val author = if (scene == "clubread" && book != null) book.author else "Jane Austen"
+            fun call(op: String, body: JSONObject, t: String) = app.account.studioCall("chat/club/$op", body, t)
+            val id = call("create", JSONObject().put("key", app.clubs.key(title, author)).put("title", title).put("author", author), host).getJSONObject("club").getString("id")
+            if (scene == "clubread") {
+                val mark = reg(app, "mark_$tag")
+                call("invite", JSONObject().put("club", id).put("login", "mark_$tag"), host)
+                call("answer", JSONObject().put("club", id).put("on", true), mark)
+                call("progress", JSONObject().put("club", id).put("p", 0.42).put("ch", 6).put("chTitle", "Пугачёвщина"), host)
+                call("progress", JSONObject().put("club", id).put("p", 0.17).put("ch", 3).put("chTitle", "Крепость"), mark)
+                val n1 = call("note", JSONObject().put("club", id).put("ref", "s1").put("ch", 1).put("p", 0.001).put("loc", loc("Нас было девять человек детей.", 0.12))
+                    .put("excerpt", "Нас было девять человек детей. Все мои братья и сестры умерли во младенчестве.").put("text", "Одной фразой — и весь быт XVIII века").put("color", "#FFE0475F"), host).getJSONObject("note")
+                val n2 = call("note", JSONObject().put("club", id).put("ref", "s2").put("ch", 1).put("p", 0.002).put("loc", loc("С пятилетнего возраста отдан я был на руки стремянному Савельичу", 0.2))
+                    .put("excerpt", "С пятилетнего возраста отдан я был на руки стремянному Савельичу").put("text", "Савельич — лучший персонаж книги, спорим?").put("color", "#FF6E8EFF"), mark).getJSONObject("note")
+                call("react", JSONObject().put("club", id).put("id", n1.getLong("id")).put("kind", "heart"), mark)
+                call("react", JSONObject().put("club", id).put("id", n2.getLong("id")).put("kind", "flame"), host)
+                call("reply", JSONObject().put("club", id).put("id", n2.getLong("id")).put("text", "Согласна, без него Гринёв бы пропал"), host)
+                call("note", JSONObject().put("club", id).put("ref", "s3").put("ch", 5).put("p", 0.31).put("loc", "").put("excerpt", "Береги честь смолоду").put("text", "Вот тут меня пробрало").put("color", "#FFE0475F"), host)
+                call("note", JSONObject().put("club", id).put("ref", "s4").put("ch", 6).put("p", 0.4).put("loc", "").put("excerpt", "Пугачёв").put("text", "Не ожидала такого поворота").put("color", "#FFE0475F"), host)
+            }
+            call("invite", JSONObject().put("club", id).put("login", guest), host)
+            if (scene == "clubjoin") call("progress", JSONObject().put("club", id).put("p", 0.18).put("ch", 6).put("chTitle", "Chapter 7"), host)
             app.clubs.refresh()
             log("club ready id=$id invites=${app.clubs.invites.value.size}")
+            if (scene == "clubread") kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+                log("CLUBSEARCH probe " + com.flerty.wikiflerty.ui.clubSearchProbe(app, "Pride and Prejudice", "Jane Austen"))
+                log("CLUBSEARCH probe2 " + com.flerty.wikiflerty.ui.clubSearchProbe(app, "Alice's Adventures in Wonderland", "Lewis Carroll"))
+            }
         }.onFailure { log("club setup failed: $it") }
     }
 
     suspend fun cleanup(app: App, log: (String) -> Unit) {
-        hostToken?.let { t -> runCatching { app.account.studioCall("delete", JSONObject().put("password", PASS), t) }.onSuccess { log("club host deleted") }.onFailure { log("club host delete failed: $it") } }
+        tokens.forEach { t -> runCatching { app.account.studioCall("delete", JSONObject().put("password", PASS), t) }.onSuccess { log("club helper deleted") }.onFailure { log("club helper delete failed: $it") } }
         if (guest.isNotEmpty() && app.account.state.value.login == guest) {
             app.account.deleteAccount(PASS).onSuccess { log("club guest deleted") }.onFailure { log("club guest delete failed: $it") }
         }
