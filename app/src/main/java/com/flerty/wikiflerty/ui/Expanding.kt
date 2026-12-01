@@ -240,7 +240,7 @@ fun Unfold(visible: Boolean, modifier: Modifier = Modifier, content: @Composable
     LaunchedEffect(visible) {
         if (visible) keep = true
         val target = if (visible) 1f else 0f
-        if (!Motion.enabled) anim.snapTo(target) else anim.animateTo(target, tween(Motion.ms(420), easing = ExpandEase))
+        if (!Motion.enabled) anim.snapTo(target) else anim.animateTo(target, tween(Motion.ms(460), easing = androidx.compose.animation.core.FastOutSlowInEasing))
         if (!visible) keep = false
     }
     if (!keep) return
