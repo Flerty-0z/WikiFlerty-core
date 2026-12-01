@@ -702,7 +702,7 @@ private fun FamilyFrame(account: Account, state: Account.State, family: Account.
                 }
             }
             if (owner && family.active && family.members.size < family.seats - 1) {
-                Appear(adding) {
+                Unfold(adding) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         InputField(login, { login = it.trim().removePrefix("@").take(24) }, tr("Логин читателя"), icon = AppIcons.Person)
                         AppButton(if (busy) tr("Подожди…") else tr("Добавить в семью"), primary = login.length >= 3, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Add) {
@@ -710,7 +710,7 @@ private fun FamilyFrame(account: Account, state: Account.State, family: Account.
                         }
                     }
                 }
-                Appear(!adding) {
+                Unfold(!adding) {
                     CardButton(tr("Пригласить в семью"), AppIcons.Plus, Modifier.fillMaxWidth()) { adding = true }
                 }
             }
@@ -996,6 +996,23 @@ fun MailGate(account: Account) {
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
+            Text(
+                tr("Выйти из аккаунта"),
+                color = AppColors.Muted,
+                fontSize = 13.sp,
+                modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally)
+                    .liveClick(appCorner(10), sound = FeedbackSound.SignOut) {
+                        if (busy) return@liveClick
+                        busy = true
+                        scope.launch {
+                            account.logout()
+                            MailNav.sent = null
+                            MailNav.email = ""
+                            busy = false
+                        }
+                    }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            )
         }
     }
 }

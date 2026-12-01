@@ -142,13 +142,12 @@ internal fun ClubNotePage() {
         if (note.excerpt.isNotBlank()) {
             var open by remember(note.id) { mutableStateOf(false) }
             var long by remember(note.id) { mutableStateOf(false) }
-            Column(Modifier.fillMaxWidth().animateContentSize(Motion.tween(260)), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.width(3.dp).fillMaxHeight().clip(appCorner(2)).background(clubColor(note.from)))
-                    Text(
-                        note.excerpt, color = AppColors.Text.copy(alpha = 0.85f), fontSize = 14.5.sp, lineHeight = 21.sp,
-                        maxLines = if (open) Int.MAX_VALUE else 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                        onTextLayout = { if (it.hasVisualOverflow) long = true },
+                    com.flerty.wikiflerty.ui.ExpandingText(
+                        note.excerpt, expanded = open, lines = 6, color = AppColors.Text.copy(alpha = 0.85f), fontSize = 14.5.sp, lineHeight = 21.sp,
+                        modifier = Modifier.weight(1f), onOverflow = { if (it) long = true },
                     )
                 }
                 if (long || open) {

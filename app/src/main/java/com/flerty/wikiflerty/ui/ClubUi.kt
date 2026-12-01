@@ -121,6 +121,7 @@ fun ClubSheet(book: Book, onDismiss: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var inviting by remember { mutableStateOf(false) }
     var members by remember { mutableStateOf(false) }
+    var opens by remember { mutableStateOf(0) }
     fun toast(e: Throwable) = Toast.makeText(context, e.message ?: tr("Не получилось"), Toast.LENGTH_SHORT).show()
     val pulse by app.community.pulse.collectAsStateWithLifecycle()
     LaunchedEffect(club?.id) { club?.let { app.clubs.offerSource(it, book) } }
@@ -182,12 +183,15 @@ fun ClubSheet(book: Book, onDismiss: () -> Unit) {
                         val st = state?.takeIf { it.club.id == cl.id }
                         TabbedFrame(tr("Клуб"), icon = AppIcons.People) {
                             Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                MemberStack(cl, me, open = members, onToggle = { members = !members }, onInvite = { inviting = true })
-                                AnimatedVisibility(members, enter = fadeIn(Motion.tween(220, 60)), exit = fadeOut(Motion.tween(140))) {
+                                MemberStack(cl, me, open = members, onToggle = { members = !members; if (members) opens++ }, onInvite = { inviting = true })
+                                Unfold(members) {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        AnimatedItems(cl.members.sortedByDescending { it.p }, key = { it.login }) { m ->
+                                        val sorted = cl.members.sortedByDescending { it.p }
+                                        AnimatedItems(sorted, key = { it.login }) { m ->
+                                            Box(Modifier.riseIn("${m.login}:$opens", sorted.indexOf(m) + 1)) {
                                             MemberRow(m, owner = m.login == cl.owner, mine = m.login == me, canKick = cl.owner == me && m.login != me) {
                                                 scope.launch { app.clubs.kick(cl, m.login).onFailure(::toast) }
+                                            }
                                             }
                                         }
                                         AnimatedItems(cl.invites, key = { "i:$it" }) { login ->
@@ -533,10 +537,9 @@ private fun FeedNote(n: Clubs.Note) {
         Modifier.fillMaxWidth().clip(shape).background(AppColors.Line.copy(alpha = 0.22f)).border(1.dp, AppColors.PanelBorder, shape).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            "«" + n.text.ifBlank { n.excerpt } + "»", color = AppColors.Text, fontSize = 13.5.sp, lineHeight = 19.sp,
-            maxLines = if (open) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis,
-            onTextLayout = { if (it.hasVisualOverflow) long = true },
+        ExpandingText(
+            "«" + n.text.ifBlank { n.excerpt } + "»", expanded = open, lines = 4, color = AppColors.Text, fontSize = 13.5.sp, lineHeight = 19.sp,
+            modifier = Modifier.fillMaxWidth(), onOverflow = { if (it) long = true },
         )
         val reacts = n.reacts.values.sumOf { it.size }
         if (reacts > 0 || n.replies.isNotEmpty() || long || open) {

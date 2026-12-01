@@ -840,15 +840,7 @@ private fun BookStatsContent(app: App, book: Book, onBack: () -> Unit) {
 }
 
 @Composable
-fun LibraryViewSheet(
-    prefs: LibraryPrefs,
-    onDuplicates: () -> Unit = {},
-    series: Int = 0,
-    tags: Int = 0,
-    onSeries: () -> Unit = {},
-    onTags: () -> Unit = {},
-    onDismiss: () -> Unit,
-) {
+fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext as App
     val books by app.library.books.collectAsStateWithLifecycle()
@@ -939,12 +931,6 @@ fun LibraryViewSheet(
                     ),
                     selectedId = if (prefs.progressInPages) "pages" else "percent",
                 ) { id -> app.libraryPrefs.update { it.copy(progressInPages = id == "pages") } }
-            }
-        }
-        if (series > 0 || tags > 0) {
-            Row(Modifier.fillMaxWidth().sheetReveal(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (series > 0) GroupTile(tr("Все серии"), AppIcons.Series, series, false, Modifier.weight(1f), onSeries)
-                if (tags > 0) GroupTile(tr("Все теги"), AppIcons.Hash, tags, false, Modifier.weight(1f), onTags)
             }
         }
         SettingsNavRow(AppIcons.Copy, tr("Дубликаты"), if (dups > 0) tr("Повторов: {0} — можно объединить", dups) else tr("Повторов не нашлось")) {

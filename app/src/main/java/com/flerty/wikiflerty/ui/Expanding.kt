@@ -232,3 +232,16 @@ fun <T : Any> AnimatedItems(items: List<T>, key: (T) -> Any, gap: androidx.compo
         }
     }
 }
+
+@Composable
+fun Unfold(visible: Boolean, modifier: Modifier = Modifier, content: @Composable androidx.compose.animation.AnimatedVisibilityScope.() -> Unit) {
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = androidx.compose.animation.expandVertically(tween(Motion.ms(420), easing = ExpandEase), expandFrom = androidx.compose.ui.Alignment.Top) +
+            androidx.compose.animation.fadeIn(tween(Motion.ms(280), delayMillis = Motion.ms(110))),
+        exit = androidx.compose.animation.shrinkVertically(tween(Motion.ms(380), easing = ExpandEase), shrinkTowards = androidx.compose.ui.Alignment.Top) +
+            androidx.compose.animation.fadeOut(tween(Motion.ms(170))),
+        content = content,
+    )
+}
