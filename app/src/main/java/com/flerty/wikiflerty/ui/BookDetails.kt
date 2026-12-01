@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -400,18 +401,42 @@ private fun SeriesEditRow(draft: SeriesDraft, onClick: () -> Unit) {
             .heightIn(min = 56.dp)
             .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onClick)
             .fieldSurface(shape)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(32.dp).clip(appCorner(10)).background(AppColors.AccentSoft), contentAlignment = Alignment.Center) {
             Icon(AppIcons.Series, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(draft.name.ifBlank { tr("Без названия") }, color = if (draft.name.isBlank()) AppColors.Faint else AppColors.Text, fontSize = 14.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            partLabel(draft.number)?.let { Text(tr("Том {0}", it), color = AppColors.Muted, fontSize = 12.sp, maxLines = 1) }
+        Text(draft.name.ifBlank { tr("Без названия") }, color = if (draft.name.isBlank()) AppColors.Faint else AppColors.Text, fontSize = 14.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        PartStepper(draft)
+    }
+}
+
+@Composable
+private fun PartStepper(draft: SeriesDraft) {
+    val shape = appCorner(12)
+    val current = draft.number.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
+    fun step(delta: Int) {
+        val base = current?.let { kotlin.math.floor(it).toInt() } ?: 0
+        draft.number = (base + delta).coerceAtLeast(1).toString()
+    }
+    Row(Modifier.height(36.dp).clip(shape).border(1.dp, AppColors.PanelBorder, shape), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(width = 30.dp, height = 36.dp).liveClick(shape, sound = FeedbackSound.Tick, pressedScale = 0.85f, enabled = (current ?: 0.0) > 1.0) { step(-1) }, contentAlignment = Alignment.Center) {
+            Icon(AppIcons.Minus, tr("Меньше"), tint = if ((current ?: 0.0) > 1.0) AppColors.Muted else AppColors.Faint.copy(alpha = 0.5f), modifier = Modifier.size(14.dp))
         }
-        Icon(AppIcons.Pencil, null, tint = AppColors.Faint, modifier = Modifier.size(15.dp))
+        Box(Modifier.fillMaxHeight().widthIn(min = 48.dp).background(AppColors.AccentSoft).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.animation.AnimatedContent(
+                partLabel(draft.number),
+                transitionSpec = { (fadeIn(Motion.fade(160)) togetherWith fadeOut(Motion.fade(120))) },
+                label = "part-number",
+            ) { label ->
+                Text(if (label != null) "№ $label" else "№ —", color = AppColors.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        }
+        Box(Modifier.size(width = 30.dp, height = 36.dp).liveClick(shape, sound = FeedbackSound.Tick, pressedScale = 0.85f) { step(1) }, contentAlignment = Alignment.Center) {
+            Icon(AppIcons.Plus, tr("Больше"), tint = AppColors.Muted, modifier = Modifier.size(14.dp))
+        }
     }
 }
 
@@ -456,20 +481,39 @@ fun BookDetailsSheet(book: Book, onDismiss: () -> Unit) {
         TabbedFrame(tr("Серия"), icon = AppIcons.Series) {
             Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 series.forEach { s -> SeriesEditRow(s) { open = s } }
-                CardButton(tr("Добавить серию"), AppIcons.Plus, Modifier.fillMaxWidth()) {
+                CardButton(if (series.isEmpty()) tr("Добавить серию") else tr("Ещё серия"), AppIcons.Plus, Modifier.fillMaxWidth()) {
                     val draft = SeriesDraft("", "")
                     series.add(draft)
                     open = draft
                 }
             }
         }
-        keys.forEach { k -> PaperField(values[k].orEmpty(), BookFacts.title(k), icons.getValue(k)) { field = k } }
+        @Composable
+        fun fact(k: String, compact: Boolean = false, modifier: Modifier = Modifier) {
+            Box(modifier) { PaperField(values[k].orEmpty(), BookFacts.title(k), icons.getValue(k), pencil = !compact) { field = k } }
+        }
+        TabbedFrame(tr("Издание"), icon = AppIcons.Book) {
+            Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                fact(BookFacts.Publisher)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    fact(BookFacts.Year, compact = true, modifier = Modifier.weight(1f))
+                    fact(BookFacts.Isbn, compact = true, modifier = Modifier.weight(1.7f))
+                }
+            }
+        }
+        TabbedFrame(tr("Перевод"), icon = AppIcons.Translate) {
+            Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                fact(BookFacts.Language)
+                fact(BookFacts.Translator)
+                fact(BookFacts.Original)
+            }
+        }
         AppButton(tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
             val facts = keys.associateWith { values[it].orEmpty() }
             val all = app.library.books.value
             val list = series.filter { it.name.isNotBlank() }.map { d ->
                 val n = d.name.trim()
-                val own = book.series.firstOrNull { it.name.equals(n, true) }?.number
+                val own = d.number.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 } ?: book.series.firstOrNull { it.name.equals(n, true) }?.number
                 val next = all.filter { it.id != book.id }.mapNotNull { b -> b.series.firstOrNull { it.name.equals(n, true) }?.number }.maxOrNull()?.let { kotlin.math.floor(it) + 1 }
                 BookSeries(n, own ?: next)
             }

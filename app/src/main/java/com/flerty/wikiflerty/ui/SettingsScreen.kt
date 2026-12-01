@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -1000,33 +1001,93 @@ private fun languageLabel(choice: String): String = when (choice) {
 @Composable
 private fun LanguageSheet(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val current = com.flerty.wikiflerty.Lang.choice
+    var choice by remember { mutableStateOf(com.flerty.wikiflerty.Lang.choice) }
+    val auto = choice == "auto"
+    val shown = com.flerty.wikiflerty.Lang.resolve(choice)
+    val changed = choice != com.flerty.wikiflerty.Lang.choice
+    val phone = remember {
+        val l = android.content.res.Resources.getSystem().configuration.locales[0]
+        l.getDisplayLanguage(l).replaceFirstChar { it.uppercase(l) }
+    }
     AppSheet(onDismiss = onDismiss, title = tr("Язык")) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("auto" to tr("Как в телефоне"), "ru" to "Русский", "en" to "English").forEach { (id, title) ->
-                val on = id == current
-                val shape = appCorner(14)
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .liveClick(shape, sound = FeedbackSound.Segment, pressedScale = 0.98f) {
-                            if (on) return@liveClick
-                            com.flerty.wikiflerty.Lang.set(context, id)
-                            val restart = context.packageManager.getLaunchIntentForPackage(context.packageName)
-                                ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                            if (restart != null) context.startActivity(restart)
-                            Runtime.getRuntime().exit(0)
-                        }
-                        .then(if (on) Modifier.accentHighlight(shape) else Modifier.fieldSurface(shape))
-                        .padding(horizontal = 14.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(title, color = if (on) accentContent else AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    if (on) Icon(AppIcons.Check, null, tint = accentContent, modifier = Modifier.size(18.dp))
+        val close = sheetClose(onDismiss)
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val shape = appCorner(18)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .liveClick(shape, sound = FeedbackSound.Toggle, pressedScale = 0.98f) { choice = if (auto) shown else "auto" }
+                    .fieldSurface(shape)
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    Modifier.size(40.dp).clip(appCorner(12)).background(Brush.linearGradient(listOf(AppColors.Accent.copy(alpha = 0.26f), AppColors.Accent.copy(alpha = 0.08f)))).border(1.dp, AppColors.Accent.copy(alpha = 0.22f), appCorner(12)),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(AppIcons.Phone, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Как в телефоне"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(tr("Язык телефона: {0}", phone), color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
+                KitSwitch(auto, { on -> choice = if (on) "auto" else shown })
             }
-            HintNote(tr("После выбора приложение перезапустится"), AppIcons.Info)
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LanguageCard("ru", "Русский", "Russian", listOf("Моя полка", "Читать дальше", "Сегодня 12 мин"), shown == "ru", Modifier.weight(1f)) { choice = "ru" }
+                LanguageCard("en", "English", "Английский", listOf("My shelf", "Keep reading", "Today 12 min"), shown == "en", Modifier.weight(1f)) { choice = "en" }
+            }
+            val note by androidx.compose.animation.animateColorAsState(if (changed) AppColors.Accent else AppColors.Faint, Motion.fade(220), label = "lang-note")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Icon(AppIcons.Rotate, null, tint = note, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(tr("Приложение перезапустится"), color = note, fontSize = 12.5.sp)
+            }
+            AppButton(tr("Готово"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
+                if (!changed) {
+                    close()
+                    return@AppButton
+                }
+                com.flerty.wikiflerty.Lang.set(context, choice)
+                val restart = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                    ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                if (restart != null) context.startActivity(restart)
+                Runtime.getRuntime().exit(0)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageCard(code: String, name: String, other: String, sample: List<String>, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = appCorner(20)
+    val glyph by androidx.compose.animation.animateColorAsState(if (on) AppColors.Accent else AppColors.Muted, Motion.fade(220), label = "lang-glyph-$code")
+    val edge by androidx.compose.animation.animateColorAsState(if (on) AppColors.Accent else AppColors.PanelBorder, Motion.fade(220), label = "lang-edge-$code")
+    Box(
+        modifier
+            .fillMaxHeight()
+            .liveClick(shape, sound = FeedbackSound.Segment, pressedScale = 0.97f, onClick = onClick)
+            .fieldSurface(shape)
+            .border(if (on) 1.5.dp else 1.dp, edge, shape),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(if (code == "ru") "Аа" else "Aa", color = glyph, fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.ExtraBold)
+            Text(name, color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(other, color = AppColors.Faint, fontSize = 11.5.sp, maxLines = 1)
+            val dash = AppColors.PanelBorder
+            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp)) {
+                drawLine(dash, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), strokeWidth = size.height, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))
+            }
+            sample.forEach { Text(it, color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = on,
+            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
+            enter = androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 500f), initialScale = 0.3f) + androidx.compose.animation.fadeIn(Motion.fade(160)),
+            exit = androidx.compose.animation.scaleOut(Motion.tween(160), targetScale = 0.4f) + androidx.compose.animation.fadeOut(Motion.fade(140)),
+        ) {
+            Box(Modifier.size(22.dp).clip(CircleShape).background(AppColors.Accent), contentAlignment = Alignment.Center) {
+                Icon(AppIcons.Check, null, tint = accentContent, modifier = Modifier.size(13.dp))
+            }
         }
     }
 }

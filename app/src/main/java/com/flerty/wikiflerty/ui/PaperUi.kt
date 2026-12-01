@@ -169,7 +169,14 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
 
     AppSheet(onDismiss, title = if (book == null) tr("Бумажная книга") else tr("Изменить книгу")) {
         val close = sheetClose(onDismiss)
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        CoverFrame(
+            onGallery = { pick.launch("image/*") },
+            onCamera = camera,
+            onSearch = {
+                if (title.isNotBlank()) searching = true
+                else android.widget.Toast.makeText(context, tr("Сначала укажи название"), android.widget.Toast.LENGTH_SHORT).show()
+            },
+        ) {
             Box(
                 Modifier
                     .size(width = 84.dp, height = 126.dp)
@@ -189,45 +196,23 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
                     if (cover != null) cover = null else removeCover = true
                 }
             }
-            Column(Modifier.weight(1f).height(126.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                CoverButton(AppIcons.Image, tr("Из галереи"), Modifier.weight(1f)) { pick.launch("image/*") }
-                CoverButton(AppIcons.Camera, tr("Сфотографировать"), Modifier.weight(1f), onClick = camera)
-                CoverButton(AppIcons.Search, tr("Найти в интернете"), Modifier.weight(1f)) {
-                    if (title.isNotBlank()) searching = true
-                    else android.widget.Toast.makeText(context, tr("Сначала укажи название"), android.widget.Toast.LENGTH_SHORT).show()
-                }
-            }
+        }
+        BookFieldsFrame {
+            PaperField(title, tr("Название"), AppIcons.Book) { editing = 0 }
+            PaperField(author, tr("Автор"), AppIcons.Pencil) { editing = 1 }
+            PaperField(pages, tr("Сколько страниц в книге"), AppIcons.Pages) { editing = 2 }
         }
         if (book == null) {
-            val shape = appCorner(14)
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .liveClick(shape, sound = FeedbackSound.Open, enabled = looking == null) {
-                        scan.launch(
-                            com.journeyapps.barcodescanner.ScanOptions()
-                                .setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.EAN_13)
-                                .setPrompt(tr("Наведи камеру на штрихкод ISBN на обороте книги"))
-                                .setBeepEnabled(false)
-                                .setOrientationLocked(false),
-                        )
-                    }
-                    .fieldSurface(shape, selected = true)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (looking != null) KitSpinner(Modifier.size(22.dp), AppColors.Accent) else Icon(AppIcons.Barcode, null, tint = AppColors.Accent, modifier = Modifier.size(24.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(if (looking != null) tr("Ищу книгу…") else tr("Сканировать штрихкод"), color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text(looking?.let { "ISBN $it" } ?: tr("Название, автор, страницы и обложка заполнятся сами"), color = AppColors.Faint, fontSize = 12.sp)
-                }
+            ScanRow(looking) {
+                scan.launch(
+                    com.journeyapps.barcodescanner.ScanOptions()
+                        .setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.EAN_13)
+                        .setPrompt(tr("Наведи камеру на штрихкод ISBN на обороте книги"))
+                        .setBeepEnabled(false)
+                        .setOrientationLocked(false),
+                )
             }
         }
-        PaperField(title, tr("Название"), AppIcons.Book) { editing = 0 }
-        PaperField(author, tr("Автор"), AppIcons.Pencil) { editing = 1 }
-        PaperField(pages, tr("Сколько страниц в книге"), AppIcons.Pages) { editing = 2 }
         AppButton(if (book == null) tr("Добавить на полку") else tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth()) {
             if (!ready) return@AppButton
             app.appScope.launch {
@@ -279,6 +264,60 @@ fun rememberCoverShot(onShot: (Uri) -> Unit): () -> Unit {
 private fun Modifier.matchParentSizeCompat(): Modifier = this.fillMaxWidth().fillMaxHeight()
 
 @Composable
+internal fun CoverFrame(onGallery: () -> Unit, onCamera: () -> Unit, onSearch: () -> Unit, cover: @Composable () -> Unit) {
+    TabbedFrame(tr("Обложка"), icon = AppIcons.Image) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            cover()
+            Column(Modifier.weight(1f).height(126.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                CoverButton(AppIcons.Image, tr("Из галереи"), Modifier.weight(1f), onGallery)
+                CoverButton(AppIcons.Camera, tr("Сфотографировать"), Modifier.weight(1f), onCamera)
+                CoverButton(AppIcons.Search, tr("Найти в интернете"), Modifier.weight(1f), onSearch)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun BookFieldsFrame(content: @Composable () -> Unit) {
+    TabbedFrame(tr("О книге"), icon = AppIcons.Book) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    }
+}
+
+@Composable
+private fun ScanRow(looking: String?, onClick: () -> Unit) {
+    val shape = appCorner(18)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .sheetReveal()
+            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, enabled = looking == null, onClick = onClick)
+            .fieldSurface(shape)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            Modifier
+                .size(42.dp)
+                .clip(appCorner(13))
+                .background(Brush.linearGradient(listOf(AppColors.Accent.copy(alpha = 0.28f), AppColors.Accent.copy(alpha = 0.1f))))
+                .border(1.dp, AppColors.Accent.copy(alpha = 0.2f), appCorner(13)),
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.animation.Crossfade(looking != null, animationSpec = Motion.fade(200), label = "scan-icon") { busy ->
+                if (busy) KitSpinner(Modifier.size(22.dp), AppColors.Accent) else Icon(AppIcons.Barcode, null, tint = AppColors.Accent, modifier = Modifier.size(22.dp))
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(if (looking != null) tr("Ищу книгу…") else tr("Заполнить по штрихкоду"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(looking?.let { "ISBN $it" } ?: tr("Всё сразу за секунду"), color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1)
+        }
+        Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
 internal fun CoverButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = appCorner(12)
     Row(
@@ -298,7 +337,7 @@ internal fun CoverButton(icon: androidx.compose.ui.graphics.vector.ImageVector, 
 }
 
 @Composable
-internal fun PaperField(value: String, hint: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+internal fun PaperField(value: String, hint: String, icon: androidx.compose.ui.graphics.vector.ImageVector, pencil: Boolean = true, onClick: () -> Unit) {
     val shape = appCorner(16)
     Row(
         Modifier.fillMaxWidth().height(52.dp).liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onClick).fieldSurface(shape).padding(horizontal = 14.dp),
@@ -314,7 +353,7 @@ internal fun PaperField(value: String, hint: String, icon: androidx.compose.ui.g
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Icon(AppIcons.Pencil, null, tint = AppColors.Faint, modifier = Modifier.size(15.dp))
+        if (pencil) Icon(AppIcons.Pencil, null, tint = AppColors.Faint, modifier = Modifier.size(15.dp))
     }
 }
 

@@ -70,7 +70,7 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
 
     AppSheet(onDismiss, title = tr("Изменить книгу")) {
         val close = sheetClose(onDismiss)
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        CoverFrame(onGallery = { pick.launch("image/*") }, onCamera = camera, onSearch = { searching = true }) {
             Box(
                 Modifier
                     .size(width = 84.dp, height = 126.dp)
@@ -90,15 +90,12 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
                     if (cover != null) cover = null else removeCover = true
                 }
             }
-            Column(Modifier.weight(1f).height(126.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                CoverButton(AppIcons.Image, tr("Из галереи"), Modifier.weight(1f)) { pick.launch("image/*") }
-                CoverButton(AppIcons.Camera, tr("Сфотографировать"), Modifier.weight(1f), onClick = camera)
-                CoverButton(AppIcons.Search, tr("Найти в интернете"), Modifier.weight(1f)) { searching = true }
-            }
         }
-        PaperField(title, tr("Название"), AppIcons.Book) { editing = 0 }
-        PaperField(author, tr("Автор"), AppIcons.Pencil) { editing = 1 }
-        DescriptionField(shownDescription) { editing = 2 }
+        BookFieldsFrame {
+            PaperField(title, tr("Название"), AppIcons.Book) { editing = 0 }
+            PaperField(author, tr("Автор"), AppIcons.Pencil) { editing = 1 }
+            DescriptionField(shownDescription) { editing = 2 }
+        }
         AppButton(tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth()) {
             if (title.isBlank()) return@AppButton
             val pickedCover = cover
