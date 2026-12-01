@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -47,7 +48,6 @@ import com.flerty.wikiflerty.ui.AppIcons
 import com.flerty.wikiflerty.ui.FeedbackSound
 import com.flerty.wikiflerty.ui.Motion
 import com.flerty.wikiflerty.ui.PickerOption
-import com.flerty.wikiflerty.ui.PickerRow
 import com.flerty.wikiflerty.ui.accentContent
 import com.flerty.wikiflerty.ui.accentHighlight
 import com.flerty.wikiflerty.ui.appCorner
@@ -283,20 +283,15 @@ private fun ProfileCard(p: ReadingProfile, on: Boolean, open: Boolean, onApply: 
                     }
                 }
                 com.flerty.wikiflerty.ui.PaperField(p.name, tr("Название"), AppIcons.Pencil) { onRename() }
-                SwitchRow(tr("Включать по времени"), p.scheduled, icon = AppIcons.Clock) { v ->
+                SwitchRow(tr("По расписанию"), p.scheduled, icon = AppIcons.Clock) { v ->
                     app.profiles.edit(p.id) { if (v) it.copy(from = if (it.from >= 0) it.from else 22 * 60, to = if (it.to >= 0 && it.to != it.from) it.to else 7 * 60) else it.copy(from = -1, to = -1) }
                 }
-                com.flerty.wikiflerty.ui.Appear(p.scheduled, spacing = 8.dp) {
-                    val times = remember { (0 until 48).map { it * 30 }.map { m -> PickerOption(m.toString(), clock(m)) } }
-                    PickerRow(label = tr("С"), icon = AppIcons.Moon, options = times, selectedId = (p.from.coerceAtLeast(0) / 30 * 30).toString(), searchable = false) { id ->
-                        app.profiles.edit(p.id) { it.copy(from = id.toInt()) }
-                    }
-                    PickerRow(label = tr("До"), icon = AppIcons.Sun, options = times, selectedId = (p.to.coerceAtLeast(0) / 30 * 30).toString(), searchable = false) { id ->
-                        app.profiles.edit(p.id) { it.copy(to = id.toInt()) }
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TimeChip(tr("С"), AppIcons.Moon, if (p.from >= 0) p.from else 22 * 60, p.scheduled, Modifier.weight(1f)) { m -> app.profiles.edit(p.id) { it.copy(from = m) } }
+                    TimeChip(tr("До"), AppIcons.Sun, if (p.to >= 0) p.to else 7 * 60, p.scheduled, Modifier.weight(1f)) { m -> app.profiles.edit(p.id) { it.copy(to = m) } }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    com.flerty.wikiflerty.ui.CardButton(tr("Записать текущие"), AppIcons.Check, Modifier.weight(1f)) { app.profiles.saveCurrent(p.id) }
+                    com.flerty.wikiflerty.ui.CardButton(tr("Сохранить"), AppIcons.Check, Modifier.weight(1f)) { app.profiles.saveCurrent(p.id) }
                     com.flerty.wikiflerty.ui.CardButton(tr("Удалить"), AppIcons.Trash, Modifier.weight(1f)) {
                         ProfilesNav.editing = null
                         app.profiles.delete(p.id)
@@ -307,3 +302,33 @@ private fun ProfileCard(p: ReadingProfile, on: Boolean, open: Boolean, onApply: 
     }
 }
 
+
+@Composable
+private fun TimeChip(label: String, icon: ImageVector, minutes: Int, enabled: Boolean, modifier: Modifier, onPick: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val shape = appCorner(14)
+    val alpha by androidx.compose.animation.core.animateFloatAsState(if (enabled) 1f else 0.4f, Motion.fade(200), label = "time-chip-$label")
+    Row(
+        modifier
+            .heightIn(min = 46.dp)
+            .androidx_alpha(alpha)
+            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.96f, enabled = enabled) { open = true }
+            .fieldSurface(shape)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
+        Text(label, color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1)
+        Text(clock(minutes), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+    }
+    if (open) {
+        val times = remember { (0 until 48).map { it * 30 }.map { m -> PickerOption(m.toString(), clock(m)) } }
+        com.flerty.wikiflerty.ui.PickerSheet(label, times, (minutes / 30 * 30).toString(), searchable = false, icon = icon, onDismiss = { open = false }) { id ->
+            onPick(id.toInt())
+            open = false
+        }
+    }
+}
+
+private fun Modifier.androidx_alpha(a: Float): Modifier = this.then(Modifier.graphicsLayer { alpha = a })
