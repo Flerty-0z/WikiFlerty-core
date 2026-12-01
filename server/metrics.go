@@ -39,6 +39,7 @@ type Metrics struct {
 	total    map[string]*metricStat
 	inflight int64
 	waiting  int64
+	polls    map[string]int
 }
 
 func newWindow(now time.Time) *metricWindow {
@@ -47,7 +48,7 @@ func newWindow(now time.Time) *metricWindow {
 
 func NewMetrics() *Metrics {
 	now := time.Now()
-	return &Metrics{start: now, cur: newWindow(now), total: map[string]*metricStat{}}
+	return &Metrics{start: now, cur: newWindow(now), total: map[string]*metricStat{}, polls: map[string]int{}}
 }
 
 func metricKey(r *http.Request) string {
@@ -107,6 +108,23 @@ func (m *Metrics) Wrap(next http.Handler) http.Handler {
 			rc.SetReadDeadline(time.Now().Add(20 * time.Minute))
 		}
 		if long {
+			ip := clientIP(r)
+			m.mu.Lock()
+			if m.polls[ip] >= 8 || atomic.LoadInt64(&m.waiting) >= 3000 {
+				m.mu.Unlock()
+				reply(w, 429, map[string]string{"error": "slow", "message": "Слишком много подключений, подожди минуту"})
+				m.record(key, ip, 429, 0, 0)
+				return
+			}
+			m.polls[ip]++
+			m.mu.Unlock()
+			defer func() {
+				m.mu.Lock()
+				if m.polls[ip]--; m.polls[ip] <= 0 {
+					delete(m.polls, ip)
+				}
+				m.mu.Unlock()
+			}()
 			atomic.AddInt64(&m.waiting, 1)
 			defer atomic.AddInt64(&m.waiting, -1)
 		} else {
