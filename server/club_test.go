@@ -121,3 +121,43 @@ func TestClubEventsAndSource(t *testing.T) {
 		t.Fatal("src not listed")
 	}
 }
+
+func TestPulseWait(t *testing.T) {
+	fs := fakeS3()
+	defer fs.Close()
+	s3 := &S3{Host: strings.TrimPrefix(fs.URL, "https://"), Region: "ru-3", Access: "a", Secret: "b", Client: fs.Client()}
+	st, _ := NewStore(s3)
+	app := &App{presence: &Presence{seen: map[string]time.Time{}}, st: st, pending: map[string]map[string]*pendingUpload{}, limiter: &Limiter{hits: map[string][]time.Time{}, fails: map[string][]time.Time{}}}
+	app.chat = NewChat(s3, nil)
+	srv := httptest.NewServer(http.HandlerFunc(app.route))
+	defer srv.Close()
+	users := map[string]*client{}
+	for _, l := range []string{"anna", "boris"} {
+		c := &client{t: t, srv: srv}
+		_, out := c.call("/v1/register", map[string]any{"login": l, "password": "secret123", "sync": "ABCDE-FGHJK-MNPQR"})
+		c.token = out["token"].(string)
+		users[l] = c
+	}
+	a, b := users["anna"], users["boris"]
+	_, first := b.call("/v1/chat/wait", map[string]any{"u": -1, "g": -1})
+	u := first["u"].(float64)
+	g := first["g"].(float64)
+	done := make(chan map[string]any, 1)
+	began := time.Now()
+	go func() {
+		_, out := b.call("/v1/chat/wait", map[string]any{"u": u, "g": g})
+		done <- out
+	}()
+	time.Sleep(300 * time.Millisecond)
+	_, out := a.call("/v1/chat/club/create", map[string]any{"key": "b:0011223344556677", "title": "T", "author": "A"})
+	id := out["club"].(map[string]any)["id"].(string)
+	a.call("/v1/chat/club/invite", map[string]any{"club": id, "login": "boris"})
+	select {
+	case res := <-done:
+		if res["u"].(float64) == u || time.Since(began) > 5*time.Second {
+			t.Fatal("no pulse", res)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("wait did not wake")
+	}
+}
