@@ -715,6 +715,7 @@ fun TextInputSheet(
     maxLength: Int = 200,
     code: Boolean = false,
     multiline: Boolean = false,
+    action: String? = null,
     onDone: (String) -> Unit,
 ) {
     var text by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(initial, androidx.compose.ui.text.TextRange(initial.length))) }
@@ -799,7 +800,7 @@ fun TextInputSheet(
                     .liveClick(shape, sound = FeedbackSound.Confirm) { save() }
                     .accentHighlight(shape),
                 contentAlignment = Alignment.Center,
-            ) { ActionLabel(tr("Сохранить"), accentContent) }
+            ) { ActionLabel(action ?: tr("Сохранить"), accentContent) }
         }
     }
 }

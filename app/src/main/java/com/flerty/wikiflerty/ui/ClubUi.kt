@@ -208,7 +208,7 @@ fun ClubSheet(book: Book, onDismiss: () -> Unit) {
         }
     }
     if (inviting) {
-        TextInputSheet(tr("Пригласить друга"), "", tr("Логин друга"), onDismiss = { inviting = false }, icon = AppIcons.People, maxLength = 32) { login ->
+        TextInputSheet(tr("Пригласить друга"), "", tr("Логин друга"), onDismiss = { inviting = false }, icon = AppIcons.People, maxLength = 32, action = tr("Пригласить")) { login ->
             val cl = app.clubs.clubFor(book)
             if (cl != null && login.isNotBlank()) scope.launch {
                 app.clubs.invite(cl, login)

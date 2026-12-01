@@ -179,7 +179,7 @@ internal fun ClubNotePage() {
         com.flerty.wikiflerty.ui.CardButton(tr("Ответить"), AppIcons.Reply, Modifier.fillMaxWidth()) { replying = true }
     }
     if (replying) {
-        com.flerty.wikiflerty.ui.TextInputSheet(tr("Ответ"), "", tr("Твой ответ…"), onDismiss = { replying = false }, icon = AppIcons.Reply, maxLength = 1000, multiline = true) { text ->
+        com.flerty.wikiflerty.ui.TextInputSheet(tr("Ответ"), "", tr("Твой ответ…"), onDismiss = { replying = false }, icon = AppIcons.Reply, maxLength = 1000, multiline = true, action = tr("Отправить")) { text ->
             if (text.isNotBlank()) scope.launch {
                 app.clubs.reply(club, note, text.trim()).onFailure {
                     android.widget.Toast.makeText(context, it.message ?: tr("Не получилось"), android.widget.Toast.LENGTH_SHORT).show()
