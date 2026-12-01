@@ -229,7 +229,7 @@ private fun familyDemo(app: App) {
     app.account.demo(
         com.flerty.wikiflerty.sync.Account.State(
             login = "flerty", used = 3 * gb + 120L * (1L shl 20), limit = 30 * gb - 4 * gb, plan = "family", until = now + 24L * 86_400_000,
-            base = 500L * (1L shl 20), payOn = true, shopOn = true, loaded = true, family = family, email = "", mailOn = true,
+            base = 500L * (1L shl 20), payOn = true, shopOn = true, loaded = true, family = family, email = "reader@example.com", mailOn = true,
         ),
     )
 }
