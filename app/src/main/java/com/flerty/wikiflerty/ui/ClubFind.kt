@@ -157,6 +157,23 @@ internal fun ClubFindSheet(club: Clubs.Club, onOpenBook: (Book) -> Unit, onDismi
             }
         }
         HintNote(tr("Этой книги нет на твоей полке. Скачай её из каталога или выбери свою копию — подойдёт любое издание"), AppIcons.Book)
+        if (club.src.isNotBlank()) {
+            var got by remember { mutableStateOf(0L) }
+            AppButton(
+                if (busy == "src") tr("Скачиваю… {0}", String.format(com.flerty.wikiflerty.Lang.locale, "%.1f MB", got / 1_048_576f)) else tr("Скачать книгу клуба"),
+                primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Download,
+            ) {
+                if (busy != null) return@AppButton
+                busy = "src"
+                got = 0L
+                scope.launch {
+                    app.clubs.fetchBook(club.id, club.src, club.title, club.author) { got = it }
+                        .onSuccess { done(it) }
+                        .onFailure { Toast.makeText(context, it.message ?: tr("Не удалось скачать"), Toast.LENGTH_LONG).show() }
+                    busy = null
+                }
+            }
+        }
         TabbedFrame(tr("В каталогах"), icon = AppIcons.Search) {
             AnimatedContent(search, transitionSpec = { fadeIn(Motion.tween(220)) togetherWith fadeOut(Motion.tween(140)) }, label = "club-find") { s ->
                 Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -185,6 +202,7 @@ internal fun ClubFindSheet(club: Clubs.Club, onOpenBook: (Book) -> Unit, onDismi
                                         app.library.import(Uri.fromFile(file)).getOrThrow().also { file.delete() }
                                     }.onSuccess { book ->
                                         app.opds.markDownloaded(h.entry.id, book.id)
+                                        app.opds.markSource(book.id, h.catalog, h.entry, format)
                                         done(book)
                                     }.onFailure { e ->
                                         if (e !is kotlinx.coroutines.CancellationException) Toast.makeText(context, e.message ?: tr("Не удалось скачать"), Toast.LENGTH_LONG).show()

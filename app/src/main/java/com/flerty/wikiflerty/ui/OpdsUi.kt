@@ -270,9 +270,18 @@ private fun FeedPage(catalog: OpdsCatalog, url: String, onOpenBook: (Book) -> Un
     LaunchedEffect(url, reload) {
         if (feed != null && reload == 0) return@LaunchedEffect
         error = null
+        var stale = false
+        if (feed == null) app.opds.cached(catalog, url)?.let { feed = it; next = it.next; stale = true }
         runCatching { app.opds.fetch(catalog, url) }
-            .onSuccess { feedCache[url] = it; feed = it; next = it.next; extra.clear() }
-            .onFailure { error = it.message ?: tr("Не удалось открыть каталог") }
+            .onSuccess { fresh ->
+                feedCache[url] = fresh
+                if (!stale || extra.isEmpty()) {
+                    feed = fresh
+                    next = fresh.next
+                    extra.clear()
+                }
+            }
+            .onFailure { if (!stale) error = it.message ?: tr("Не удалось открыть каталог") }
     }
     val template = feed?.search ?: feedCache[catalog.url]?.search
     LaunchedEffect(OpdsNav.query, template) {
@@ -383,10 +392,11 @@ private fun NavEntryRow(entry: OpdsEntry, onClick: () -> Unit) {
 
 @Composable
 internal fun RemoteCover(url: String?, title: String, author: String, modifier: Modifier) {
+    val app = LocalContext.current.applicationContext as App
     var image by remember(url) { mutableStateOf(url?.let { coverCache[it] }) }
     LaunchedEffect(url) {
         if (url == null || image != null) return@LaunchedEffect
-        CoverSearch.bitmap(url, 2)?.asImageBitmap()?.let { coverCache[url] = it; image = it }
+        app.opds.cover(url)?.asImageBitmap()?.let { coverCache[url] = it; image = it }
     }
     Box(modifier) {
         GeneratedCover(title, author, Modifier.fillMaxSize())
@@ -432,6 +442,7 @@ private fun EntrySheet(catalog: OpdsCatalog, entry: OpdsEntry, onOpenBook: (Book
     val books by app.library.books.collectAsStateWithLifecycle()
     val formats = remember(entry) { OpdsFormats.sorted(entry.files) }
     var busy by remember { mutableStateOf<String?>(null) }
+    var got by remember { mutableStateOf(0L) }
     var job by remember { mutableStateOf<Job?>(null) }
     val haveId = app.opds.downloaded(entry.id)
     var have by remember { mutableStateOf(books.firstOrNull { it.id == haveId }) }
@@ -472,15 +483,27 @@ private fun EntrySheet(catalog: OpdsCatalog, entry: OpdsEntry, onOpenBook: (Book
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             KitSpinner(Modifier.size(18.dp))
-                            Text(tr("Скачиваю {0}…", busy!!.uppercase()), color = AppColors.Muted, fontSize = 14.sp)
+                            Text(tr("Скачиваю {0}…", busy!!.uppercase()), color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            if (got > 0) Text(String.format(com.flerty.wikiflerty.Lang.locale, "%.1f MB", got / 1_048_576f), color = AppColors.Faint, fontSize = 12.sp)
                         }
                     } else {
                         fun get(format: String, link: com.flerty.wikiflerty.data.OpdsLink) {
                             busy = format
+                            got = 0L
                             job = scope.launch {
                                 runCatching {
-                                    val file = app.opds.download(catalog, link, listOf(entry.title, entry.author).filter { it.isNotBlank() }.joinToString(" - "), format)
-                                    app.library.import(Uri.fromFile(file)).getOrThrow().also { file.delete() }
+                                    val name = listOf(entry.title, entry.author).filter { it.isNotBlank() }.joinToString(" - ")
+                                    val file = try {
+                                        app.opds.download(catalog, link, name, format) { got = it }
+                                    } catch (e: com.flerty.wikiflerty.data.OpdsTimeout) {
+                                        val spare = formats.firstOrNull { it.first != format && it.first.startsWith("fb2") } ?: throw e
+                                        busy = spare.first
+                                        got = 0L
+                                        Toast.makeText(context, tr("{0} долго собирается на сервере — скачиваю {1}", format.uppercase(), spare.first.uppercase()), Toast.LENGTH_LONG).show()
+                                        app.opds.download(catalog, spare.second, name, spare.first) { got = it }
+                                    }
+                                    val fmt = busy ?: format
+                                    app.library.import(Uri.fromFile(file)).getOrThrow().also { file.delete(); app.opds.markSource(it.id, catalog, entry, fmt) }
                                 }.onSuccess { book ->
                                     app.opds.markDownloaded(entry.id, book.id)
                                     have = book

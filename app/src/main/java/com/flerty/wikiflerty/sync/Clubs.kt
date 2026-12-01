@@ -13,8 +13,9 @@ import org.json.JSONObject
 
 class Clubs(private val app: App) {
     data class Member(val login: String, val p: Double, val ch: Int, val chTitle: String, val at: Long)
-    data class Club(val id: String, val owner: String, val book: String, val title: String, val author: String, val members: List<Member>, val invites: List<String>, val ver: Long)
-    data class Invite(val id: String, val from: String, val book: String, val title: String, val author: String, val members: Int)
+    data class Club(val id: String, val owner: String, val book: String, val title: String, val author: String, val members: List<Member>, val invites: List<String>, val ver: Long, val src: String = "")
+    data class Invite(val id: String, val from: String, val book: String, val title: String, val author: String, val members: Int, val src: String = "")
+    data class Event(val kind: String, val from: String, val ch: Int, val title: String, val at: Long)
     data class Reply(val id: Long, val from: String, val text: String, val at: Long)
     data class Note(
         val id: Long,
@@ -31,7 +32,7 @@ class Clubs(private val app: App) {
         val replies: List<Reply>,
     )
     data class Locked(val ch: Int, val count: Int)
-    data class BookState(val club: Club, val notes: List<Note>, val locked: List<Locked>)
+    data class BookState(val club: Club, val notes: List<Note>, val locked: List<Locked>, val events: List<Event> = emptyList(), val hiddenEvents: Int = 0)
 
     private val prefs = app.getSharedPreferences("clubs", Context.MODE_PRIVATE)
     private val _clubs = MutableStateFlow<List<Club>>(emptyList())
@@ -143,7 +144,7 @@ class Clubs(private val app: App) {
     private fun applyList(j: JSONObject) {
         if (j.has("clubs")) _clubs.value = j.optJSONArray("clubs").objects().map(::parseClub)
         if (j.has("invites")) _invites.value = j.optJSONArray("invites").objects().map {
-            Invite(it.optString("id"), it.optString("from"), it.optString("book"), it.optString("title"), it.optString("author"), it.optInt("members"))
+            Invite(it.optString("id"), it.optString("from"), it.optString("book"), it.optString("title"), it.optString("author"), it.optInt("members"), it.optString("src"))
         }
     }
 
@@ -166,7 +167,10 @@ class Clubs(private val app: App) {
 
     suspend fun create(book: Book): Result<Club> = withContext(Dispatchers.IO) {
         runCatching {
-            val c = parseClub(call("create") { put("key", key(book)); put("title", book.title); put("author", book.author) }.getJSONObject("club"))
+            val c = parseClub(call("create") {
+                put("key", key(book)); put("title", book.title); put("author", book.author)
+                app.opds.source(book.id)?.let { put("src", it) }
+            }.getJSONObject("club"))
             upsert(c)
             c
         }
@@ -196,6 +200,22 @@ class Clubs(private val app: App) {
         }
     }
 
+    suspend fun offerSource(club: Club, book: Book) = withContext(Dispatchers.IO) {
+        if (club.src.isNotBlank()) return@withContext
+        val src = app.opds.source(book.id) ?: return@withContext
+        runCatching { upsert(parseClub(call("source") { put("club", club.id); put("src", src) }.getJSONObject("club"))) }
+    }
+
+    suspend fun fetchBook(clubId: String, src: String, title: String, author: String, progress: (Long) -> Unit): Result<Book> = withContext(Dispatchers.IO) {
+        runCatching {
+            val file = app.opds.fetchSource(src, listOf(title, author).filter { it.isNotBlank() }.joinToString(" - "), progress)
+            val book = app.library.import(android.net.Uri.fromFile(file)).getOrThrow()
+            file.delete()
+            link(clubId, book.id)
+            book
+        }
+    }
+
     suspend fun answer(invite: Invite, accept: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching { applyList(call("answer") { put("club", invite.id); put("on", accept) }) }
     }
@@ -222,6 +242,8 @@ class Clubs(private val app: App) {
                 club = parseClub(j),
                 notes = j.optJSONArray("notes").objects().map(::parseNote),
                 locked = j.optJSONArray("locked").objects().map { Locked(it.optInt("ch"), it.optInt("count")) },
+                events = j.optJSONArray("events").objects().map { Event(it.optString("kind"), it.optString("from"), it.optInt("ch"), it.optString("title"), it.optLong("at")) },
+                hiddenEvents = j.optInt("hiddenEvents"),
             )
             upsert(st.club)
             _open.value = st
@@ -275,6 +297,7 @@ class Clubs(private val app: App) {
         members = j.optJSONArray("members").objects().map { Member(it.optString("login"), it.optDouble("p", 0.0), it.optInt("ch"), it.optString("chTitle"), it.optLong("at")) },
         invites = j.optJSONArray("invites").strings(),
         ver = j.optLong("ver"),
+        src = j.optString("src"),
     )
 
     private fun parseNote(j: JSONObject): Note {

@@ -91,3 +91,33 @@ func TestClubs(t *testing.T) {
 		t.Fatal("link filter")
 	}
 }
+
+func TestClubEventsAndSource(t *testing.T) {
+	fs := fakeS3()
+	defer fs.Close()
+	s3 := &S3{Host: strings.TrimPrefix(fs.URL, "https://"), Region: "ru-3", Access: "a", Secret: "b", Client: fs.Client()}
+	c := NewChat(s3, nil)
+	now := time.Now()
+	r, e := c.clubOp("create", &chatReq{Key: "b:1", Title: "T", Src: `{"url":"https://x/b/1/fb2","format":"fb2"}`}, "ann", now)
+	if e != nil {
+		t.Fatal(e)
+	}
+	id := r.(map[string]any)["club"].(map[string]any)["id"].(string)
+	if c.clubs[id].Src == "" {
+		t.Fatal("src not saved")
+	}
+	c.clubs[id].Invites = []string{"bob"}
+	c.clubOp("answer", &chatReq{Club: id, On: true}, "bob", now)
+	c.clubOp("progress", &chatReq{Club: id, P: 0.1, Ch: 1}, "ann", now)
+	c.clubOp("progress", &chatReq{Club: id, P: 0.5, Ch: 5, ChTitle: "Five"}, "ann", now)
+	st := c.clubState(c.clubs[id], "bob", 0.05)
+	if n := st["hiddenEvents"].(int); n != 1 {
+		t.Fatalf("hidden %d", n)
+	}
+	if ev := st["events"].([]ClubEvent); len(ev) != 1 || ev[0].Kind != "join" {
+		t.Fatalf("events %v", ev)
+	}
+	if list := c.clubList("bob")["clubs"].([]map[string]any); list[0]["src"] == "" {
+		t.Fatal("src not listed")
+	}
+}

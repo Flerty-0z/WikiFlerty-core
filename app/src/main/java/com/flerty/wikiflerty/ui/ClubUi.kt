@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -118,8 +120,14 @@ fun ClubSheet(book: Book, onDismiss: () -> Unit) {
     val me = app.clubs.me
     var busy by remember { mutableStateOf(false) }
     var inviting by remember { mutableStateOf(false) }
+    var members by remember { mutableStateOf(false) }
     fun toast(e: Throwable) = Toast.makeText(context, e.message ?: tr("Не получилось"), Toast.LENGTH_SHORT).show()
-    LaunchedEffect(club?.id) { club?.let { app.clubs.load(it, book.progress) } }
+    LaunchedEffect(club?.id) {
+        club?.let {
+            app.clubs.load(it, book.progress)
+            app.clubs.offerSource(it, book)
+        }
+    }
     AppSheet(onDismiss, title = tr("Читаем вместе")) {
         val stage = when {
             club != null -> 2
@@ -174,36 +182,27 @@ fun ClubSheet(book: Book, onDismiss: () -> Unit) {
                         }
                     }
                     else -> club?.let { cl ->
-                        TabbedFrame(tr("Участники"), icon = AppIcons.People) {
-                            Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                AnimatedItems(cl.members.sortedByDescending { it.p }, key = { it.login }) { m ->
-                                    MemberRow(m, owner = m.login == cl.owner, mine = m.login == me, canKick = cl.owner == me && m.login != me) {
-                                        scope.launch { app.clubs.kick(cl, m.login).onFailure(::toast) }
+                        val st = state?.takeIf { it.club.id == cl.id }
+                        TabbedFrame(tr("Клуб"), icon = AppIcons.People) {
+                            Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                MemberStack(cl, me, open = members, onToggle = { members = !members }, onInvite = { inviting = true })
+                                Appear(members) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        AnimatedItems(cl.members.sortedByDescending { it.p }, key = { it.login }) { m ->
+                                            MemberRow(m, owner = m.login == cl.owner, mine = m.login == me, canKick = cl.owner == me && m.login != me) {
+                                                scope.launch { app.clubs.kick(cl, m.login).onFailure(::toast) }
+                                            }
+                                        }
+                                        AnimatedItems(cl.invites, key = { "i:$it" }) { login ->
+                                            PendingRow(login) { scope.launch { app.clubs.cancel(cl, login).onFailure(::toast) } }
+                                        }
                                     }
-                                }
-                                AnimatedItems(cl.invites, key = { "i:$it" }) { login ->
-                                    PendingRow(login) { scope.launch { app.clubs.cancel(cl, login).onFailure(::toast) } }
-                                }
-                                AnimatedVisibility(cl.members.size + cl.invites.size < 5, enter = fadeIn(Motion.fade(200)), exit = fadeOut(Motion.fade(140))) {
-                                    CardButton(tr("Пригласить по логину"), AppIcons.Plus, Modifier.fillMaxWidth()) { inviting = true }
                                 }
                             }
                         }
-                        val st = state?.takeIf { it.club.id == cl.id }
-                        if (st != null) {
-                            val ahead = st.locked.sumOf { it.count }
-                            val shared = st.notes.size
-                            Row(
-                                Modifier.fillMaxWidth().sheetReveal().fieldSurface(appCorner(16)).padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Icon(AppIcons.Note, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-                                Text(tr("Заметок клуба: {0}", shared), color = AppColors.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                                if (ahead > 0) {
-                                    Icon(AppIcons.Lock, null, tint = AppColors.Faint, modifier = Modifier.size(14.dp))
-                                    Text(tr("ещё {0} впереди", ahead), color = AppColors.Faint, fontSize = 12.sp)
-                                }
+                        TabbedFrame(tr("Лента клуба"), icon = AppIcons.Note) {
+                            Box(Modifier.padding(vertical = 10.dp)) {
+                                ClubFeed(cl, st, me)
                             }
                         }
                         DeleteRow(tr("Выйти из клуба")) { scope.launch { app.clubs.leave(cl).onFailure(::toast) } }
@@ -305,8 +304,28 @@ internal fun ClubInvites(onOpenBook: (Book) -> Unit) {
     val books by app.library.books.collectAsStateWithLifecycle()
     var finding by remember { mutableStateOf<Clubs.Club?>(null) }
     var busy by remember { mutableStateOf<String?>(null) }
+    var got by remember { mutableStateOf(0L) }
     LaunchedEffect(account.login) { if (account.login != null) app.clubs.refresh() }
     val waiting = remember(clubs, links, books) { app.clubs.waiting() }
+    suspend fun fetch(cl: Clubs.Club) {
+        if (cl.src.isBlank()) {
+            finding = cl
+            return
+        }
+        busy = cl.id
+        got = 0L
+        app.clubs.fetchBook(cl.id, cl.src, cl.title, cl.author) { got = it }
+            .onSuccess { book ->
+                app.feedback.play(FeedbackSound.Add)
+                ClubNav.autoOpen = true
+                onOpenBook(book)
+            }
+            .onFailure {
+                Toast.makeText(context, tr("Не получилось скачать книгу клуба: {0}", it.message ?: ""), Toast.LENGTH_LONG).show()
+                finding = cl
+            }
+        busy = null
+    }
     Column {
         AnimatedItems(invites.take(2), key = { it.id }) { inv ->
             InviteBanner(inv, busy = busy == inv.id, onNo = { scope.launch { app.clubs.answer(inv, false) } }) {
@@ -315,19 +334,24 @@ internal fun ClubInvites(onOpenBook: (Book) -> Unit) {
                 scope.launch {
                     app.clubs.answer(inv, true).onSuccess {
                         val book = app.clubs.bookFor(inv.id, inv.book, inv.title, inv.author)
+                        val cl = app.clubs.clubs.value.firstOrNull { it.id == inv.id }
                         if (book != null) {
                             app.clubs.link(inv.id, book.id)
                             ClubNav.autoOpen = true
                             onOpenBook(book)
-                        } else {
-                            finding = app.clubs.clubs.value.firstOrNull { it.id == inv.id }
+                        } else if (cl != null) {
+                            fetch(cl)
                         }
                     }.onFailure { Toast.makeText(context, it.message ?: tr("Не получилось"), Toast.LENGTH_SHORT).show() }
                     busy = null
                 }
             }
         }
-        AnimatedItems(waiting.take(2), key = { "w:" + it.id }) { cl -> WaitingBanner(cl) { finding = cl } }
+        AnimatedItems(waiting.take(2), key = { "w:" + it.id }) { cl ->
+            WaitingBanner(cl, busy = busy == cl.id, got = if (busy == cl.id) got else 0L) {
+                if (busy == null) scope.launch { fetch(cl) }
+            }
+        }
     }
     finding?.let { cl -> ClubFindSheet(cl, onOpenBook) { finding = null } }
 }
@@ -362,19 +386,171 @@ private fun InviteBanner(inv: Clubs.Invite, busy: Boolean, onNo: () -> Unit, onY
 }
 
 @Composable
-private fun WaitingBanner(cl: Clubs.Club, onFind: () -> Unit) {
+private fun WaitingBanner(cl: Clubs.Club, busy: Boolean, got: Long, onFind: () -> Unit) {
     val shape = appCorner(18)
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp).liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onFind)
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp).liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, enabled = !busy, onClick = onFind)
             .fieldSurface(shape).border(1.dp, AppColors.Accent.copy(alpha = 0.3f), shape).padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
         SettingIcon(AppIcons.People, 36.dp)
         Column(Modifier.weight(1f)) {
-            Text(tr("Клуб ждёт книгу"), color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(
+                if (busy) tr("Скачиваю книгу клуба…") else tr("Клуб ждёт книгу"),
+                color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            )
             Text(cl.title, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        ActionPill(tr("Найти"), AppIcons.Search, onFind)
+        AnimatedContent(busy, transitionSpec = { fadeIn(Motion.tween(180)) togetherWith fadeOut(Motion.tween(120)) }, label = "wait-busy") { b ->
+            if (b) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (got > 0) Text(String.format(com.flerty.wikiflerty.Lang.locale, "%.1f MB", got / 1_048_576f), color = AppColors.Faint, fontSize = 12.sp)
+                    KitSpinner(Modifier.size(18.dp))
+                }
+            } else {
+                ActionPill(if (cl.src.isNotBlank()) tr("Скачать") else tr("Найти"), if (cl.src.isNotBlank()) AppIcons.Download else AppIcons.Search, onFind)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MemberStack(cl: Clubs.Club, me: String?, open: Boolean, onToggle: () -> Unit, onInvite: () -> Unit) {
+    val shape = appCorner(14)
+    Row(
+        Modifier.fillMaxWidth().clip(shape).liveClick(shape, sound = if (open) FeedbackSound.Collapse else FeedbackSound.Expand, pressedScale = 0.98f, onClick = onToggle).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val list = cl.members.sortedByDescending { it.p }
+        list.forEachIndexed { i, m ->
+            Box(Modifier.padding(start = if (i == 0) 0.dp else 0.dp).offset(x = (-8 * i).dp)) {
+                Box {
+                    ClubAvatar(m.login, 36.dp, ring = m.login == me)
+                    val live = m.at > 0 && System.currentTimeMillis() - m.at < 5 * 60_000
+                    if (live) Box(Modifier.align(Alignment.BottomEnd).size(10.dp).clip(CircleShape).background(Color(0xFF3FBF6F)).border(2.dp, AppColors.Panel, CircleShape))
+                }
+            }
+        }
+        if (list.size + cl.invites.size < 5) {
+            Box(
+                Modifier.offset(x = (-8 * list.size).dp).size(36.dp).clip(appCorner(11)).liveClick(appCorner(11), sound = FeedbackSound.Add, pressedScale = 0.9f, onClick = onInvite)
+                    .background(AppColors.Line).border(1.dp, AppColors.PanelBorder, appCorner(11)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(AppIcons.Plus, tr("Пригласить по логину"), tint = AppColors.Muted, modifier = Modifier.size(16.dp)) }
+        }
+        Text(
+            tr("{0} из 5 читают", list.size),
+            color = AppColors.Muted, fontSize = 14.sp, maxLines = 1,
+            modifier = Modifier.weight(1f).offset(x = (-8 * list.size + 4).dp).padding(start = 8.dp),
+        )
+        val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 90f else 0f, Motion.tween(220), label = "stack-chev")
+        Icon(AppIcons.Chevron, null, tint = AppColors.Faint, modifier = Modifier.size(15.dp).graphicsLayer { rotationZ = turn })
+    }
+}
+
+private sealed interface FeedItem {
+    val at: Long
+    data class Ev(val e: Clubs.Event) : FeedItem { override val at get() = e.at }
+    data class Nt(val n: Clubs.Note) : FeedItem { override val at get() = n.at }
+}
+
+private fun feedAgo(at: Long): String {
+    val m = ((System.currentTimeMillis() - at) / 60_000L).coerceAtLeast(0)
+    return when {
+        m < 1 -> tr("сейчас")
+        m < 60 -> tr("{0} мин назад", m)
+        m < 24 * 60 -> tr("{0} ч назад", m / 60)
+        else -> tr("{0} дн. назад", m / (24 * 60))
+    }
+}
+
+@Composable
+private fun ClubFeed(cl: Clubs.Club, st: Clubs.BookState?, me: String?) {
+    if (st == null) {
+        Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.Center) { KitSpinner(Modifier.size(20.dp)) }
+        return
+    }
+    val items = remember(st) {
+        (st.events.filter { it.kind == "chapter" || it.kind == "join" }.map { FeedItem.Ev(it) } + st.notes.map { FeedItem.Nt(it) })
+            .sortedByDescending { it.at }.take(30)
+    }
+    val ahead = st.hiddenEvents + st.locked.sumOf { it.count }
+    if (items.isEmpty() && ahead == 0) {
+        HintNote(tr("Здесь появятся главы и заметки участников"), AppIcons.Note)
+        return
+    }
+    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+        Box(Modifier.width(2.dp).fillMaxHeight().clip(appCorner(1)).background(AppColors.Line))
+        Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            items.forEach { item ->
+                when (item) {
+                    is FeedItem.Ev -> FeedLine(item.e.from, me, when (item.e.kind) {
+                        "join" -> tr("присоединился(ась) к клубу")
+                        else -> if (item.e.title.isNotBlank()) tr("дочитал(а) главу «{0}»", item.e.title) else tr("дочитал(а) главу")
+                    }, item.at)
+                    is FeedItem.Nt -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FeedLine(item.n.from, me, tr("оставил(а) заметку в гл. {0}", item.n.ch + 1), item.at)
+                        FeedNote(item.n)
+                    }
+                }
+            }
+            if (ahead > 0) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(AppIcons.Lock, null, tint = AppColors.Faint, modifier = Modifier.size(14.dp))
+                    Text(
+                        com.flerty.wikiflerty.Lang.plural(ahead, tr("ещё {0} событие после твоего места", ahead), tr("ещё {0} события после твоего места", ahead), tr("ещё {0} событий после твоего места", ahead)),
+                        color = AppColors.Faint, fontSize = 13.sp,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeedLine(login: String, me: String?, text: String, at: Long) {
+    Column {
+        Text(
+            androidx.compose.ui.text.buildAnnotatedString {
+                pushStyle(androidx.compose.ui.text.SpanStyle(color = clubColor(login), fontWeight = FontWeight.SemiBold))
+                append(if (login == me) tr("ты") else login)
+                pop()
+                append(" ")
+                append(text)
+            },
+            color = AppColors.Text, fontSize = 14.sp, lineHeight = 19.sp,
+        )
+        Text(feedAgo(at), color = AppColors.Faint, fontSize = 11.5.sp)
+    }
+}
+
+@Composable
+private fun FeedNote(n: Clubs.Note) {
+    val shape = appCorner(12)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(AppColors.Line.copy(alpha = 0.22f)).border(1.dp, AppColors.PanelBorder, shape).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("«" + n.text.ifBlank { n.excerpt } + "»", color = AppColors.Text, fontSize = 13.5.sp, lineHeight = 19.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        val reacts = n.reacts.values.sumOf { it.size }
+        if (reacts > 0 || n.replies.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (reacts > 0) FeedPill(AppIcons.Heart, reacts)
+                if (n.replies.isNotEmpty()) FeedPill(AppIcons.Chat, n.replies.size)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeedPill(icon: androidx.compose.ui.graphics.vector.ImageVector, count: Int) {
+    Row(
+        Modifier.border(1.dp, AppColors.PanelBorder, appCorner(10)).padding(horizontal = 9.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(13.dp))
+        Text("$count", color = AppColors.Text, fontSize = 12.sp)
     }
 }

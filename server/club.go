@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -42,6 +43,17 @@ type ClubNote struct {
 	Replies []ClubReply         `json:"replies,omitempty"`
 }
 
+type ClubEvent struct {
+	Kind  string  `json:"kind"`
+	From  string  `json:"from"`
+	Ch    int     `json:"ch"`
+	Title string  `json:"title,omitempty"`
+	P     float64 `json:"p"`
+	At    int64   `json:"at"`
+}
+
+const clubEventsMax = 200
+
 type Club struct {
 	ID      string             `json:"id"`
 	Owner   string             `json:"owner"`
@@ -52,6 +64,8 @@ type Club struct {
 	Invites []string           `json:"invites,omitempty"`
 	Pos     map[string]ClubPos `json:"pos,omitempty"`
 	Notes   []*ClubNote        `json:"notes,omitempty"`
+	Events  []ClubEvent        `json:"events,omitempty"`
+	Src     string             `json:"src,omitempty"`
 	Created int64              `json:"created"`
 	Ver     int64              `json:"ver"`
 }
@@ -65,6 +79,13 @@ func (c *Chat) clubOf(id, login string) (*Club, *apiError) {
 		return nil, fail(403, "club", "Ты не в этом клубе")
 	}
 	return cl, nil
+}
+
+func (c *Chat) clubEvent(cl *Club, e ClubEvent) {
+	cl.Events = append(cl.Events, e)
+	if len(cl.Events) > clubEventsMax {
+		cl.Events = cl.Events[len(cl.Events)-clubEventsMax:]
+	}
 }
 
 func (c *Chat) clubTouch(cl *Club) {
@@ -92,7 +113,7 @@ func (c *Chat) clubSummary(cl *Club) map[string]any {
 		p := cl.Pos[m]
 		members = append(members, map[string]any{"login": m, "p": p.P, "ch": p.Ch, "chTitle": p.ChTitle, "at": p.At})
 	}
-	return map[string]any{"id": cl.ID, "owner": cl.Owner, "book": cl.Book, "title": cl.Title, "author": cl.Author, "members": members, "invites": cl.Invites, "ver": cl.Ver}
+	return map[string]any{"id": cl.ID, "owner": cl.Owner, "book": cl.Book, "title": cl.Title, "author": cl.Author, "members": members, "invites": cl.Invites, "ver": cl.Ver, "src": cl.Src}
 }
 
 func (c *Chat) clubList(login string) map[string]any {
@@ -108,7 +129,7 @@ func (c *Chat) clubList(login string) map[string]any {
 		if contains(cl.Members, login) {
 			mine = append(mine, c.clubSummary(cl))
 		} else if contains(cl.Invites, login) {
-			invites = append(invites, map[string]any{"id": cl.ID, "from": cl.Owner, "book": cl.Book, "title": cl.Title, "author": cl.Author, "members": len(cl.Members)})
+			invites = append(invites, map[string]any{"id": cl.ID, "from": cl.Owner, "book": cl.Book, "title": cl.Title, "author": cl.Author, "members": len(cl.Members), "src": cl.Src})
 		}
 	}
 	return map[string]any{"clubs": mine, "invites": invites}
@@ -142,7 +163,7 @@ func (c *Chat) clubOp(op string, b *chatReq, login string, now time.Time) (any, 
 			return nil, fail(429, "many", "Слишком много клубов")
 		}
 		id := fmt.Sprintf("c%x", now.UnixNano())
-		cl := &Club{ID: id, Owner: login, Book: key, Title: clip(b.Title, 160), Author: clip(b.Author, 120), Members: []string{login}, Pos: map[string]ClubPos{}, Created: now.UnixMilli()}
+		cl := &Club{ID: id, Owner: login, Book: key, Title: clip(b.Title, 160), Author: clip(b.Author, 120), Members: []string{login}, Pos: map[string]ClubPos{}, Src: cleanSrc(b.Src), Created: now.UnixMilli()}
 		c.clubs[id] = cl
 		c.clubTouch(cl)
 		return map[string]any{"club": c.clubSummary(cl)}, nil
@@ -161,6 +182,7 @@ func (c *Chat) clubOp(op string, b *chatReq, login string, now time.Time) (any, 
 				return nil, fail(429, "many", "Слишком много клубов")
 			}
 			cl.Members = append(cl.Members, login)
+			c.clubEvent(cl, ClubEvent{Kind: "join", From: login, At: now.UnixMilli()})
 			c.clubTell(cl, cl.Members, login, "теперь читает вместе с вами", now)
 		}
 		c.clubTouch(cl)
@@ -236,9 +258,18 @@ func (c *Chat) clubOp(op string, b *chatReq, login string, now time.Time) (any, 
 				text = "дочитал(а) главу «" + title + "»"
 			}
 			c.clubTell(cl, cl.Members, login, text, now)
+			c.clubEvent(cl, ClubEvent{Kind: "chapter", From: login, Ch: old.Ch, Title: title, P: p.P, At: now.UnixMilli()})
 		}
 		c.clubTouch(cl)
 		return map[string]any{"ok": true, "ver": cl.Ver}, nil
+	case "source":
+		src := cleanSrc(b.Src)
+		if src == "" || (cl.Src != "" && login != cl.Owner) {
+			return map[string]any{"club": c.clubSummary(cl)}, nil
+		}
+		cl.Src = src
+		c.clubTouch(cl)
+		return map[string]any{"club": c.clubSummary(cl)}, nil
 	case "state":
 		return c.clubState(cl, login, b.P), nil
 	case "note":
@@ -373,8 +404,30 @@ func (c *Chat) clubState(cl *Club, login string, p float64) map[string]any {
 	for _, k := range keys {
 		locked = append(locked, map[string]any{"ch": k, "count": ahead[k]})
 	}
+	events := []ClubEvent{}
+	hidden := 0
+	for _, e := range cl.Events {
+		if e.From == login || e.P <= top+0.002 {
+			events = append(events, e)
+		} else {
+			hidden++
+		}
+	}
+	if len(events) > 50 {
+		events = events[len(events)-50:]
+	}
 	out := c.clubSummary(cl)
 	out["notes"] = notes
 	out["locked"] = locked
+	out["events"] = events
+	out["hiddenEvents"] = hidden
 	return out
+}
+
+func cleanSrc(s string) string {
+	s = strings.TrimSpace(s)
+	if len(s) > 1500 || !strings.HasPrefix(s, "{") || !json.Valid([]byte(s)) {
+		return ""
+	}
+	return s
 }

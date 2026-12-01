@@ -687,6 +687,7 @@ type chatReq struct {
 	Upto    int         `json:"upto"`
 	Ch      int         `json:"ch"`
 	ChTitle string      `json:"chTitle"`
+	Src     string      `json:"src"`
 	Title   string      `json:"title"`
 	Author  string      `json:"author"`
 	Minutes int         `json:"minutes"`
@@ -1441,6 +1442,13 @@ func (c *Chat) Forget(login string) {
 			cl.Members = without(cl.Members, login)
 			cl.Invites = without(cl.Invites, login)
 			delete(cl.Pos, login)
+			ev := []ClubEvent{}
+			for _, e := range cl.Events {
+				if e.From != login {
+					ev = append(ev, e)
+				}
+			}
+			cl.Events = ev
 			if len(cl.Members) == 0 {
 				delete(c.clubs, id)
 			} else if cl.Owner == login {

@@ -303,6 +303,7 @@ private object ClubJoin {
                 val mark = reg(app, "mark_$tag")
                 call("invite", JSONObject().put("club", id).put("login", "mark_$tag"), host)
                 call("answer", JSONObject().put("club", id).put("on", true), mark)
+                call("progress", JSONObject().put("club", id).put("p", 0.05).put("ch", 1).put("chTitle", "Сержант гвардии"), host)
                 call("progress", JSONObject().put("club", id).put("p", 0.42).put("ch", 6).put("chTitle", "Пугачёвщина"), host)
                 call("progress", JSONObject().put("club", id).put("p", 0.17).put("ch", 3).put("chTitle", "Крепость"), mark)
                 val n1 = call("note", JSONObject().put("club", id).put("ref", "s1").put("ch", 1).put("p", 0.001).put("loc", loc("Нас было девять человек детей.", 0.12))
