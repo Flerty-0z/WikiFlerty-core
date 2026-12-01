@@ -84,6 +84,9 @@ class ReadingProfiles(private val app: App) {
             p.values.keys().forEach { k -> merged.put(k, p.values.get(k)) }
             ReaderSettings.fromJson(merged)
         }
+        val applied = capture(app.readerSettings.saved)
+        val normal = JSONObject().apply { p.values.keys().forEach { k -> put(k, if (applied.has(k)) applied.get(k) else p.values.get(k)) } }
+        if (normal.toString() != p.values.toString()) edit(p.id) { it.copy(values = normal) }
         val bg = p.pageBg
         if (bg != null && p.kit == currentKit() && bg != currentBg()) {
             val kit = currentKit()
