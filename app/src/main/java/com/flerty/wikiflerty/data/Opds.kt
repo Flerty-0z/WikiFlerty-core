@@ -127,7 +127,7 @@ class OpdsStore(private val context: Context) {
 
     fun searchUrl(template: String, query: String): String =
         template.replace("{searchTerms}", URLEncoder.encode(query, "UTF-8"))
-            .replace(Regex("\\{[a-zA-Z:]+\\?}"), "")
+            .replace(Regex("\\{[a-zA-Z:]+\\?\\}"), "")
 
     private fun resolveSearch(catalog: OpdsCatalog, href: String): String? {
         if ("{searchTerms}" in href) return href

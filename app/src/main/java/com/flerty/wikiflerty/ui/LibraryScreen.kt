@@ -1542,7 +1542,7 @@ private fun ContinueStrip(book: Book, coverFile: File?, inPages: Boolean, modifi
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
-        CoverBox(book, coverFile, Modifier.size(width = 34.dp, height = 51.dp).clip(appCorner(5)), small = true)
+        CoverBox(book, coverFile, Modifier.size(width = 34.dp, height = 51.dp).clip(appCorner(5)), small = true, bare = true)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(book.title, color = AppColors.Text, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1594,7 +1594,7 @@ private fun ContinueCard(book: Book, coverFile: File?, todayMs: Long, goalMinute
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        CoverBox(book, coverFile, Modifier.size(width = 66.dp, height = 99.dp).clip(appCorner(8)), small = true)
+        CoverBox(book, coverFile, Modifier.size(width = 66.dp, height = 99.dp).clip(appCorner(8)), small = true, bare = true)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Icon(AppIcons.Book, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp))

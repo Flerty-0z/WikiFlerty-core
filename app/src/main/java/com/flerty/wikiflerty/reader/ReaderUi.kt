@@ -510,16 +510,6 @@ fun ReaderOverlay(
 
     Box(Modifier.fillMaxSize()) {
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
-        if (settings.brightnessSwipe && !settings.scroll && state.sheet == null && state.selection == null) {
-            BrightnessStrip(
-                settings = settings,
-                state = state,
-                onEdgeTap = { at -> onEdgeTap(true, at) },
-                onPreview = onBrightnessPreview,
-                onCommit = { value -> onSettingsChange { it.copy(brightness = value) } },
-                modifier = Modifier.align(Alignment.CenterStart),
-            )
-        }
 
         if (state.sheet != null) {
             Box(
@@ -1825,46 +1815,6 @@ internal fun RoundIconButton(
 }
 
 @Composable
-private fun BrightnessStrip(
-    settings: ReaderSettings,
-    state: ReaderUiState,
-    onEdgeTap: (Offset) -> Unit,
-    onPreview: (Double) -> Unit,
-    onCommit: (Double) -> Unit,
-    modifier: Modifier,
-) {
-    val current by rememberUpdatedState(settings.brightness)
-    val tap by rememberUpdatedState(onEdgeTap)
-    var value by remember { mutableFloatStateOf(0.5f) }
-    val origin = remember { floatArrayOf(0f, 0f) }
-    Box(
-        modifier
-            .fillMaxHeight()
-            .width(28.dp)
-            .onGloballyPositioned { c -> c.positionInWindow().let { origin[0] = it.x; origin[1] = it.y } }
-            .pointerInput(Unit) { detectTapGestures(onTap = { p -> tap(Offset(origin[0] + p.x, origin[1] + p.y)) }) }
-            .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onDragStart = {
-                        value = if (current < 0) 0.5f else current.toFloat()
-                        state.brightnessHint = (value * 100).roundToInt()
-                    },
-                    onDragEnd = {
-                        state.brightnessHint = null
-                        onCommit(value.toDouble())
-                    },
-                    onDragCancel = { state.brightnessHint = null },
-                ) { change, dy ->
-                    change.consume()
-                    value = (value - dy / (size.height * 0.8f)).coerceIn(0.03f, 1f)
-                    state.brightnessHint = (value * 100).roundToInt()
-                    onPreview(value.toDouble())
-                }
-            },
-    )
-}
-
-@Composable
 private fun BrightnessHint(percent: Int) {
     Row(
         Modifier
@@ -2800,7 +2750,6 @@ internal fun GestureOptions(settings: ReaderSettings, onSettingsChange: ((Reader
     SwitchRow(tr("Левый край тоже вперёд"), settings.leftTapForward, enabled = settings.edgeTaps, icon = AppIcons.Forward) { v ->
         onSettingsChange { it.copy(leftTapForward = v) }
     }
-    SwitchRow(tr("Яркость свайпом слева"), settings.brightnessSwipe, icon = AppIcons.Sun) { v -> onSettingsChange { it.copy(brightnessSwipe = v) } }
 }
 
 @Composable
