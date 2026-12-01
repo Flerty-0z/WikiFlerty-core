@@ -213,6 +213,68 @@ type Chat struct {
 	ideaDay  map[string]int
 	clubs    map[string]*Club
 	ratings  map[string]*BookRatings
+	uwake    map[string]chan struct{}
+	uver     map[string]int64
+	gwake    chan struct{}
+	gver     int64
+}
+
+func (c *Chat) pulse(logins ...string) {
+	for _, l := range logins {
+		if l == "" {
+			continue
+		}
+		c.uver[l]++
+		if ch, ok := c.uwake[l]; ok {
+			close(ch)
+			delete(c.uwake, l)
+		}
+	}
+}
+
+func (c *Chat) pulseAll() {
+	c.gver++
+	close(c.gwake)
+	c.gwake = make(chan struct{})
+}
+
+func (a *App) chatWait(w http.ResponseWriter, r *http.Request, b *chatReq, login string) {
+	c := a.chat
+	deadline := time.Now().Add(chatPollWait)
+	for {
+		c.mu.Lock()
+		uv, gv := c.uver[login], c.gver
+		if login == "" {
+			uv = 0
+		}
+		if uv != b.U || gv != b.G {
+			c.mu.Unlock()
+			reply(w, 200, map[string]any{"u": uv, "g": gv})
+			return
+		}
+		var mine chan struct{}
+		if login != "" {
+			mine = c.uwake[login]
+			if mine == nil {
+				mine = make(chan struct{})
+				c.uwake[login] = mine
+			}
+		}
+		all := c.gwake
+		c.mu.Unlock()
+		left := time.Until(deadline)
+		if left <= 0 {
+			reply(w, 200, map[string]any{"u": uv, "g": gv})
+			return
+		}
+		select {
+		case <-mine:
+		case <-all:
+		case <-time.After(left):
+		case <-r.Context().Done():
+			return
+		}
+	}
 }
 
 var bookRoomRe = regexp.MustCompile(`^b:[0-9a-f]{16}$`)
@@ -234,6 +296,7 @@ func NewChat(s3 *S3, notify func(string)) *Chat {
 		reports: map[int64]*ChatReport{}, mentions: map[string][]ChatMention{},
 		admins: map[string]bool{}, dirty: map[string]bool{}, recent: map[string]string{}, notify: notify,
 		threads: map[string]*ChatThread{}, starts: map[string]time.Time{}, ideaDay: map[string]int{}, clubs: map[string]*Club{}, ratings: map[string]*BookRatings{},
+		uwake: map[string]chan struct{}{}, uver: map[string]int64{}, gwake: make(chan struct{}), gver: 1,
 		goal: &ChatGoal{Target: 100000, Readers: map[string]int{}, Today: map[string]int{}},
 	}
 	admins := os.Getenv("CHAT_ADMINS")
@@ -688,6 +751,8 @@ type chatReq struct {
 	Ch      int         `json:"ch"`
 	ChTitle string      `json:"chTitle"`
 	Src     string      `json:"src"`
+	U       int64       `json:"u"`
+	G       int64       `json:"g"`
 	Title   string      `json:"title"`
 	Author  string      `json:"author"`
 	Minutes int         `json:"minutes"`
@@ -743,6 +808,10 @@ func (a *App) chatRoute(w http.ResponseWriter, r *http.Request, ip string) {
 	}
 	if op == "poll" {
 		a.chatPoll(w, r, &b, viewer, login)
+		return
+	}
+	if op == "wait" {
+		a.chatWait(w, r, &b, login)
 		return
 	}
 	c := a.chat
@@ -1148,6 +1217,7 @@ func (c *Chat) send(b *chatReq, login string, now time.Time) (any, *apiError) {
 			list = list[len(list)-30:]
 		}
 		c.mentions[t] = list
+		c.pulse(t)
 		c.mark("mentions")
 	}
 	c.log("send", msg)
@@ -1685,6 +1755,7 @@ func (c *Chat) sprintOp(b *chatReq, login string, now time.Time) (any, *apiError
 			}
 		}
 	}
+	c.pulseAll()
 	return c.sprintView(login, now), nil
 }
 

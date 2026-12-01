@@ -22,7 +22,7 @@ import (
 const (
 	gb             = int64(1) << 30
 	mb             = int64(1) << 20
-	freeLimit      = 500 * mb
+	freeLimit      = 50 * mb
 	maxFile        = 200 * mb
 	userUpPerDay   = 2 * gb
 	userDownPerDay = 3 * gb
@@ -942,9 +942,11 @@ func main() {
 	}()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", app.route)
+	metrics := NewMetrics()
+	go metrics.Run()
 	srv := &http.Server{
 		Addr:              ":443",
-		Handler:           mux,
+		Handler:           metrics.Wrap(mux),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,

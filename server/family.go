@@ -88,14 +88,16 @@ func (a *App) familyView(u *User, now time.Time) map[string]any {
 		return nil
 	}
 	var used int64
+	usage := map[string]int64{}
 	for _, login := range append([]string{owner.Login}, owner.Members...) {
 		if login == owner.Login {
-			used += owner.Used()
+			usage[login] = owner.Used()
 		} else if m, err := a.st.load(login); err == nil {
-			used += m.Used()
+			usage[login] = m.Used()
 		}
+		used += usage[login]
 	}
-	return map[string]any{"owner": owner.Login, "members": owner.Members, "seats": p.Seats, "active": true, "until": owner.Until, "pool": p.Limit, "used": used}
+	return map[string]any{"owner": owner.Login, "members": owner.Members, "seats": p.Seats, "active": true, "until": owner.Until, "pool": p.Limit, "used": used, "usage": usage}
 }
 
 func (a *App) familyOp(r *http.Request, u *User) (any, *apiError) {

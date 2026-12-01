@@ -90,6 +90,8 @@ func (c *Chat) clubEvent(cl *Club, e ClubEvent) {
 
 func (c *Chat) clubTouch(cl *Club) {
 	cl.Ver++
+	c.pulse(cl.Members...)
+	c.pulse(cl.Invites...)
 	c.mark("clubs")
 }
 
@@ -103,6 +105,7 @@ func (c *Chat) clubTell(cl *Club, to []string, from, text string, now time.Time)
 			list = list[len(list)-30:]
 		}
 		c.mentions[t] = list
+		c.pulse(t)
 		c.mark("mentions")
 	}
 }

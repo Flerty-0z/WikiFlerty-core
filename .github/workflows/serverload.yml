@@ -1,0 +1,36 @@
+name: Server load
+
+on:
+  workflow_dispatch:
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          PASS: ${{ secrets.SELECTEL_S3_SECRET }}
+          HOST: ${{ secrets.VDS_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in server/deploy.key.enc -out ~/.ssh/id_ed25519 -pass env:PASS
+          chmod 600 ~/.ssh/id_ed25519
+          for i in 1 2 3 4 5; do curl -sS -o /dev/null -w "health %{http_code} connect=%{time_connect}s tls=%{time_appconnect}s total=%{time_total}s\n" --cacert server/tls.crt --resolve "wikiflerty-sync:443:$HOST" https://wikiflerty-sync/v1/health; done
+          ssh -o StrictHostKeyChecking=accept-new root@"$HOST" '
+            echo "== cpu"; nproc; grep -m1 "model name" /proc/cpuinfo
+            echo "== uptime"; uptime
+            echo "== memory"; free -m
+            echo "== disk"; df -h / | tail -1
+            echo "== vmstat"; vmstat 2 4
+            echo "== top"; top -bn1 -o %CPU | sed -n "7,14p"
+            echo "== service"; systemctl is-active wikiflerty; systemctl show wikiflerty -p MemoryCurrent -p CPUUsageNSec -p NRestarts -p ActiveEnterTimestamp
+            echo "== sockets"; ss -s | head -4
+            echo "== established 443"; ss -Htn state established "( sport = :443 )" | wc -l
+            echo "== distinct clients 443"; ss -Htn state established "( sport = :443 )" | awk "{print \$4}" | sed "s/:[0-9]*$//" | sort -u | wc -l
+            echo "== top client connection counts (no addresses)"; ss -Htn state established "( sport = :443 )" | awk "{print \$4}" | sed "s/:[0-9]*$//" | sort | uniq -c | sort -rn | head -5 | awk "{print \$1}"
+            echo "== syn backlog"; ss -Htn state syn-recv | wc -l
+            echo "== net"; cat /proc/net/dev | grep -E "eth|ens|enp" | awk "{printf \"%s rx=%.0fMB tx=%.0fMB\n\", \$1, \$2/1048576, \$10/1048576}"
+            echo "== restarts 7d"; journalctl -u wikiflerty --since "-7d" --no-pager | grep -c "listening"
+            echo "== panics 7d"; journalctl -u wikiflerty --since "-7d" --no-pager | grep -ci "panic"
+            echo "== metrics"; pid=$(systemctl show -p MainPID --value wikiflerty); nsenter -t "$pid" -m cat /tmp/wikiflerty-metrics.json 2>/dev/null || cat /proc/$pid/root/tmp/wikiflerty-metrics.json 2>/dev/null || echo "no metrics yet"
+          '

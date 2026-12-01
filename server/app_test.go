@@ -307,7 +307,7 @@ func TestPay(t *testing.T) {
 	} else {
 		b, _ := io.ReadAll(r.Body)
 		r.Body.Close()
-		if !strings.Contains(string(b), "Облако") || !strings.Contains(string(b), "4,5 ГБ") {
+		if !strings.Contains(string(b), "Облако") || !strings.Contains(string(b), "5,0 ГБ") {
 			t.Fatal("ok page body", string(b))
 		}
 	}
