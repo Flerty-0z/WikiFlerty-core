@@ -183,7 +183,7 @@ fun ClubSheet(book: Book, onDismiss: () -> Unit) {
                         TabbedFrame(tr("Клуб"), icon = AppIcons.People) {
                             Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 MemberStack(cl, me, open = members, onToggle = { members = !members }, onInvite = { inviting = true })
-                                Appear(members) {
+                                AnimatedVisibility(members, enter = fadeIn(Motion.tween(220, 60)), exit = fadeOut(Motion.tween(140))) {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         AnimatedItems(cl.members.sortedByDescending { it.p }, key = { it.login }) { m ->
                                             MemberRow(m, owner = m.login == cl.owner, mine = m.login == me, canKick = cl.owner == me && m.login != me) {
@@ -525,16 +525,38 @@ private fun FeedLine(login: String, me: String?, text: String, at: Long) {
 @Composable
 private fun FeedNote(n: Clubs.Note) {
     val shape = appCorner(12)
+    var open by remember(n.id) { mutableStateOf(false) }
+    var long by remember(n.id) { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().clip(shape).background(AppColors.Line.copy(alpha = 0.22f)).border(1.dp, AppColors.PanelBorder, shape).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("«" + n.text.ifBlank { n.excerpt } + "»", color = AppColors.Text, fontSize = 13.5.sp, lineHeight = 19.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        Text(
+            "«" + n.text.ifBlank { n.excerpt } + "»", color = AppColors.Text, fontSize = 13.5.sp, lineHeight = 19.sp,
+            maxLines = if (open) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (it.hasVisualOverflow) long = true },
+        )
         val reacts = n.reacts.values.sumOf { it.size }
-        if (reacts > 0 || n.replies.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (reacts > 0 || n.replies.isNotEmpty() || long || open) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (reacts > 0) FeedPill(AppIcons.Heart, reacts)
                 if (n.replies.isNotEmpty()) FeedPill(AppIcons.Chat, n.replies.size)
+                Spacer(Modifier.weight(1f))
+                if (long || open) {
+                    Row(
+                        Modifier.clip(CircleShape)
+                            .liveClick(CircleShape, sound = if (open) FeedbackSound.Collapse else FeedbackSound.Expand) { open = !open }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        AnimatedContent(open, transitionSpec = { fadeIn(Motion.tween(220)) togetherWith fadeOut(Motion.tween(160)) }, label = "feed-more") { o ->
+                            Text(if (o) tr("Свернуть") else tr("Развернуть"), color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        }
+                        val turn by androidx.compose.animation.core.animateFloatAsState(if (open) -90f else 90f, Motion.tween(240), label = "feed-turn")
+                        Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = turn })
+                    }
+                }
             }
         }
     }

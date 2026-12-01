@@ -214,12 +214,12 @@ private fun ReviewItem(r: Reviews.Review, mine: Boolean, onLike: () -> Unit, onR
             } else {
                 Row(
                     Modifier.fillMaxWidth().clip(appCorner(10)).liveClick(appCorner(10), sound = FeedbackSound.Reveal, pressedScale = 0.98f) { open = true }
-                        .background(AppColors.Line.copy(alpha = 0.5f)).padding(horizontal = 10.dp, vertical = 10.dp),
+                        .background(AppColors.Line.copy(alpha = 0.5f)).padding(horizontal = 10.dp, vertical = if (compact) 7.dp else 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(AppIcons.EyeOff, null, tint = AppColors.Muted, modifier = Modifier.size(15.dp))
-                    Text(tr("Спойлер — нажми, чтобы открыть"), color = AppColors.Muted, fontSize = 13.sp)
+                    Text(tr("Спойлер — нажми, чтобы открыть"), color = AppColors.Muted, fontSize = 13.sp, lineHeight = 16.sp)
                 }
             }
         }

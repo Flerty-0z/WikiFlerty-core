@@ -2,6 +2,9 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
+	"strconv"
+	"syscall"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -40,6 +43,11 @@ type Metrics struct {
 	inflight int64
 	waiting  int64
 	polls    map[string]int
+	minute   int64
+	errs     [6]int64
+	limited  [6]int64
+	alertAt  map[string]time.Time
+	heavy    int
 }
 
 func newWindow(now time.Time) *metricWindow {
@@ -48,7 +56,7 @@ func newWindow(now time.Time) *metricWindow {
 
 func NewMetrics() *Metrics {
 	now := time.Now()
-	return &Metrics{start: now, cur: newWindow(now), total: map[string]*metricStat{}, polls: map[string]int{}}
+	return &Metrics{start: now, cur: newWindow(now), total: map[string]*metricStat{}, polls: map[string]int{}, alertAt: map[string]time.Time{}}
 }
 
 func metricKey(r *http.Request) string {
@@ -148,6 +156,19 @@ func (m *Metrics) record(key, ip string, code int, d time.Duration, bytes int64)
 		m.prev = m.cur
 		m.cur = newWindow(now)
 	}
+	slot := now.Unix() / 60
+	if slot != m.minute {
+		for i := m.minute + 1; i <= slot && i-m.minute <= 6; i++ {
+			m.errs[i%6], m.limited[i%6] = 0, 0
+		}
+		m.minute = slot
+	}
+	if code >= 500 || code == 0 {
+		m.errs[slot%6]++
+	}
+	if code == 429 {
+		m.limited[slot%6]++
+	}
 	m.cur.ips[ip] = struct{}{}
 	m.cur.Bytes += bytes
 	for _, set := range []map[string]*metricStat{m.cur.Paths, m.total} {
@@ -212,10 +233,104 @@ func (m *Metrics) snapshot() map[string]any {
 	}
 }
 
-func (m *Metrics) Run() {
+func (m *Metrics) Run(alert func(string)) {
 	path := filepath.Join(os.TempDir(), "wikiflerty-metrics.json")
 	for range time.Tick(time.Minute) {
 		b, _ := json.MarshalIndent(m.snapshot(), "", " ")
 		os.WriteFile(path, b, 0600)
+		if alert != nil {
+			m.check(alert)
+		}
+	}
+}
+
+func (m *Metrics) recent() (errs, limited int64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	slot := time.Now().Unix() / 60
+	for i := int64(0); i < 5; i++ {
+		k := slot - i
+		if slot-m.minute > 5 || k > m.minute {
+			continue
+		}
+		errs += m.errs[k%6]
+		limited += m.limited[k%6]
+	}
+	return
+}
+
+func (m *Metrics) raise(alert func(string), kind, text string) {
+	m.mu.Lock()
+	last := m.alertAt[kind]
+	ok := time.Since(last) > time.Hour
+	if ok {
+		m.alertAt[kind] = time.Now()
+	}
+	m.mu.Unlock()
+	if ok {
+		alert("Сервер WikiFlerty: " + text)
+	}
+}
+
+func readNum(path string, field int) float64 {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return -1
+	}
+	parts := strings.Fields(string(b))
+	if field >= len(parts) {
+		return -1
+	}
+	v, err := strconv.ParseFloat(parts[field], 64)
+	if err != nil {
+		return -1
+	}
+	return v
+}
+
+func memAvailableMB() float64 {
+	b, err := os.ReadFile("/proc/meminfo")
+	if err != nil {
+		return -1
+	}
+	for _, line := range strings.Split(string(b), "\n") {
+		if strings.HasPrefix(line, "MemAvailable:") {
+			f := strings.Fields(line)
+			if len(f) >= 2 {
+				v, _ := strconv.ParseFloat(f[1], 64)
+				return v / 1024
+			}
+		}
+	}
+	return -1
+}
+
+func (m *Metrics) check(alert func(string)) {
+	errs, limited := m.recent()
+	if errs >= 20 {
+		m.raise(alert, "errs", fmt.Sprintf("%d ошибок за 5 минут", errs))
+	}
+	if limited >= 300 {
+		m.raise(alert, "limited", fmt.Sprintf("%d запросов отклонено ограничителем за 5 минут — похоже на наплыв или атаку", limited))
+	}
+	if load := readNum("/proc/loadavg", 0); load > 2 {
+		m.heavy++
+		if m.heavy >= 3 {
+			m.raise(alert, "load", fmt.Sprintf("высокая нагрузка на процессор уже 3 минуты (%.1f)", load))
+		}
+	} else {
+		m.heavy = 0
+	}
+	if mem := memAvailableMB(); mem >= 0 && mem < 60 {
+		m.raise(alert, "mem", fmt.Sprintf("мало свободной памяти: %.0f МБ", mem))
+	}
+	if n := atomic.LoadInt64(&m.waiting); n > 2000 {
+		m.raise(alert, "polls", fmt.Sprintf("%d долгих подключений одновременно", n))
+	}
+	var fs syscall.Statfs_t
+	if syscall.Statfs("/", &fs) == nil {
+		if free := float64(fs.Bavail) * float64(fs.Bsize) / (1 << 20); free < 500 {
+			m.raise(alert, "disk", fmt.Sprintf("на диске осталось %.0f МБ", free))
+		}
 	}
 }

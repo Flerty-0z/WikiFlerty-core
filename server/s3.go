@@ -74,6 +74,10 @@ func (s *S3) now() time.Time {
 }
 
 func (s *S3) Presign(method, key string, expires time.Duration) string {
+	return s.PresignWith(method, key, expires, nil)
+}
+
+func (s *S3) PresignWith(method, key string, expires time.Duration, extra map[string]string) string {
 	t := s.now()
 	stamp := t.Format("20060102T150405Z")
 	day := t.Format("20060102")
@@ -85,6 +89,9 @@ func (s *S3) Presign(method, key string, expires time.Duration) string {
 		"X-Amz-Date":          stamp,
 		"X-Amz-Expires":       strconv.Itoa(int(expires.Seconds())),
 		"X-Amz-SignedHeaders": "host",
+	}
+	for k, v := range extra {
+		q[k] = v
 	}
 	cq := canonicalQuery(q)
 	creq := method + "\n" + path + "\n" + cq + "\nhost:" + s.Host + "\n\nhost\nUNSIGNED-PAYLOAD"

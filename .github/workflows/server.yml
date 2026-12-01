@@ -153,12 +153,18 @@ jobs:
             else
               echo "certificate present"
             fi
+            if ! swapon --show | grep -q /swapfile; then
+              [ -f /swapfile ] || { fallocate -l 512M /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=512 status=none; }
+              chmod 600 /swapfile; mkswap /swapfile >/dev/null; swapon /swapfile
+              grep -q "^/swapfile" /etc/fstab || echo "/swapfile none swap sw 0 0" >> /etc/fstab
+            fi
+            sysctl -q vm.swappiness=10; echo "vm.swappiness=10" > /etc/sysctl.d/90-wikiflerty.conf
             systemctl daemon-reload
             systemctl enable wikiflerty >/dev/null 2>&1
             systemctl restart wikiflerty
             sleep 2
             systemctl is-active wikiflerty
-            free -m | head -2'
+            free -m | head -3'
       - name: Smoke
         env:
           HOST: ${{ secrets.VDS_HOST }}

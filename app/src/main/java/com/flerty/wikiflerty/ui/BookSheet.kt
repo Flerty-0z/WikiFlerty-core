@@ -847,75 +847,153 @@ fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismi
     val dups = remember(books) { Duplicates.find(context, books).size }
     AppSheet(onDismiss, title = tr("Вид и сортировка")) {
         val close = sheetClose(onDismiss)
-        SettingsGroup(null) {
-            LibrarySort.entries.forEachIndexed { index, sort ->
-                if (index > 0) ListDivider()
-                val icon = when (sort) {
-                    LibrarySort.Manual -> AppIcons.Gesture
-                    LibrarySort.Recent -> AppIcons.Clock
-                    LibrarySort.Added -> AppIcons.Plus
-                    LibrarySort.Title -> AppIcons.TextSize
-                    LibrarySort.Author -> AppIcons.Pencil
-                    LibrarySort.Series -> AppIcons.Series
-                    LibrarySort.Progress -> AppIcons.Chart
+        TabbedFrame(tr("Сортировка"), icon = AppIcons.Sort) {
+            Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LibrarySort.entries.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { sort ->
+                            val icon = when (sort) {
+                                LibrarySort.Manual -> AppIcons.Gesture
+                                LibrarySort.Recent -> AppIcons.Clock
+                                LibrarySort.Added -> AppIcons.Plus
+                                LibrarySort.Title -> AppIcons.TextSize
+                                LibrarySort.Author -> AppIcons.Pencil
+                                LibrarySort.Series -> AppIcons.Series
+                                LibrarySort.Progress -> AppIcons.Chart
+                            }
+                            val short = when (sort) {
+                                LibrarySort.Manual -> tr("Без")
+                                LibrarySort.Recent -> tr("Недавно")
+                                LibrarySort.Added -> tr("Добавлены")
+                                else -> sort.title
+                            }
+                            SortChip(icon, short, sort == prefs.sort, Modifier.weight(1f)) {
+                                app.libraryPrefs.update {
+                                    val names = sort == LibrarySort.Title || sort == LibrarySort.Author || sort == LibrarySort.Series
+                                    it.copy(sort = sort, descending = if (it.sort == sort) it.descending else !names)
+                                }
+                            }
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
                 }
-                SheetOptionRow(PickerOption(sort.id, sort.title, icon = icon), sort == prefs.sort) {
-                    app.libraryPrefs.update {
-                        val names = sort == LibrarySort.Title || sort == LibrarySort.Author || sort == LibrarySort.Series
-                        it.copy(sort = sort, descending = if (it.sort == sort) it.descending else !names)
+                val names = prefs.sort == LibrarySort.Title || prefs.sort == LibrarySort.Author || prefs.sort == LibrarySort.Series
+                androidx.compose.animation.AnimatedVisibility(prefs.sort != LibrarySort.Manual, enter = androidx.compose.animation.fadeIn(Motion.tween(200)), exit = androidx.compose.animation.fadeOut(Motion.tween(140))) {
+                    val options = when {
+                        names -> listOf(tr("А → Я"), tr("Я → А"))
+                        prefs.sort == LibrarySort.Progress -> listOf(tr("Больше"), tr("Меньше"))
+                        else -> listOf(tr("Сначала новые"), tr("Сначала старые"))
+                    }
+                    val first = if (names) !prefs.descending else prefs.descending
+                    SettingSegmented(null, options, if (first) 0 else 1) { i ->
+                        val wantFirst = i == 0
+                        app.libraryPrefs.update { it.copy(descending = if (names) !wantFirst else wantFirst) }
                     }
                 }
             }
-            val names = prefs.sort == LibrarySort.Title || prefs.sort == LibrarySort.Author || prefs.sort == LibrarySort.Series
-            androidx.compose.animation.AnimatedVisibility(prefs.sort != LibrarySort.Manual) {
-            val options = when {
-                names -> listOf(tr("А → Я"), tr("Я → А"))
-                prefs.sort == LibrarySort.Progress -> listOf(tr("Больше"), tr("Меньше"))
-                else -> listOf(tr("Сначала новые"), tr("Сначала старые"))
-            }
-            val first = if (names) !prefs.descending else prefs.descending
-            SettingSegmented(null, options, if (first) 0 else 1) { i ->
-                val wantFirst = i == 0
-                app.libraryPrefs.update { it.copy(descending = if (names) !wantFirst else wantFirst) }
-            }
-            }
         }
-        SettingsGroup(null) {
-            PickerRow(
-                label = tr("Прогресс"),
-                icon = AppIcons.Percent,
-                options = listOf(
-                    PickerOption("percent", tr("Проценты"), "30%", icon = AppIcons.Percent),
-                    PickerOption("pages", tr("Страницы"), "110/366", icon = AppIcons.Pages),
-                ),
-                selectedId = if (prefs.progressInPages) "pages" else "percent",
-            ) { id -> app.libraryPrefs.update { it.copy(progressInPages = id == "pages") } }
-            SettingSegmented(null, listOf(tr("Полки"), tr("Сетка"), tr("Список")), LibraryView.entries.indexOf(prefs.view)) { i ->
-                app.libraryPrefs.update { it.copy(view = LibraryView.entries[i]) }
-            }
-            Appear(prefs.view == LibraryView.Shelves) {
-                SettingSegmented(
-                    tr("Полка"),
-                    listOf(tr("Обычная"), tr("С декором"), tr("Живая")),
-                    when {
-                        !prefs.liveShelf -> 0
-                        !prefs.shelfBehavior -> 1
-                        else -> 2
-                    },
-                ) { i ->
-                    app.libraryPrefs.update { it.copy(liveShelf = i > 0, shelfBehavior = i == 2) }
+        TabbedFrame(tr("Вид"), icon = AppIcons.Grid) {
+            Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LibraryView.entries.forEachIndexed { i, v ->
+                        ViewTile(v, listOf(tr("Полки"), tr("Сетка"), tr("Список"))[i], prefs.view == v, Modifier.weight(1f)) {
+                            app.libraryPrefs.update { it.copy(view = v) }
+                        }
+                    }
                 }
-            }
-            Appear(prefs.view == LibraryView.Grid) {
-                SettingSegmented(tr("Размер обложек"), listOf(tr("Мелкие"), tr("Средние"), tr("Крупные")), prefs.coverSize) { i ->
-                    app.libraryPrefs.update { it.copy(coverSize = i) }
+                androidx.compose.animation.AnimatedContent(
+                    prefs.view,
+                    transitionSpec = { androidx.compose.animation.fadeIn(Motion.tween(200)) togetherWith androidx.compose.animation.fadeOut(Motion.tween(140)) },
+                    label = "view-extra",
+                ) { v ->
+                    when (v) {
+                        LibraryView.Shelves -> SettingSegmented(
+                            tr("Полка"),
+                            listOf(tr("Обычная"), tr("С декором"), tr("Живая")),
+                            when {
+                                !prefs.liveShelf -> 0
+                                !prefs.shelfBehavior -> 1
+                                else -> 2
+                            },
+                        ) { i -> app.libraryPrefs.update { it.copy(liveShelf = i > 0, shelfBehavior = i == 2) } }
+                        LibraryView.Grid -> SettingSegmented(tr("Размер обложек"), listOf(tr("Мелкие"), tr("Средние"), tr("Крупные")), prefs.coverSize) { i ->
+                            app.libraryPrefs.update { it.copy(coverSize = i) }
+                        }
+                        else -> Spacer(Modifier.height(0.dp))
+                    }
                 }
+                PickerRow(
+                    label = tr("Прогресс"),
+                    icon = AppIcons.Percent,
+                    options = listOf(
+                        PickerOption("percent", tr("Проценты"), "30%", icon = AppIcons.Percent),
+                        PickerOption("pages", tr("Страницы"), "110/366", icon = AppIcons.Pages),
+                    ),
+                    selectedId = if (prefs.progressInPages) "pages" else "percent",
+                ) { id -> app.libraryPrefs.update { it.copy(progressInPages = id == "pages") } }
             }
         }
         SettingsNavRow(AppIcons.Copy, tr("Дубликаты"), if (dups > 0) tr("Повторов: {0} — можно объединить", dups) else tr("Повторов не нашлось")) {
             onDuplicates()
             close()
         }
+    }
+}
+
+@Composable
+private fun SortChip(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = appCorner(14)
+    val border by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent else AppColors.PanelBorder, Motion.tween(220), label = "sort-border")
+    val bg by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent.copy(alpha = 0.16f) else Color.Transparent, Motion.tween(220), label = "sort-bg")
+    val tint by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent else AppColors.Text, Motion.tween(220), label = "sort-tint")
+    Row(
+        modifier.height(46.dp).liveClick(shape, sound = FeedbackSound.Pick, pressedScale = 0.96f, onClick = onClick)
+            .background(bg, shape).border(1.dp, border, shape).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(16.dp))
+        Text(label, color = tint, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun ViewTile(view: LibraryView, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = appCorner(16)
+    val border by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent else AppColors.PanelBorder, Motion.tween(220), label = "view-border")
+    val bg by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent.copy(alpha = 0.16f) else Color.Transparent, Motion.tween(220), label = "view-bg")
+    val tint by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent else AppColors.Faint, Motion.tween(220), label = "view-tint")
+    val text by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent else AppColors.Text, Motion.tween(220), label = "view-text")
+    Column(
+        modifier.height(96.dp).liveClick(shape, sound = FeedbackSound.Pick, pressedScale = 0.95f, onClick = onClick)
+            .background(bg, shape).border(1.dp, border, shape).padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.size(width = 52.dp, height = 36.dp)) {
+            val w = size.width
+            val h = size.height
+            when (view) {
+                LibraryView.Shelves -> {
+                    val heights = listOf(0.78f, 0.95f, 0.66f)
+                    heights.forEachIndexed { i, f ->
+                        drawRect(tint.copy(alpha = 1f - i * 0.22f), topLeft = androidx.compose.ui.geometry.Offset(w * (0.06f + i * 0.2f), h * (0.88f - f)), size = androidx.compose.ui.geometry.Size(w * 0.16f, h * f))
+                    }
+                    drawRect(tint, topLeft = androidx.compose.ui.geometry.Offset(0f, h * 0.88f), size = androidx.compose.ui.geometry.Size(w, h * 0.1f))
+                }
+                LibraryView.Grid -> {
+                    val cw = w * 0.27f
+                    val ch = h * 0.42f
+                    for (r in 0..1) for (c in 0..2) {
+                        drawRect(tint, topLeft = androidx.compose.ui.geometry.Offset(w * 0.05f + c * (cw + w * 0.05f), r * (ch + h * 0.12f) + h * 0.02f), size = androidx.compose.ui.geometry.Size(cw, ch))
+                    }
+                }
+                else -> {
+                    for (r in 0..3) drawRect(tint, topLeft = androidx.compose.ui.geometry.Offset(0f, h * (0.04f + r * 0.26f)), size = androidx.compose.ui.geometry.Size(w, h * 0.14f))
+                }
+            }
+        }
+        Text(label, color = text, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
     }
 }
 

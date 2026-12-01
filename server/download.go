@@ -2,16 +2,12 @@ package main
 
 import (
 	"encoding/json"
-	"io"
-	"log"
 	"net/http"
-	"strconv"
 	"sync"
 	"time"
 )
 
 var (
-	downloadSlots = make(chan struct{}, 8)
 	apkInfo       = struct {
 		sync.Mutex
 		at   time.Time
@@ -47,33 +43,11 @@ func (a *App) download(w http.ResponseWriter, r *http.Request, arch string) {
 		return
 	}
 	version, _ := info["version"].(string)
-	select {
-	case downloadSlots <- struct{}{}:
-		defer func() { <-downloadSlots }()
-	case <-time.After(30 * time.Second):
-		http.Error(w, "Сервер занят, попробуйте через минуту", 503)
-		return
-	}
-	rc := http.NewResponseController(w)
-	rc.SetWriteDeadline(time.Now().Add(30 * time.Minute))
-	client := &http.Client{Transport: a.st.s3.Client.Transport, Timeout: 30 * time.Minute}
-	req, _ := http.NewRequestWithContext(r.Context(), "GET", a.st.s3.Presign("GET", "public/apk/WikiFlerty-"+arch+".apk", linkLife), nil)
-	resp, err := client.Do(req)
-	if err != nil {
-		log.Println("download:", err)
-		http.Error(w, "Не получилось скачать, попробуйте позже", 502)
-		return
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != 200 {
-		http.Error(w, "Файл пока не готов", 503)
-		return
-	}
-	w.Header().Set("Content-Type", "application/vnd.android.package-archive")
-	w.Header().Set("Content-Disposition", `attachment; filename="WikiFlerty-`+version+`-`+arch+`.apk"`)
-	if resp.ContentLength > 0 {
-		w.Header().Set("Content-Length", strconv.FormatInt(resp.ContentLength, 10))
-	}
+	name := "WikiFlerty-" + version + "-" + arch + ".apk"
+	link := a.st.s3.PresignWith("GET", "public/apk/WikiFlerty-"+arch+".apk", linkLife, map[string]string{
+		"response-content-disposition": `attachment; filename="` + name + `"`,
+		"response-content-type":        "application/vnd.android.package-archive",
+	})
 	w.Header().Set("Cache-Control", "no-store")
-	io.Copy(w, resp.Body)
+	http.Redirect(w, r, link, http.StatusFound)
 }

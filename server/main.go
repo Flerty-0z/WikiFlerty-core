@@ -943,7 +943,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", app.route)
 	metrics := NewMetrics()
-	go metrics.Run()
+	go metrics.Run(app.notify)
 	srv := &http.Server{
 		Addr:              ":443",
 		Handler:           metrics.Wrap(mux),
