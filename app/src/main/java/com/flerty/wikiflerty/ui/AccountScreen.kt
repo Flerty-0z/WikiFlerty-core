@@ -804,7 +804,8 @@ private fun PlanCompare(state: Account.State, picked: String, onPick: (String) -
     val free = cloudSize(state.base.takeIf { it > 0 } ?: (50L shl 20))
     val rows: List<Triple<androidx.compose.ui.graphics.vector.ImageVector, String, List<String>>> = listOf(
         Triple(AppIcons.Cloud, tr("Место"), listOf(free, tr("5 ГБ"), tr("15 ГБ"), tr("30 ГБ"))),
-        Triple(AppIcons.People, tr("Читателей"), listOf("1", "1", "1", "4")),
+        Triple(AppIcons.Person, tr("Читателей"), listOf("1", "1", "1", "4")),
+        Triple(AppIcons.People, tr("Свои клубы"), listOf("2", "∞", "∞", "∞")),
         Triple(AppIcons.Calendar, tr("Копии данных"), listOf("3", tr("30 дн."), tr("90 дн."), tr("90 дн."))),
         Triple(AppIcons.Headphones, tr("Аудиокниги в облаке"), listOf("—", "✓", "✓", "✓")),
         Triple(AppIcons.HeartFilled, tr("Значок поддержки"), listOf("—", "✓", "✓", "✓")),
@@ -851,14 +852,22 @@ private fun InviteFriend(state: Account.State) {
     val login = state.login ?: return
     TabbedFrame(tr("Пригласи друга"), icon = AppIcons.People) {
         Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            HintNote(tr("Друг впишет твой логин при регистрации и подтвердит почту — и вы оба получите по 7 дней «Облако+». До 10 друзей в месяц."), AppIcons.Heart)
+            var help by remember { mutableStateOf(false) }
+            Column(Modifier.fillMaxWidth()) {
             Row(
-                Modifier.fillMaxWidth().fieldSurface(appCorner(14)).padding(horizontal = 12.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().fieldSurface(appCorner(14)).padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                HelpFlag(help) { help = !help }
                 Text(tr("Твой логин"), color = AppColors.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 Text(login, color = AppColors.Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, maxLines = 1)
+            }
+            Unfold(help) {
+                Box(Modifier.padding(top = 10.dp)) {
+                HintNote(tr("Друг впишет твой логин при регистрации и подтвердит почту — и вы оба получите по 7 дней «Облако+». До 10 друзей в месяц."), AppIcons.Heart)
+                }
+            }
             }
             AppButton(tr("Поделиться приглашением"), primary = false, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Share) {
                 val text = tr("Читаю книги в WikiFlerty. Скачай: https://wikiflerty.ru/download — при регистрации впиши мой логин {0}, и мы оба получим 7 дней «Облако+».", login)

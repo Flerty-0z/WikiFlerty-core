@@ -2,6 +2,7 @@ package com.flerty.wikiflerty.ui
 
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -375,10 +376,16 @@ fun Reveal(content: @Composable () -> Unit) {
     }
 }
 
-fun Modifier.revealScroll(viewport: RevealViewport? = null, keep: androidx.compose.foundation.ScrollState? = null): Modifier = composed {
+fun Modifier.revealScroll(viewport: RevealViewport? = null, keep: androidx.compose.foundation.ScrollState? = null, hold: Boolean = false): Modifier = composed {
     val state = keep ?: androidx.compose.foundation.rememberScrollState()
     if (viewport != null) viewport.scroll = state
-    this.fadeEdges({ state.canScrollBackward }, { state.canScrollForward }).verticalScroll(state)
+    val base = this.fadeEdges({ state.canScrollBackward }, { state.canScrollForward }).verticalScroll(state)
+    if (!hold) base else base.layout { m, c ->
+        val p = m.measure(c)
+        val v = state.value
+        val extra = if (v > 0) (v + state.viewportSize - p.height).coerceAtLeast(0) else 0
+        layout(p.width, p.height + extra) { p.place(0, 0) }
+    }
 }
 
 fun Modifier.fadeEdges(canUp: () -> Boolean, canDown: () -> Boolean, top: androidx.compose.ui.unit.Dp = 26.dp, bottom: androidx.compose.ui.unit.Dp = 44.dp): Modifier = composed {

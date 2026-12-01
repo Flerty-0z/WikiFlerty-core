@@ -74,6 +74,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.launch
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.using
 
 private val Danger get() = AppColors.Bad
 
@@ -217,7 +218,7 @@ fun AppSheet(
                         Column(Modifier.fillMaxWidth().pageDepth(pages, null).then(if (smoothResize) Modifier.sheetResize() else Modifier)) {
                             if (title != null) Box(Modifier.padding(horizontal = 16.dp)) { SheetHeader(title, close) }
                             Column(
-                                Modifier.weight(1f, fill = false).revealViewport(viewport).padding(horizontal = 16.dp).navigationBarsPadding().revealScroll(viewport).padding(top = if (title == null) 16.dp else 14.dp, bottom = 16.dp),
+                                Modifier.weight(1f, fill = false).revealViewport(viewport).padding(horizontal = 16.dp).navigationBarsPadding().revealScroll(viewport, hold = true).padding(top = if (title == null) 16.dp else 14.dp, bottom = 16.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 content()
@@ -314,7 +315,7 @@ private fun SheetPageLayer(pages: SheetPages, page: SheetPage, closeAll: () -> U
         ) {
             if (title != null) Box(Modifier.padding(horizontal = 16.dp)) { PageHeader(title, back, closeAll) }
             Column(
-                Modifier.weight(1f, fill = false).revealViewport(viewport).padding(horizontal = 16.dp).navigationBarsPadding().revealScroll(viewport).padding(top = if (title == null) 16.dp else 14.dp, bottom = 16.dp),
+                Modifier.weight(1f, fill = false).revealViewport(viewport).padding(horizontal = 16.dp).navigationBarsPadding().revealScroll(viewport, hold = true).padding(top = if (title == null) 16.dp else 14.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 page.content?.invoke(this)
@@ -921,7 +922,7 @@ fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismi
                 }
                 androidx.compose.animation.AnimatedContent(
                     prefs.view,
-                    transitionSpec = { androidx.compose.animation.fadeIn(Motion.tween(200)) togetherWith androidx.compose.animation.fadeOut(Motion.tween(140)) },
+                    transitionSpec = { (androidx.compose.animation.fadeIn(Motion.tween(200)) togetherWith androidx.compose.animation.fadeOut(Motion.tween(140))) using stableSize() },
                     label = "view-extra",
                 ) { v ->
                     when (v) {

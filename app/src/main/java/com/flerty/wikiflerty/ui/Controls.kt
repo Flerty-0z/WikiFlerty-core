@@ -421,6 +421,7 @@ fun PickerRow(
     var open by remember { mutableStateOf(false) }
     val selected = options.firstOrNull { it.id == selectedId }
     val inline = !searchable && options.size <= 6
+    Column(Modifier.fillMaxWidth()) {
     ChoiceBlock(
         label,
         selected?.title ?: selectedId,
@@ -443,8 +444,9 @@ fun PickerRow(
                 }
             }
         }
-        return
     }
+    }
+    if (inline) return
     if (open) {
         PickerSheet(label, options, selectedId, searchable, icon = icon, onDismiss = { open = false }) {
             onSelect(it)

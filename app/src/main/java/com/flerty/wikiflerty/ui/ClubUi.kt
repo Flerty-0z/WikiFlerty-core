@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.using
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -132,7 +133,7 @@ fun ClubSheet(book: Book, onDismiss: () -> Unit) {
             invite != null -> 0
             else -> 1
         }
-        AnimatedContent(stage, transitionSpec = { fadeIn(Motion.fade(220)) togetherWith fadeOut(Motion.fade(140)) }, label = "club-stage") { s ->
+        AnimatedContent(stage, transitionSpec = { (fadeIn(Motion.fade(220)) togetherWith fadeOut(Motion.fade(140))) using stableSize() }, label = "club-stage") { s ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (s) {
                     0 -> invite?.let { inv ->
@@ -170,7 +171,16 @@ fun ClubSheet(book: Book, onDismiss: () -> Unit) {
                                 ClubFeature(AppIcons.Lock, tr("Без спойлеров дальше твоего места"))
                             }
                         }
-                        AppButton(tr("Создать клуб"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
+                        val account by app.account.state.collectAsStateWithLifecycle()
+                        val owned = clubs.count { it.owner == me }
+                        if (!account.audioCloud && owned >= 2) {
+                            HintNote(tr("Бесплатно можно вести 2 клуба одновременно — у тебя уже {0}. С «Облако+» клубов сколько угодно, а вступать в клубы друзей можно всегда.", owned), AppIcons.Lock)
+                            val closeAll = LocalSheetCloseAll.current
+                            AppButton(tr("Выбрать тариф"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Sheet) {
+                                SettingsNav.account = true
+                                closeAll?.invoke()
+                            }
+                        } else AppButton(tr("Создать клуб"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
                             if (busy) return@AppButton
                             busy = true
                             scope.launch {
@@ -182,10 +192,10 @@ fun ClubSheet(book: Book, onDismiss: () -> Unit) {
                     else -> club?.let { cl ->
                         val st = state?.takeIf { it.club.id == cl.id }
                         TabbedFrame(tr("Клуб"), icon = AppIcons.People) {
-                            Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.padding(vertical = 10.dp)) {
                                 MemberStack(cl, me, open = members, onToggle = { members = !members; if (members) opens++ }, onInvite = { inviting = true })
                                 Unfold(members) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         val sorted = cl.members.sortedByDescending { it.p }
                                         AnimatedItems(sorted, key = { it.login }) { m ->
                                             Box {

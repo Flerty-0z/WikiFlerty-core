@@ -12,6 +12,8 @@ const clubMax = 5
 const clubNotesMax = 3000
 const clubPerUser = 30
 
+const clubFree = 2
+
 type ClubPos struct {
 	P       float64 `json:"p"`
 	Ch      int     `json:"ch"`
@@ -139,6 +141,16 @@ func (c *Chat) clubList(login string) map[string]any {
 	return map[string]any{"clubs": mine, "invites": invites}
 }
 
+func (c *Chat) clubOwned(login string) int {
+	n := 0
+	for _, cl := range c.clubs {
+		if cl.Owner == login {
+			n++
+		}
+	}
+	return n
+}
+
 func (c *Chat) clubCount(login string) int {
 	n := 0
 	for _, cl := range c.clubs {
@@ -165,6 +177,9 @@ func (c *Chat) clubOp(op string, b *chatReq, login string, now time.Time) (any, 
 		}
 		if c.clubCount(login) >= clubPerUser {
 			return nil, fail(429, "many", "Слишком много клубов")
+		}
+		if !b.Paid && c.clubOwned(login) >= clubFree {
+			return nil, fail(402, "clubs", "Бесплатно можно вести 2 клуба одновременно. С «Облако+» — без ограничений, а вступать в клубы можно всегда")
 		}
 		id := fmt.Sprintf("c%x", now.UnixNano())
 		cl := &Club{ID: id, Owner: login, Book: key, Title: clip(b.Title, 160), Author: clip(b.Author, 120), Members: []string{login}, Pos: map[string]ClubPos{}, Src: cleanSrc(b.Src), Created: now.UnixMilli()}

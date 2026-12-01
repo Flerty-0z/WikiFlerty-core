@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -159,5 +160,30 @@ func TestPulseWait(t *testing.T) {
 		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("wait did not wake")
+	}
+}
+
+func TestClubFreeLimit(t *testing.T) {
+	fs := fakeS3()
+	defer fs.Close()
+	s3 := &S3{Host: strings.TrimPrefix(fs.URL, "https://"), Region: "ru-3", Access: "a", Secret: "b", Client: fs.Client()}
+	c := NewChat(s3, nil)
+	now := time.Now()
+	for i := 1; i <= 2; i++ {
+		if _, e := c.clubOp("create", &chatReq{Key: fmt.Sprintf("b:%d", i), Title: "T"}, "ann", now.Add(time.Duration(i))); e != nil {
+			t.Fatal(e)
+		}
+	}
+	if _, e := c.clubOp("create", &chatReq{Key: "b:3", Title: "T"}, "ann", now.Add(4)); e == nil || e.code != "clubs" {
+		t.Fatalf("limit %v", e)
+	}
+	if _, e := c.clubOp("create", &chatReq{Key: "b:3", Title: "T", Paid: true}, "ann", now.Add(5)); e != nil {
+		t.Fatal(e)
+	}
+	r, _ := c.clubOp("create", &chatReq{Key: "b:9", Title: "T"}, "bob", now.Add(9))
+	id := r.(map[string]any)["club"].(map[string]any)["id"].(string)
+	c.clubs[id].Invites = []string{"ann"}
+	if _, e := c.clubOp("answer", &chatReq{Club: id, On: true}, "ann", now); e != nil {
+		t.Fatal(e)
 	}
 }

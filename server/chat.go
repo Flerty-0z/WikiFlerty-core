@@ -736,6 +736,7 @@ func (c *Chat) lastOf(st *chatRoomState) *ChatMsg {
 }
 
 type chatReq struct {
+	Paid    bool        `json:"-"`
 	Room    string      `json:"room"`
 	After   int64       `json:"after"`
 	Before  int64       `json:"before"`
@@ -792,6 +793,9 @@ func (a *App) chatRoute(w http.ResponseWriter, r *http.Request, ip string) {
 	if bearer(r) != "" {
 		a.st.mu.Lock()
 		u, e := a.authed(r)
+		if u != nil {
+			b.Paid = a.audioAllowed(u, time.Now())
+		}
 		a.st.mu.Unlock()
 		if e != nil && e.code != "auth" {
 			reply(w, e.status, map[string]string{"error": e.code, "message": e.text})

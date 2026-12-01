@@ -2941,5 +2941,7 @@
 "Убрать из облака": "Remove from the cloud",
 "Файл скачался не полностью, попробую позже": "The file didn’t download fully, will retry later",
 "Файлы займут место в облаке ({0} из свободных {1}). Место прослушивания будет общим на всех устройствах.": "Files will take cloud space ({0} of free {1}). Listening position will be shared across devices.",
-"Аудиокниги в облаке": "Audiobooks in the cloud"
+"Аудиокниги в облаке": "Audiobooks in the cloud",
+"Бесплатно можно вести 2 клуба одновременно — у тебя уже {0}. С «Облако+» клубов сколько угодно, а вступать в клубы друзей можно всегда.": "On the free plan you can run 2 clubs at a time — you already have {0}. With Cloud+ there is no limit, and joining friends’ clubs is always free.",
+"Свои клубы": "Own clubs"
 }

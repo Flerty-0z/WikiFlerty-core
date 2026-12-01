@@ -233,6 +233,14 @@ fun <T : Any> AnimatedItems(items: List<T>, key: (T) -> Any, gap: androidx.compo
     }
 }
 
+fun stableSize(ms: Int = 320): androidx.compose.animation.SizeTransform {
+    val start = android.os.SystemClock.uptimeMillis()
+    return androidx.compose.animation.SizeTransform(clip = true) { _, _ ->
+        if (Motion.enabled && android.os.SystemClock.uptimeMillis() - start < ms) tween(Motion.ms(ms), easing = androidx.compose.animation.core.FastOutSlowInEasing)
+        else androidx.compose.animation.core.snap()
+    }
+}
+
 @Composable
 fun Unfold(visible: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val anim = remember { Animatable(if (visible) 1f else 0f) }

@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -123,12 +124,14 @@ fun Modifier.liveClick(
     )
     val feedback = LocalFeedback.current
     val view = LocalView.current
+    val input = androidx.compose.ui.platform.LocalInputModeManager.current
     return this
         .graphicsLayer {
             scaleX = scale
             scaleY = scale
         }
         .clip(shape)
+        .focusProperties { canFocus = input.inputMode != androidx.compose.ui.input.InputMode.Touch }
         .then(
             if (onLongClick == null) {
                 Modifier.clickable(
