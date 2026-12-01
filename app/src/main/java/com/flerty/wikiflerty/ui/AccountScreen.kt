@@ -806,7 +806,7 @@ private fun PlanCompare(state: Account.State, picked: String, onPick: (String) -
         Triple(AppIcons.Cloud, tr("Место"), listOf(free, tr("5 ГБ"), tr("15 ГБ"), tr("30 ГБ"))),
         Triple(AppIcons.People, tr("Читателей"), listOf("1", "1", "1", "4")),
         Triple(AppIcons.HeartFilled, tr("Значок поддержки"), listOf("—", "✓", "✓", "✓")),
-        Triple(AppIcons.Book, tr("Чтение, заметки, клубы, озвучка"), listOf("✓", "✓", "✓", "✓")),
+        Triple(AppIcons.Book, tr("Всё для чтения"), listOf("✓", "✓", "✓", "✓")),
     )
     TabbedFrame(tr("Что входит"), icon = AppIcons.Check) {
         Column(Modifier.padding(vertical = 8.dp)) {
