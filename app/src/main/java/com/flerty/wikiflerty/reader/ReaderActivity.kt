@@ -4688,9 +4688,19 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
         visible = true
         lastActivity = SystemClock.elapsedRealtime()
+        profileTicker?.cancel()
+        profileTicker = lifecycleScope.launch {
+            while (true) {
+                app.profiles.tick()
+                kotlinx.coroutines.delay(60_000)
+            }
+        }
     }
 
+    private var profileTicker: kotlinx.coroutines.Job? = null
+
     override fun onPause() {
+        profileTicker?.cancel()
         if (::bookArea.isInitialized) bookArea.removeCallbacks(blankWatch)
         if (ui.autoActive && !ui.autoPaused) {
             ui.autoPaused = true

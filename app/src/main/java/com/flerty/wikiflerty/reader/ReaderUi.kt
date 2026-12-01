@@ -169,6 +169,7 @@ enum class ReaderSheet(val title: String, val depth: Int) {
     Selection(tr("Выделение"), 1),
     Dual(tr("Двуязычное"), 1),
     Listen(tr("Чтение вслух"), 1),
+    Profiles(tr("Профили чтения"), 1),
     Fonts(tr("Шрифт"), 2),
     Notes(tr("Заметки"), 0),
     Bookmarks(tr("Закладки"), 0),
@@ -689,6 +690,10 @@ fun ReaderOverlay(
                 QuickButton.AiHistory -> state.sheet = ReaderSheet.AiHistory
                 QuickButton.Discuss -> com.flerty.wikiflerty.ui.CommunityNav.readerDiscuss?.invoke()
                 QuickButton.Ambience -> state.sheet = ReaderSheet.Atmosphere
+                QuickButton.Profile -> {
+                    ProfilesNav.editing = null
+                    state.sheet = ReaderSheet.Profiles
+                }
             }
         }
         val extra = remember(settings.quickButtons) { QuickButton.entries.filter { it.id !in settings.quickButtons } }
@@ -1792,6 +1797,7 @@ private fun quickIconVector(button: QuickButton): ImageVector = when (button) {
     QuickButton.AiHistory -> AppIcons.Clock
     QuickButton.Discuss -> AppIcons.Chat
     QuickButton.Ambience -> AppIcons.Fire
+    QuickButton.Profile -> AppIcons.Sliders
 }
 
 @Composable
@@ -2021,6 +2027,7 @@ private fun SheetContent(
             ) {
                 when (sheet) {
                     ReaderSheet.Options -> OptionsHome(onOpen)
+                    ReaderSheet.Profiles -> ProfilesPage()
                     ReaderSheet.Text -> OptionFrame { TextOptions(settings, fonts, onSettingsChange, onOpen) }
                     ReaderSheet.Scroll -> OptionFrame { ScrollOptions(settings, onSettingsChange, auto.onStart, auto.onSpeed, comicMode = comicMode, onComicMode = onComicMode) }
                     ReaderSheet.Theme -> OptionFrame { ThemeOptions(settings, onSettingsChange) }
@@ -2060,6 +2067,7 @@ private fun OptionsHome(onOpen: (ReaderSheet) -> Unit) {
         Tile(ReaderSheet.AiChapter, tr("Пересказ, тест"), AppIcons.Book, 0xFF7DD3FC, 0xFF3B82C4),
         Tile(ReaderSheet.AiSetup, tr("Нейросети, модели"), AppIcons.Sparkle, 0xFF8AB4F8, 0xFF7653E0),
     )
+    ProfilesStrip(onOpen)
     OptionTiles(base.map { OptionTile(it.target.title, it.hint, it.icon, it.from, it.to, it.dark) { onOpen(it.target) } })
 }
 
