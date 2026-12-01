@@ -78,9 +78,10 @@ internal fun ClubRow(book: Book) {
     val account by app.account.state.collectAsStateWithLifecycle()
     val clubs by app.clubs.clubs.collectAsStateWithLifecycle()
     val invites by app.clubs.invites.collectAsStateWithLifecycle()
+    val links by app.clubs.links.collectAsStateWithLifecycle()
     val key = remember(book.title, book.author) { app.clubs.key(book) }
-    val club = clubs.firstOrNull { it.book == key }
-    val invite = invites.firstOrNull { it.book == key }
+    val club = clubs.firstOrNull { it.book == key || links[it.id] == book.id }
+    val invite = invites.firstOrNull { it.book == key || app.clubs.same(book, it.title, it.author) }
     var open by remember { mutableStateOf(ClubNav.autoOpen) }
     LaunchedEffect(Unit) {
         ClubNav.autoOpen = false
@@ -110,9 +111,10 @@ fun ClubSheet(book: Book, onDismiss: () -> Unit) {
     val clubs by app.clubs.clubs.collectAsStateWithLifecycle()
     val invites by app.clubs.invites.collectAsStateWithLifecycle()
     val state by app.clubs.open.collectAsStateWithLifecycle()
+    val links by app.clubs.links.collectAsStateWithLifecycle()
     val key = remember(book.title, book.author) { app.clubs.key(book) }
-    val club = clubs.firstOrNull { it.book == key }
-    val invite = invites.firstOrNull { it.book == key }
+    val club = clubs.firstOrNull { it.book == key || links[it.id] == book.id }
+    val invite = invites.firstOrNull { it.book == key || app.clubs.same(book, it.title, it.author) }
     val me = app.clubs.me
     var busy by remember { mutableStateOf(false) }
     var inviting by remember { mutableStateOf(false) }
@@ -146,7 +148,10 @@ fun ClubSheet(book: Book, onDismiss: () -> Unit) {
                             AppButton(tr("Принять"), primary = true, modifier = Modifier.weight(1f), labeled = true) {
                                 if (busy) return@AppButton
                                 busy = true
-                                scope.launch { app.clubs.answer(inv, true).onFailure(::toast); busy = false }
+                                scope.launch {
+                                    app.clubs.answer(inv, true).onSuccess { app.clubs.link(inv.id, book.id) }.onFailure(::toast)
+                                    busy = false
+                                }
                             }
                         }
                     }
@@ -295,44 +300,81 @@ internal fun ClubInvites(onOpenBook: (Book) -> Unit) {
     val scope = rememberCoroutineScope()
     val account by app.account.state.collectAsStateWithLifecycle()
     val invites by app.clubs.invites.collectAsStateWithLifecycle()
+    val clubs by app.clubs.clubs.collectAsStateWithLifecycle()
+    val links by app.clubs.links.collectAsStateWithLifecycle()
+    val books by app.library.books.collectAsStateWithLifecycle()
+    var finding by remember { mutableStateOf<Clubs.Club?>(null) }
+    var busy by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(account.login) { if (account.login != null) app.clubs.refresh() }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val waiting = remember(clubs, links, books) { app.clubs.waiting() }
+    Column {
         AnimatedItems(invites.take(2), key = { it.id }) { inv ->
-            val shape = appCorner(18)
-            Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp).fieldSurface(shape)
-                    .border(1.dp, AppColors.Accent.copy(alpha = 0.3f), shape).padding(horizontal = 10.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(11.dp),
-            ) {
-                ClubAvatar(inv.from, 36.dp)
-                Column(Modifier.weight(1f)) {
-                    Text(tr("{0} зовёт читать вместе", inv.from), color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(inv.title, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Box(
-                    Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Close, pressedScale = 0.88f) {
-                        scope.launch { app.clubs.answer(inv, false) }
-                    }.border(1.dp, AppColors.PanelBorder, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.Close, tr("Отказаться"), tint = AppColors.Muted, modifier = Modifier.size(15.dp)) }
-                Box(
-                    Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Check, pressedScale = 0.88f) {
-                        scope.launch {
-                            app.clubs.answer(inv, true).onSuccess {
-                                val book = app.library.books.value.firstOrNull { app.clubs.key(it) == inv.book }
-                                if (book != null) {
-                                    ClubNav.autoOpen = true
-                                    onOpenBook(book)
-                                } else {
-                                    Toast.makeText(context, tr("Добавь «{0}» в библиотеку — клуб появится в карточке книги", inv.title), Toast.LENGTH_LONG).show()
-                                }
-                            }.onFailure { Toast.makeText(context, it.message ?: tr("Не получилось"), Toast.LENGTH_SHORT).show() }
+            InviteBanner(inv, busy = busy == inv.id, onNo = { scope.launch { app.clubs.answer(inv, false) } }) {
+                if (busy != null) return@InviteBanner
+                busy = inv.id
+                scope.launch {
+                    app.clubs.answer(inv, true).onSuccess {
+                        val book = app.clubs.bookFor(inv.id, inv.book, inv.title, inv.author)
+                        if (book != null) {
+                            app.clubs.link(inv.id, book.id)
+                            ClubNav.autoOpen = true
+                            onOpenBook(book)
+                        } else {
+                            finding = app.clubs.clubs.value.firstOrNull { it.id == inv.id }
                         }
-                    }.background(AppColors.Accent, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.Check, tr("Принять"), tint = accentContent, modifier = Modifier.size(16.dp)) }
+                    }.onFailure { Toast.makeText(context, it.message ?: tr("Не получилось"), Toast.LENGTH_SHORT).show() }
+                    busy = null
+                }
             }
         }
+        AnimatedItems(waiting.take(2), key = { "w:" + it.id }) { cl -> WaitingBanner(cl) { finding = cl } }
+    }
+    finding?.let { cl -> ClubFindSheet(cl, onOpenBook) { finding = null } }
+}
+
+@Composable
+private fun InviteBanner(inv: Clubs.Invite, busy: Boolean, onNo: () -> Unit, onYes: () -> Unit) {
+    val shape = appCorner(18)
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp).fieldSurface(shape)
+            .border(1.dp, AppColors.Accent.copy(alpha = 0.3f), shape).padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(11.dp),
+    ) {
+        ClubAvatar(inv.from, 36.dp)
+        Column(Modifier.weight(1f)) {
+            Text(tr("{0} зовёт читать вместе", inv.from), color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(inv.title, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Box(
+            Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Close, pressedScale = 0.88f, enabled = !busy, onClick = onNo).border(1.dp, AppColors.PanelBorder, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Icon(AppIcons.Close, tr("Отказаться"), tint = AppColors.Muted, modifier = Modifier.size(15.dp)) }
+        Box(
+            Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Check, pressedScale = 0.88f, onClick = onYes).background(AppColors.Accent, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            AnimatedContent(busy, transitionSpec = { fadeIn(Motion.tween(180)) togetherWith fadeOut(Motion.tween(120)) }, label = "invite-busy") { b ->
+                if (b) KitSpinner(Modifier.size(16.dp), color = accentContent) else Icon(AppIcons.Check, tr("Принять"), tint = accentContent, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun WaitingBanner(cl: Clubs.Club, onFind: () -> Unit) {
+    val shape = appCorner(18)
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp).liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onFind)
+            .fieldSurface(shape).border(1.dp, AppColors.Accent.copy(alpha = 0.3f), shape).padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(11.dp),
+    ) {
+        SettingIcon(AppIcons.People, 36.dp)
+        Column(Modifier.weight(1f)) {
+            Text(tr("Клуб ждёт книгу"), color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(cl.title, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        ActionPill(tr("Найти"), AppIcons.Search, onFind)
     }
 }

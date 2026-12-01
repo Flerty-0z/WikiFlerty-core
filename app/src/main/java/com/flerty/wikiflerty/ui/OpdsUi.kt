@@ -382,7 +382,7 @@ private fun NavEntryRow(entry: OpdsEntry, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RemoteCover(url: String?, title: String, author: String, modifier: Modifier) {
+internal fun RemoteCover(url: String?, title: String, author: String, modifier: Modifier) {
     var image by remember(url) { mutableStateOf(url?.let { coverCache[it] }) }
     LaunchedEffect(url) {
         if (url == null || image != null) return@LaunchedEffect

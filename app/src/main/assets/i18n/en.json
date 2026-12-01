@@ -2856,5 +2856,18 @@
 "Показать ещё": "Show more",
 "Полезно": "Helpful",
 "ещё": "more",
-"твой": "yours"
+"твой": "yours",
+"В каталогах": "In catalogs",
+"В каталогах не нашлось — выбери книгу с полки или файл": "Not found in catalogs — pick a book from your shelf or a file",
+"Добавляю…": "Adding…",
+"Ищу в каталогах…": "Searching catalogs…",
+"Каталогов пока нет — добавь их в разделе «Каталоги»": "No catalogs yet — add them in “Catalogs”",
+"Клуб {0}": "{0}’s club",
+"Клуб ждёт книгу": "Club is waiting for the book",
+"Книга для клуба": "Book for the club",
+"Найти": "Find",
+"Найти на полке": "Search your shelf",
+"Открыть файл": "Open file",
+"Уже есть у тебя?": "Already have it?",
+"Этой книги нет на твоей полке. Скачай её из каталога или выбери свою копию — подойдёт любое издание": "This book isn’t on your shelf. Download it from a catalog or pick your own copy — any edition works"
 }

@@ -194,7 +194,7 @@ class Account(private val app: App) {
 
     @Volatile private var domainDownAt = 0L
 
-    private fun open(path: String, viaDomain: Boolean, auth: Boolean, method: String = "POST", prepare: ((HttpsURLConnection) -> Unit)? = null): HttpsURLConnection {
+    private fun open(path: String, viaDomain: Boolean, auth: Boolean, method: String = "POST", prepare: ((HttpsURLConnection) -> Unit)? = null, bearer: String? = null): HttpsURLConnection {
         val c = if (viaDomain) {
             URL("https://$DOMAIN/v1/$path").openConnection() as HttpsURLConnection
         } else {
@@ -211,14 +211,14 @@ class Account(private val app: App) {
         c.readTimeout = 30_000
         c.doOutput = method != "GET"
         if (prepare == null) c.setRequestProperty("Content-Type", "application/json") else prepare(c)
-        if (auth) token?.let { c.setRequestProperty("Authorization", "Bearer $it") }
+        if (auth) (bearer ?: token)?.let { c.setRequestProperty("Authorization", "Bearer $it") }
         return c
     }
 
-    private fun connect(path: String, auth: Boolean, method: String = "POST", prepare: ((HttpsURLConnection) -> Unit)? = null): HttpsURLConnection {
+    private fun connect(path: String, auth: Boolean, method: String = "POST", bearer: String? = null, prepare: ((HttpsURLConnection) -> Unit)? = null): HttpsURLConnection {
         val tryDomain = System.currentTimeMillis() - domainDownAt > 10 * 60_000L
         if (tryDomain) {
-            val c = open(path, viaDomain = true, auth = auth, method = method, prepare = prepare)
+            val c = open(path, viaDomain = true, auth = auth, method = method, prepare = prepare, bearer = bearer)
             try {
                 c.connect()
                 return c
@@ -227,7 +227,7 @@ class Account(private val app: App) {
                 domainDownAt = System.currentTimeMillis()
             }
         }
-        val c = open(path, viaDomain = false, auth = auth, method = method, prepare = prepare)
+        val c = open(path, viaDomain = false, auth = auth, method = method, prepare = prepare, bearer = bearer)
         c.connect()
         return c
     }
@@ -282,9 +282,11 @@ class Account(private val app: App) {
 
     fun chat(path: String, body: JSONObject = JSONObject(), timeout: Int = 30_000): JSONObject = call("chat/$path", body, true, timeout)
 
-    private fun call(path: String, body: JSONObject = JSONObject(), auth: Boolean = true, timeout: Int = 30_000): JSONObject {
+    fun studioCall(path: String, body: JSONObject, bearer: String?): JSONObject = call(path, body, bearer != null, bearer = bearer)
+
+    private fun call(path: String, body: JSONObject = JSONObject(), auth: Boolean = true, timeout: Int = 30_000, bearer: String? = null): JSONObject {
         val c = try {
-            connect(path, auth) {
+            connect(path, auth, bearer = bearer) {
                 it.setRequestProperty("Content-Type", "application/json")
                 it.readTimeout = timeout
             }
@@ -298,7 +300,7 @@ class Account(private val app: App) {
             val json = runCatching { JSONObject(text) }.getOrElse { JSONObject() }
             if (code !in 200..299) {
                 val err = json.optString("error", "server")
-                if (err == "auth") forgetLocal()
+                if (err == "auth" && bearer == null) forgetLocal()
                 throw ServerError(err, json.optString("message").takeIf { it.isNotBlank() }?.let { tr(it) } ?: tr("Сервер не ответил, попробуй позже"))
             }
             return json

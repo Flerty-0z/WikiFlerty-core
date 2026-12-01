@@ -4724,7 +4724,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         clubJob = lifecycleScope.launch {
             if (app.clubs.me == null) return@launch
             app.clubs.refresh()
-            val club = app.clubs.clubFor(bookTitle, bookAuthor)
+            val club = app.clubs.clubFor(bookId, bookTitle, bookAuthor)
             ClubReaderNav.club = club
             if (club == null) {
                 app.clubs.closeBook()

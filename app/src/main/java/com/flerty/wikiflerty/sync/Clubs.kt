@@ -43,17 +43,83 @@ class Clubs(private val app: App) {
     private val _hidden = MutableStateFlow(prefs.getStringSet("hidden", emptySet()).orEmpty().toSet())
     val hidden: StateFlow<Set<String>> = _hidden.asStateFlow()
 
+    private val _links = MutableStateFlow(
+        prefs.all.mapNotNull { (k, v) -> if (k.startsWith("book:") && v is String) k.removePrefix("book:") to v else null }.toMap(),
+    )
+    val links: StateFlow<Map<String, String>> = _links.asStateFlow()
+
     val me: String? get() = app.account.state.value.login
 
     fun key(title: String, author: String): String = app.community.bookRoom(title, author)
 
     fun key(book: Book): String = key(book.title, book.author)
 
-    fun clubFor(book: Book): Club? = key(book).let { k -> _clubs.value.firstOrNull { it.book == k } }
+    fun owns(club: Club, bookId: String?, title: String, author: String): Boolean =
+        club.book == key(title, author) || (bookId != null && _links.value[club.id] == bookId)
 
-    fun clubFor(title: String, author: String): Club? = key(title, author).let { k -> _clubs.value.firstOrNull { it.book == k } }
+    fun clubFor(book: Book): Club? = clubFor(book.id, book.title, book.author)
 
-    fun inviteFor(book: Book): Invite? = key(book).let { k -> _invites.value.firstOrNull { it.book == k } }
+    fun clubFor(bookId: String?, title: String, author: String): Club? = _clubs.value.firstOrNull { owns(it, bookId, title, author) }
+
+    fun inviteFor(book: Book): Invite? = key(book).let { k -> _invites.value.firstOrNull { it.book == k || same(book, it.title, it.author) } }
+
+    fun link(clubId: String, bookId: String) {
+        _links.value = _links.value + (clubId to bookId)
+        prefs.edit().putString("book:$clubId", bookId).apply()
+    }
+
+    private fun unlink(clubId: String) {
+        if (clubId !in _links.value) return
+        _links.value = _links.value - clubId
+        prefs.edit().remove("book:$clubId").apply()
+    }
+
+    fun bookFor(clubId: String?, book: String, title: String, author: String): Book? {
+        val books = app.library.books.value
+        clubId?.let { id -> _links.value[id]?.let { bid -> books.firstOrNull { it.id == bid }?.let { return it } } }
+        books.firstOrNull { key(it) == book }?.let { return it }
+        val hit = books.firstOrNull { same(it, title, author) } ?: return null
+        clubId?.let { link(it, hit.id) }
+        return hit
+    }
+
+    fun bookFor(club: Club): Book? = bookFor(club.id, club.book, club.title, club.author)
+
+    fun waiting(): List<Club> = _clubs.value.filter { bookFor(it) == null }
+
+    fun same(b: Book, title: String, author: String): Boolean = same(b.title, b.author, title, author)
+
+    fun same(title1: String, author1: String, title: String, author: String): Boolean {
+        val t1 = norm(title1)
+        val t2 = norm(title)
+        if (t1.isEmpty() || t2.isEmpty()) return false
+        val titleOk = t1 == t2 || (minOf(t1.length, t2.length) >= 6 && (t1.startsWith(t2) || t2.startsWith(t1)))
+        if (!titleOk) return false
+        val a1 = words(author1)
+        val a2 = words(author)
+        return a1.isEmpty() || a2.isEmpty() || a1.any { it in a2 }
+    }
+
+    fun score(title1: String, author1: String, title: String, author: String): Int {
+        val t1 = norm(title1)
+        val t2 = norm(title)
+        if (t1.isEmpty() || t2.isEmpty()) return 0
+        val a1 = words(author1)
+        val a2 = words(author)
+        val authorOk = a1.isNotEmpty() && a2.isNotEmpty() && a1.any { it in a2 }
+        val t = when {
+            t1 == t2 -> 4
+            t1.startsWith(t2) || t2.startsWith(t1) -> 3
+            t1.contains(t2) || t2.contains(t1) -> 2
+            words(title1).intersect(words(title)).isNotEmpty() -> 1
+            else -> 0
+        }
+        return if (t == 0) 0 else t * 2 + if (authorOk) 3 else 0
+    }
+
+    private fun norm(s: String): String = s.lowercase().replace('ё', 'е').replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+
+    private fun words(s: String): Set<String> = norm(s).split(' ').filter { it.length >= 3 }.toSet()
 
     fun joinedAt(id: String): Long {
         val saved = prefs.getLong("joined:$id", 0L)
@@ -137,6 +203,7 @@ class Clubs(private val app: App) {
     suspend fun leave(club: Club): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             applyList(call("leave") { put("club", club.id) })
+            unlink(club.id)
             if (_open.value?.club?.id == club.id) _open.value = null
         }
     }

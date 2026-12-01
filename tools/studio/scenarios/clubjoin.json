@@ -1,0 +1,144 @@
+{
+ "title": "Читаем вместе: приглашение",
+ "note": "Принятие приглашения без книги на полке",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2500
+  },
+  {
+   "do": "wait",
+   "text": "зовёт читать вместе",
+   "timeout": 15000,
+   "after": 1500,
+   "mark": "invite"
+  },
+  {
+   "do": "dump",
+   "text": "invite"
+  },
+  {
+   "do": "tap",
+   "text": "Принять",
+   "desc": true,
+   "exact": true,
+   "timeout": 5000,
+   "after": 2500,
+   "mark": "accept"
+  },
+  {
+   "do": "wait",
+   "text": "Книга для клуба",
+   "timeout": 8000,
+   "after": 1000,
+   "mark": "find"
+  },
+  {
+   "do": "dump",
+   "text": "find-loading"
+  },
+  {
+   "do": "wait",
+   "text": "EPUB",
+   "timeout": 40000,
+   "after": 1500,
+   "mark": "found",
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "found"
+  },
+  {
+   "do": "back",
+   "after": 1800
+  },
+  {
+   "do": "wait",
+   "text": "Клуб ждёт книгу",
+   "timeout": 6000,
+   "after": 1500,
+   "mark": "waiting",
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "waiting"
+  },
+  {
+   "do": "tap",
+   "text": "Найти",
+   "exact": true,
+   "timeout": 5000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "EPUB",
+   "timeout": 40000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Gutenberg",
+   "timeout": 5000,
+   "after": 1000,
+   "mark": "download",
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Читать вместе",
+   "timeout": 60000,
+   "after": 3000,
+   "mark": "opened",
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "book"
+  },
+  {
+   "do": "pause",
+   "ms": 2500,
+   "mark": "club"
+  },
+  {
+   "do": "dump",
+   "text": "club"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "pause",
+   "ms": 1500,
+   "mark": "end"
+  },
+  {
+   "do": "dump",
+   "text": "end"
+  }
+ ]
+}

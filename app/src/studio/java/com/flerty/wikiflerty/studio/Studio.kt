@@ -160,6 +160,7 @@ object Studio {
             runCatching {
                 val prepared = prepare(app)
                 log("prepared books=${prepared.first} files=${prepared.second}")
+                if (scene == "clubjoin") withContext(Dispatchers.IO) { ClubJoin.setup(app as App, ::log) }
                 val scenario = scenario(app, scene) ?: error("no scenario $scene")
                 var driver = StudioDriver.instance
                 val end = SystemClock.uptimeMillis() + 20_000
@@ -190,6 +191,7 @@ object Studio {
                     if (driver.screen.isNotEmpty()) File(dir, "screen.txt").writeText(driver.screen)
                     log("result ok=$ok $message")
                     memory.cancel()
+                    if (scene == "clubjoin") kotlinx.coroutines.runBlocking(Dispatchers.IO) { ClubJoin.cleanup(app as App, ::log) }
                     if (scene == "memsoak") {
                         runCatching {
                             Runtime.getRuntime().gc()
@@ -265,3 +267,40 @@ private fun communityDemo(app: App) {
     app.community.demo(state, com.flerty.wikiflerty.sync.Community.RoomView(msgs = msgs, loaded = true, online = 12, more = false), profiles)
 }
 
+
+private object ClubJoin {
+    private const val PASS = "studio-pass-1"
+    private var guest = ""
+    private var host = ""
+    private var hostToken: String? = null
+
+    suspend fun setup(app: App, log: (String) -> Unit) {
+        runCatching {
+            if (app.opds.catalogs.value.none { it.url == com.flerty.wikiflerty.data.OpdsStore.suggested.first().url }) app.opds.add(com.flerty.wikiflerty.data.OpdsStore.suggested.first())
+            val tag = java.lang.Long.toString(System.currentTimeMillis() % 1_000_000L, 36)
+            guest = "studio_g$tag"
+            host = "studio_h$tag"
+            app.account.register(guest, PASS).getOrThrow()
+            log("club guest=$guest")
+            val sync = java.util.UUID.randomUUID().toString().replace("-", "")
+            val reg = app.account.studioCall("register", JSONObject().put("login", host).put("password", PASS).put("sync", sync), null)
+            hostToken = reg.getString("token")
+            log("club host=$host")
+            val title = "Pride and Prejudice"
+            val author = "Jane Austen"
+            val created = app.account.studioCall("chat/club/create", JSONObject().put("key", app.clubs.key(title, author)).put("title", title).put("author", author), hostToken)
+            val id = created.getJSONObject("club").getString("id")
+            app.account.studioCall("chat/club/invite", JSONObject().put("club", id).put("login", guest), hostToken)
+            app.account.studioCall("chat/club/progress", JSONObject().put("club", id).put("p", 0.18).put("ch", 6).put("chTitle", "Chapter 7"), hostToken)
+            app.clubs.refresh()
+            log("club ready id=$id invites=${app.clubs.invites.value.size}")
+        }.onFailure { log("club setup failed: $it") }
+    }
+
+    suspend fun cleanup(app: App, log: (String) -> Unit) {
+        hostToken?.let { t -> runCatching { app.account.studioCall("delete", JSONObject().put("password", PASS), t) }.onSuccess { log("club host deleted") }.onFailure { log("club host delete failed: $it") } }
+        if (guest.isNotEmpty() && app.account.state.value.login == guest) {
+            app.account.deleteAccount(PASS).onSuccess { log("club guest deleted") }.onFailure { log("club guest delete failed: $it") }
+        }
+    }
+}
