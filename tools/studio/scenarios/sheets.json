@@ -1,0 +1,187 @@
+{
+ "title": "Новые шторки",
+ "note": "Язык, бумажная книга, изменить книгу, сведения",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 8000,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Язык",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2200,
+   "mark": "lang",
+   "scroll": 3
+  },
+  {
+   "do": "pause",
+   "ms": 1500
+  },
+  {
+   "do": "tap",
+   "text": "English",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1500,
+   "mark": "lang-en"
+  },
+  {
+   "do": "pause",
+   "ms": 1500
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 8000,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Добавить книгу",
+   "desc": true,
+   "timeout": 4000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Бумажная",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "paper"
+  },
+  {
+   "do": "pause",
+   "ms": 2000
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 800,
+   "after": 1500
+  },
+  {
+   "do": "pause",
+   "ms": 1500
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 8000,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Капитанская дочка",
+   "desc": true,
+   "exact": true,
+   "timeout": 6000,
+   "after": 2200,
+   "region": [
+    0,
+    0.2,
+    1,
+    0.6
+   ]
+  },
+  {
+   "do": "tap",
+   "text": "Изменить книгу",
+   "desc": true,
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "edit"
+  },
+  {
+   "do": "pause",
+   "ms": 2000
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 800,
+   "after": 1300
+  },
+  {
+   "do": "tap",
+   "text": "Изменить",
+   "desc": true,
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "details"
+  },
+  {
+   "do": "pause",
+   "ms": 2000
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 800,
+   "after": 1500
+  },
+  {
+   "do": "pause",
+   "ms": 1500
+  }
+ ]
+}
