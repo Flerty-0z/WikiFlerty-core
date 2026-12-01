@@ -55,6 +55,7 @@ private sealed interface Search {
     object Loading : Search
     object NoCatalogs : Search
     object Empty : Search
+    object Failed : Search
     data class Found(val hits: List<Hit>) : Search
 }
 
@@ -65,6 +66,7 @@ internal suspend fun clubSearchProbe(app: App, title: String, author: String): S
 private suspend fun searchCatalogs(app: App, title: String, author: String): Search {
     val catalogs = app.opds.catalogs.value
     if (catalogs.isEmpty()) return Search.NoCatalogs
+    val failed = java.util.concurrent.atomic.AtomicInteger(0)
     val hits = coroutineScope {
         catalogs.map { c ->
             async {
@@ -99,13 +101,17 @@ private suspend fun searchCatalogs(app: App, title: String, author: String): Sea
                             .map { Hit(c, it, app.clubs.score(it.title, it.author, title, author)) }
                             .filter { it.score > 0 }
                             .also { clubSearchTrace?.invoke("${c.title} hits=${it.size}") }
-                    }.onFailure { clubSearchTrace?.invoke("${c.title} error=$it") }.getOrDefault(emptyList())
-                }.orEmpty().also { if (it.isEmpty()) clubSearchTrace?.invoke("${c.title} empty or timeout") }
+                    }.onFailure { failed.incrementAndGet(); clubSearchTrace?.invoke("${c.title} error=$it") }.getOrDefault(emptyList())
+                } ?: emptyList<Hit>().also { failed.incrementAndGet() }.also { if (it.isEmpty()) clubSearchTrace?.invoke("${c.title} empty or timeout") }
             }
         }.awaitAll().flatten()
     }
     val top = hits.sortedByDescending { it.score }.take(8)
-    return if (top.isEmpty()) Search.Empty else Search.Found(top)
+    return when {
+        top.isNotEmpty() -> Search.Found(top)
+        failed.get() >= catalogs.size -> Search.Failed
+        else -> Search.Empty
+    }
 }
 
 @Composable
@@ -117,7 +123,11 @@ internal fun ClubFindSheet(club: Clubs.Club, onOpenBook: (Book) -> Unit, onDismi
     var search by remember { mutableStateOf<Search>(Search.Loading) }
     var busy by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
-    LaunchedEffect(club.id) { search = searchCatalogs(app, club.title, club.author) }
+    var attempt by remember { mutableStateOf(0) }
+    LaunchedEffect(club.id, attempt) {
+        search = Search.Loading
+        search = searchCatalogs(app, club.title, club.author)
+    }
     AppSheet(onDismiss, title = tr("Книга для клуба")) {
         val close = sheetClose(onDismiss)
         fun done(book: Book) {
@@ -161,6 +171,10 @@ internal fun ClubFindSheet(club: Clubs.Club, onOpenBook: (Book) -> Unit, onDismi
                         }
                         Search.NoCatalogs -> HintNote(tr("Каталогов пока нет — добавь их в разделе «Каталоги»"), AppIcons.Globe)
                         Search.Empty -> HintNote(tr("В каталогах не нашлось — выбери книгу с полки или файл"), AppIcons.Info)
+                        Search.Failed -> {
+                            HintNote(tr("Каталоги сейчас не отвечают — попробуй ещё раз чуть позже"), AppIcons.Alert)
+                            CardButton(tr("Повторить поиск"), AppIcons.Search, Modifier.fillMaxWidth()) { attempt++ }
+                        }
                         is Search.Found -> s.hits.forEach { h ->
                             HitRow(h, busy = busy == h.entry.id, enabled = busy == null) {
                                 val (format, link) = OpdsFormats.sorted(h.entry.files).first()
