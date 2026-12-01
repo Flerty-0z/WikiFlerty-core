@@ -78,6 +78,23 @@ jobs:
           set -o pipefail
           ./gradlew :app:testDebugUnitTest --tests '*TortureTest*' 2>&1 | tee torture.log | grep -E "torture |FAILED|PASSED"
 
+      - uses: google-github-actions/auth@v2
+        id: gauth
+        continue-on-error: true
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SA_JSON }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/cloud-platform
+
+      - name: Push config
+        continue-on-error: true
+        env:
+          SA: ${{ secrets.FIREBASE_SA_JSON }}
+        run: |
+          P=$(echo "$SA" | jq -r .project_id 2>/dev/null || true)
+          [ -n "$P" ] && echo "::add-mask::$P"
+          bash tools/push/config.sh "${{ steps.gauth.outputs.access_token }}" "$P"
+
       - name: Build
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}

@@ -167,6 +167,10 @@ class App : Application() {
         }
         flashcards.onChanged = { sync.flashcardsChanged() }
         account.start()
+        com.flerty.wikiflerty.sync.Push.init(this)
+        appScope.launch {
+            account.state.map { it.login }.distinctUntilChanged().collect { if (it != null) com.flerty.wikiflerty.sync.Push.register(this@App) }
+        }
         runCatching { com.flerty.wikiflerty.system.CommunityNotify.schedule(this) }
         runCatching { com.flerty.wikiflerty.system.ReturnNotify.schedule(this) }
         appScope.launch {

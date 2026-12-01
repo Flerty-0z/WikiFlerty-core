@@ -8,7 +8,7 @@ import (
 )
 
 var (
-	apkInfo       = struct {
+	apkInfo = struct {
 		sync.Mutex
 		at   time.Time
 		data map[string]any

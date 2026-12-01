@@ -324,6 +324,8 @@ class Account(private val app: App) {
     private var presenceJob: Job? = null
     private var visible = 0
 
+    val foreground: Boolean get() = visible > 0
+
     fun screenShown() {
         visible++
         if (visible == 1) {
@@ -563,6 +565,7 @@ class Account(private val app: App) {
     }
 
     suspend fun logout() = withContext(Dispatchers.IO) {
+        runCatching { Push.drop(app) }
         runCatching { call("logout") }
         forgetLocal()
         app.cloud.stop()

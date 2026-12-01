@@ -106,6 +106,7 @@ func (c *Chat) clubTell(cl *Club, to []string, from, text string, now time.Time)
 		}
 		c.mentions[t] = list
 		c.pulse(t)
+		c.pushTo(t)
 		c.mark("mentions")
 	}
 }

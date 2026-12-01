@@ -24,6 +24,9 @@ android {
         versionCode = buildNumber
         versionName = "0.1.${publicNumber ?: buildNumber}"
         buildConfigField("String", "SYNC_HOST", "\"${(System.getenv("VDS_HOST") ?: "").trim()}\"")
+        for (name in listOf("FCM_APP_ID", "FCM_API_KEY", "FCM_PROJECT", "FCM_SENDER")) {
+            buildConfigField("String", name, "\"${(System.getenv(name) ?: "").trim()}\"")
+        }
     }
 
     val releaseKeystore = file("release.keystore")
@@ -126,4 +129,5 @@ dependencies {
     implementation("org.apache.commons:commons-compress:1.27.1")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    implementation("com.google.firebase:firebase-messaging:24.1.0")
 }

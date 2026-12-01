@@ -357,5 +357,12 @@
             android:stateNotNeeded="true"
             android:theme="@style/zxing_CaptureTheme"
             tools:replace="android:screenOrientation" />
+        <service
+            android:name=".sync.PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

@@ -190,33 +190,36 @@ type chatRoomState struct {
 }
 
 type Chat struct {
-	mu       sync.Mutex
-	s3       *S3
-	cfg      *ChatConfig
-	rooms    map[string]*chatRoomState
-	members  map[string]*ChatMember
-	reports  map[int64]*ChatReport
-	mentions map[string][]ChatMention
-	admins   map[string]bool
-	ver      int64
-	lastID   int64
-	dirty    map[string]bool
-	journal  []string
-	recent   map[string]string
-	notify   func(string)
-	threads  map[string]*ChatThread
-	sprint   *ChatSprint
-	lastRun  *ChatSprint
-	starts   map[string]time.Time
-	goal     *ChatGoal
-	ideas    []*ChatIdea
-	ideaDay  map[string]int
-	clubs    map[string]*Club
-	ratings  map[string]*BookRatings
-	uwake    map[string]chan struct{}
-	uver     map[string]int64
-	gwake    chan struct{}
-	gver     int64
+	mu        sync.Mutex
+	s3        *S3
+	cfg       *ChatConfig
+	rooms     map[string]*chatRoomState
+	members   map[string]*ChatMember
+	reports   map[int64]*ChatReport
+	mentions  map[string][]ChatMention
+	admins    map[string]bool
+	ver       int64
+	lastID    int64
+	dirty     map[string]bool
+	journal   []string
+	recent    map[string]string
+	notify    func(string)
+	threads   map[string]*ChatThread
+	sprint    *ChatSprint
+	lastRun   *ChatSprint
+	starts    map[string]time.Time
+	goal      *ChatGoal
+	ideas     []*ChatIdea
+	ideaDay   map[string]int
+	clubs     map[string]*Club
+	ratings   map[string]*BookRatings
+	uwake     map[string]chan struct{}
+	uver      map[string]int64
+	gwake     chan struct{}
+	gver      int64
+	tokens    map[string][]string
+	pusher    *Pusher
+	pushArmed map[string]bool
 }
 
 func (c *Chat) pulse(logins ...string) {
@@ -297,6 +300,7 @@ func NewChat(s3 *S3, notify func(string)) *Chat {
 		admins: map[string]bool{}, dirty: map[string]bool{}, recent: map[string]string{}, notify: notify,
 		threads: map[string]*ChatThread{}, starts: map[string]time.Time{}, ideaDay: map[string]int{}, clubs: map[string]*Club{}, ratings: map[string]*BookRatings{},
 		uwake: map[string]chan struct{}{}, uver: map[string]int64{}, gwake: make(chan struct{}), gver: 1,
+		tokens: map[string][]string{}, pushArmed: map[string]bool{}, pusher: NewPusher(os.Getenv("FCM_KEY")),
 		goal: &ChatGoal{Target: 100000, Readers: map[string]int{}, Today: map[string]int{}},
 	}
 	admins := os.Getenv("CHAT_ADMINS")
@@ -327,6 +331,10 @@ func NewChat(s3 *S3, notify func(string)) *Chat {
 	c.loadJSON("chat/ideas.json", &c.ideas)
 	c.loadJSON("chat/clubs.json", &c.clubs)
 	c.loadJSON("chat/ratings.json", &c.ratings)
+	c.loadJSON("chat/push.json", &c.tokens)
+	if c.tokens == nil {
+		c.tokens = map[string][]string{}
+	}
 	if c.ratings == nil {
 		c.ratings = map[string]*BookRatings{}
 	}
@@ -509,6 +517,8 @@ func (c *Chat) Flush() {
 			v = c.clubs
 		case "ratings":
 			v = c.ratings
+		case "push":
+			v = c.tokens
 		}
 		b, _ := json.Marshal(v)
 		puts["chat/"+key+".json"] = b
@@ -939,6 +949,8 @@ func (c *Chat) handle(op string, b *chatReq, login, viewer string, now time.Time
 		return c.goalAdd(b, login, now)
 	case "idea":
 		return c.ideaOp(b, login, now)
+	case "push":
+		return c.pushOp(b, login)
 	}
 	if strings.HasPrefix(op, "club/") {
 		return c.clubOp(strings.TrimPrefix(op, "club/"), b, login, now)
@@ -1218,6 +1230,7 @@ func (c *Chat) send(b *chatReq, login string, now time.Time) (any, *apiError) {
 		}
 		c.mentions[t] = list
 		c.pulse(t)
+		c.pushTo(t)
 		c.mark("mentions")
 	}
 	c.log("send", msg)
@@ -1507,6 +1520,8 @@ func (c *Chat) Forget(login string) {
 	defer c.mu.Unlock()
 	delete(c.members, login)
 	delete(c.mentions, login)
+	delete(c.tokens, login)
+	c.mark("push")
 	for id, cl := range c.clubs {
 		if contains(cl.Members, login) || contains(cl.Invites, login) {
 			cl.Members = without(cl.Members, login)
