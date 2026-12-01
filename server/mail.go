@@ -184,7 +184,6 @@ func (a *App) emailOp(r *http.Request, u *User) (any, *apiError) {
 		}
 		u.Email = u.Code.Email
 		u.Code = nil
-		a.referral(u, time.Now())
 		if err := a.st.save(u); err != nil {
 			return nil, fail(503, "storage", "Облако временно недоступно")
 		}

@@ -42,7 +42,7 @@ class Account(private val app: App) {
 
     data class CloudBook(val fp: String, val size: Long, val name: String, val ext: String, val at: Long, val inbox: Boolean = false, val audio: Boolean = false)
 
-    data class Gift(val from: String, val plan: String, val year: Boolean, val at: Long, val days: Int = 0, val ref: Boolean = false)
+    data class Gift(val from: String, val plan: String, val year: Boolean, val at: Long, val days: Int = 0)
 
     data class Family(val owner: String, val members: List<String>, val seats: Int, val active: Boolean, val until: Long, val pool: Long, val used: Long, val usage: Map<String, Long> = emptyMap())
 
@@ -66,7 +66,6 @@ class Account(private val app: App) {
         val email: String = "",
         val mailOn: Boolean = false,
         val trial: Boolean = false,
-        val refPending: Boolean = false,
         val backupKeep: Int = 3,
         val audioFiles: List<CloudBook> = emptyList(),
         val audioCloud: Boolean = false,
@@ -131,11 +130,10 @@ class Account(private val app: App) {
             audioCloud = j.optBoolean("audioCloud"),
             loaded = true,
             gifts = j.optJSONArray("gifts")?.let { arr ->
-                (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { g -> Gift(g.optString("from"), g.optString("plan"), g.optBoolean("year"), g.optLong("at"), g.optInt("days"), g.optBoolean("ref")) } }
+                (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { g -> Gift(g.optString("from"), g.optString("plan"), g.optBoolean("year"), g.optLong("at"), g.optInt("days")) } }
             }.orEmpty(),
             email = j.optString("email"),
             trial = j.optBoolean("trial"),
-            refPending = j.optBoolean("ref"),
             backupKeep = j.optInt("backupKeep", 3),
             mailOn = j.optBoolean("mail"),
             family = j.optJSONObject("family")?.let { f ->
@@ -469,11 +467,18 @@ class Account(private val app: App) {
         app.cloud.start(code, existing = !created)
     }
 
-    suspend fun register(login: String, password: String, ref: String = ""): Result<String> = withContext(Dispatchers.IO) {
+    private fun device(): String {
+        val id = runCatching { android.provider.Settings.Secure.getString(app.contentResolver, android.provider.Settings.Secure.ANDROID_ID) }.getOrNull().orEmpty()
+        if (id.isBlank()) return ""
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        return md.digest("wikiflerty-trial:$id".toByteArray()).joinToString("") { "%02x".format(it) }
+    }
+
+    suspend fun register(login: String, password: String): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
             val existing = app.cloud.status.value.code
             val code = existing ?: app.cloud.newCode()
-            val json = call("register", JSONObject().put("login", login).put("password", password).put("sync", code).put("ref", ref.trim()), auth = false)
+            val json = call("register", JSONObject().put("login", login).put("password", password).put("sync", code).put("dev", device()), auth = false)
             saveSession(json.optJSONObject("account")?.optString("login") ?: login.lowercase(), json)
             if (existing == null) joinSync(code, created = true) else app.cloud.request(500)
             poke(1_000)

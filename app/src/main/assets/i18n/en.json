@@ -2948,5 +2948,10 @@
 "90 дн": "90 days",
 "Аудио в облаке": "Audio in cloud",
 "Значок": "Badge",
-"Что изменится": "What changes"
+"Что изменится": "What changes",
+"7 дней «Облако+» в подарок, потом 50 МБ бесплатно": "7 days of Cloud+ as a gift, then 50 MB free",
+"{0} подарил(а) тебе {1} дн. «{2}» — твой тариф выше, поэтому подарок продлил его": "{0} gave you {1} days of {2} — your plan is higher, so the gift extended it",
+"Если у друга тариф выше, подарок его не понизит — продлит его тариф на ту же сумму": "If your friend has a higher plan, the gift won’t downgrade it — it extends their plan by the same amount",
+"Пробные 7 дней «Облако+»: 5 ГБ для книг. Потом останется 50 МБ — книги в облаке не удалятся, просто новые загрузки встанут на паузу.": "7-day Cloud+ trial: 5 GB for books. After that you keep 50 MB — books in the cloud stay, new uploads just pause.",
+"Сейчас у тебя «{0}» — эта оплата не понизит тариф, а продлит его примерно на {1} дн.": "You have {0} now — this payment won’t downgrade your plan, it extends it by about {1} days."
 }

@@ -92,7 +92,6 @@ fun SignIn(account: Account, onLater: (() -> Unit)? = null, onSigned: () -> Unit
     var password by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }
     var mail by remember { mutableStateOf("") }
-    var ref by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var forgot by remember { mutableStateOf(false) }
     val feedback = LocalFeedback.current
@@ -109,7 +108,7 @@ fun SignIn(account: Account, onLater: (() -> Unit)? = null, onSigned: () -> Unit
         busy = true
         scope.launch {
             if (mode == 1) {
-                account.register(name, password, ref).onSuccess {
+                account.register(name, password).onSuccess {
                     feedback?.play(FeedbackSound.SignUp)
                     MailNav.email = mail.trim()
                     account.emailSet(mail.trim()).onSuccess { MailNav.sent = it }.onFailure { toast(it.message ?: tr("Не получилось")) }
@@ -129,7 +128,7 @@ fun SignIn(account: Account, onLater: (() -> Unit)? = null, onSigned: () -> Unit
     ) {
         ShelfSyncScene()
         Text(tr("Твоя полка — на любом устройстве"), color = AppColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
-        Text(tr("14 дней «Облако+» в подарок, потом 50 МБ бесплатно"), color = AppColors.Accent, fontSize = 12.sp, textAlign = TextAlign.Center)
+        Text(tr("7 дней «Облако+» в подарок, потом 50 МБ бесплатно"), color = AppColors.Accent, fontSize = 12.sp, textAlign = TextAlign.Center)
     }
     Column(
         Modifier.fillMaxWidth().fieldSurface(appCorner(20)).animateContentSize(Motion.tween(260)).padding(14.dp),
@@ -143,7 +142,6 @@ fun SignIn(account: Account, onLater: (() -> Unit)? = null, onSigned: () -> Unit
                 Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     InputField(repeat, { repeat = it.take(200) }, tr("Пароль ещё раз"), secret = true)
                     InputField(mail, { mail = it.trim().take(120) }, tr("Почта"), icon = AppIcons.At)
-                    InputField(ref, { v -> ref = v.trim().removePrefix("@").filter { it.isLetterOrDigit() || it == '_' }.take(24) }, tr("Логин друга, если он позвал"), icon = AppIcons.Heart)
                     HintNote(tr("Логин — латиница, цифры и «_». Пароль — от 8 символов. На почту придёт код подтверждения."), AppIcons.Lock)
                 }
             }
@@ -300,12 +298,11 @@ private fun SignedIn(account: Account, state: Account.State) {
                 Text(tr("Добавь почту — по ней вернёшь пароль, если забудешь"), color = AppColors.Text, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
             }
         }
-        if (state.trial) HintNote(tr("Пробные 14 дней «Облако+»: 5 ГБ для книг. Потом останется 50 МБ — книги в облаке не удалятся, просто новые загрузки встанут на паузу."), AppIcons.Heart)
+        if (state.trial) HintNote(tr("Пробные 7 дней «Облако+»: 5 ГБ для книг. Потом останется 50 МБ — книги в облаке не удалятся, просто новые загрузки встанут на паузу."), AppIcons.Heart)
         if (state.payOn || state.shopOn) {
             AppButton(if (state.until > 0 && !state.trial) tr("Продлить полку") else tr("Расширить полку"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Sheet) { buying = true }
         }
     }
-    InviteFriend(state)
 
     state.family?.let { FamilyFrame(account, state, it) }
 
@@ -529,7 +526,7 @@ private fun PlanSheet(account: Account, state: Account.State, onDismiss: () -> U
     AppSheet(onDismiss = onDismiss, title = tr("Больше места"), smoothResize = false) {
         val close = sheetClose(onDismiss)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            PlanCompare(state, picked)
+            PlanCompare(state, picked, year, gift)
             SettingSegmented(null, listOf(tr("Ежемесячно"), tr("Ежегодно")), if (year) 1 else 0) { year = it == 1 }
             offers.forEach { o ->
                 val shape = appCorner(18)
@@ -591,7 +588,10 @@ private fun PlanSheet(account: Account, state: Account.State, onDismiss: () -> U
                 SettingSwitch(tr("Подарок другу"), gift, icon = AppIcons.Heart) { gift = it }
                 Appear(gift) {
                     Box(Modifier.padding(top = 10.dp)) {
-                        InputField(to, { to = it.trim().removePrefix("@").take(24) }, tr("Логин получателя"), icon = AppIcons.Person)
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            InputField(to, { to = it.trim().removePrefix("@").take(24) }, tr("Логин получателя"), icon = AppIcons.Person)
+                            HintNote(tr("Если у друга тариф выше, подарок его не понизит — продлит его тариф на ту же сумму"), AppIcons.Heart)
+                        }
                     }
                 }
             }
@@ -799,13 +799,17 @@ private fun EmailSheet(account: Account, state: Account.State, onDismiss: () -> 
 }
 
 @Composable
-private fun PlanCompare(state: Account.State, picked: String) {
+private fun PlanCompare(state: Account.State, chosen: String, year: Boolean, gift: Boolean) {
     val now = System.currentTimeMillis()
-    val current = when {
-        state.until > now && state.plan in setOf("plus", "plus2", "family") -> state.plan
+    val rank = mapOf("free" to 0, "plus" to 79, "plus2" to 149, "family" to 249)
+    val mine = when {
+        state.until > now && state.plan in rank -> state.plan
         state.family?.active == true -> "family"
         else -> "free"
     }
+    val current = if (gift) chosen else mine
+    val lower = !gift && (rank[chosen] ?: 0) < (rank[mine] ?: 0)
+    val picked = if (lower) mine else chosen
     val base = cloudSize(state.base.takeIf { it > 0 } ?: (50L shl 20))
     fun space(id: String) = when (id) {
         "plus" -> tr("5 ГБ")
@@ -830,6 +834,12 @@ private fun PlanCompare(state: Account.State, picked: String) {
     )
     TabbedFrame(if (picked == current) tr("Что входит") else tr("Что изменится"), icon = AppIcons.Check) {
         Column(Modifier.padding(vertical = 4.dp)) {
+            Unfold(lower) {
+                val days = ((if (year) 365 else 30) * (rank[chosen] ?: 0) / (rank[mine] ?: 1).coerceAtLeast(1))
+                Box(Modifier.padding(top = 6.dp, bottom = 8.dp)) {
+                    HintNote(tr("Сейчас у тебя «{0}» — эта оплата не понизит тариф, а продлит его примерно на {1} дн.", planTitle(mine), days), AppIcons.Calendar)
+                }
+            }
             rows.forEachIndexed { i, (icon, label, pair) ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.Line.copy(alpha = 0.6f)))
                 Row(
@@ -873,44 +883,6 @@ private fun PlanCompare(state: Account.State, picked: String) {
 }
 
 @Composable
-private fun InviteFriend(state: Account.State) {
-    val context = LocalContext.current
-    val login = state.login ?: return
-    TabbedFrame(tr("Пригласи друга"), icon = AppIcons.People) {
-        Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            var help by remember { mutableStateOf(false) }
-            Column(Modifier.fillMaxWidth()) {
-            Row(
-                Modifier.fillMaxWidth().fieldSurface(appCorner(14)).padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                HelpFlag(help) { help = !help }
-                Text(tr("Твой логин"), color = AppColors.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                Text(login, color = AppColors.Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, maxLines = 1)
-            }
-            Unfold(help) {
-                Box(Modifier.padding(top = 10.dp)) {
-                HintNote(tr("Друг впишет твой логин при регистрации и подтвердит почту — и вы оба получите по 7 дней «Облако+». До 10 друзей в месяц."), AppIcons.Heart)
-                }
-            }
-            }
-            AppButton(tr("Поделиться приглашением"), primary = false, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Share) {
-                val text = tr("Читаю книги в WikiFlerty. Скачай: https://wikiflerty.ru/download — при регистрации впиши мой логин {0}, и мы оба получим 7 дней «Облако+».", login)
-                runCatching {
-                    context.startActivity(
-                        android.content.Intent.createChooser(
-                            android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text),
-                            tr("Пригласи друга"),
-                        ),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun GiftHost() {
     val app = LocalContext.current.applicationContext as App
     if (!app.account.available) return
@@ -931,7 +903,7 @@ fun GiftHost() {
         ) {
             CloudShelf(0.3f, height = 64.dp, free = tr("подарок"), freeAccent = true, stagger = 45, startDelay = 200)
             Text(
-                if (gift.ref) tr("Вы с {0} получили по {1} дней «{2}» за приглашение", gift.from, gift.days, planTitle(gift.plan))
+                if (gift.days > 0) tr("{0} подарил(а) тебе {1} дн. «{2}» — твой тариф выше, поэтому подарок продлил его", gift.from, gift.days, planTitle(gift.plan))
                 else tr("{0} подарил(а) тебе «{1}» {2}", gift.from, planTitle(gift.plan), if (gift.year) tr("на год") else tr("на 30 дней")),
                 color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 21.sp,
             )
@@ -1082,7 +1054,6 @@ fun MailGate(account: Account) {
     TabbedFrame(tr("Подтверди почту"), icon = AppIcons.At) {
         Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             HintNote(tr("Почта обязательна: по ней вернёшь пароль, если забудешь"), AppIcons.Lock)
-            if (account.state.value.refPending) HintNote(tr("После подтверждения почты вы с другом получите по 7 дней «Облако+»"), AppIcons.Heart)
             InputField(email, { email = it.trim().take(120) }, tr("Адрес почты"), icon = AppIcons.At)
             Appear(sent != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

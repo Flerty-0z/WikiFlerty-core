@@ -296,7 +296,7 @@ func TestPay(t *testing.T) {
 		t.Fatal("upgrade", u.Paid)
 	}
 	left := u.Until - time.Now().UnixMilli()
-	want := period.Milliseconds() + (2*period.Milliseconds()+trialPeriod.Milliseconds())*79/149
+	want := period.Milliseconds() + 2*period.Milliseconds()*79/149
 	if left < want-10000 || left > want+10000 {
 		t.Fatal("carry", left, want)
 	}
@@ -473,7 +473,7 @@ func TestEmailReset(t *testing.T) {
 	}
 }
 
-func TestTrialAndReferral(t *testing.T) {
+func TestTrialPerDevice(t *testing.T) {
 	fs := fakeS3()
 	defer fs.Close()
 	s3 := &S3{Host: strings.TrimPrefix(fs.URL, "https://"), Region: "ru-3", Access: "a", Secret: "b", Client: fs.Client()}
@@ -481,27 +481,37 @@ func TestTrialAndReferral(t *testing.T) {
 	app := &App{presence: &Presence{seen: map[string]time.Time{}}, st: st, pending: map[string]map[string]*pendingUpload{}, limiter: &Limiter{hits: map[string][]time.Time{}, fails: map[string][]time.Time{}}}
 	srv := httptest.NewServer(http.HandlerFunc(app.route))
 	defer srv.Close()
+	dev := strings.Repeat("ab", 32)
 	a := &client{t: t, srv: srv}
-	_, out := a.call("/v1/register", map[string]any{"login": "inviter", "password": "secret123", "sync": "ABCDE-FGHJK-MNPQR"})
-	if acc := out["account"].(map[string]any); acc["plan"] != "plus" || acc["trial"] != true || acc["limit"].(float64) != float64(5*gb) {
+	_, out := a.call("/v1/register", map[string]any{"login": "first", "password": "secret123", "sync": "ABCDE-FGHJK-MNPQR", "dev": dev})
+	acc := out["account"].(map[string]any)
+	if acc["plan"] != "plus" || acc["trial"] != true || acc["limit"].(float64) != float64(5*gb) {
 		t.Fatal("trial", acc)
 	}
+	if left := st.users["first"].Until - time.Now().UnixMilli(); left > trialPeriod.Milliseconds() || left < trialPeriod.Milliseconds()-60000 {
+		t.Fatal("period", left)
+	}
 	b := &client{t: t, srv: srv}
-	_, out = b.call("/v1/register", map[string]any{"login": "friend", "password": "secret123", "sync": "ABCDE-FGHJK-MNPQX", "ref": "@Inviter"})
-	if out["account"].(map[string]any)["ref"] != true {
-		t.Fatal("ref not stored", out["account"])
+	_, out = b.call("/v1/register", map[string]any{"login": "second", "password": "secret123", "sync": "ABCDE-FGHJK-MNPQX", "dev": dev})
+	if acc := out["account"].(map[string]any); acc["trial"] == true || acc["plan"] == "plus" {
+		t.Fatal("second trial", acc)
 	}
-	inv, fr := st.users["inviter"], st.users["friend"]
-	before, beforeF := inv.Until, fr.Until
-	app.referral(fr, time.Now())
-	if inv.Until-before != refBonus.Milliseconds() || fr.Until-beforeF != refBonus.Milliseconds() {
-		t.Fatal("bonus", inv.Until-before, fr.Until-beforeF)
+	c := &client{t: t, srv: srv}
+	_, out = c.call("/v1/register", map[string]any{"login": "third", "password": "secret123", "sync": "ABCDE-FGHJK-MNPQY"})
+	if acc := out["account"].(map[string]any); acc["trial"] == true {
+		t.Fatal("no dev trial", acc)
 	}
-	app.referral(fr, time.Now())
-	if inv.Until-before != refBonus.Milliseconds() {
-		t.Fatal("double bonus")
+}
+
+func TestGiftKeepsHigherPlan(t *testing.T) {
+	now := time.Now()
+	u := &User{Paid: "plus2", Until: now.Add(20 * 24 * time.Hour).UnixMilli()}
+	kept, days := u.extend(plans["plus"], now, false)
+	if kept.ID != "plus2" || u.Paid != "plus2" || days != 16 {
+		t.Fatal("kept", kept.ID, u.Paid, days)
 	}
-	if len(inv.Gifts) != 1 || !inv.Gifts[0].Ref {
-		t.Fatal("gift", inv.Gifts)
+	kept, days = u.extend(plans["family"], now, false)
+	if kept.ID != "family" || days != 0 || u.Paid != "family" {
+		t.Fatal("upgrade", kept.ID, days)
 	}
 }

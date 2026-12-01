@@ -23,9 +23,7 @@ const (
 	gb             = int64(1) << 30
 	mb             = int64(1) << 20
 	freeLimit      = 50 * mb
-	trialPeriod    = 14 * 24 * time.Hour
-	refBonus       = 7 * 24 * time.Hour
-	refPerMonth    = 10
+	trialPeriod    = 7 * 24 * time.Hour
 	maxFile        = 200 * mb
 	userUpPerDay   = 2 * gb
 	userDownPerDay = 3 * gb
@@ -288,7 +286,7 @@ func (a *App) view(u *User) map[string]any {
 		"login": u.Login, "used": u.Used(), "limit": a.quota(u, now), "base": u.Limit, "plan": plan, "until": until,
 		"books": books, "maxFile": maxFile, "created": u.Created, "pay": a.kassa.open(u.Login), "shop": a.kassa != nil && a.kassa.Login != "",
 		"gifts": gifts, "prices": priceList(), "email": maskEmail(u.Email), "mail": a.mailer != nil,
-		"trial": u.Trial && until > 0, "ref": u.Ref != "" && !u.RefDone, "backupKeep": a.backupKeep(u, now), "audioCloud": a.audioAllowed(u, now),
+		"trial": u.Trial && until > 0, "backupKeep": a.backupKeep(u, now), "audioCloud": a.audioAllowed(u, now),
 	}
 	if u.Email == "" {
 		out["email"] = ""
@@ -523,7 +521,7 @@ type authBody struct {
 	Sync     string `json:"sync"`
 	Recovery string `json:"recovery"`
 	Old      string `json:"old"`
-	Ref      string `json:"ref"`
+	Dev      string `json:"dev"`
 }
 
 func (b *authBody) norm() { b.Login = strings.ToLower(strings.TrimSpace(b.Login)) }
@@ -566,12 +564,10 @@ func (a *App) register(r *http.Request, ip string) (any, *apiError) {
 	u := &User{
 		Login: b.Login, ID: randomHex(12), Salt: randomHex(16), RSalt: randomHex(16),
 		Sync: b.Sync, Created: time.Now().UnixMilli(), Limit: freeLimit, Plan: "free",
-		Books: map[string]*BookRec{}, Paid: "plus", Until: time.Now().Add(trialPeriod).UnixMilli(), Trial: true,
+		Books: map[string]*BookRec{},
 	}
-	if ref := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(b.Ref, "@"))); ref != "" && ref != b.Login && loginRe.MatchString(ref) {
-		if _, err := a.st.load(ref); err == nil {
-			u.Ref = ref
-		}
+	if a.trialFree(b.Dev) {
+		u.Paid, u.Until, u.Trial = "plus", time.Now().Add(trialPeriod).UnixMilli(), true
 	}
 	u.Hash = hashSecret(b.Password, u.Salt)
 	u.RHash = hashSecret(cleanCode(recovery), u.RSalt)
@@ -587,6 +583,20 @@ func (a *App) register(r *http.Request, ip string) (any, *apiError) {
 	a.st.stats.Users++
 	a.st.saveStats()
 	return map[string]any{"token": token, "recovery": recovery, "sync": u.Sync, "account": a.view(u)}, nil
+}
+
+var devRe = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+func (a *App) trialFree(dev string) bool {
+	if !devRe.MatchString(dev) {
+		return false
+	}
+	key := "trials/" + dev + ".json"
+	_, used, err := a.st.s3.Get(key)
+	if err != nil || used {
+		return false
+	}
+	return a.st.s3.Put(key, []byte(fmt.Sprintf(`{"at":%d}`, time.Now().UnixMilli()))) == nil
 }
 
 func (a *App) login(r *http.Request, ip string) (any, *apiError) {

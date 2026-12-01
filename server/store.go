@@ -46,10 +46,6 @@ type User struct {
 	Books   map[string]*BookRec `json:"books"`
 	Backups []BackupRec         `json:"backups,omitempty"`
 	Trial   bool                `json:"trial,omitempty"`
-	Ref     string              `json:"ref,omitempty"`
-	RefDone bool                `json:"refDone,omitempty"`
-	RefDay  string              `json:"refDay,omitempty"`
-	Refs    int                 `json:"refs,omitempty"`
 	Tokens  []string            `json:"tokens"`
 	Day     string              `json:"day"`
 	UpDay   int64               `json:"upDay"`

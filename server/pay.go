@@ -59,7 +59,6 @@ type Gift struct {
 	Plan string `json:"plan"`
 	Year bool   `json:"year,omitempty"`
 	Days int    `json:"days,omitempty"`
-	Ref  bool   `json:"ref,omitempty"`
 	At   int64  `json:"at"`
 	Seen bool   `json:"seen,omitempty"`
 }
@@ -200,10 +199,22 @@ func (u *User) Quota(now time.Time) int64 {
 	return u.Limit
 }
 
-func (u *User) extend(p Plan, now time.Time, year bool) {
+func (u *User) extend(p Plan, now time.Time, year bool) (Plan, int) {
 	start := now.UnixMilli()
+	span := period
+	if year {
+		span = yearPeriod
+	}
+	old, ok := u.active(now)
+	if ok && old.ID != p.ID && old.Price > p.Price {
+		add := span.Milliseconds() * p.Price / old.Price
+		u.Until += add
+		u.Trial = false
+		d := (24 * time.Hour).Milliseconds()
+		return old, int((add + d/2) / d)
+	}
 	var carry int64
-	if old, ok := u.active(now); ok {
+	if ok {
 		left := u.Until - start
 		if old.ID == p.ID {
 			carry = left
@@ -211,22 +222,10 @@ func (u *User) extend(p Plan, now time.Time, year bool) {
 			carry = left * old.Price / p.Price
 		}
 	}
-	span := period
-	if year {
-		span = yearPeriod
-	}
 	u.Paid = p.ID
 	u.Until = start + carry + span.Milliseconds()
 	u.Trial = false
-}
-
-func (u *User) bonus(d time.Duration, now time.Time) {
-	if _, ok := u.active(now); ok {
-		u.Until += d.Milliseconds()
-		return
-	}
-	u.Paid = "plus"
-	u.Until = now.Add(d).UnixMilli()
+	return p, 0
 }
 
 func (a *App) markSupporter(u *User) {
@@ -284,32 +283,6 @@ func (a *App) supporters() []string {
 	supCache.at, supCache.list = now, out
 	supCache.Unlock()
 	return out
-}
-
-func (a *App) referral(u *User, now time.Time) {
-	if u.Ref == "" || u.RefDone {
-		return
-	}
-	u.RefDone = true
-	inviter, err := a.st.load(u.Ref)
-	if err != nil {
-		return
-	}
-	month := now.Format("2006-01")
-	if inviter.RefDay != month {
-		inviter.RefDay, inviter.Refs = month, 0
-	}
-	u.bonus(refBonus, now)
-	u.Gifts = append(u.Gifts, Gift{From: inviter.Login, Plan: "plus", At: now.UnixMilli(), Days: 7, Ref: true})
-	if inviter.Refs < refPerMonth {
-		inviter.Refs++
-		inviter.bonus(refBonus, now)
-		inviter.Gifts = append(inviter.Gifts, Gift{From: u.Login, Plan: "plus", At: now.UnixMilli(), Days: 7, Ref: true})
-		if len(inviter.Gifts) > 20 {
-			inviter.Gifts = inviter.Gifts[len(inviter.Gifts)-20:]
-		}
-		a.st.save(inviter)
-	}
 }
 
 func receipt(p Plan, year bool) string {
@@ -455,9 +428,9 @@ func (a *App) payResult(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	prevPaid, prevUntil, prevGifts := u.Paid, u.Until, u.Gifts
-	u.extend(p, time.Now(), o.Year)
+	kept, days := u.extend(p, time.Now(), o.Year)
 	if o.To != "" {
-		u.Gifts = append(u.Gifts, Gift{From: o.Login, Plan: p.ID, Year: o.Year, At: time.Now().UnixMilli()})
+		u.Gifts = append(u.Gifts, Gift{From: o.Login, Plan: kept.ID, Year: o.Year && days == 0, Days: days, At: time.Now().UnixMilli()})
 		if len(u.Gifts) > 20 {
 			u.Gifts = u.Gifts[len(u.Gifts)-20:]
 		}
@@ -481,6 +454,9 @@ func (a *App) payResult(w http.ResponseWriter, r *http.Request) {
 	}
 	if o.To != "" {
 		mark += " в подарок от " + o.Login
+	}
+	if days > 0 {
+		mark += fmt.Sprintf(" (у получателя %s, добавлено %d дн.)", kept.Title, days)
 	}
 	a.notify(fmt.Sprintf("Оплата%s: %s — %s, %d ₽", mark, u.Login, p.Title, o.Price))
 	fmt.Fprintf(w, "OK%d", o.Inv)
