@@ -581,7 +581,15 @@ fun LibraryScreen(
     }
 
     if (controls.scanFolder) FolderScanSheet(onDismiss = { controls.scanFolder = false }, onImport = viewModel::importAll)
-    if (controls.showViewSheet) LibraryViewSheet(prefs, onDuplicates = { controls.duplicates = true }, onDismiss = { controls.showViewSheet = false })
+    if (controls.showViewSheet) LibraryViewSheet(
+        prefs,
+        onDuplicates = { controls.duplicates = true },
+        series = seriesTotal,
+        tags = tagTotal,
+        onSeries = { controls.showViewSheet = false; showSeries = true },
+        onTags = { controls.showViewSheet = false; showTags = true },
+        onDismiss = { controls.showViewSheet = false },
+    )
     if (controls.duplicates) DuplicatesSheet(onDismiss = { controls.duplicates = false })
 
     val groupPages: @Composable () -> Unit = {
@@ -1021,7 +1029,7 @@ private fun LibraryFilterSheet(
 }
 
 @Composable
-private fun GroupTile(title: String, icon: ImageVector, count: Int, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun GroupTile(title: String, icon: ImageVector, count: Int, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = appCorner(14)
     Row(
         modifier
