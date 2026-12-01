@@ -490,7 +490,7 @@ private fun ClubFeed(cl: Clubs.Club, st: Clubs.BookState?, me: String?) {
                         else -> if (item.e.title.isNotBlank()) tr("дочитал(а) главу «{0}»", item.e.title) else tr("дочитал(а) главу")
                     }, item.at)
                     is FeedItem.Nt -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FeedLine(item.n.from, me, tr("оставил(а) заметку в гл. {0}", item.n.ch + 1), item.at)
+                        FeedLine(item.n.from, me, tr("оставил(а) заметку"), item.at)
                         FeedNote(item.n)
                     }
                 }
