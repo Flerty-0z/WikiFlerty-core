@@ -806,12 +806,16 @@ func (a *App) chatRoute(w http.ResponseWriter, r *http.Request, ip string) {
 		viewer = "g:" + ip + ":" + clip(b.Viewer, 40)
 	}
 	op := strings.TrimPrefix(r.URL.Path, "/v1/chat/")
+	if op == "supporters" {
+		reply(w, 200, map[string]any{"logins": a.supporters()})
+		return
+	}
 	if op == "club/invite" {
 		target := strings.ToLower(strings.TrimSpace(b.Login))
 		a.st.mu.Lock()
-		_, ok := a.st.users[target]
+		_, err := a.st.load(target)
 		a.st.mu.Unlock()
-		if !ok {
+		if err != nil {
 			reply(w, 404, map[string]string{"error": "login", "message": "Такого читателя нет"})
 			return
 		}

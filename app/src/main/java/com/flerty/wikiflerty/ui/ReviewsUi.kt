@@ -193,6 +193,7 @@ private fun ReviewItem(r: Reviews.Review, mine: Boolean, onLike: () -> Unit, onR
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(r.login, color = AppColors.Text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    SupportMark(r.login)
                     if (mine) Box(Modifier.clip(appCorner(7)).background(AppColors.AccentSoft).padding(horizontal = 6.dp, vertical = 1.dp)) {
                         Text(tr("твой"), color = AppColors.Accent, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
                     }

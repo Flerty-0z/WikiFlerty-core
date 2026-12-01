@@ -14,8 +14,10 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -56,6 +58,8 @@ type Gift struct {
 	From string `json:"from"`
 	Plan string `json:"plan"`
 	Year bool   `json:"year,omitempty"`
+	Days int    `json:"days,omitempty"`
+	Ref  bool   `json:"ref,omitempty"`
 	At   int64  `json:"at"`
 	Seen bool   `json:"seen,omitempty"`
 }
@@ -213,6 +217,99 @@ func (u *User) extend(p Plan, now time.Time, year bool) {
 	}
 	u.Paid = p.ID
 	u.Until = start + carry + span.Milliseconds()
+	u.Trial = false
+}
+
+func (u *User) bonus(d time.Duration, now time.Time) {
+	if _, ok := u.active(now); ok {
+		u.Until += d.Milliseconds()
+		return
+	}
+	u.Paid = "plus"
+	u.Until = now.Add(d).UnixMilli()
+}
+
+func (a *App) markSupporter(u *User) {
+	now := time.Now()
+	if _, ok := u.active(now); !ok || u.Trial {
+		return
+	}
+	if a.st.stats.Sup == nil {
+		a.st.stats.Sup = map[string]int64{}
+	}
+	a.st.stats.Sup[u.Login] = u.Until
+	a.st.saveStats()
+	supCache.Lock()
+	supCache.at = time.Time{}
+	supCache.Unlock()
+}
+
+var supCache struct {
+	sync.Mutex
+	at   time.Time
+	list []string
+}
+
+func (a *App) supporters() []string {
+	supCache.Lock()
+	if time.Since(supCache.at) < 2*time.Minute {
+		list := supCache.list
+		supCache.Unlock()
+		return list
+	}
+	supCache.Unlock()
+	now := time.Now()
+	out := []string{}
+	a.st.mu.Lock()
+	for login, until := range a.st.stats.Sup {
+		if until <= now.UnixMilli() {
+			continue
+		}
+		u, err := a.st.load(login)
+		if err != nil {
+			continue
+		}
+		p, ok := u.active(now)
+		if !ok || u.Trial {
+			continue
+		}
+		out = append(out, login)
+		if p.Seats > 1 {
+			out = append(out, u.Members...)
+		}
+	}
+	a.st.mu.Unlock()
+	sort.Strings(out)
+	supCache.Lock()
+	supCache.at, supCache.list = now, out
+	supCache.Unlock()
+	return out
+}
+
+func (a *App) referral(u *User, now time.Time) {
+	if u.Ref == "" || u.RefDone {
+		return
+	}
+	u.RefDone = true
+	inviter, err := a.st.load(u.Ref)
+	if err != nil {
+		return
+	}
+	month := now.Format("2006-01")
+	if inviter.RefDay != month {
+		inviter.RefDay, inviter.Refs = month, 0
+	}
+	u.bonus(refBonus, now)
+	u.Gifts = append(u.Gifts, Gift{From: inviter.Login, Plan: "plus", At: now.UnixMilli(), Days: 7, Ref: true})
+	if inviter.Refs < refPerMonth {
+		inviter.Refs++
+		inviter.bonus(refBonus, now)
+		inviter.Gifts = append(inviter.Gifts, Gift{From: u.Login, Plan: "plus", At: now.UnixMilli(), Days: 7, Ref: true})
+		if len(inviter.Gifts) > 20 {
+			inviter.Gifts = inviter.Gifts[len(inviter.Gifts)-20:]
+		}
+		a.st.save(inviter)
+	}
 }
 
 func receipt(p Plan, year bool) string {
@@ -370,6 +467,7 @@ func (a *App) payResult(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "storage", 503)
 		return
 	}
+	a.markSupporter(u)
 	o.Paid = time.Now().UnixMilli()
 	if err := a.st.saveOrder(o); err != nil {
 		log.Println("pay: order save", err)

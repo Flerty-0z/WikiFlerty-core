@@ -296,7 +296,7 @@ func TestPay(t *testing.T) {
 		t.Fatal("upgrade", u.Paid)
 	}
 	left := u.Until - time.Now().UnixMilli()
-	want := period.Milliseconds() + 2*period.Milliseconds()*79/149
+	want := period.Milliseconds() + (2*period.Milliseconds()+trialPeriod.Milliseconds())*79/149
 	if left < want-10000 || left > want+10000 {
 		t.Fatal("carry", left, want)
 	}
@@ -470,5 +470,38 @@ func TestEmailReset(t *testing.T) {
 	}
 	if code, _ := c.call("/v1/me", map[string]any{}); code != 401 {
 		t.Fatal("old token alive", code)
+	}
+}
+
+func TestTrialAndReferral(t *testing.T) {
+	fs := fakeS3()
+	defer fs.Close()
+	s3 := &S3{Host: strings.TrimPrefix(fs.URL, "https://"), Region: "ru-3", Access: "a", Secret: "b", Client: fs.Client()}
+	st, _ := NewStore(s3)
+	app := &App{presence: &Presence{seen: map[string]time.Time{}}, st: st, pending: map[string]map[string]*pendingUpload{}, limiter: &Limiter{hits: map[string][]time.Time{}, fails: map[string][]time.Time{}}}
+	srv := httptest.NewServer(http.HandlerFunc(app.route))
+	defer srv.Close()
+	a := &client{t: t, srv: srv}
+	_, out := a.call("/v1/register", map[string]any{"login": "inviter", "password": "secret123", "sync": "ABCDE-FGHJK-MNPQR"})
+	if acc := out["account"].(map[string]any); acc["plan"] != "plus" || acc["trial"] != true || acc["limit"].(float64) != float64(5*gb) {
+		t.Fatal("trial", acc)
+	}
+	b := &client{t: t, srv: srv}
+	_, out = b.call("/v1/register", map[string]any{"login": "friend", "password": "secret123", "sync": "ABCDE-FGHJK-MNPQX", "ref": "@Inviter"})
+	if out["account"].(map[string]any)["ref"] != true {
+		t.Fatal("ref not stored", out["account"])
+	}
+	inv, fr := st.users["inviter"], st.users["friend"]
+	before, beforeF := inv.Until, fr.Until
+	app.referral(fr, time.Now())
+	if inv.Until-before != refBonus.Milliseconds() || fr.Until-beforeF != refBonus.Milliseconds() {
+		t.Fatal("bonus", inv.Until-before, fr.Until-beforeF)
+	}
+	app.referral(fr, time.Now())
+	if inv.Until-before != refBonus.Milliseconds() {
+		t.Fatal("double bonus")
+	}
+	if len(inv.Gifts) != 1 || !inv.Gifts[0].Ref {
+		t.Fatal("gift", inv.Gifts)
 	}
 }

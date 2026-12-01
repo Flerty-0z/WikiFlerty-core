@@ -248,6 +248,7 @@ private fun MemberRow(m: Clubs.Member, owner: Boolean, mine: Boolean, canKick: B
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(m.login, color = AppColors.Text, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                SupportMark(m.login)
                 if (mine) Tag(tr("ты"))
                 if (owner) Icon(AppIcons.StarFilled, tr("Создатель клуба"), tint = StarYellow, modifier = Modifier.size(13.dp))
             }
@@ -577,4 +578,12 @@ private fun FeedPill(icon: androidx.compose.ui.graphics.vector.ImageVector, coun
         Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(13.dp))
         Text("$count", color = AppColors.Text, fontSize = 12.sp)
     }
+}
+
+@Composable
+fun SupportMark(login: String, size: Dp = 12.dp) {
+    val app = LocalContext.current.applicationContext as App
+    val list by app.community.supporters.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { app.community.loadSupporters() }
+    if (login in list) Icon(AppIcons.HeartFilled, tr("Поддерживает WikiFlerty"), tint = AppColors.Accent, modifier = Modifier.size(size))
 }

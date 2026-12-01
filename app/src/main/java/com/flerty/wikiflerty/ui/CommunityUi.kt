@@ -1097,6 +1097,7 @@ private fun MessageItem(
                     if (!mine && first) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(m.login, color = if (m.admin) AppColors.Accent else AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            SupportMark(m.login)
                             if (m.admin) {
                                 Row(
                                     Modifier.clip(appCorner(6)).background(AppColors.Accent).padding(horizontal = 5.dp, vertical = 1.dp),

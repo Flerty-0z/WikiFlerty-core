@@ -214,8 +214,21 @@ class Community(private val app: App) {
         pulseJob = null
     }
 
+    private val _supporters = MutableStateFlow<Set<String>>(emptySet())
+    val supporters: StateFlow<Set<String>> = _supporters.asStateFlow()
+    @Volatile private var supportersAt = 0L
+
+    suspend fun loadSupporters() = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        if (now - supportersAt < 3 * 60_000L || !account.available) return@withContext
+        supportersAt = now
+        runCatching { _supporters.value = account.chat("supporters", JSONObject()).optJSONArray("logins").strings().toSet() }
+            .onFailure { supportersAt = 0L }
+    }
+
     suspend fun refresh(): Result<State> = withContext(Dispatchers.IO) {
         if (demoRoom != null) return@withContext Result.success(_state.value)
+        loadSupporters()
         runCatching {
             val j = account.chat("state", base().put("mention", mentionSeen))
             parseState(j).also { _state.value = it }
