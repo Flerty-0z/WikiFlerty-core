@@ -26,7 +26,7 @@ jobs:
           T=$(gcloud auth print-access-token)
           api() { curl -sS -H "Authorization: Bearer $T" -H "x-goog-user-project: $P" -H "Content-Type: application/json" "$@"; }
           echo "== permissions"
-          api -X POST "https://cloudresourcemanager.googleapis.com/v1/projects/$P:testIamPermissions" -d '{"permissions":["firebase.projects.get","firebase.projects.update","firebase.clients.create","firebase.clients.get","cloudmessaging.messages.create","serviceusage.services.enable","iam.serviceAccountKeys.create"]}' | jq -c '.permissions // .error.message'
+          api -X POST "https://cloudresourcemanager.googleapis.com/v1/projects/$P:testIamPermissions" -d '{"permissions":["firebase.projects.get","firebase.projects.update","firebase.clients.create","firebase.clients.get","cloudmessaging.messages.create","serviceusage.services.enable","iam.serviceAccountKeys.create","iam.serviceAccounts.create","resourcemanager.projects.getIamPolicy","resourcemanager.projects.setIamPolicy"]}' | jq -c '.permissions // .error.message'
           echo "== fcm api"
           api "https://serviceusage.googleapis.com/v1/projects/$P/services/fcm.googleapis.com" | jq -r '.state // .error.message'
           api "https://serviceusage.googleapis.com/v1/projects/$P/services/firebase.googleapis.com" | jq -r '.state // .error.message'
