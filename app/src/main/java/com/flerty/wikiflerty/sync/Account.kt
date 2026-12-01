@@ -571,6 +571,7 @@ class Account(private val app: App) {
     }
 
     private fun forgetLocal() {
+        if (demo) return
         bookJob?.cancel()
         prefs.edit().remove("token").remove("login").remove("cache").remove("skip").remove("sync").apply()
         _state.value = State(uploadBooks = _state.value.uploadBooks, autoDownload = _state.value.autoDownload)
