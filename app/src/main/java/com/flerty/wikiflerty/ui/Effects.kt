@@ -323,8 +323,15 @@ private fun Modifier.revealCore(edgeDp: Float, liftDp: Float, delayMs: Int = 0, 
     val shown = remember { androidx.compose.runtime.mutableStateOf(false) }
     val fromAbove = remember { androidx.compose.runtime.mutableStateOf(false) }
     val exit = remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    val away = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     LaunchedEffect(shown.value) {
         if (shown.value) enter.animateTo(1f, tween(Motion.ms(540), delayMillis = Motion.ms(delayMs), easing = androidx.compose.animation.core.FastOutSlowInEasing)) else enter.snapTo(0f)
+    }
+    LaunchedEffect(away.longValue) {
+        val since = away.longValue
+        if (since == 0L) return@LaunchedEffect
+        kotlinx.coroutines.delay(700)
+        if (away.longValue == since) shown.value = false
     }
     return this
         .onGloballyPositioned { c ->
@@ -338,8 +345,9 @@ private fun Modifier.revealCore(edgeDp: Float, liftDp: Float, delayMs: Int = 0, 
                 fromAbove.value = hiddenTop > 1f
                 shown.value = true
             } else if (shown.value && !visible) {
-                shown.value = false
+                if (away.longValue == 0L) away.longValue = android.os.SystemClock.uptimeMillis()
             }
+            if (visible && away.longValue != 0L) away.longValue = 0L
             exit.floatValue = if (hiddenTop <= 0f) 1f else ((h - hiddenTop) / minOf(edge, h)).coerceIn(0f, 1f)
         }
         .graphicsLayer {
