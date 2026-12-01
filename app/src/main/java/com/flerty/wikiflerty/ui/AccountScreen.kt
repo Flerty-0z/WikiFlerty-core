@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,7 +76,7 @@ fun AccountContent() {
     }
     androidx.compose.animation.Crossfade(state.signedIn, animationSpec = Motion.fade(260), label = "account") { signed ->
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (signed) SignedIn(account, state) else SignIn(account)
+            if (signed && state.mailOn && state.email.isEmpty()) MailGate(account) else if (signed) SignedIn(account, state) else SignIn(account)
         }
     }
 }
@@ -89,6 +90,7 @@ fun SignIn(account: Account, onLater: (() -> Unit)? = null, onSigned: () -> Unit
     var login by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }
+    var mail by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var forgot by remember { mutableStateOf(false) }
     val feedback = LocalFeedback.current
@@ -100,11 +102,17 @@ fun SignIn(account: Account, onLater: (() -> Unit)? = null, onSigned: () -> Unit
             name.length < 3 -> return toast(tr("Логин: от 3 символов"))
             password.length < 8 -> return toast(tr("Пароль должен быть не короче 8 символов"))
             mode == 1 && password != repeat -> return toast(tr("Пароли не совпадают"))
+            mode == 1 && !validMail(mail) -> return toast(tr("Проверь адрес почты"))
         }
         busy = true
         scope.launch {
             if (mode == 1) {
-                account.register(name, password).onSuccess { feedback?.play(FeedbackSound.SignUp); toast(tr("Аккаунт создан. Добавь почту — по ней восстанавливается пароль")); onSigned() }.onFailure { feedback?.play(FeedbackSound.Deny); toast(it.message ?: tr("Не получилось")) }
+                account.register(name, password).onSuccess {
+                    feedback?.play(FeedbackSound.SignUp)
+                    MailNav.email = mail.trim()
+                    account.emailSet(mail.trim()).onSuccess { MailNav.sent = it }.onFailure { toast(it.message ?: tr("Не получилось")) }
+                    onSigned()
+                }.onFailure { feedback?.play(FeedbackSound.Deny); toast(it.message ?: tr("Не получилось")) }
             } else {
                 account.login(name, password).onSuccess { feedback?.play(FeedbackSound.SignIn); toast(tr("Вход выполнен")); onSigned() }.onFailure { feedback?.play(FeedbackSound.Deny); toast(it.message ?: tr("Не получилось")) }
             }
@@ -132,7 +140,8 @@ fun SignIn(account: Account, onLater: (() -> Unit)? = null, onSigned: () -> Unit
             Appear(mode == 1) {
                 Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     InputField(repeat, { repeat = it.take(200) }, tr("Пароль ещё раз"), secret = true)
-                    HintNote(tr("Логин — латиница, цифры и «_». Пароль — от 8 символов."), AppIcons.Lock)
+                    InputField(mail, { mail = it.trim().take(120) }, tr("Почта"), icon = AppIcons.At)
+                    HintNote(tr("Логин — латиница, цифры и «_». Пароль — от 8 символов. На почту придёт код подтверждения."), AppIcons.Lock)
                 }
             }
         }
@@ -177,7 +186,7 @@ private fun RecoverSheet(account: Account, initial: String, onMail: () -> Unit, 
             InputField(login, { v -> login = v.filter { it.isLetterOrDigit() || it == '_' }.take(24) }, tr("Логин"))
             Appear(sent != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(tr("Код отправлен на {0}", sent.orEmpty()), color = AppColors.Muted, fontSize = 13.sp)
+                    HintNote(tr("Код отправлен на {0}", sent.orEmpty()), AppIcons.Send)
                     InputField(code, { v -> code = v.filter { it.isDigit() }.take(6) }, tr("Код из письма"), monospace = true)
                     InputField(password, { password = it.take(200) }, tr("Новый пароль"), secret = true)
                 }
@@ -703,12 +712,12 @@ private fun EmailSheet(account: Account, state: Account.State, onDismiss: () -> 
     AppSheet(onDismiss = onDismiss, title = tr("Почта")) {
         val close = sheetClose(onDismiss)
         if (state.email.isNotEmpty()) {
-            Text(tr("Сейчас: {0}", state.email), color = AppColors.Muted, fontSize = 13.sp)
+            HintNote(tr("Сейчас: {0}", state.email), AppIcons.At)
         }
         InputField(email, { email = it.trim().take(120) }, if (state.email.isEmpty()) tr("Адрес почты") else tr("Новый адрес"), icon = AppIcons.At)
         Appear(sent != null) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(tr("Код отправлен на {0}", sent.orEmpty()), color = AppColors.Muted, fontSize = 13.sp)
+                HintNote(tr("Код отправлен на {0}", sent.orEmpty()), AppIcons.Send)
                 InputField(code, { v -> code = v.filter { it.isDigit() }.take(6) }, tr("Код из письма"), monospace = true)
             }
         }
@@ -839,8 +848,9 @@ fun AccountWelcome(onDone: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
     val account = app.account
     val state by account.state.collectAsStateWithLifecycle()
-    androidx.compose.runtime.LaunchedEffect(state.signedIn) {
-        if (state.signedIn) onDone()
+    val needsMail = state.signedIn && state.mailOn && state.email.isEmpty()
+    androidx.compose.runtime.LaunchedEffect(state.signedIn, needsMail) {
+        if (state.signedIn && !needsMail) onDone()
     }
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onDone,
@@ -862,7 +872,81 @@ fun AccountWelcome(onDone: () -> Unit) {
                 Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
                     HeaderLabel(tr("Аккаунт"), icon = AppIcons.Person, size = 18.sp)
                 }
-                SignIn(account, onLater = onDone, onSigned = onDone)
+                androidx.compose.animation.Crossfade(needsMail, animationSpec = Motion.fade(260), label = "welcome-mail") { mail ->
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (mail) MailGate(account) else SignIn(account, onLater = onDone)
+                    }
+                }
+            }
+        }
+    }
+}
+
+object MailNav {
+    var email by mutableStateOf("")
+    var sent by mutableStateOf<String?>(null)
+}
+
+private fun validMail(s: String): Boolean {
+    val t = s.trim()
+    val at = t.indexOf('@')
+    return at > 0 && t.indexOf('.', at) > at + 1 && !t.endsWith('.') && ' ' !in t
+}
+
+@Composable
+fun MailGate(account: Account) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var email by remember { mutableStateOf(MailNav.email) }
+    var code by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val sent = MailNav.sent
+    fun toast(t: String) = Toast.makeText(context, t, Toast.LENGTH_LONG).show()
+    TabbedFrame(tr("Подтверди почту"), icon = AppIcons.At) {
+        Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            HintNote(tr("Почта обязательна: по ней вернёшь пароль, если забудешь"), AppIcons.Lock)
+            InputField(email, { email = it.trim().take(120) }, tr("Адрес почты"), icon = AppIcons.At)
+            Appear(sent != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HintNote(tr("Код отправлен на {0}", sent.orEmpty()), AppIcons.Send)
+                    InputField(code, { v -> code = v.filter { it.isDigit() }.take(6) }, tr("Код из письма"), monospace = true)
+                }
+            }
+            AppButton(if (busy) tr("Подожди…") else if (sent == null) tr("Прислать код") else tr("Подтвердить"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
+                if (busy) return@AppButton
+                if (!validMail(email)) return@AppButton toast(tr("Проверь адрес почты"))
+                busy = true
+                scope.launch {
+                    if (sent == null || email.trim() != MailNav.email) {
+                        MailNav.email = email.trim()
+                        account.emailSet(email.trim()).onSuccess { MailNav.sent = it; code = "" }.onFailure { toast(it.message ?: tr("Не получилось")) }
+                    } else {
+                        account.emailConfirm(code).onSuccess {
+                            MailNav.sent = null
+                            MailNav.email = ""
+                            toast(tr("Почта подтверждена"))
+                        }.onFailure { toast(it.message ?: tr("Не получилось")) }
+                    }
+                    busy = false
+                }
+            }
+            Appear(sent != null) {
+                Text(
+                    tr("Прислать ещё раз"),
+                    color = AppColors.Accent,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally)
+                        .liveClick(appCorner(10), sound = FeedbackSound.Send) {
+                            if (busy) return@liveClick
+                            busy = true
+                            scope.launch {
+                                account.emailSet(email.trim()).onSuccess { MailNav.sent = it; toast(tr("Новый код отправлен")) }.onFailure { toast(it.message ?: tr("Не получилось")) }
+                                busy = false
+                            }
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                )
             }
         }
     }
