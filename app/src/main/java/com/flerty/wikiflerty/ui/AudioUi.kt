@@ -814,7 +814,6 @@ private fun AudioLink(book: Audiobook, onBack: () -> Unit) {
     val words = remember(book.title) { book.title.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 } }
     val books = remember(library) { library.filter { !it.paper && !it.isPdf } }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        HintNote(tr("Свяжи аудиокнигу с её текстом из библиотеки — по нему появится подсветка во время прослушивания."), AppIcons.Link)
         if (book.bookId != null) AudioSyncCard(book)
         BookPickList(
             title = tr("Текст аудиокниги"),

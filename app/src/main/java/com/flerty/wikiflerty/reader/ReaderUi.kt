@@ -697,7 +697,7 @@ fun ReaderOverlay(
                 }
             }
         }
-        val extra = remember(settings.quickButtons) { QuickButton.entries.filter { it.id !in settings.quickButtons } }
+        val extra = remember(settings.quickButtons) { QuickButton.entries.filter { it.id !in settings.quickButtons && it != QuickButton.Discuss } }
 
         AnimatedVisibility(
             visible = state.panelsVisible,
@@ -2528,7 +2528,7 @@ private fun PanelOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSet
         Icon(AppIcons.Chevron, null, tint = AppColors.Faint, modifier = Modifier.padding(start = 6.dp).size(16.dp))
     }
     Group(tr("Кнопки панели")) {
-        QuickButtonList(QuickButton.entries.filter { !it.ai }, settings, onSettingsChange)
+        QuickButtonList(QuickButton.entries.filter { !it.ai && it != QuickButton.Discuss }, settings, onSettingsChange)
     }
     Group(tr("ИИ в панели"), icon = AppIcons.Sparkle) {
         QuickButtonList(QuickButton.entries.filter { it.ai }, settings, onSettingsChange)

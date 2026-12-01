@@ -737,17 +737,6 @@ private fun ColumnScope.BookMainContent(
 
     SettingsNavRow(AppIcons.Chart, tr("Статистика книги"), tr("Время, скорость, остаток")) { onStats() }
 
-    if (!inReader && app.account.available) {
-        val closeAll = LocalSheetCloseAll.current
-        SettingsNavRow(AppIcons.Chat, tr("Обсуждение книги"), tr("Без спойлеров дальше твоего места")) {
-            CommunityNav.pendingThread = book.title to book.author
-            CommunityNav.pendingRoom = app.community.bookRoom(book.title, book.author)
-            CommunityNav.pendingProgress = book.progress
-            SettingsNav.community = true
-            closeAll?.invoke()
-        }
-    }
-
     if (app.account.available && !book.paper) ClubRow(book)
 
     if (!inReader) DeleteRow(tr("Удалить с телефона"), onDelete)

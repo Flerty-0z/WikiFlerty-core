@@ -293,7 +293,7 @@ data class ReaderSettings(
         fun fromJson(json: JSONObject): ReaderSettings {
             val d = ReaderSettings()
             val quick = json.optJSONArray("quickButtons")?.let { arr ->
-                (0 until arr.length()).mapNotNull { i -> arr.optString(i).takeIf { QuickButton.of(it) != null } }
+                (0 until arr.length()).mapNotNull { i -> arr.optString(i).takeIf { QuickButton.of(it) != null && it != QuickButton.Discuss.id } }
             } ?: d.quickButtons
             val animation = when {
                 json.has("pageAnimation") -> json.optString("pageAnimation")

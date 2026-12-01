@@ -113,6 +113,24 @@ internal fun ProfilesStrip(onOpen: (ReaderSheet) -> Unit) {
             Spacer(Modifier.width(8.dp))
             Text(tr("Профили чтения"), color = AppColors.Text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
             val shape = appCorner(10)
+            AnimatedVisibility(
+                dirty && active != null,
+                enter = fadeIn(Motion.fade(200)) + androidx.compose.animation.scaleIn(Motion.tween(220), initialScale = 0.85f),
+                exit = fadeOut(Motion.fade(160)) + androidx.compose.animation.scaleOut(Motion.tween(180), targetScale = 0.85f),
+            ) {
+                Row(
+                    Modifier.padding(end = 4.dp)
+                        .liveClick(shape, sound = FeedbackSound.Check, pressedScale = 0.92f) { active?.let { app.profiles.saveCurrent(it.id) } }
+                        .background(AppColors.Accent.copy(alpha = 0.14f), shape)
+                        .border(1.dp, AppColors.Accent.copy(alpha = 0.4f), shape)
+                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(13.dp))
+                    Text(tr("Сохранить"), color = AppColors.Accent, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+            }
             Row(
                 Modifier.liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.92f) {
                     ProfilesNav.editing = null
@@ -140,7 +158,6 @@ internal fun ProfilesStrip(onOpen: (ReaderSheet) -> Unit) {
                 contentAlignment = Alignment.Center,
             ) { Icon(AppIcons.Plus, tr("Новый профиль"), tint = AppColors.Accent, modifier = Modifier.size(18.dp)) }
         }
-        SaveBar(dirty && active != null, active?.name.orEmpty()) { active?.let { app.profiles.saveCurrent(it.id) } }
     }
 }
 
@@ -168,24 +185,34 @@ private fun ProfileChip(p: ReadingProfile, on: Boolean, dirty: Boolean, onLong: 
 }
 
 @Composable
-private fun SaveBar(visible: Boolean, name: String, onSave: () -> Unit) {
-    AnimatedVisibility(
-        visible,
-        enter = expandVertically(Motion.tween(260), expandFrom = Alignment.Top) + fadeIn(Motion.tween(200, 60)),
-        exit = shrinkVertically(Motion.tween(220), shrinkTowards = Alignment.Top) + fadeOut(Motion.fade(140)),
+private fun SaveSlot(active: ReadingProfile?, dirty: Boolean, onSave: () -> Unit) {
+    val shape = appCorner(14)
+    val on = dirty && active != null
+    val bg by animateColorAsState(if (on) AppColors.Accent.copy(alpha = 0.12f) else AppColors.Line.copy(alpha = 0.25f), Motion.fade(220), label = "save-slot-bg")
+    val edge by animateColorAsState(if (on) AppColors.Accent.copy(alpha = 0.35f) else AppColors.PanelBorder, Motion.fade(220), label = "save-slot-edge")
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = 46.dp)
+            .liveClick(shape, sound = FeedbackSound.Check, pressedScale = 0.97f, enabled = on, onClick = onSave)
+            .background(bg, shape)
+            .border(1.dp, edge, shape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        val shape = appCorner(14)
-        Row(
-            Modifier.fillMaxWidth().liveClick(shape, sound = FeedbackSound.Check, pressedScale = 0.97f, onClick = onSave)
-                .background(AppColors.Accent.copy(alpha = 0.12f), shape)
-                .border(1.dp, AppColors.Accent.copy(alpha = 0.35f), shape)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
-            Text(tr("Сохранить в «{0}»", name), color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text(tr("изменено"), color = AppColors.Faint, fontSize = 11.5.sp, maxLines = 1)
+        androidx.compose.animation.Crossfade(on, animationSpec = Motion.fade(200), label = "save-slot") { show ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(if (show) AppIcons.Check else AppIcons.Sliders, null, tint = if (show) AppColors.Accent else AppColors.Faint, modifier = Modifier.size(16.dp))
+                Text(
+                    when {
+                        show -> tr("Сохранить в «{0}»", active?.name.orEmpty())
+                        active != null -> tr("Сейчас: «{0}»", active.name)
+                        else -> tr("Выбери профиль")
+                    },
+                    color = if (show) AppColors.Text else AppColors.Muted,
+                    fontSize = 13.sp, fontWeight = if (show) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                )
+                if (show) Text(tr("изменено"), color = AppColors.Faint, fontSize = 11.5.sp, maxLines = 1)
+            }
         }
     }
 }
@@ -197,7 +224,7 @@ internal fun ProfilesPage() {
     var naming by remember { mutableStateOf(ProfilesNav.editing == NEW) }
     var renaming by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SaveBar(dirty && active != null, active?.name.orEmpty()) { active?.let { app.profiles.saveCurrent(it.id) } }
+        SaveSlot(active, dirty) { active?.let { app.profiles.saveCurrent(it.id) } }
         st.list.forEach { p ->
             ProfileCard(
                 p = p,
