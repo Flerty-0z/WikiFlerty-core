@@ -819,9 +819,8 @@ private fun PlanCompare(state: Account.State, picked: String) {
         else -> tr("90 дн")
     }
     fun paid(id: String) = if (id == "free") "—" else "✓"
-    val nowSpace = if (current == "free" || state.limit <= 0) space(current) else cloudSize(state.limit)
     val rows: List<Triple<androidx.compose.ui.graphics.vector.ImageVector, String, Pair<String, String>>> = listOf(
-        Triple(AppIcons.Cloud, tr("Место"), nowSpace to space(picked)),
+        Triple(AppIcons.Cloud, tr("Место"), space(current) to space(picked)),
         Triple(AppIcons.People, tr("Свои клубы"), (if (current == "free") "2" else "∞") to (if (picked == "free") "2" else "∞")),
         Triple(AppIcons.Calendar, tr("Копии данных"), copies(current) to copies(picked)),
         Triple(AppIcons.Headphones, tr("Аудио в облаке"), paid(current) to paid(picked)),
