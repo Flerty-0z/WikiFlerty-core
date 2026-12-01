@@ -1,0 +1,41 @@
+name: Push setup
+
+on:
+  workflow_dispatch:
+    inputs:
+      create:
+        description: "Создать Android-приложение в Firebase, если его нет"
+        type: boolean
+        default: false
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SA_JSON }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Probe
+        env:
+          SA: ${{ secrets.FIREBASE_SA_JSON }}
+        run: |
+          P=$(echo "$SA" | jq -r .project_id)
+          echo "::add-mask::$P"
+          T=$(gcloud auth print-access-token)
+          api() { curl -sS -H "Authorization: Bearer $T" -H "x-goog-user-project: $P" -H "Content-Type: application/json" "$@"; }
+          echo "== permissions"
+          api -X POST "https://cloudresourcemanager.googleapis.com/v1/projects/$P:testIamPermissions" -d '{"permissions":["firebase.projects.get","firebase.projects.update","firebase.clients.create","firebase.clients.get","cloudmessaging.messages.create","serviceusage.services.enable","iam.serviceAccountKeys.create"]}' | jq -c '.permissions // .error.message'
+          echo "== fcm api"
+          api "https://serviceusage.googleapis.com/v1/projects/$P/services/fcm.googleapis.com" | jq -r '.state // .error.message'
+          api "https://serviceusage.googleapis.com/v1/projects/$P/services/firebase.googleapis.com" | jq -r '.state // .error.message'
+          echo "== android apps"
+          api "https://firebase.googleapis.com/v1beta1/projects/$P/androidApps" | jq -c '[.apps[]? | .packageName] , (.error.message // empty)'
+          if [ "${{ inputs.create }}" = "true" ]; then
+            api -X POST "https://serviceusage.googleapis.com/v1/projects/$P/services/fcm.googleapis.com:enable" | jq -c '.name // .error.message'
+            for pkg in com.flerty.wikiflerty; do
+              have=$(api "https://firebase.googleapis.com/v1beta1/projects/$P/androidApps" | jq -r --arg p "$pkg" '[.apps[]? | select(.packageName==$p)] | length')
+              if [ "$have" = "0" ]; then api -X POST "https://firebase.googleapis.com/v1beta1/projects/$P/androidApps" -d "{\"packageName\":\"$pkg\",\"displayName\":\"WikiFlerty\"}" | jq -c '.name // .error.message'; sleep 20; fi
+            done
+          fi
