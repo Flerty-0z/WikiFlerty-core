@@ -234,14 +234,40 @@ fun <T : Any> AnimatedItems(items: List<T>, key: (T) -> Any, gap: androidx.compo
 }
 
 @Composable
-fun Unfold(visible: Boolean, modifier: Modifier = Modifier, content: @Composable androidx.compose.animation.AnimatedVisibilityScope.() -> Unit) {
-    androidx.compose.animation.AnimatedVisibility(
-        visible = visible,
-        modifier = modifier,
-        enter = androidx.compose.animation.expandVertically(tween(Motion.ms(420), easing = ExpandEase), expandFrom = androidx.compose.ui.Alignment.Top) +
-            androidx.compose.animation.fadeIn(tween(Motion.ms(280), delayMillis = Motion.ms(110))),
-        exit = androidx.compose.animation.shrinkVertically(tween(Motion.ms(380), easing = ExpandEase), shrinkTowards = androidx.compose.ui.Alignment.Top) +
-            androidx.compose.animation.fadeOut(tween(Motion.ms(170))),
-        content = content,
-    )
+fun Unfold(visible: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val anim = remember { Animatable(if (visible) 1f else 0f) }
+    var keep by remember { androidx.compose.runtime.mutableStateOf(visible) }
+    LaunchedEffect(visible) {
+        if (visible) keep = true
+        val target = if (visible) 1f else 0f
+        if (!Motion.enabled) anim.snapTo(target) else anim.animateTo(target, tween(Motion.ms(420), easing = ExpandEase))
+        if (!visible) keep = false
+    }
+    if (!keep) return
+    val fadePx = with(androidx.compose.ui.platform.LocalDensity.current) { 28.dp.toPx() }
+    androidx.compose.foundation.layout.Box(
+        modifier
+            .fillMaxWidth()
+            .clipToBounds()
+            .layout { m, c ->
+                val p = m.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+                val h = (p.height * anim.value).roundToInt()
+                layout(p.width, h) { p.place(0, 0) }
+            }
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val v = anim.value
+                if (v < 1f) {
+                    val bottom = size.height
+                    val span = minOf(fadePx, bottom)
+                    drawRect(
+                        Brush.verticalGradient(0f to Color.Black, 1f to Color.Black.copy(alpha = v * v), startY = bottom - span, endY = bottom),
+                        topLeft = Offset(0f, bottom - span),
+                        size = androidx.compose.ui.geometry.Size(size.width, span),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
+            },
+    ) { content() }
 }

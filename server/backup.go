@@ -21,6 +21,21 @@ var dayRe = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 
 func backupKey(u *User, day string) string { return "backups/" + u.ID + "/" + day + ".json.gz" }
 
+func (a *App) backupKeep(u *User, now time.Time) int {
+	if p, ok := u.active(now); ok {
+		if p.ID == "plus" {
+			return 30
+		}
+		return 90
+	}
+	if u.Family != "" {
+		if _, p, ok := a.familyOwner(u, now); ok && p.Seats > 1 {
+			return 90
+		}
+	}
+	return 3
+}
+
 func (a *App) backupPut(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(io.LimitReader(r.Body, maxBackup+1))
 	if err != nil || len(body) < 2 || len(body) > maxBackup || body[0] != 0x1f || body[1] != 0x8b {
@@ -46,13 +61,14 @@ func (a *App) backupPut(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	sort.Slice(kept, func(i, j int) bool { return kept[i].Day > kept[j].Day })
-	for len(kept) > 7 {
+	keep := a.backupKeep(u, time.Now())
+	for len(kept) > keep {
 		a.st.s3.Delete(backupKey(u, kept[len(kept)-1].Day))
 		kept = kept[:len(kept)-1]
 	}
 	u.Backups = kept
 	a.st.save(u)
-	reply(w, 200, map[string]any{"ok": true, "backups": u.Backups})
+	reply(w, 200, map[string]any{"ok": true, "backups": u.Backups, "keep": keep})
 }
 
 func (a *App) backupGet(w http.ResponseWriter, r *http.Request) {

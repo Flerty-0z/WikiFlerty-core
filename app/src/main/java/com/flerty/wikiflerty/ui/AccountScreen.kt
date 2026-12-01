@@ -805,6 +805,7 @@ private fun PlanCompare(state: Account.State, picked: String, onPick: (String) -
     val rows: List<Triple<androidx.compose.ui.graphics.vector.ImageVector, String, List<String>>> = listOf(
         Triple(AppIcons.Cloud, tr("Место"), listOf(free, tr("5 ГБ"), tr("15 ГБ"), tr("30 ГБ"))),
         Triple(AppIcons.People, tr("Читателей"), listOf("1", "1", "1", "4")),
+        Triple(AppIcons.Calendar, tr("Копии данных"), listOf("3", tr("30 дн."), tr("90 дн."), tr("90 дн."))),
         Triple(AppIcons.HeartFilled, tr("Значок поддержки"), listOf("—", "✓", "✓", "✓")),
         Triple(AppIcons.Book, tr("Всё для чтения"), listOf("✓", "✓", "✓", "✓")),
     )

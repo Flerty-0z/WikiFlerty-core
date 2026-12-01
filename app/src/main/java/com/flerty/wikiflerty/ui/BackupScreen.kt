@@ -329,6 +329,14 @@ private fun CloudBackupGroup() {
                 }
             }
             }
+            val keep = account.state.collectAsStateWithLifecycle().value.backupKeep
+            Box(Modifier.padding(bottom = 8.dp)) {
+                HintNote(
+                    if (keep <= 3) tr("Бесплатно хранятся 3 последние копии — по одной за день. С тарифом: 30 дней в «Облако+», 90 дней в «Облако++» и «Семье».")
+                    else tr("Хранятся копии за последние {0} дней — по одной за день", keep),
+                    AppIcons.Calendar,
+                )
+            }
             AppButton(if (busy) tr("Подожди…") else tr("Сохранить копию сейчас"), primary = false, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Sync) {
                 if (busy) return@AppButton
                 busy = true

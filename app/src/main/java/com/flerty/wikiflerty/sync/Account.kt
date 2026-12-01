@@ -67,6 +67,7 @@ class Account(private val app: App) {
         val mailOn: Boolean = false,
         val trial: Boolean = false,
         val refPending: Boolean = false,
+        val backupKeep: Int = 3,
     ) {
         val signedIn: Boolean get() = login != null
     }
@@ -130,6 +131,7 @@ class Account(private val app: App) {
             email = j.optString("email"),
             trial = j.optBoolean("trial"),
             refPending = j.optBoolean("ref"),
+            backupKeep = j.optInt("backupKeep", 3),
             mailOn = j.optBoolean("mail"),
             family = j.optJSONObject("family")?.let { f ->
                 val list = f.optJSONArray("members")

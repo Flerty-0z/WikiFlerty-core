@@ -430,13 +430,7 @@ fun PickerRow(
         open = inline && open,
     ) { open = !open }
     if (inline) {
-        androidx.compose.animation.AnimatedVisibility(
-            visible = open,
-            enter = androidx.compose.animation.expandVertically(Motion.tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing), expandFrom = Alignment.Top) +
-                androidx.compose.animation.fadeIn(Motion.tween(220, 60)),
-            exit = androidx.compose.animation.shrinkVertically(Motion.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing), shrinkTowards = Alignment.Top) +
-                androidx.compose.animation.fadeOut(Motion.tween(150)),
-        ) {
+        Unfold(open) {
             Column(
                 Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp).fieldSurface(appCorner(16)).padding(horizontal = 12.dp, vertical = 4.dp),
             ) {

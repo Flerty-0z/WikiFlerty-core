@@ -287,7 +287,7 @@ func (a *App) view(u *User) map[string]any {
 		"login": u.Login, "used": u.Used(), "limit": a.quota(u, now), "base": u.Limit, "plan": plan, "until": until,
 		"books": books, "maxFile": maxFile, "created": u.Created, "pay": a.kassa.open(u.Login), "shop": a.kassa != nil && a.kassa.Login != "",
 		"gifts": gifts, "prices": priceList(), "email": maskEmail(u.Email), "mail": a.mailer != nil,
-		"trial": u.Trial && until > 0, "ref": u.Ref != "" && !u.RefDone,
+		"trial": u.Trial && until > 0, "ref": u.Ref != "" && !u.RefDone, "backupKeep": a.backupKeep(u, now),
 	}
 	if u.Email == "" {
 		out["email"] = ""
@@ -505,7 +505,7 @@ func (a *App) handle(r *http.Request, ip string) (any, *apiError) {
 	case "/v1/gifts/seen":
 		return a.giftsSeen(u)
 	case "/v1/backup/list":
-		return map[string]any{"backups": u.Backups}, nil
+		return map[string]any{"backups": u.Backups, "keep": a.backupKeep(u, time.Now())}, nil
 	}
 	return nil, fail(404, "not_found", "Неизвестный запрос")
 }

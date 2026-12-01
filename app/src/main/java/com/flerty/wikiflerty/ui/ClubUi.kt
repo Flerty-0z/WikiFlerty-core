@@ -188,7 +188,7 @@ fun ClubSheet(book: Book, onDismiss: () -> Unit) {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         val sorted = cl.members.sortedByDescending { it.p }
                                         AnimatedItems(sorted, key = { it.login }) { m ->
-                                            Box(Modifier.riseIn("${m.login}:$opens", sorted.indexOf(m) + 1)) {
+                                            Box {
                                             MemberRow(m, owner = m.login == cl.owner, mine = m.login == me, canKick = cl.owner == me && m.login != me) {
                                                 scope.launch { app.clubs.kick(cl, m.login).onFailure(::toast) }
                                             }

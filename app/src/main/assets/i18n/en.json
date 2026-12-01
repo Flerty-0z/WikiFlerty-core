@@ -2918,5 +2918,10 @@
 "Читателей": "Readers",
 "Читаю книги в WikiFlerty. Скачай: https://wikiflerty.ru/download — при регистрации впиши мой логин {0}, и мы оба получим 7 дней «Облако+».": "I read books in WikiFlerty. Get it: https://wikiflerty.ru/download — enter my login {0} when signing up and we both get 7 days of “Cloud+”.",
 "Что входит": "What’s included",
-"Всё для чтения": "Everything for reading"
+"Всё для чтения": "Everything for reading",
+"30 дн.": "30 d",
+"90 дн.": "90 d",
+"Бесплатно хранятся 3 последние копии — по одной за день. С тарифом: 30 дней в «Облако+», 90 дней в «Облако++» и «Семье».": "The free plan keeps the last 3 copies — one per day. With a plan: 30 days on “Cloud+”, 90 days on “Cloud++” and “Family”.",
+"Копии данных": "Data backups",
+"Хранятся копии за последние {0} дней — по одной за день": "Copies for the last {0} days are kept — one per day"
 }
