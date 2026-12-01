@@ -732,7 +732,7 @@ private fun cloudNumber(bytes: Long): String {
 private fun FamilyBar(people: List<String>, family: Account.Family) {
     val pool = family.pool.coerceAtLeast(1L).toFloat()
     var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { shown = true }
+    androidx.compose.runtime.LaunchedEffect(Unit) { shown = true }
     val parts = if (family.usage.isNotEmpty()) people.map { it to (family.usage[it] ?: 0L) } else listOf(family.owner to family.used)
     val sizes = parts.mapIndexed { i, (_, bytes) ->
         val target = if (shown) (bytes / pool).coerceIn(0f, 1f) else 0f
