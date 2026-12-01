@@ -16,6 +16,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -79,7 +81,7 @@ object AsrModel {
         File(d, ".ready").writeText("1")
     }
 
-    fun recognizer(context: Context): OfflineRecognizer {
+    fun recognizer(context: Context, threads: Int = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)): OfflineRecognizer {
         val d = dir(context)
         val config = OfflineRecognizerConfig(
             featConfig = FeatureConfig(sampleRate = 16000, featureDim = 80),
@@ -90,7 +92,7 @@ object AsrModel {
                     joiner = File(d, "joiner.onnx").path,
                 ),
                 tokens = File(d, "tokens.txt").path,
-                numThreads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4),
+                numThreads = threads,
                 modelType = "transducer",
             ),
         )
@@ -668,46 +670,83 @@ class AudioSync(private val app: App) {
             }
         }
         val total = book.totalMs.coerceAtLeast(1)
-        val recognizer = AsrModel.recognizer(app)
-        val job = kotlin.coroutines.coroutineContext[Job]
+        val cores = Runtime.getRuntime().availableProcessors()
+        val memGb = runCatching {
+            val info = android.app.ActivityManager.MemoryInfo()
+            (app.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(info)
+            info.totalMem / (1L shl 30)
+        }.getOrDefault(2L)
+        val workers = when {
+            cores >= 8 && memGb >= 6 -> 3
+            cores >= 6 && memGb >= 4 -> 2
+            else -> 1
+        }
+        val threads = (cores / workers).coerceIn(1, 4)
+        val recognizers = ArrayList<OfflineRecognizer>()
         try {
+            repeat(workers) { recognizers += AsrModel.recognizer(app, threads) }
+            val heard = java.util.concurrent.atomic.AtomicLong(book.tracks.indices.filter { it in done }.sumOf { book.tracks[it].durationMs })
             book.tracks.forEachIndexed { t, track ->
                 if (t in done) return@forEachIndexed
                 val offset = book.offsetOf(t)
-                val part = ArrayList<Pair<String, Long>>()
-                PcmDecoder.decode(app, Uri.parse(track.uri), 20, 0) { samples, startMs ->
-                    if (job?.isActive == false) return@decode false
-                    val stream = recognizer.createStream()
-                    try {
-                        stream.acceptWaveform(samples, PcmDecoder.RATE)
-                        recognizer.decode(stream)
-                        val r = recognizer.getResult(stream)
-                        var cur = StringBuilder()
-                        var at = 0L
-                        r.tokens.forEachIndexed { k, tok ->
-                            val ms = offset + startMs + ((r.timestamps.getOrNull(k) ?: 0f) * 1000).toLong()
-                            if (tok.startsWith(" ") || tok.startsWith("▁") || cur.isEmpty()) {
-                                if (cur.isNotEmpty()) part += cur.toString() to at
-                                cur = StringBuilder()
-                                at = ms
+                val chunks = kotlinx.coroutines.channels.Channel<Triple<Int, FloatArray, Long>>(workers * 2)
+                val results = java.util.concurrent.ConcurrentHashMap<Int, List<Pair<String, Long>>>()
+                kotlinx.coroutines.coroutineScope {
+                    launch(Dispatchers.IO) {
+                        var index = 0
+                        try {
+                            PcmDecoder.decode(app, Uri.parse(track.uri), 20, 0) { samples, startMs ->
+                                isActive && chunks.trySendBlocking(Triple(index++, samples, startMs)).isSuccess
                             }
-                            cur.append(tok.trimStart(' ', '▁'))
+                        } finally {
+                            chunks.close()
                         }
-                        if (cur.isNotEmpty()) part += cur.toString() to at
-                    } finally {
-                        stream.release()
                     }
-                    set(book.id, SyncState("listen", ((offset + startMs + 20_000).toFloat() / total).coerceIn(0f, 0.99f)))
-                    true
+                    recognizers.forEach { recognizer ->
+                        launch(Dispatchers.Default) {
+                            for ((index, samples, startMs) in chunks) {
+                                ensureActive()
+                                results[index] = hear(recognizer, samples, offset + startMs)
+                                val now = heard.addAndGet(samples.size * 1000L / PcmDecoder.RATE)
+                                set(book.id, SyncState("listen", (now.toFloat() / total).coerceIn(0f, 0.99f)))
+                            }
+                        }
+                    }
                 }
                 kotlin.coroutines.coroutineContext.ensureActive()
+                val part = results.keys.sorted().flatMap { results.getValue(it) }
                 file.appendText(part.joinToString("") { "${it.second}\t${it.first}\n" } + "#$t\n")
                 words += part
             }
         } finally {
-            recognizer.release()
+            recognizers.forEach { runCatching { it.release() } }
         }
         words
+    }
+
+    private fun hear(recognizer: OfflineRecognizer, samples: FloatArray, baseMs: Long): List<Pair<String, Long>> {
+        val part = ArrayList<Pair<String, Long>>()
+        val stream = recognizer.createStream()
+        try {
+            stream.acceptWaveform(samples, PcmDecoder.RATE)
+            recognizer.decode(stream)
+            val r = recognizer.getResult(stream)
+            var cur = StringBuilder()
+            var at = 0L
+            r.tokens.forEachIndexed { k, tok ->
+                val ms = baseMs + ((r.timestamps.getOrNull(k) ?: 0f) * 1000).toLong()
+                if (tok.startsWith(" ") || tok.startsWith("▁") || cur.isEmpty()) {
+                    if (cur.isNotEmpty()) part += cur.toString() to at
+                    cur = StringBuilder()
+                    at = ms
+                }
+                cur.append(tok.trimStart(' ', '▁'))
+            }
+            if (cur.isNotEmpty()) part += cur.toString() to at
+        } finally {
+            stream.release()
+        }
+        return part
     }
 
     @OptIn(org.readium.r2.shared.ExperimentalReadiumApi::class)
