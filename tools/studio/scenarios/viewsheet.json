@@ -76,6 +76,38 @@
    "mark": "recent"
   },
   {
+   "do": "tap",
+   "text": "Проценты",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1800,
+   "mark": "pick-open"
+  },
+  {
+   "do": "tap",
+   "text": "Проценты",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1800,
+   "mark": "pick-close"
+  },
+  {
+   "do": "tap",
+   "text": "Без",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1500,
+   "mark": "none"
+  },
+  {
+   "do": "tap",
+   "text": "Название",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1500,
+   "mark": "title2"
+  },
+  {
    "do": "pause",
    "ms": 3000,
    "mark": "end"
