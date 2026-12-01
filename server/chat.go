@@ -212,6 +212,7 @@ type Chat struct {
 	ideas    []*ChatIdea
 	ideaDay  map[string]int
 	clubs    map[string]*Club
+	ratings  map[string]*BookRatings
 }
 
 var bookRoomRe = regexp.MustCompile(`^b:[0-9a-f]{16}$`)
@@ -232,7 +233,7 @@ func NewChat(s3 *S3, notify func(string)) *Chat {
 		s3: s3, rooms: map[string]*chatRoomState{}, members: map[string]*ChatMember{},
 		reports: map[int64]*ChatReport{}, mentions: map[string][]ChatMention{},
 		admins: map[string]bool{}, dirty: map[string]bool{}, recent: map[string]string{}, notify: notify,
-		threads: map[string]*ChatThread{}, starts: map[string]time.Time{}, ideaDay: map[string]int{}, clubs: map[string]*Club{},
+		threads: map[string]*ChatThread{}, starts: map[string]time.Time{}, ideaDay: map[string]int{}, clubs: map[string]*Club{}, ratings: map[string]*BookRatings{},
 		goal: &ChatGoal{Target: 100000, Readers: map[string]int{}, Today: map[string]int{}},
 	}
 	admins := os.Getenv("CHAT_ADMINS")
@@ -262,6 +263,10 @@ func NewChat(s3 *S3, notify func(string)) *Chat {
 	c.loadJSON("chat/goal.json", c.goal)
 	c.loadJSON("chat/ideas.json", &c.ideas)
 	c.loadJSON("chat/clubs.json", &c.clubs)
+	c.loadJSON("chat/ratings.json", &c.ratings)
+	if c.ratings == nil {
+		c.ratings = map[string]*BookRatings{}
+	}
 	if c.clubs == nil {
 		c.clubs = map[string]*Club{}
 	}
@@ -439,6 +444,8 @@ func (c *Chat) Flush() {
 			v = c.ideas
 		case "clubs":
 			v = c.clubs
+		case "ratings":
+			v = c.ratings
 		}
 		b, _ := json.Marshal(v)
 		puts["chat/"+key+".json"] = b
@@ -818,6 +825,8 @@ func (c *Chat) handle(op string, b *chatReq, login, viewer string, now time.Time
 		return c.ideaList(login), nil
 	case "sprintState":
 		return c.sprintView(login, now), nil
+	case "rate/get", "rate/list":
+		return c.ratingRead(strings.TrimPrefix(op, "rate/"), b, login)
 	}
 	if login == "" {
 		return nil, fail(401, "auth", "Войди в аккаунт, чтобы писать в сообществе")
@@ -863,6 +872,9 @@ func (c *Chat) handle(op string, b *chatReq, login, viewer string, now time.Time
 	}
 	if strings.HasPrefix(op, "club/") {
 		return c.clubOp(strings.TrimPrefix(op, "club/"), b, login, now)
+	}
+	if strings.HasPrefix(op, "rate/") {
+		return c.ratingOp(strings.TrimPrefix(op, "rate/"), b, login, now)
 	}
 	return nil, fail(404, "not_found", "Неизвестный запрос")
 }
@@ -1436,9 +1448,14 @@ func (c *Chat) Forget(login string) {
 			}
 		}
 	}
+	for _, r := range c.ratings {
+		delete(r.Stars, login)
+		delete(r.Reviews, login)
+	}
 	c.mark("members")
 	c.mark("mentions")
 	c.mark("clubs")
+	c.mark("ratings")
 }
 
 func (c *Chat) checkText(all string) *apiError {

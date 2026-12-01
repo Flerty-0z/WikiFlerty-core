@@ -2842,5 +2842,19 @@
 "✓ В заметках": "✓ In notes",
 "✓ В карточках": "✓ In flashcards",
 "✓ В словаре": "✓ In dictionary",
-"✓ Помню": "✓ Remember"
+"✓ Помню": "✓ Remember",
+"{0} дн. назад": "{0} d ago",
+"{0} оценка": "{0} rating",
+"{0} оценки": "{0} ratings",
+"{0} оценок": "{0} ratings",
+"Все отзывы · {0}": "All reviews · {0}",
+"Есть спойлеры": "Contains spoilers",
+"Опубликовать в WikiFlerty": "Publish on WikiFlerty",
+"Отзыв увидят все читатели этой книги": "Everyone reading this book will see your review",
+"Отзывов пока нет — твой может стать первым": "No reviews yet — yours could be the first",
+"Отзывы": "Reviews",
+"Показать ещё": "Show more",
+"Полезно": "Helpful",
+"ещё": "more",
+"твой": "yours"
 }

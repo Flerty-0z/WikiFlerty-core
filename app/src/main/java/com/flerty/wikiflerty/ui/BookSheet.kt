@@ -699,6 +699,7 @@ private fun ColumnScope.BookMainContent(
     if (book.paper) {
         PaperMain(book, onEdit)
         RateRow(book, onRate)
+        CommunityRating(book)
         BookAboutCard(app, book, onOpenBook)
         SettingsNavRow(AppIcons.Chart, tr("Статистика книги"), tr("Время по дням, вклад в цели")) { onStats() }
         DeleteRow(tr("Удалить книгу"), onDelete)
@@ -733,6 +734,7 @@ private fun ColumnScope.BookMainContent(
     ReadingWatchCard(book)
 
     RateRow(book, onRate)
+    CommunityRating(book)
     BookAboutCard(app, book, onOpenBook)
 
     SettingsNavRow(AppIcons.Chart, tr("Статистика книги"), tr("Время, скорость, остаток")) { onStats() }
