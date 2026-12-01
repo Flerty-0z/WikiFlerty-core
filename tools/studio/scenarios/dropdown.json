@@ -1,0 +1,138 @@
+{
+ "title": "Раскрытие списков",
+ "note": "Листание и Экран",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 8000,
+   "after": 1200
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 5000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "desc": true,
+   "timeout": 4000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Листание",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1800,
+   "mark": "scroll"
+  },
+  {
+   "do": "tap",
+   "text": "Плавно",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1600,
+   "mark": "open0"
+  },
+  {
+   "do": "tap",
+   "text": "Плавно",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1600,
+   "mark": "close0"
+  },
+  {
+   "do": "tap",
+   "text": "Плавно",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1600,
+   "mark": "open1"
+  },
+  {
+   "do": "tap",
+   "text": "Плавно",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1600,
+   "mark": "close1"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Экран",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1800,
+   "mark": "screen",
+   "scroll": 2
+  },
+  {
+   "do": "tap",
+   "text": "Авто",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1600,
+   "mark": "sopen0"
+  },
+  {
+   "do": "tap",
+   "text": "Авто",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1600,
+   "mark": "sclose0"
+  },
+  {
+   "do": "tap",
+   "text": "Авто",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1600,
+   "mark": "sopen1"
+  },
+  {
+   "do": "tap",
+   "text": "Авто",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1600,
+   "mark": "sclose1"
+  },
+  {
+   "do": "pause",
+   "ms": 1000
+  }
+ ]
+}
