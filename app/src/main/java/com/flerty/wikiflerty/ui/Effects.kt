@@ -555,3 +555,27 @@ object SharedClock {
 
     fun shelfSeconds(wrapMs: Long): Float = (shelfMillis() % wrapMs) / 1000f
 }
+
+@Composable
+fun Modifier.countPop(count: Int, colors: List<Color>, sparks: Int = 8, reach: Float = 1.5f): Modifier {
+    val pop = remember { Animatable(1f) }
+    var seen by remember { androidx.compose.runtime.mutableIntStateOf(count) }
+    var spark by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    LaunchedEffect(count) {
+        if (count == seen) return@LaunchedEffect
+        if (count > seen) spark++
+        seen = count
+        if (!Motion.enabled) return@LaunchedEffect
+        pop.snapTo(1.28f)
+        pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 500f))
+    }
+    return graphicsLayer { scaleX = pop.value; scaleY = pop.value }.sparkBurst(spark, colors, count = sparks, reach = reach)
+}
+
+@Composable
+fun animatedShare(target: Float, delayMs: Int = 0, durationMs: Int = 650): Float {
+    var shown by remember { androidx.compose.runtime.mutableStateOf(!Motion.enabled) }
+    LaunchedEffect(Unit) { shown = true }
+    val v by androidx.compose.animation.core.animateFloatAsState(if (shown) target else 0f, Motion.tween(durationMs, delayMs), label = "share")
+    return v
+}

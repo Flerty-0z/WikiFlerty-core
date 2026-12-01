@@ -1,5 +1,7 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.ui.riseIn
+import com.flerty.wikiflerty.ui.countPop
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateContentSize
@@ -77,13 +79,15 @@ internal fun ClubMarks(modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier) {
         val w = maxWidth
         others.forEach { m ->
-            val x = (w - 14.dp) * m.p.toFloat().coerceIn(0f, 1f)
+            androidx.compose.runtime.key(m.login) {
+            val x by androidx.compose.animation.core.animateDpAsState((w - 14.dp) * m.p.toFloat().coerceIn(0f, 1f), Motion.tween(700), label = "club-mark")
             Box(
-                Modifier.offset(x = x, y = (-9).dp).size(14.dp).clip(CircleShape)
+                Modifier.offset(x = x, y = (-9).dp).countPop((m.p * 1000).toInt(), listOf(clubColor(m.login)), sparks = 6, reach = 1.2f).size(14.dp).clip(CircleShape)
                     .background(clubColor(m.login))
                     .border(1.5.dp, AppColors.Panel, CircleShape),
                 contentAlignment = Alignment.Center,
             ) { Text(m.login.take(1).uppercase(), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+            }
         }
     }
 }
@@ -174,11 +178,14 @@ internal fun ClubNotePage() {
                 val who = note.reacts[kind].orEmpty()
                 val mine = me != null && me in who
                 val shape = appCorner(14)
+                val bg by androidx.compose.animation.animateColorAsState(if (mine) pair.second.copy(alpha = 0.22f) else AppColors.Line.copy(alpha = 0.4f), Motion.tween(220), label = "react-bg")
+                val edge by androidx.compose.animation.animateColorAsState(if (mine) pair.second.copy(alpha = 0.6f) else AppColors.PanelBorder, Motion.tween(220), label = "react-edge")
                 Row(
                     Modifier.height(36.dp)
+                        .countPop(who.size, listOf(pair.second, AppColors.Accent))
                         .liveClick(shape, sound = FeedbackSound.React, pressedScale = 0.88f) { scope.launch { app.clubs.react(club, note, kind) } }
-                        .background(if (mine) pair.second.copy(alpha = 0.22f) else AppColors.Line.copy(alpha = 0.4f), shape)
-                        .border(1.dp, if (mine) pair.second.copy(alpha = 0.6f) else AppColors.PanelBorder, shape)
+                        .background(bg, shape)
+                        .border(1.dp, edge, shape)
                         .padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -190,8 +197,8 @@ internal fun ClubNotePage() {
         }
         if (note.replies.isNotEmpty()) {
             Column(Modifier.fillMaxWidth().fieldSurface(appCorner(16)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                note.replies.forEach { r ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                note.replies.forEachIndexed { i, r ->
+                    Row(Modifier.riseIn(r.id, i), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         ClubAvatar(r.from, 26.dp)
                         Column(Modifier.weight(1f)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

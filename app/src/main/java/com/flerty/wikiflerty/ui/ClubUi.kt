@@ -252,7 +252,7 @@ private fun MemberRow(m: Clubs.Member, owner: Boolean, mine: Boolean, canKick: B
                 color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Box(Modifier.fillMaxWidth().height(4.dp).clip(appCorner(2)).background(AppColors.Line)) {
-                Box(Modifier.fillMaxWidth(m.p.toFloat().coerceIn(0f, 1f)).height(4.dp).clip(appCorner(2)).background(clubColor(m.login)))
+                Box(Modifier.fillMaxWidth(animatedShare(m.p.toFloat().coerceIn(0f, 1f))).height(4.dp).clip(appCorner(2)).background(clubColor(m.login)))
             }
         }
         Text("${(m.p * 100).roundToInt()}%", color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -421,7 +421,7 @@ private fun MemberStack(cl: Clubs.Club, me: String?, open: Boolean, onToggle: ()
     ) {
         val list = cl.members.sortedByDescending { it.p }
         list.forEachIndexed { i, m ->
-            Box(Modifier.padding(start = if (i == 0) 0.dp else 0.dp).offset(x = (-8 * i).dp)) {
+            Box(Modifier.offset(x = (-8 * i).dp).riseIn(m.login, i)) {
                 Box {
                     ClubAvatar(m.login, 36.dp, ring = m.login == me)
                     val live = m.at > 0 && System.currentTimeMillis() - m.at < 5 * 60_000
@@ -480,7 +480,8 @@ private fun ClubFeed(cl: Clubs.Club, st: Clubs.BookState?, me: String?) {
     Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
         Box(Modifier.width(2.dp).fillMaxHeight().clip(appCorner(1)).background(AppColors.Line))
         Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items.forEach { item ->
+            items.forEachIndexed { index, item ->
+                Box(Modifier.riseIn(item.at.toString() + item.hashCode(), index)) {
                 when (item) {
                     is FeedItem.Ev -> FeedLine(item.e.from, me, when (item.e.kind) {
                         "join" -> tr("присоединился(ась) к клубу")
@@ -490,6 +491,7 @@ private fun ClubFeed(cl: Clubs.Club, st: Clubs.BookState?, me: String?) {
                         FeedLine(item.n.from, me, tr("оставил(а) заметку"), item.at)
                         FeedNote(item.n)
                     }
+                }
                 }
             }
             if (ahead > 0) {
@@ -539,8 +541,8 @@ private fun FeedNote(n: Clubs.Note) {
         val reacts = n.reacts.values.sumOf { it.size }
         if (reacts > 0 || n.replies.isNotEmpty() || long || open) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (reacts > 0) FeedPill(AppIcons.Heart, reacts)
-                if (n.replies.isNotEmpty()) FeedPill(AppIcons.Chat, n.replies.size)
+                if (reacts > 0) Box(Modifier.countPop(reacts, listOf(AppColors.Accent, AppColors.AccentLight))) { FeedPill(AppIcons.Heart, reacts) }
+                if (n.replies.isNotEmpty()) Box(Modifier.countPop(n.replies.size, listOf(AppColors.Accent, AppColors.AccentLight))) { FeedPill(AppIcons.Chat, n.replies.size) }
                 Spacer(Modifier.weight(1f))
                 if (long || open) {
                     Row(

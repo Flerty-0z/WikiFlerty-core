@@ -74,7 +74,7 @@ internal fun CommunityRating(book: Book) {
         if (s != null && s.count > 0) shown[0] = s
         shown[0]?.let { sum ->
             Column(
-                Modifier.fillMaxWidth().fieldSurface(appCorner(18)).padding(vertical = 12.dp),
+                Modifier.fillMaxWidth().sheetReveal().fieldSurface(appCorner(18)).padding(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 SummaryLine(sum, Modifier.padding(horizontal = 14.dp).liveClick(appCorner(12), sound = FeedbackSound.Open, pressedScale = 0.98f) { all = true })
@@ -117,7 +117,7 @@ private fun SummaryLine(sum: Reviews.Summary, modifier: Modifier = Modifier) {
         val max = (sum.dist.maxOrNull() ?: 0).coerceAtLeast(1)
         Row(Modifier.height(22.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             for (i in 0..4) {
-                val f = (sum.dist.getOrElse(i) { 0 }.toFloat() / max).coerceAtLeast(0.14f)
+                val f = animatedShare((sum.dist.getOrElse(i) { 0 }.toFloat() / max).coerceAtLeast(0.14f), 80 * i, 520).coerceAtLeast(0.01f)
                 Box(Modifier.width(6.dp).fillMaxHeight(f).clip(appCorner(2)).background(StarYellow))
             }
         }
@@ -165,7 +165,7 @@ private fun RatingHeader(sum: Reviews.Summary) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("${i + 1}", color = AppColors.Faint, fontSize = 10.sp, modifier = Modifier.width(10.dp))
                     Box(Modifier.weight(1f).height(5.dp).clip(appCorner(3)).background(AppColors.Line)) {
-                        Box(Modifier.fillMaxWidth(sum.dist.getOrElse(i) { 0 }.toFloat() / max).height(5.dp).clip(appCorner(3)).background(StarYellow))
+                        Box(Modifier.fillMaxWidth(animatedShare(sum.dist.getOrElse(i) { 0 }.toFloat() / max, 70 * (4 - i))).height(5.dp).clip(appCorner(3)).background(StarYellow))
                     }
                 }
             }
@@ -227,6 +227,7 @@ private fun ReviewItem(r: Reviews.Review, mine: Boolean, onLike: () -> Unit, onR
             val likeShape = appCorner(12)
             Row(
                 Modifier.height(32.dp)
+                    .countPop(r.likes, listOf(Color(0xFFE88A9A), AppColors.Accent))
                     .liveClick(likeShape, sound = FeedbackSound.React, pressedScale = 0.9f, enabled = !mine, onClick = onLike)
                     .background(if (r.liked) Color(0xFFE88A9A).copy(alpha = 0.2f) else Color.Transparent, likeShape)
                     .border(1.dp, if (r.liked) Color(0xFFE88A9A).copy(alpha = 0.6f) else AppColors.PanelBorder, likeShape)
@@ -274,6 +275,7 @@ fun ReviewsSheet(book: Book, onDismiss: () -> Unit) {
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items.forEachIndexed { i, r ->
+                        Box(Modifier.riseIn(r.login, i)) {
                         ReviewItem(r, mine = r.login == app.account.state.value.login,
                             onLike = {
                                 scope.launch {
@@ -282,6 +284,7 @@ fun ReviewsSheet(book: Book, onDismiss: () -> Unit) {
                             },
                             onReport = { scope.launch { app.reviews.report(book, r).onSuccess { Toast.makeText(context, tr("Жалоба отправлена"), Toast.LENGTH_SHORT).show() } } },
                         )
+                        }
                     }
                     if (more) {
                         CardButton(tr("Показать ещё"), AppIcons.Plus, Modifier.fillMaxWidth()) {

@@ -683,7 +683,7 @@ private fun FamilyFrame(account: Account, state: Account.State, family: Account.
             }
             AnimatedItems(people, key = { it }) { who ->
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 44.dp).riseIn(who, people.indexOf(who)),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {

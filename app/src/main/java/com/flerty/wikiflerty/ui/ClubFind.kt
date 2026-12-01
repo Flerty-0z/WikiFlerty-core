@@ -192,7 +192,8 @@ internal fun ClubFindSheet(club: Clubs.Club, onOpenBook: (Book) -> Unit, onDismi
                             HintNote(tr("Каталоги сейчас не отвечают — попробуй ещё раз чуть позже"), AppIcons.Alert)
                             CardButton(tr("Повторить поиск"), AppIcons.Search, Modifier.fillMaxWidth()) { attempt++ }
                         }
-                        is Search.Found -> s.hits.forEach { h ->
+                        is Search.Found -> s.hits.forEachIndexed { i, h ->
+                            Box(Modifier.riseIn(h.entry.id, i)) {
                             HitRow(h, busy = busy == h.entry.id, enabled = busy == null) {
                                 val (format, link) = OpdsFormats.sorted(h.entry.files).first()
                                 busy = h.entry.id
@@ -209,6 +210,7 @@ internal fun ClubFindSheet(club: Clubs.Club, onOpenBook: (Book) -> Unit, onDismi
                                     }
                                     busy = null
                                 }
+                            }
                             }
                         }
                     }
