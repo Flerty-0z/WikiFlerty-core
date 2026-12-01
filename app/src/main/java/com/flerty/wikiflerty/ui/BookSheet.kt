@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import androidx.compose.animation.core.VisibilityThreshold
 import com.flerty.wikiflerty.tr
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -132,10 +133,16 @@ fun sheetHeight(): androidx.compose.ui.unit.Dp = (androidx.compose.ui.platform.L
 @Composable
 fun sheetMaxHeight(): androidx.compose.ui.unit.Dp = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.75f).dp
 
-private val SheetResize = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 
 @Composable
-internal fun Modifier.sheetResize(): Modifier = this.animateContentSize(androidx.compose.animation.core.tween(Motion.ms(260), easing = SheetResize))
+internal fun Modifier.sheetResize(): Modifier = this.animateContentSize(
+    if (!Motion.enabled) androidx.compose.animation.core.snap()
+    else androidx.compose.animation.core.spring(
+        dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+        stiffness = (Motion.ms(1000) / 1000f).let { f -> 420f / (f * f).coerceAtLeast(0.05f) },
+        visibilityThreshold = androidx.compose.ui.unit.IntSize.VisibilityThreshold,
+    ),
+)
 
 @Composable
 private fun SheetStack(pages: SheetPages, max: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {

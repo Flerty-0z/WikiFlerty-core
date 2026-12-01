@@ -310,7 +310,7 @@ private fun ScanRow(looking: String?, onClick: () -> Unit) {
             }
         }
         Column(Modifier.weight(1f)) {
-            Text(if (looking != null) tr("Ищу книгу…") else tr("Заполнить по штрихкоду"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(if (looking != null) tr("Ищу книгу…") else tr("Штрихкод"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text(looking?.let { "ISBN $it" } ?: tr("Всё сразу за секунду"), color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1)
         }
         Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
