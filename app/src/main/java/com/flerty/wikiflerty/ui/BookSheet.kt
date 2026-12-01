@@ -848,7 +848,8 @@ fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismi
     AppSheet(onDismiss, title = tr("Вид и сортировка")) {
         val close = sheetClose(onDismiss)
         TabbedFrame(tr("Сортировка"), icon = AppIcons.Sort) {
-            Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(vertical = 10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LibrarySort.entries.chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         pair.forEach { sort ->
@@ -877,17 +878,34 @@ fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismi
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
-                val names = prefs.sort == LibrarySort.Title || prefs.sort == LibrarySort.Author || prefs.sort == LibrarySort.Series
-                androidx.compose.animation.AnimatedVisibility(prefs.sort != LibrarySort.Manual, enter = androidx.compose.animation.fadeIn(Motion.tween(200)), exit = androidx.compose.animation.fadeOut(Motion.tween(140))) {
-                    val options = when {
-                        names -> listOf(tr("А → Я"), tr("Я → А"))
-                        prefs.sort == LibrarySort.Progress -> listOf(tr("Больше"), tr("Меньше"))
-                        else -> listOf(tr("Сначала новые"), tr("Сначала старые"))
+                }
+                val shownSort = remember { arrayOf(prefs.sort.takeIf { it != LibrarySort.Manual } ?: LibrarySort.Recent) }
+                if (prefs.sort != LibrarySort.Manual) shownSort[0] = prefs.sort
+                Unfold(prefs.sort != LibrarySort.Manual) {
+                    val sort = shownSort[0]
+                    val names = sort == LibrarySort.Title || sort == LibrarySort.Author || sort == LibrarySort.Series
+                    val kind = when {
+                        names -> 0
+                        sort == LibrarySort.Progress -> 1
+                        else -> 2
                     }
-                    val first = if (names) !prefs.descending else prefs.descending
-                    SettingSegmented(null, options, if (first) 0 else 1) { i ->
-                        val wantFirst = i == 0
-                        app.libraryPrefs.update { it.copy(descending = if (names) !wantFirst else wantFirst) }
+                    androidx.compose.animation.AnimatedContent(
+                        kind,
+                        modifier = Modifier.padding(top = 8.dp),
+                        transitionSpec = { androidx.compose.animation.fadeIn(Motion.tween(220, 60)) togetherWith androidx.compose.animation.fadeOut(Motion.tween(140)) },
+                        label = "sort-order",
+                    ) { k ->
+                        val options = when (k) {
+                            0 -> listOf(tr("А → Я"), tr("Я → А"))
+                            1 -> listOf(tr("Больше"), tr("Меньше"))
+                            else -> listOf(tr("Сначала новые"), tr("Сначала старые"))
+                        }
+                        val alpha = k == 0
+                        val first = if (alpha) !prefs.descending else prefs.descending
+                        SettingSegmented(null, options, if (first) 0 else 1) { i ->
+                            val wantFirst = i == 0
+                            app.libraryPrefs.update { it.copy(descending = if (alpha) !wantFirst else wantFirst) }
+                        }
                     }
                 }
             }
