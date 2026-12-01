@@ -529,7 +529,7 @@ private fun PlanSheet(account: Account, state: Account.State, onDismiss: () -> U
     AppSheet(onDismiss = onDismiss, title = tr("Больше места"), smoothResize = false) {
         val close = sheetClose(onDismiss)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            PlanCompare(state, picked) { picked = it }
+            PlanCompare(state, picked)
             SettingSegmented(null, listOf(tr("Ежемесячно"), tr("Ежегодно")), if (year) 1 else 0) { year = it == 1 }
             offers.forEach { o ->
                 val shape = appCorner(18)
@@ -799,45 +799,72 @@ private fun EmailSheet(account: Account, state: Account.State, onDismiss: () -> 
 }
 
 @Composable
-private fun PlanCompare(state: Account.State, picked: String, onPick: (String) -> Unit) {
-    val cols = listOf("free" to tr("Бесплатно"), "plus" to tr("Облако+"), "plus2" to tr("Облако++"), "family" to tr("Семья"))
-    val free = cloudSize(state.base.takeIf { it > 0 } ?: (50L shl 20))
-    val rows: List<Triple<androidx.compose.ui.graphics.vector.ImageVector, String, List<String>>> = listOf(
-        Triple(AppIcons.Cloud, tr("Место"), listOf(free, tr("5 ГБ"), tr("15 ГБ"), tr("30 ГБ"))),
-        Triple(AppIcons.Person, tr("Читателей"), listOf("1", "1", "1", "4")),
-        Triple(AppIcons.People, tr("Свои клубы"), listOf("2", "∞", "∞", "∞")),
-        Triple(AppIcons.Calendar, tr("Копии данных"), listOf("3", tr("30 дн."), tr("90 дн."), tr("90 дн."))),
-        Triple(AppIcons.Headphones, tr("Аудиокниги в облаке"), listOf("—", "✓", "✓", "✓")),
-        Triple(AppIcons.HeartFilled, tr("Значок поддержки"), listOf("—", "✓", "✓", "✓")),
-        Triple(AppIcons.Book, tr("Всё для чтения"), listOf("✓", "✓", "✓", "✓")),
+private fun PlanCompare(state: Account.State, picked: String) {
+    val now = System.currentTimeMillis()
+    val current = when {
+        state.until > now && state.plan in setOf("plus", "plus2", "family") -> state.plan
+        state.family?.active == true -> "family"
+        else -> "free"
+    }
+    val base = cloudSize(state.base.takeIf { it > 0 } ?: (50L shl 20))
+    fun space(id: String) = when (id) {
+        "plus" -> tr("5 ГБ")
+        "plus2" -> tr("15 ГБ")
+        "family" -> tr("30 ГБ")
+        else -> base
+    }
+    fun copies(id: String) = when (id) {
+        "free" -> "3"
+        "plus" -> tr("30 дн")
+        else -> tr("90 дн")
+    }
+    fun paid(id: String) = if (id == "free") "—" else "✓"
+    val nowSpace = if (current == "free" || state.limit <= 0) space(current) else cloudSize(state.limit)
+    val rows: List<Triple<androidx.compose.ui.graphics.vector.ImageVector, String, Pair<String, String>>> = listOf(
+        Triple(AppIcons.Cloud, tr("Место"), nowSpace to space(picked)),
+        Triple(AppIcons.People, tr("Свои клубы"), (if (current == "free") "2" else "∞") to (if (picked == "free") "2" else "∞")),
+        Triple(AppIcons.Calendar, tr("Копии данных"), copies(current) to copies(picked)),
+        Triple(AppIcons.Headphones, tr("Аудио в облаке"), paid(current) to paid(picked)),
+        Triple(AppIcons.HeartFilled, tr("Значок"), paid(current) to paid(picked)),
+        Triple(AppIcons.Person, tr("Читателей"), (if (current == "family") "4" else "1") to (if (picked == "family") "4" else "1")),
+        Triple(AppIcons.Book, tr("Всё для чтения"), "✓" to "✓"),
     )
-    TabbedFrame(tr("Что входит"), icon = AppIcons.Check) {
-        Column(Modifier.padding(vertical = 8.dp)) {
-            Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.weight(1.35f))
-                cols.forEach { (id, title) ->
-                    val on = id == picked
-                    val tint by androidx.compose.animation.animateColorAsState(if (on) AppColors.Accent else AppColors.Muted, Motion.tween(220), label = "cmp-head")
-                    Text(
-                        title, color = tint, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 12.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f).clip(appCorner(8)).liveClick(appCorner(8), sound = FeedbackSound.Plan, pressedScale = 0.94f, enabled = id != "free") { onPick(id) },
-                    )
-                }
-            }
-            rows.forEachIndexed { i, (icon, label, values) ->
+    TabbedFrame(if (picked == current) tr("Что входит") else tr("Что изменится"), icon = AppIcons.Check) {
+        Column(Modifier.padding(vertical = 4.dp)) {
+            rows.forEachIndexed { i, (icon, label, pair) ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.Line.copy(alpha = 0.6f)))
-                Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).riseIn(label, i), verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.weight(1.35f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp))
-                        Text(label, color = AppColors.Text, fontSize = 11.5.sp, lineHeight = 14.sp, maxLines = 2)
-                    }
-                    values.forEachIndexed { k, v ->
-                        val on = cols[k].first == picked
-                        val bg by androidx.compose.animation.animateColorAsState(if (on) AppColors.Accent.copy(alpha = 0.14f) else androidx.compose.ui.graphics.Color.Transparent, Motion.tween(220), label = "cmp-bg")
-                        val fg by androidx.compose.animation.animateColorAsState(if (on) AppColors.Accent else if (v == "—") AppColors.Faint else AppColors.Text, Motion.tween(220), label = "cmp-fg")
-                        Box(Modifier.weight(1f).heightIn(min = 40.dp).background(bg), contentAlignment = Alignment.Center) {
-                            Text(v, color = fg, fontSize = 11.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, maxLines = 1, textAlign = TextAlign.Center)
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 42.dp).riseIn(label, i),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(17.dp))
+                    Text(label, color = AppColors.Text, fontSize = 13.5.sp, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    androidx.compose.animation.AnimatedContent(
+                        pair,
+                        transitionSpec = {
+                            (androidx.compose.animation.fadeIn(Motion.tween(220, 60)) + androidx.compose.animation.slideInVertically(Motion.tween(260)) { it / 3 }) togetherWith
+                                (androidx.compose.animation.fadeOut(Motion.tween(140)) + androidx.compose.animation.slideOutVertically(Motion.tween(200)) { -it / 3 }) using
+                                androidx.compose.animation.SizeTransform(clip = false)
+                        },
+                        contentAlignment = Alignment.CenterEnd,
+                        label = "cmp-value",
+                    ) { (from, to) ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val same = from == to
+                            if (!same) {
+                                Text(from, color = if (from == "—") AppColors.Faint else AppColors.Muted, fontSize = 13.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false)
+                                Icon(AppIcons.Forward, null, tint = AppColors.Accent, modifier = Modifier.size(15.dp))
+                            }
+                            Text(
+                                to,
+                                color = if (same) (if (to == "—") AppColors.Faint else AppColors.Text) else AppColors.Accent,
+                                fontSize = 13.5.sp,
+                                fontWeight = if (same) FontWeight.Normal else FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
                         }
                     }
                 }
