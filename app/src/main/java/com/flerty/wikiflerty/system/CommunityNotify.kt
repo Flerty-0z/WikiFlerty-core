@@ -55,12 +55,12 @@ object CommunityNotify {
         }
         val top = fresh.maxBy { it.id }
         val open = Intent(context, MainActivity::class.java).setAction(ACTION_OPEN).putExtra(EXTRA_ROOM, top.room)
-        if (top.room.startsWith("b:") && top.title.isNotBlank()) open.putExtra("title", top.title)
+        if ((top.room.startsWith("b:") || top.room.startsWith("club:")) && top.title.isNotBlank()) open.putExtra("title", top.title)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val tap = PendingIntent.getActivity(context, REQUEST + 1, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val title = if (fresh.size == 1) tr("{0} ответил(а) тебе", top.from) else tr("Ответов тебе: {0}", fresh.size)
+        val title = if (top.room.startsWith("club:")) tr("{0} · читаем вместе", top.from) else if (fresh.size == 1) tr("{0} ответил(а) тебе", top.from) else tr("Ответов тебе: {0}", fresh.size)
         val where = top.title.ifBlank { "" }
-        val text = (if (where.isNotBlank()) "«$where» · " else "") + top.text
+        val text = (if (where.isNotBlank()) "«$where» · " else "") + tr(top.text)
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notify_book)
             .setContentTitle(title)

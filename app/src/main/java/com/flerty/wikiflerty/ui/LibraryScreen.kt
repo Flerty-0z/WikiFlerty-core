@@ -332,6 +332,13 @@ fun LibraryScreen(
     val stats by app.stats.days.collectAsStateWithLifecycle()
     val todayMs = stats[LocalDate.now().toString()]?.values?.sumOf { it.ms } ?: 0L
     val longPress = { book: Book -> menuBookId = book.id }
+    LaunchedEffect(ClubNav.pendingTitle, books) {
+        val title = ClubNav.pendingTitle ?: return@LaunchedEffect
+        val book = books.firstOrNull { it.title.equals(title, ignoreCase = true) } ?: return@LaunchedEffect
+        ClubNav.pendingTitle = null
+        ClubNav.autoOpen = true
+        menuBookId = book.id
+    }
     val goalText = if (prefs.dailyGoalMinutes > 0) tr("Сегодня {0}/{1} мин", todayMs / 60_000, prefs.dailyGoalMinutes) else null
 
     val counts = remember(filters, books) { filters.associate { f -> f.id to books.count(f.matches) } }
@@ -398,6 +405,7 @@ fun LibraryScreen(
                 ContinueStrip(b, viewModel.coverFile(b), prefs.progressInPages, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { open(b) }
             }
         }
+        if (app.account.available) ClubInvites { b -> menuBookId = b.id }
         val lastSequel = remember { arrayOfNulls<Pair<Book, com.flerty.wikiflerty.data.BookSeries>>(1) }
         if (sequel != null) lastSequel[0] = sequel
         androidx.compose.animation.AnimatedVisibility(

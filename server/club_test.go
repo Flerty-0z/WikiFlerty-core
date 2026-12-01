@@ -1,0 +1,93 @@
+package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestClubs(t *testing.T) {
+	fs := fakeS3()
+	defer fs.Close()
+	s3 := &S3{Host: strings.TrimPrefix(fs.URL, "https://"), Region: "ru-3", Access: "a", Secret: "b", Client: fs.Client()}
+	st, _ := NewStore(s3)
+	app := &App{presence: &Presence{seen: map[string]time.Time{}}, st: st, pending: map[string]map[string]*pendingUpload{}, limiter: &Limiter{hits: map[string][]time.Time{}, fails: map[string][]time.Time{}}}
+	app.chat = NewChat(s3, nil)
+	srv := httptest.NewServer(http.HandlerFunc(app.route))
+	defer srv.Close()
+	users := map[string]*client{}
+	for _, l := range []string{"anna", "boris", "vera"} {
+		c := &client{t: t, srv: srv}
+		_, out := c.call("/v1/register", map[string]any{"login": l, "password": "secret123", "sync": "ABCDE-FGHJK-MNPQR"})
+		c.token = out["token"].(string)
+		users[l] = c
+	}
+	a, b, v := users["anna"], users["boris"], users["vera"]
+	code, out := a.call("/v1/chat/club/create", map[string]any{"key": "b:0011223344556677", "title": "Мастер и Маргарита", "author": "Булгаков"})
+	if code != 200 {
+		t.Fatal(code, out)
+	}
+	id := out["club"].(map[string]any)["id"].(string)
+	if code, out = a.call("/v1/chat/club/invite", map[string]any{"club": id, "login": "nobody"}); code != 404 {
+		t.Fatal("unknown login", code, out)
+	}
+	if code, out = a.call("/v1/chat/club/invite", map[string]any{"club": id, "login": "Boris"}); code != 200 {
+		t.Fatal(code, out)
+	}
+	_, out = b.call("/v1/chat/club/list", map[string]any{})
+	if len(out["invites"].([]any)) != 1 {
+		t.Fatal("invite missing", out)
+	}
+	if code, out = b.call("/v1/chat/club/state", map[string]any{"club": id}); code != 403 {
+		t.Fatal("state before accept", code)
+	}
+	if code, out = b.call("/v1/chat/club/answer", map[string]any{"club": id, "on": true}); code != 200 || len(out["clubs"].([]any)) != 1 {
+		t.Fatal(code, out)
+	}
+	a.call("/v1/chat/club/progress", map[string]any{"club": id, "p": 0.1, "ch": 1, "chTitle": "Первая"})
+	a.call("/v1/chat/club/progress", map[string]any{"club": id, "p": 0.4, "ch": 5, "chTitle": "Пятая"})
+	b.call("/v1/chat/club/progress", map[string]any{"club": id, "p": 0.12, "ch": 1, "chTitle": "Первая"})
+	code, out = a.call("/v1/chat/club/note", map[string]any{"club": id, "ref": "n1", "ch": 5, "p": 0.4, "loc": "{}", "excerpt": "Рукописи не горят", "text": "Главная фраза"})
+	if code != 200 {
+		t.Fatal(code, out)
+	}
+	noteID := out["note"].(map[string]any)["id"]
+	a.call("/v1/chat/club/note", map[string]any{"club": id, "ref": "n2", "ch": 1, "p": 0.1, "excerpt": "Никогда не разговаривайте с неизвестными"})
+	_, out = b.call("/v1/chat/club/state", map[string]any{"club": id})
+	if n := len(out["notes"].([]any)); n != 1 {
+		t.Fatal("spoiler filter", n, out)
+	}
+	if l := out["locked"].([]any); len(l) != 1 {
+		t.Fatal("locked", l)
+	}
+	if code, out = b.call("/v1/chat/club/react", map[string]any{"club": id, "id": noteID, "kind": "heart"}); code != 200 {
+		t.Fatal(code, out)
+	}
+	if code, out = b.call("/v1/chat/club/reply", map[string]any{"club": id, "id": noteID, "text": "Согласен!"}); code != 200 {
+		t.Fatal(code, out)
+	}
+	if len(out["note"].(map[string]any)["replies"].([]any)) != 1 {
+		t.Fatal("reply", out)
+	}
+	_, out = a.call("/v1/chat/state", map[string]any{"mention": 0})
+	ms := out["me"].(map[string]any)["mentions"].([]any)
+	if len(ms) == 0 || !strings.HasPrefix(ms[len(ms)-1].(map[string]any)["room"].(string), "club:") {
+		t.Fatal("club mention", ms)
+	}
+	a.call("/v1/chat/club/invite", map[string]any{"club": id, "login": "vera"})
+	v.call("/v1/chat/club/answer", map[string]any{"club": id, "on": false})
+	_, out = v.call("/v1/chat/club/list", map[string]any{})
+	if len(out["invites"].([]any)) != 0 || len(out["clubs"].([]any)) != 0 {
+		t.Fatal("decline", out)
+	}
+	a.call("/v1/chat/club/leave", map[string]any{"club": id})
+	_, out = b.call("/v1/chat/club/state", map[string]any{"club": id})
+	if out["owner"] != "boris" {
+		t.Fatal("owner pass", out["owner"])
+	}
+	if code, _ = b.call("/v1/chat/club/note", map[string]any{"club": id, "text": "заходите на http://spam.example"}); code == 200 {
+		t.Fatal("link filter")
+	}
+}

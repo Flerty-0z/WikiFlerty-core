@@ -604,6 +604,8 @@ fun NoteEditor(
             }
         }
 
+        ClubNoteToggle(draft.id)
+
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val shape = appCorner(16)
             val id = draft.id

@@ -748,6 +748,8 @@ private fun ColumnScope.BookMainContent(
         }
     }
 
+    if (app.account.available && !book.paper) ClubRow(book)
+
     if (!inReader) DeleteRow(tr("Удалить с телефона"), onDelete)
 }
 

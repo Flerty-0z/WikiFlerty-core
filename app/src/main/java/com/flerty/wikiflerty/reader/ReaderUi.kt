@@ -170,6 +170,7 @@ enum class ReaderSheet(val title: String, val depth: Int) {
     Dual(tr("Двуязычное"), 1),
     Listen(tr("Чтение вслух"), 1),
     Profiles(tr("Профили чтения"), 1),
+    ClubNote(tr("Заметка клуба"), 0),
     Fonts(tr("Шрифт"), 2),
     Notes(tr("Заметки"), 0),
     Bookmarks(tr("Закладки"), 0),
@@ -1526,13 +1527,16 @@ internal fun TopPanel(
                     Modifier.size(34.dp).liveClick(CircleShape, sound = FeedbackSound.Page, pressedScale = 0.85f) { onChapter(-1) },
                     contentAlignment = Alignment.Center,
                 ) { Icon(AppIcons.SkipPrev, tr("Прошлая глава"), tint = AppColors.Muted, modifier = Modifier.size(17.dp)) }
-                SeekBar(
-                    progression = progression,
-                    onPreview = { preview = it },
-                    onSeek = onSeek,
-                    marks = marks.filter { it.item.depth == 0 }.map { it.at },
-                    modifier = Modifier.weight(1f),
-                )
+                Box(Modifier.weight(1f)) {
+                    SeekBar(
+                        progression = progression,
+                        onPreview = { preview = it },
+                        onSeek = onSeek,
+                        marks = marks.filter { it.item.depth == 0 }.map { it.at },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    ClubMarks(Modifier.fillMaxWidth().align(Alignment.Center))
+                }
                 Box(
                     Modifier.size(34.dp).liveClick(CircleShape, sound = FeedbackSound.Page, pressedScale = 0.85f) { onChapter(1) },
                     contentAlignment = Alignment.Center,
@@ -2028,6 +2032,7 @@ private fun SheetContent(
                 when (sheet) {
                     ReaderSheet.Options -> OptionsHome(onOpen)
                     ReaderSheet.Profiles -> ProfilesPage()
+                    ReaderSheet.ClubNote -> ClubNotePage()
                     ReaderSheet.Text -> OptionFrame { TextOptions(settings, fonts, onSettingsChange, onOpen) }
                     ReaderSheet.Scroll -> OptionFrame { ScrollOptions(settings, onSettingsChange, auto.onStart, auto.onSpeed, comicMode = comicMode, onComicMode = onComicMode) }
                     ReaderSheet.Theme -> OptionFrame { ThemeOptions(settings, onSettingsChange) }

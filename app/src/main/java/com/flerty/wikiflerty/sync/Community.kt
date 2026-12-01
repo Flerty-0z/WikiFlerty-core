@@ -187,7 +187,7 @@ class Community(private val app: App) {
                 muted = m.optLong("muted"),
                 banned = m.optBoolean("banned"),
                 why = m.optString("why"),
-                mentions = m.optJSONArray("mentions").objects().map { Mention(it.optLong("id"), it.optString("room"), it.optString("from"), it.optString("text"), it.optLong("at"), com.flerty.wikiflerty.tr(it.optString("title"))) },
+                mentions = m.optJSONArray("mentions").objects().filterNot { it.optString("room").startsWith("club:") }.map { Mention(it.optLong("id"), it.optString("room"), it.optString("from"), it.optString("text"), it.optLong("at"), com.flerty.wikiflerty.tr(it.optString("title"))) },
                 reports = m.optInt("reports"),
                 rights = m.optJSONArray("mod").strings(),
             )

@@ -211,6 +211,7 @@ type Chat struct {
 	goal     *ChatGoal
 	ideas    []*ChatIdea
 	ideaDay  map[string]int
+	clubs    map[string]*Club
 }
 
 var bookRoomRe = regexp.MustCompile(`^b:[0-9a-f]{16}$`)
@@ -231,7 +232,7 @@ func NewChat(s3 *S3, notify func(string)) *Chat {
 		s3: s3, rooms: map[string]*chatRoomState{}, members: map[string]*ChatMember{},
 		reports: map[int64]*ChatReport{}, mentions: map[string][]ChatMention{},
 		admins: map[string]bool{}, dirty: map[string]bool{}, recent: map[string]string{}, notify: notify,
-		threads: map[string]*ChatThread{}, starts: map[string]time.Time{}, ideaDay: map[string]int{},
+		threads: map[string]*ChatThread{}, starts: map[string]time.Time{}, ideaDay: map[string]int{}, clubs: map[string]*Club{},
 		goal: &ChatGoal{Target: 100000, Readers: map[string]int{}, Today: map[string]int{}},
 	}
 	admins := os.Getenv("CHAT_ADMINS")
@@ -260,6 +261,10 @@ func NewChat(s3 *S3, notify func(string)) *Chat {
 	c.loadJSON("chat/threads.json", &c.threads)
 	c.loadJSON("chat/goal.json", c.goal)
 	c.loadJSON("chat/ideas.json", &c.ideas)
+	c.loadJSON("chat/clubs.json", &c.clubs)
+	if c.clubs == nil {
+		c.clubs = map[string]*Club{}
+	}
 	if c.threads == nil {
 		c.threads = map[string]*ChatThread{}
 	}
@@ -432,6 +437,8 @@ func (c *Chat) Flush() {
 			v = c.goal
 		case "ideas":
 			v = c.ideas
+		case "clubs":
+			v = c.clubs
 		}
 		b, _ := json.Marshal(v)
 		puts["chat/"+key+".json"] = b
@@ -680,6 +687,13 @@ type chatReq struct {
 	Status  string      `json:"status"`
 	Target  int         `json:"target"`
 	Rights  []string    `json:"rights"`
+	Club    string      `json:"club"`
+	Key     string      `json:"key"`
+	P       float64     `json:"p"`
+	Loc     string      `json:"loc"`
+	Excerpt string      `json:"excerpt"`
+	Color   string      `json:"color"`
+	Ref     string      `json:"ref"`
 }
 
 var reactKinds = map[string]bool{"heart": true, "flame": true, "thumb": true, "smile": true, "mark": true}
@@ -709,6 +723,16 @@ func (a *App) chatRoute(w http.ResponseWriter, r *http.Request, ip string) {
 		viewer = "g:" + ip + ":" + clip(b.Viewer, 40)
 	}
 	op := strings.TrimPrefix(r.URL.Path, "/v1/chat/")
+	if op == "club/invite" {
+		target := strings.ToLower(strings.TrimSpace(b.Login))
+		a.st.mu.Lock()
+		_, ok := a.st.users[target]
+		a.st.mu.Unlock()
+		if !ok {
+			reply(w, 404, map[string]string{"error": "login", "message": "Такого читателя нет"})
+			return
+		}
+	}
 	if op == "poll" {
 		a.chatPoll(w, r, &b, viewer, login)
 		return
@@ -836,6 +860,9 @@ func (c *Chat) handle(op string, b *chatReq, login, viewer string, now time.Time
 		return c.goalAdd(b, login, now)
 	case "idea":
 		return c.ideaOp(b, login, now)
+	}
+	if strings.HasPrefix(op, "club/") {
+		return c.clubOp(strings.TrimPrefix(op, "club/"), b, login, now)
 	}
 	return nil, fail(404, "not_found", "Неизвестный запрос")
 }
@@ -1397,8 +1424,21 @@ func (c *Chat) Forget(login string) {
 	defer c.mu.Unlock()
 	delete(c.members, login)
 	delete(c.mentions, login)
+	for id, cl := range c.clubs {
+		if contains(cl.Members, login) || contains(cl.Invites, login) {
+			cl.Members = without(cl.Members, login)
+			cl.Invites = without(cl.Invites, login)
+			delete(cl.Pos, login)
+			if len(cl.Members) == 0 {
+				delete(c.clubs, id)
+			} else if cl.Owner == login {
+				cl.Owner = cl.Members[0]
+			}
+		}
+	}
 	c.mark("members")
 	c.mark("mentions")
+	c.mark("clubs")
 }
 
 func (c *Chat) checkText(all string) *apiError {

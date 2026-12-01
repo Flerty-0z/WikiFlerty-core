@@ -1,0 +1,190 @@
+package com.flerty.wikiflerty.reader
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.flerty.wikiflerty.App
+import com.flerty.wikiflerty.sync.Clubs
+import com.flerty.wikiflerty.tr
+import com.flerty.wikiflerty.ui.AppColors
+import com.flerty.wikiflerty.ui.AppIcons
+import com.flerty.wikiflerty.ui.ClubAvatar
+import com.flerty.wikiflerty.ui.FeedbackSound
+import com.flerty.wikiflerty.ui.Motion
+import com.flerty.wikiflerty.ui.appCorner
+import com.flerty.wikiflerty.ui.clubColor
+import com.flerty.wikiflerty.ui.fieldSurface
+import com.flerty.wikiflerty.ui.liveClick
+import com.flerty.wikiflerty.ui.sheetReveal
+import kotlinx.coroutines.launch
+
+internal object ClubReaderNav {
+    var club by mutableStateOf<Clubs.Club?>(null)
+    var note by mutableStateOf<Long?>(null)
+    var nextHidden = false
+}
+
+private val ClubReactions: List<Pair<String, Pair<ImageVector, Color>>> = listOf(
+    "heart" to (AppIcons.Heart to Color(0xFFE88A9A)),
+    "flame" to (AppIcons.Fire to Color(0xFFE8A458)),
+    "thumb" to (AppIcons.Thumb to Color(0xFFE0B04A)),
+    "smile" to (AppIcons.Smile to Color(0xFFB9C46A)),
+    "mark" to (AppIcons.Bookmark to Color(0xFF8FB4E0)),
+)
+
+@Composable
+internal fun ClubMarks(modifier: Modifier = Modifier) {
+    val app = LocalContext.current.applicationContext as App
+    val st by app.clubs.open.collectAsStateWithLifecycle()
+    val me = app.clubs.me
+    val others = st?.club?.members.orEmpty().filter { it.login != me && it.at > 0 }
+    if (others.isEmpty()) return
+    BoxWithConstraints(modifier) {
+        val w = maxWidth
+        others.forEach { m ->
+            val x = (w - 14.dp) * m.p.toFloat().coerceIn(0f, 1f)
+            Box(
+                Modifier.offset(x = x, y = (-9).dp).size(14.dp).clip(CircleShape)
+                    .background(clubColor(m.login))
+                    .border(1.5.dp, AppColors.Panel, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Text(m.login.take(1).uppercase(), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+        }
+    }
+}
+
+@Composable
+internal fun ClubNoteToggle(noteId: String?) {
+    val app = LocalContext.current.applicationContext as App
+    val club = ClubReaderNav.club ?: return
+    val hidden by app.clubs.hidden.collectAsStateWithLifecycle()
+    var fresh by remember { mutableStateOf(!ClubReaderNav.nextHidden) }
+    val visible = if (noteId != null) noteId !in hidden else fresh
+    SwitchRow(tr("Видно клубу"), visible, icon = AppIcons.People) { v ->
+        if (noteId != null) app.clubs.setHidden(noteId, !v) else {
+            fresh = v
+            ClubReaderNav.nextHidden = !v
+        }
+    }
+}
+
+private fun ago(at: Long): String {
+    val m = ((System.currentTimeMillis() - at) / 60_000).coerceAtLeast(0)
+    return when {
+        m < 1 -> tr("сейчас")
+        m < 60 -> tr("{0} мин", m)
+        m < 60 * 24 -> tr("{0} ч", m / 60)
+        else -> tr("{0} дн", m / 60 / 24)
+    }
+}
+
+@Composable
+internal fun ClubNotePage() {
+    val context = LocalContext.current
+    val app = context.applicationContext as App
+    val scope = rememberCoroutineScope()
+    val st by app.clubs.open.collectAsStateWithLifecycle()
+    val note = st?.notes?.firstOrNull { it.id == ClubReaderNav.note }
+    val club = st?.club
+    val me = app.clubs.me
+    var replying by remember { mutableStateOf(false) }
+    if (note == null || club == null) {
+        Text(tr("Заметка удалена"), color = AppColors.Faint, fontSize = 14.sp, modifier = Modifier.padding(vertical = 24.dp))
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ClubAvatar(note.from, 40.dp)
+            Column(Modifier.weight(1f)) {
+                Text(note.from, color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(ago(note.at), color = AppColors.Faint, fontSize = 12.sp)
+            }
+        }
+        if (note.excerpt.isNotBlank()) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.width(3.dp).fillMaxHeight().clip(appCorner(2)).background(clubColor(note.from)))
+                Text(note.excerpt, color = AppColors.Text.copy(alpha = 0.85f), fontSize = 14.5.sp, lineHeight = 21.sp, maxLines = 8, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            }
+        }
+        if (note.text.isNotBlank()) {
+            Text(note.text, color = AppColors.Text, fontSize = 15.sp, lineHeight = 22.sp, modifier = Modifier.fillMaxWidth().sheetReveal().fieldSurface(appCorner(16)).padding(14.dp))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ClubReactions.forEach { (kind, pair) ->
+                val who = note.reacts[kind].orEmpty()
+                val mine = me != null && me in who
+                val shape = appCorner(14)
+                Row(
+                    Modifier.height(36.dp)
+                        .liveClick(shape, sound = FeedbackSound.React, pressedScale = 0.88f) { scope.launch { app.clubs.react(club, note, kind) } }
+                        .background(if (mine) pair.second.copy(alpha = 0.22f) else AppColors.Line.copy(alpha = 0.4f), shape)
+                        .border(1.dp, if (mine) pair.second.copy(alpha = 0.6f) else AppColors.PanelBorder, shape)
+                        .padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Icon(pair.first, null, tint = pair.second, modifier = Modifier.size(15.dp))
+                    if (who.isNotEmpty()) Text(who.size.toString(), color = AppColors.Text, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+        if (note.replies.isNotEmpty()) {
+            Column(Modifier.fillMaxWidth().fieldSurface(appCorner(16)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                note.replies.forEach { r ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ClubAvatar(r.from, 26.dp)
+                        Column(Modifier.weight(1f)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(r.from, color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Text(ago(r.at), color = AppColors.Faint, fontSize = 11.sp)
+                            }
+                            Text(r.text, color = AppColors.Text, fontSize = 14.sp, lineHeight = 20.sp)
+                        }
+                    }
+                }
+            }
+        }
+        com.flerty.wikiflerty.ui.CardButton(tr("Ответить"), AppIcons.Reply, Modifier.fillMaxWidth()) { replying = true }
+    }
+    if (replying) {
+        com.flerty.wikiflerty.ui.TextInputSheet(tr("Ответ"), "", tr("Твой ответ…"), onDismiss = { replying = false }, icon = AppIcons.Reply, maxLength = 1000, multiline = true) { text ->
+            if (text.isNotBlank()) scope.launch {
+                app.clubs.reply(club, note, text.trim()).onFailure {
+                    android.widget.Toast.makeText(context, it.message ?: tr("Не получилось"), android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+}
