@@ -113,15 +113,29 @@ enum class NewsTarget { None, Stats, Custom, Library, LibraryView, Guide, Ai, Co
 
 class NewsItem(val group: String, val icon: ImageVector, val title: String, val text: String, val target: NewsTarget = NewsTarget.None, val query: String = "")
 
-const val NewsRelease = 700
+const val NewsRelease = 806
 
 val WhatsNewItems = listOf(
-    NewsItem(tr("Сообщество"), AppIcons.Chat, tr("Чат читателей"), tr("Общий чат читателей в стиле приложения: комнаты, ответы свайпом, реакции, цитаты и карточки книг. Открывается в настройках под «Что нового?»"), NewsTarget.Community),
-    NewsItem(tr("Сообщество"), AppIcons.Timer, tr("Спринт и общая цель"), tr("Читаем вместе 15, 25 или 45 минут, а прочитанные страницы идут в общую цель месяца"), NewsTarget.Community),
-    NewsItem(tr("Сообщество"), AppIcons.Sparkle, tr("Доска идей"), tr("Предлагай, что добавить в приложение, и голосуй за чужие идеи"), NewsTarget.Community),
-    NewsItem(tr("Аудиокниги"), AppIcons.Headphones, tr("Аудиокниги в библиотеке"), tr("Плитками и списком, карточка «Продолжить слушать», а в плеере прогресс волной")),
-    NewsItem(tr("Библиотека"), AppIcons.Tag, tr("Теги"), tr("Обложки книг веером и окно без скачков")),
-    NewsItem(tr("Чтение"), AppIcons.Grid, tr("Меню книги"), tr("Все действия в ⋮ собраны лентой плиток, нажатие на обложку открывает «О книге»")),
+    NewsItem(tr("Облако"), AppIcons.Cloud, tr("Тарифы на год, «Семья» и подарки"), tr("Оплата сразу на год, «Семья» — 30 ГБ на 4 читателей, а тариф можно подарить другу по логину")),
+    NewsItem(tr("Облако"), AppIcons.Heart, tr("Неделя «Облако+» в подарок"), tr("Новым аккаунтам — 7 дней «Облако+». Бесплатное место для новых — 50 МБ, у тех, кто уже с нами, всё как было")),
+    NewsItem(tr("Облако"), AppIcons.Headphones, tr("Аудиокниги в облаке"), tr("На тарифах аудиокнига сохраняется в облако, а место прослушивания общее на всех телефонах")),
+    NewsItem(tr("Облако"), AppIcons.Backup, tr("Облачные копии"), tr("3 копии бесплатно, 30 дней с «Облако+» и 90 дней с «Облако++» и «Семьёй»")),
+    NewsItem(tr("Облако"), AppIcons.At, tr("Почта в аккаунте"), tr("Почта обязательна при регистрации — по коду из письма можно вернуть пароль")),
+    NewsItem(tr("Облако"), AppIcons.Check, tr("Окно тарифов"), tr("Видно, что изменится с выбранным тарифом, а у тех, кто поддержал проект, — значок поддержки")),
+    NewsItem(tr("Чтение"), AppIcons.People, tr("Читаем вместе"), tr("Клубы до 5 друзей: видно, кто где читает, общие заметки на полях, реакции и лента клуба — без спойлеров дальше твоего места")),
+    NewsItem(tr("Чтение"), AppIcons.Star, tr("Оценки и отзывы"), tr("В «О книге» — оценки и короткие отзывы читателей WikiFlerty")),
+    NewsItem(tr("Чтение"), AppIcons.Sliders, tr("Профили чтения"), tr("Наборы настроек чтения, которые переключаются в одно касание или по расписанию")),
+    NewsItem(tr("Чтение"), AppIcons.Translate, tr("Двуязычное чтение"), tr("Оригинал и перевод по абзацам, есть режим «Только перевод»")),
+    NewsItem(tr("Чтение"), AppIcons.Clock, tr("Ранее в книге"), tr("ИИ напомнит, что было до твоего места, а режим «Без спойлеров» не выдаст лишнего")),
+    NewsItem(tr("Чтение"), AppIcons.Comic, tr("Манга и комиксы"), tr("Листание справа налево и лента для вебтунов")),
+    NewsItem(tr("Чтение"), AppIcons.Series, tr("Следующий том"), tr("Следующая книга серии открывается прямо из читалки")),
+    NewsItem(tr("Библиотека"), AppIcons.Globe, tr("Онлайн-каталоги"), tr("Флибуста, Gutenberg и другие OPDS-каталоги: поиск и скачивание прямо на полку")),
+    NewsItem(tr("Библиотека"), AppIcons.Download, tr("Перенос из Moon+ Reader и ReadEra"), tr("Прогресс, выделения, заметки и закладки — по вашим просьбам")),
+    NewsItem(tr("Библиотека"), AppIcons.Grid, tr("Вид и сортировка"), tr("Окно переделано: сортировка плитками и картинки вида"), NewsTarget.LibraryView),
+    NewsItem(tr("Библиотека"), AppIcons.Barcode, tr("Штрихкод и дубликаты"), tr("Бумажную книгу можно добавить по штрихкоду, а дубликаты найти и объединить")),
+    NewsItem(tr("Сообщество"), AppIcons.Bell, tr("Мгновенные уведомления"), tr("Ответы, упоминания и события клуба приходят сразу")),
+    NewsItem(tr("Оформление"), AppIcons.Globe, tr("Английский язык"), tr("Интерфейс приложения теперь есть на английском")),
+    NewsItem(tr("Исправления"), AppIcons.Sparkle, tr("Плавность"), tr("Окна и списки раскрываются без скачков, фикс багов в разных разделах")),
 )
 
 @Composable
@@ -202,6 +216,8 @@ fun WhatsNewSheet(items: List<NewsItem>, onDismiss: () -> Unit, onTarget: (NewsI
                 tr("Библиотека") -> AppIcons.Shelf
                 tr("Чтение") -> AppIcons.Book
                 tr("Оформление") -> AppIcons.Palette
+                tr("Облако") -> AppIcons.Cloud
+                tr("Сообщество") -> AppIcons.Chat
                 else -> AppIcons.Sparkle
             }
             TabbedFrame(group, icon = groupIcon, inset = false) {
