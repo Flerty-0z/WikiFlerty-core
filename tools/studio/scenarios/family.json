@@ -130,6 +130,19 @@
    "text": "planfamily"
   },
   {
+   "do": "tap",
+   "text": "Облако+ · 5",
+   "timeout": 3000,
+   "after": 2000,
+   "optional": true,
+   "mark": "planplus"
+  },
+  {
+   "do": "pause",
+   "ms": 1500,
+   "mark": "shot5b"
+  },
+  {
    "do": "back",
    "after": 1500
   },
