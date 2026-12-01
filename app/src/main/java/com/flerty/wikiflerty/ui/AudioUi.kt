@@ -813,25 +813,55 @@ private fun AudioLink(book: Audiobook, onBack: () -> Unit) {
     val library by app.library.books.collectAsStateWithLifecycle()
     val words = remember(book.title) { book.title.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 } }
     val books = remember(library) { library.filter { !it.paper && !it.isPdf } }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val linked = remember { arrayOfNulls<com.flerty.wikiflerty.audio.Audiobook>(1) }
-        if (book.bookId != null) linked[0] = book
-        Appear(book.bookId != null) { linked[0]?.let { AudioSyncCard(it) } }
-        BookPickList(
-            title = tr("Текст аудиокниги"),
-            books = books,
-            selected = listOfNotNull(book.bookId),
-            onToggle = { b ->
-                if (b.id == book.bookId) {
-                    app.audioSync.clear(book.id)
-                    app.audiobooks.update(book.id) { it.copy(bookId = null) }
-                } else {
-                    if (book.bookId != null) app.audioSync.clear(book.id)
-                    app.audiobooks.update(book.id) { it.copy(bookId = b.id) }
+    val linkedBook = library.firstOrNull { it.id == book.bookId }
+    var picking by remember { mutableStateOf(book.bookId == null) }
+    androidx.compose.animation.AnimatedContent(
+        targetState = picking || linkedBook == null,
+        transitionSpec = {
+            (androidx.compose.animation.fadeIn(Motion.tween(240, 60)) togetherWith androidx.compose.animation.fadeOut(Motion.fade(140)))
+                .using(androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 420f) })
+        },
+        label = "audio-link",
+    ) { pick ->
+        if (pick) {
+            BookPickList(
+                title = tr("Текст аудиокниги"),
+                books = books,
+                selected = listOfNotNull(book.bookId),
+                onToggle = { b ->
+                    if (b.id == book.bookId) {
+                        app.audioSync.clear(book.id)
+                        app.audiobooks.update(book.id) { it.copy(bookId = null) }
+                    } else {
+                        if (book.bookId != null) app.audioSync.clear(book.id)
+                        app.audiobooks.update(book.id) { it.copy(bookId = b.id) }
+                        picking = false
+                    }
+                },
+                sortKey = { b -> -words.count { b.title.lowercase().contains(it) } },
+            )
+        } else {
+            val shown = remember { arrayOfNulls<com.flerty.wikiflerty.data.Book>(1) }
+            if (linkedBook != null) shown[0] = linkedBook
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                shown[0]?.let { b ->
+                    val shape = appCorner(16)
+                    Row(
+                        Modifier.fillMaxWidth().sheetReveal().fieldSurface(shape).padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        BookCover(b.id, 34.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text(b.title, color = AppColors.Text, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (b.author.isNotBlank()) Text(b.author, color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        ActionPill(tr("Сменить"), AppIcons.Link) { picking = true }
+                    }
                 }
-            },
-            sortKey = { b -> -words.count { b.title.lowercase().contains(it) } },
-        )
+                AudioSyncCard(book)
+            }
+        }
     }
 }
 

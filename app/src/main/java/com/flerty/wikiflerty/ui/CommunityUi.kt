@@ -740,9 +740,21 @@ private fun RoomPage(roomId: String, state: Community.State, askRules: () -> Uni
                                             flash = flash == r.msg.id,
                                             onAvatar = { profile = r.msg.login },
                                             onQuote = { id ->
-                                                if (backStack.lastOrNull() != r.msg.id) backStack.add(r.msg.id)
-                                                if (backStack.size > 20) backStack.removeAt(0)
-                                                jumpTo = id
+                                                val idx = rows.indexOfFirst { it is ChatRow.Item && it.msg.id == id }
+                                                val info = list.layoutInfo
+                                                val item = info.visibleItemsInfo.firstOrNull { it.index == idx }
+                                                val onScreen = item != null && item.offset >= info.viewportStartOffset && item.offset + item.size <= info.viewportEndOffset
+                                                if (onScreen) {
+                                                    flash = null
+                                                    scope.launch {
+                                                        delay(24)
+                                                        flash = id
+                                                    }
+                                                } else {
+                                                    if (backStack.lastOrNull() != r.msg.id) backStack.add(r.msg.id)
+                                                    if (backStack.size > 20) backStack.removeAt(0)
+                                                    jumpTo = id
+                                                }
                                             },
                                             onLong = { actions = r.msg },
                                             onSwipe = {
