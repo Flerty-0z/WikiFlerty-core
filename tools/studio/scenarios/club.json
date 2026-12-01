@@ -1,0 +1,275 @@
+{
+ "title": "Читать вместе",
+ "note": "Клуб в карточке книги",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Аккаунт",
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Регистрация",
+   "exact": true,
+   "timeout": 4000,
+   "after": 900
+  },
+  {
+   "do": "tap",
+   "text": "Логин",
+   "exact": true,
+   "timeout": 4000,
+   "after": 600
+  },
+  {
+   "do": "type",
+   "text": "studio_club",
+   "after": 500
+  },
+  {
+   "do": "tap",
+   "text": "Пароль",
+   "exact": true,
+   "timeout": 4000,
+   "after": 600
+  },
+  {
+   "do": "type",
+   "text": "studio-pass-1",
+   "after": 500
+  },
+  {
+   "do": "back",
+   "after": 800
+  },
+  {
+   "do": "tap",
+   "text": "Пароль ещё раз",
+   "exact": true,
+   "timeout": 4000,
+   "after": 600
+  },
+  {
+   "do": "type",
+   "text": "studio-pass-1",
+   "after": 500
+  },
+  {
+   "do": "back",
+   "after": 900
+  },
+  {
+   "do": "tap",
+   "text": "Создать аккаунт",
+   "timeout": 4000,
+   "after": 4000
+  },
+  {
+   "do": "tap",
+   "text": "Я сохранил",
+   "timeout": 8000,
+   "optional": true,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Вход",
+   "exact": true,
+   "timeout": 2000,
+   "optional": true,
+   "after": 800
+  },
+  {
+   "do": "tap",
+   "text": "Логин",
+   "exact": true,
+   "timeout": 2000,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "type",
+   "text": "studio_club",
+   "optional": true,
+   "after": 500
+  },
+  {
+   "do": "tap",
+   "text": "Пароль",
+   "exact": true,
+   "timeout": 2000,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "type",
+   "text": "studio-pass-1",
+   "optional": true,
+   "after": 500
+  },
+  {
+   "do": "tap",
+   "text": "Войти",
+   "exact": true,
+   "timeout": 2000,
+   "optional": true,
+   "after": 4000
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Капитанская дочка",
+   "desc": true,
+   "exact": true,
+   "timeout": 6000,
+   "after": 2200,
+   "region": [
+    0,
+    0.2,
+    1,
+    0.6
+   ]
+  },
+  {
+   "do": "tap",
+   "text": "Читать вместе",
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "row",
+   "scroll": 4
+  },
+  {
+   "do": "dump",
+   "text": "intro"
+  },
+  {
+   "do": "tap",
+   "text": "Создать клуб",
+   "timeout": 4000,
+   "after": 3000,
+   "mark": "create"
+  },
+  {
+   "do": "dump",
+   "text": "invite"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "pause",
+   "ms": 2000,
+   "mark": "club"
+  },
+  {
+   "do": "dump",
+   "text": "club"
+  },
+  {
+   "do": "tap",
+   "text": "Выйти из клуба",
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "leave",
+   "scroll": 2
+  },
+  {
+   "do": "pause",
+   "ms": 1500
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Аккаунт",
+   "timeout": 5000,
+   "after": 2500
+  },
+  {
+   "do": "scrollTo",
+   "text": "Удалить аккаунт",
+   "y": 0.75,
+   "y2": 0.35,
+   "times": 2,
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Удалить аккаунт",
+   "timeout": 4000,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Пароль",
+   "exact": true,
+   "timeout": 4000,
+   "after": 600
+  },
+  {
+   "do": "type",
+   "text": "studio-pass-1",
+   "after": 500
+  },
+  {
+   "do": "back",
+   "after": 900
+  },
+  {
+   "do": "tap",
+   "text": "Удалить навсегда",
+   "timeout": 4000,
+   "after": 5000
+  }
+ ]
+}
