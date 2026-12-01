@@ -22,6 +22,7 @@ type BookRec struct {
 	Ext   string `json:"ext"`
 	At    int64  `json:"at"`
 	Inbox bool   `json:"inbox,omitempty"`
+	Audio bool   `json:"audio,omitempty"`
 }
 
 type User struct {

@@ -52,6 +52,7 @@ type pendingUpload struct {
 	ext     string
 	name    string
 	inbox   bool
+	audio   bool
 	expires time.Time
 }
 
@@ -270,7 +271,7 @@ func (a *App) checkCap() {
 func (a *App) view(u *User) map[string]any {
 	books := []map[string]any{}
 	for fp, b := range u.Books {
-		books = append(books, map[string]any{"fp": fp, "size": b.Size, "name": b.Name, "ext": b.Ext, "at": b.At, "inbox": b.Inbox})
+		books = append(books, map[string]any{"fp": fp, "size": b.Size, "name": b.Name, "ext": b.Ext, "at": b.At, "inbox": b.Inbox, "audio": b.Audio})
 	}
 	now := time.Now()
 	plan, until := u.Plan, int64(0)
@@ -287,7 +288,7 @@ func (a *App) view(u *User) map[string]any {
 		"login": u.Login, "used": u.Used(), "limit": a.quota(u, now), "base": u.Limit, "plan": plan, "until": until,
 		"books": books, "maxFile": maxFile, "created": u.Created, "pay": a.kassa.open(u.Login), "shop": a.kassa != nil && a.kassa.Login != "",
 		"gifts": gifts, "prices": priceList(), "email": maskEmail(u.Email), "mail": a.mailer != nil,
-		"trial": u.Trial && until > 0, "ref": u.Ref != "" && !u.RefDone, "backupKeep": a.backupKeep(u, now),
+		"trial": u.Trial && until > 0, "ref": u.Ref != "" && !u.RefDone, "backupKeep": a.backupKeep(u, now), "audioCloud": a.audioAllowed(u, now),
 	}
 	if u.Email == "" {
 		out["email"] = ""
@@ -496,6 +497,12 @@ func (a *App) handle(r *http.Request, ip string) (any, *apiError) {
 		return a.link(r, u)
 	case "/v1/books/delete":
 		return a.deleteBook(r, u)
+	case "/v1/audio/list":
+		return a.audioList(u)
+	case "/v1/audio/put":
+		return a.audioPut(r, u)
+	case "/v1/audio/delete":
+		return a.audioDelete(r, u)
 	case "/v1/pay/create":
 		return a.payCreate(r, u)
 	case "/v1/family":
@@ -700,6 +707,7 @@ func (a *App) remove(r *http.Request, u *User) (any, *apiError) {
 	for _, b := range u.Backups {
 		a.st.s3.Delete(backupKey(u, b.Day))
 	}
+	a.st.s3.Delete(audioKey(u))
 	for fp, rec := range u.Books {
 		if err := a.st.s3.Delete(bookKey(u, fp, rec.Ext)); err != nil {
 			return nil, fail(503, "storage", "Облако временно недоступно")
@@ -734,6 +742,19 @@ type bookBody struct {
 	Name  string `json:"name"`
 	Ext   string `json:"ext"`
 	Inbox bool   `json:"inbox"`
+	Audio bool   `json:"audio"`
+}
+
+var audioExt = map[string]bool{"mp3": true, "m4a": true, "m4b": true, "aac": true, "ogg": true, "oga": true, "opus": true, "flac": true, "wav": true, "mka": true}
+
+const maxAudio = 1 * gb
+
+func (a *App) audioAllowed(u *User, now time.Time) bool {
+	if _, ok := u.active(now); ok {
+		return true
+	}
+	_, p, ok := a.familyOwner(u, now)
+	return ok && p.Seats > 1
 }
 
 var inboxExt = map[string]bool{"epub": true, "pdf": true, "fb2": true, "fbz": true, "zip": true, "mobi": true, "azw3": true, "azw": true, "prc": true, "docx": true, "odt": true, "rtf": true, "txt": true, "html": true, "htm": true, "md": true, "cbz": true, "cbr": true}
@@ -775,7 +796,14 @@ func (a *App) upload(r *http.Request, u *User) (any, *apiError) {
 		return nil, fail(400, "bad_request", "Неверный запрос")
 	}
 	b.Ext = strings.ToLower(b.Ext)
-	if (!b.Inbox && b.Ext != "epub" && b.Ext != "pdf") || (b.Inbox && !inboxExt[b.Ext]) {
+	if b.Audio {
+		if !audioExt[b.Ext] || b.Inbox {
+			return nil, fail(400, "format", "Этот формат нельзя загрузить в облако")
+		}
+		if !a.audioAllowed(u, time.Now()) {
+			return nil, fail(402, "plan", "Аудиокниги в облаке — с тарифом «Облако+» и выше")
+		}
+	} else if (!b.Inbox && b.Ext != "epub" && b.Ext != "pdf") || (b.Inbox && !inboxExt[b.Ext]) {
 		return nil, fail(400, "format", "Этот формат нельзя загрузить в облако")
 	}
 	if _, ok := u.Books[b.Fp]; ok {
@@ -784,8 +812,11 @@ func (a *App) upload(r *http.Request, u *User) (any, *apiError) {
 	if b.Size <= 0 {
 		return nil, fail(400, "bad_request", "Неверный запрос")
 	}
-	if b.Size > maxFile {
+	if !b.Audio && b.Size > maxFile {
 		return nil, fail(413, "too_big", "Книга больше 200 МБ, в облако её загрузить нельзя")
+	}
+	if b.Audio && b.Size > maxAudio {
+		return nil, fail(413, "too_big", "Файл больше 1 ГБ, в облако его загрузить нельзя")
 	}
 	reserved := a.reserved(u.Login)
 	if u.Used()+reserved+b.Size > a.quota(u, time.Now()) {
@@ -805,7 +836,7 @@ func (a *App) upload(r *http.Request, u *User) (any, *apiError) {
 	if a.pending[u.Login] == nil {
 		a.pending[u.Login] = map[string]*pendingUpload{}
 	}
-	a.pending[u.Login][b.Fp] = &pendingUpload{size: b.Size, ext: b.Ext, name: string(name), inbox: b.Inbox, expires: time.Now().Add(linkLife + 5*time.Minute)}
+	a.pending[u.Login][b.Fp] = &pendingUpload{size: b.Size, ext: b.Ext, name: string(name), inbox: b.Inbox, audio: b.Audio, expires: time.Now().Add(linkLife + 30*time.Minute)}
 	return map[string]any{"url": a.st.s3.Presign("PUT", bookKey(u, b.Fp, b.Ext), linkLife)}, nil
 }
 
@@ -830,13 +861,17 @@ func (a *App) commit(r *http.Request, u *User) (any, *apiError) {
 		return nil, fail(404, "no_upload", "Файл не дошёл до облака, попробуй ещё раз")
 	}
 	magicOK := magicFits(p.ext, head)
-	if size != p.size || size > maxFile || !magicOK {
+	limit := int64(maxFile)
+	if p.audio {
+		limit = maxAudio
+	}
+	if size != p.size || size > limit || !magicOK {
 		a.st.s3.Delete(key)
 		delete(a.pending[u.Login], b.Fp)
 		return nil, fail(400, "format", "Файл повреждён или не похож на книгу")
 	}
 	delete(a.pending[u.Login], b.Fp)
-	u.Books[b.Fp] = &BookRec{Size: size, Name: p.name, Ext: p.ext, At: time.Now().UnixMilli(), Inbox: p.inbox}
+	u.Books[b.Fp] = &BookRec{Size: size, Name: p.name, Ext: p.ext, At: time.Now().UnixMilli(), Inbox: p.inbox, Audio: p.audio}
 	u.UpDay += size
 	if err := a.st.save(u); err != nil {
 		delete(u.Books, b.Fp)
