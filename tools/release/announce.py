@@ -168,6 +168,9 @@ def send(target):
     return None
 
 
+if not send(chat):
+    sys.exit("не отправилось")
+
 CAPTIONS = {"x64": "x64 — для большинства телефонов", "x32": "x32 — для старых телефонов"}
 for arch in ("x64", "x32"):
     path = os.path.join(apk_dir, f"WikiFlerty-{version}-{arch}.apk") if apk_dir else ""
@@ -186,8 +189,6 @@ for arch in ("x64", "x32"):
             print("file retry", arch, e)
         time.sleep(5)
 
-if not send(chat):
-    sys.exit("не отправилось")
 
 channel_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "channel.txt")
 channel = open(channel_file).read().strip() if os.path.exists(channel_file) else ""

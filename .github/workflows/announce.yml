@@ -37,4 +37,4 @@ jobs:
             done
           fi
           ls -la apk
-          python3 tools/release/announce.py tg/chat.txt "${{ inputs.version }}" tools/release/announce.txt apk
+          python3 -u tools/release/announce.py tg/chat.txt "${{ inputs.version }}" tools/release/announce.txt apk

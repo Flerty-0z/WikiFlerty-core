@@ -9,6 +9,8 @@ APP=$(api "https://firebase.googleapis.com/v1beta1/projects/$P/androidApps" | jq
 CFG=$(api "https://firebase.googleapis.com/v1beta1/projects/$P/androidApps/$APP/config" | jq -r '.configFileContents // empty' | base64 -d)
 [ -n "$CFG" ] || { echo "push: no config"; exit 0; }
 KEY=$(echo "$CFG" | jq -r '.client[] | select(.client_info.android_client_info.package_name=="com.flerty.wikiflerty") | .api_key[0].current_key' | head -1)
+echo "::add-mask::$KEY"
+echo "::add-mask::$APP"
 NUM=$(echo "$CFG" | jq -r '.project_info.project_number')
 {
   echo "FCM_APP_ID=$APP"
