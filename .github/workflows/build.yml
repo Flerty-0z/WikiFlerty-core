@@ -83,8 +83,9 @@ jobs:
         continue-on-error: true
         with:
           credentials_json: ${{ secrets.FIREBASE_SA_JSON }}
-          token_format: access_token
-          access_token_scopes: https://www.googleapis.com/auth/cloud-platform
+
+      - uses: google-github-actions/setup-gcloud@v2
+        continue-on-error: true
 
       - name: Push config
         continue-on-error: true
@@ -93,7 +94,8 @@ jobs:
         run: |
           P=$(echo "$SA" | jq -r .project_id 2>/dev/null || true)
           [ -n "$P" ] && echo "::add-mask::$P"
-          bash tools/push/config.sh "${{ steps.gauth.outputs.access_token }}" "$P"
+          T=$(gcloud auth print-access-token 2>/dev/null || true)
+          bash tools/push/config.sh "$T" "$P"
 
       - name: Build
         env:
