@@ -154,6 +154,11 @@ class AudiobookRepository(private val context: Context) {
     }
 
     @Synchronized
+    fun restore(book: Audiobook) {
+        if (find(book.id) != null) return
+        add(book)
+    }
+
     private fun add(book: Audiobook) {
         val list = listOf(book) + _books.value
         _books.value = list

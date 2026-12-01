@@ -40,7 +40,7 @@ class Account(private val app: App) {
         const val DOMAIN = "sync.wikiflerty.ru"
     }
 
-    data class CloudBook(val fp: String, val size: Long, val name: String, val ext: String, val at: Long, val inbox: Boolean = false)
+    data class CloudBook(val fp: String, val size: Long, val name: String, val ext: String, val at: Long, val inbox: Boolean = false, val audio: Boolean = false)
 
     data class Gift(val from: String, val plan: String, val year: Boolean, val at: Long, val days: Int = 0, val ref: Boolean = false)
 
@@ -68,6 +68,8 @@ class Account(private val app: App) {
         val trial: Boolean = false,
         val refPending: Boolean = false,
         val backupKeep: Int = 3,
+        val audioFiles: List<CloudBook> = emptyList(),
+        val audioCloud: Boolean = false,
     ) {
         val signedIn: Boolean get() = login != null
     }
@@ -112,8 +114,9 @@ class Account(private val app: App) {
         val list = j.optJSONArray("books") ?: JSONArray()
         val books = (0 until list.length()).mapNotNull { i ->
             val b = list.optJSONObject(i) ?: return@mapNotNull null
-            CloudBook(b.optString("fp"), b.optLong("size"), b.optString("name"), b.optString("ext"), b.optLong("at"), b.optBoolean("inbox"))
+            CloudBook(b.optString("fp"), b.optLong("size"), b.optString("name"), b.optString("ext"), b.optLong("at"), b.optBoolean("inbox"), b.optBoolean("audio"))
         }.sortedByDescending { it.at }
+        val audioFiles = books.filter { it.audio }
         return base.copy(
             login = j.optString("login").ifBlank { base.login },
             used = j.optLong("used"),
@@ -123,7 +126,9 @@ class Account(private val app: App) {
             base = j.optLong("base"),
             payOn = j.optBoolean("pay"),
             shopOn = j.optBoolean("shop"),
-            books = books,
+            books = books.filterNot { it.audio },
+            audioFiles = audioFiles,
+            audioCloud = j.optBoolean("audioCloud"),
             loaded = true,
             gifts = j.optJSONArray("gifts")?.let { arr ->
                 (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { g -> Gift(g.optString("from"), g.optString("plan"), g.optBoolean("year"), g.optLong("at"), g.optInt("days"), g.optBoolean("ref")) } }
@@ -691,9 +696,49 @@ class Account(private val app: App) {
     private fun upload(book: Book, file: File) {
         val fp = book.fingerprint ?: return
         val ext = if (book.pdf) "pdf" else "epub"
-        val res = call("books/upload", JSONObject().put("fp", fp).put("size", file.length()).put("name", book.title).put("ext", ext))
+        putFile(fp, file, book.title, ext, if (ext == "pdf") "application/pdf" else "application/epub+zip", audio = false)
+    }
+
+    internal fun api(path: String, body: JSONObject = JSONObject()): JSONObject = call(path, body)
+
+    internal fun fetchFile(fp: String, size: Long, target: File, progress: (Long) -> Unit = {}) {
+        val res = call("books/url", JSONObject().put("fp", fp))
+        var got = false
+        if (!relayFirst) {
+            val c = URL(res.getString("url")).openConnection() as HttpURLConnection
+            try {
+                c.connectTimeout = 15_000
+                c.readTimeout = 120_000
+                if (c.responseCode in 200..299) {
+                    c.inputStream.use { input ->
+                        target.outputStream().use { out ->
+                            val buf = ByteArray(64 * 1024)
+                            var total = 0L
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                out.write(buf, 0, n)
+                                total += n
+                                progress(total)
+                            }
+                        }
+                    }
+                    got = target.length() == size
+                }
+            } catch (e: IOException) {
+                got = false
+            } finally {
+                c.disconnect()
+            }
+            if (!got) preferRelay()
+        }
+        if (!got) getRelay(fp, target)
+        if (target.length() != size) throw ServerError("download", tr("Файл скачался не полностью, попробую позже"))
+    }
+
+    internal fun putFile(fp: String, file: File, name: String, ext: String, mime: String, audio: Boolean) {
+        val res = call("books/upload", JSONObject().put("fp", fp).put("size", file.length()).put("name", name).put("ext", ext).put("audio", audio))
         if (res.optBoolean("exists")) return
-        val mime = if (ext == "pdf") "application/pdf" else "application/epub+zip"
         var sent = false
         if (!relayFirst) {
             val c = URL(res.getString("url")).openConnection() as HttpURLConnection

@@ -60,6 +60,8 @@ class App : Application() {
 
     val audiobooks: com.flerty.wikiflerty.audio.AudiobookRepository by lazy { com.flerty.wikiflerty.audio.AudiobookRepository(this) }
 
+    val audioCloud: com.flerty.wikiflerty.sync.AudioCloud by lazy { com.flerty.wikiflerty.sync.AudioCloud(this) }
+
     val audio: com.flerty.wikiflerty.audio.AudioPlayer by lazy { com.flerty.wikiflerty.audio.AudioPlayer(this) }
 
     val audioSync: com.flerty.wikiflerty.audio.AudioSync by lazy { com.flerty.wikiflerty.audio.AudioSync(this) }
@@ -168,8 +170,12 @@ class App : Application() {
         flashcards.onChanged = { sync.flashcardsChanged() }
         account.start()
         com.flerty.wikiflerty.sync.Push.init(this)
+        audioCloud.start()
         appScope.launch {
-            account.state.map { it.login }.distinctUntilChanged().collect { if (it != null) com.flerty.wikiflerty.sync.Push.register(this@App) }
+            account.state.map { it.login }.distinctUntilChanged().collect {
+                if (it != null) com.flerty.wikiflerty.sync.Push.register(this@App)
+                audioCloud.refresh()
+            }
         }
         runCatching { com.flerty.wikiflerty.system.CommunityNotify.schedule(this) }
         runCatching { com.flerty.wikiflerty.system.ReturnNotify.schedule(this) }
