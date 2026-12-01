@@ -176,6 +176,7 @@ class AudioCloud(private val app: App) {
                     }
                     put(book, done)
                     app.account.refresh()
+                    Unit
                 } finally {
                     _busy.value = _busy.value - book.id
                 }
@@ -225,6 +226,7 @@ class AudioCloud(private val app: App) {
                 app.account.api("audio/delete", JSONObject().put("id", id))
                 _remote.value = _remote.value.filterNot { it.id == id }
                 app.account.refresh()
+                Unit
             }
         }
     }
