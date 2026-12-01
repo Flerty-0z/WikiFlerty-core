@@ -814,7 +814,9 @@ private fun AudioLink(book: Audiobook, onBack: () -> Unit) {
     val words = remember(book.title) { book.title.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 } }
     val books = remember(library) { library.filter { !it.paper && !it.isPdf } }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (book.bookId != null) AudioSyncCard(book)
+        val linked = remember { arrayOfNulls<com.flerty.wikiflerty.audio.Audiobook>(1) }
+        if (book.bookId != null) linked[0] = book
+        Appear(book.bookId != null) { linked[0]?.let { AudioSyncCard(it) } }
         BookPickList(
             title = tr("Текст аудиокниги"),
             books = books,

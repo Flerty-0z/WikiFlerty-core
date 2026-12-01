@@ -80,6 +80,12 @@ class Account(private val app: App) {
     private val prefs = app.getSharedPreferences("account", Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(restore())
     val state: StateFlow<State> = _state.asStateFlow()
+    private var demo = false
+
+    fun demo(state: State) {
+        demo = true
+        _state.value = state
+    }
     private val bookLock = Mutex()
     private var bookJob: Job? = null
     private val downloading = MutableStateFlow<Set<String>>(emptySet())
@@ -539,7 +545,7 @@ class Account(private val app: App) {
 
     suspend fun refresh(): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            if (token == null) return@runCatching
+            if (token == null || demo) return@runCatching
             applyAccount(call("me"))
             val code = app.cloud.status.value.code
             if (code == null) {
@@ -585,7 +591,7 @@ class Account(private val app: App) {
     fun skipped(): Set<String> = prefs.getStringSet("skip", emptySet()).orEmpty()
 
     fun poke(delayMs: Long = 2_000) {
-        if (!available || !_state.value.signedIn) return
+        if (!available || !_state.value.signedIn || demo) return
         if (bookJob?.isActive == true) return
         bookJob = app.appScope.launch(Dispatchers.IO) {
             delay(delayMs)

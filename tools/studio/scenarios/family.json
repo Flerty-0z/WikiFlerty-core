@@ -1,0 +1,154 @@
+{
+ "title": "Семья",
+ "note": "Семейный тариф и почта (демо-данные)",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Аккаунт",
+   "timeout": 5000,
+   "after": 3000,
+   "mark": "account"
+  },
+  {
+   "do": "dump",
+   "text": "account"
+  },
+  {
+   "do": "pause",
+   "ms": 1500,
+   "mark": "shot1"
+  },
+  {
+   "do": "scrollTo",
+   "text": "Семья",
+   "y": 0.75,
+   "y2": 0.4,
+   "times": 2,
+   "after": 1500
+  },
+  {
+   "do": "pause",
+   "ms": 2000,
+   "mark": "shot2"
+  },
+  {
+   "do": "dump",
+   "text": "family"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.45,
+   "ms": 800,
+   "after": 1500
+  },
+  {
+   "do": "pause",
+   "ms": 2000,
+   "mark": "shot3"
+  },
+  {
+   "do": "dump",
+   "text": "family2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.3,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 600,
+   "after": 600
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.3,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 600,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Продлить полку",
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "plans"
+  },
+  {
+   "do": "pause",
+   "ms": 1500,
+   "mark": "shot4"
+  },
+  {
+   "do": "dump",
+   "text": "plans"
+  },
+  {
+   "do": "tap",
+   "text": "Семья",
+   "timeout": 3000,
+   "after": 2000,
+   "optional": true,
+   "mark": "planfamily"
+  },
+  {
+   "do": "pause",
+   "ms": 1500,
+   "mark": "shot5"
+  },
+  {
+   "do": "dump",
+   "text": "planfamily"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Добавь почту",
+   "timeout": 3000,
+   "after": 2500,
+   "optional": true,
+   "mark": "mail"
+  },
+  {
+   "do": "pause",
+   "ms": 1500,
+   "mark": "shot6"
+  },
+  {
+   "do": "dump",
+   "text": "mail"
+  }
+ ]
+}

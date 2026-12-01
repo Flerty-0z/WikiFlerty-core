@@ -145,6 +145,7 @@ object Studio {
         com.flerty.wikiflerty.tts.ReadAloud.trace = { line -> log("TTS $line") }
         if (scene == "ttsjump" || scene == "memsoak") (app as App).readerSettings.update { it.copy(ttsEngine = com.flerty.wikiflerty.tts.NeuralVoices.SILENT) }
         if (scene == "community") communityDemo(app as App)
+        if (scene == "family") familyDemo(app as App)
         val memory = scope.launch {
             val rt = Runtime.getRuntime()
             val began = SystemClock.uptimeMillis()
@@ -216,6 +217,18 @@ object Studio {
         val raw = cached ?: runCatching { context.assets.open("studio/scenarios/$id.json").bufferedReader().readText() }.getOrNull() ?: return null
         return Scenario.parse(id, raw)
     }
+}
+
+private fun familyDemo(app: App) {
+    val now = System.currentTimeMillis()
+    val gb = 1L shl 30
+    val family = com.flerty.wikiflerty.sync.Account.Family(owner = "flerty", members = listOf("mama_reads", "danya"), seats = 4, active = true, until = now + 24L * 86_400_000, pool = 30 * gb, used = 7 * gb + 380L * (1L shl 20))
+    app.account.demo(
+        com.flerty.wikiflerty.sync.Account.State(
+            login = "flerty", used = 3 * gb + 120L * (1L shl 20), limit = 30 * gb - 4 * gb, plan = "family", until = now + 24L * 86_400_000,
+            base = 500L * (1L shl 20), payOn = true, shopOn = true, loaded = true, family = family, email = "", mailOn = true,
+        ),
+    )
 }
 
 private fun communityDemo(app: App) {
