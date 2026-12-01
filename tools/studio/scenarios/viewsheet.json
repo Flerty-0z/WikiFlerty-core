@@ -1,0 +1,84 @@
+{
+ "title": "Вид и сортировка",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 5000,
+   "after": 2500,
+   "mark": "sheet"
+  },
+  {
+   "do": "dump",
+   "text": "sheet"
+  },
+  {
+   "do": "tap",
+   "text": "Название",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1800,
+   "mark": "title"
+  },
+  {
+   "do": "tap",
+   "text": "Сетка",
+   "exact": true,
+   "timeout": 3000,
+   "after": 2000,
+   "mark": "grid"
+  },
+  {
+   "do": "dump",
+   "text": "grid"
+  },
+  {
+   "do": "tap",
+   "text": "Список",
+   "exact": true,
+   "timeout": 3000,
+   "after": 2000,
+   "mark": "list"
+  },
+  {
+   "do": "tap",
+   "text": "Полки",
+   "exact": true,
+   "timeout": 3000,
+   "after": 2000,
+   "mark": "shelves"
+  },
+  {
+   "do": "tap",
+   "text": "Недавно",
+   "exact": true,
+   "timeout": 3000,
+   "after": 2000,
+   "mark": "recent"
+  },
+  {
+   "do": "pause",
+   "ms": 3000,
+   "mark": "end"
+  }
+ ]
+}
