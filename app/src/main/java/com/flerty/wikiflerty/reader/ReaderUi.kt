@@ -700,7 +700,12 @@ fun ReaderOverlay(
         }
         val extra = remember(settings.quickButtons) { QuickButton.entries.filter { it.id !in settings.quickButtons && it != QuickButton.Discuss } }
 
-        val topPanel: @Composable () -> Unit = {
+        AnimatedVisibility(
+            visible = state.panelsVisible,
+            enter = fadeIn(Motion.fade(200)) + slideInVertically(Motion.tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { -it },
+            exit = fadeOut(Motion.fade(200)) + slideOutVertically(Motion.tween(240, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { -it },
+            modifier = Modifier.align(Alignment.TopCenter).onGloballyPositioned { state.topPanelBottom = it.boundsInWindow().bottom },
+        ) {
             TopPanel(
                 title = title,
                 cover = cover,
@@ -734,7 +739,13 @@ fun ReaderOverlay(
                 onQuick = quick,
             )
         }
-        val bottomPanel: @Composable () -> Unit = {
+
+        AnimatedVisibility(
+            visible = state.panelsVisible && state.sheet == null,
+            enter = fadeIn(Motion.fade(220)) + slideInVertically(Motion.tween(260)) { it / 2 },
+            exit = fadeOut(Motion.fade(180)) + slideOutVertically(Motion.tween(220)) { it / 2 },
+            modifier = Modifier.align(Alignment.BottomCenter).onGloballyPositioned { state.bottomPanelTop = it.boundsInWindow().top },
+        ) {
             BottomPanel(
                 buttons = settings.quickButtons.mapNotNull { QuickButton.of(it) },
                 onButton = quick,
@@ -744,28 +755,6 @@ fun ReaderOverlay(
                 },
                 bottom = panelGap,
             )
-        }
-        com.flerty.wikiflerty.ui.WarmUp(Unit, 2000) {
-            topPanel()
-            bottomPanel()
-        }
-
-        AnimatedVisibility(
-            visible = state.panelsVisible,
-            enter = fadeIn(Motion.fade(200)) + slideInVertically(Motion.tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { -it },
-            exit = fadeOut(Motion.fade(200)) + slideOutVertically(Motion.tween(240, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { -it },
-            modifier = Modifier.align(Alignment.TopCenter).onGloballyPositioned { state.topPanelBottom = it.boundsInWindow().bottom },
-        ) {
-            topPanel()
-        }
-
-        AnimatedVisibility(
-            visible = state.panelsVisible && state.sheet == null,
-            enter = fadeIn(Motion.fade(220)) + slideInVertically(Motion.tween(260)) { it / 2 },
-            exit = fadeOut(Motion.fade(180)) + slideOutVertically(Motion.tween(220)) { it / 2 },
-            modifier = Modifier.align(Alignment.BottomCenter).onGloballyPositioned { state.bottomPanelTop = it.boundsInWindow().top },
-        ) {
-            bottomPanel()
         }
 
         AnimatedVisibility(
