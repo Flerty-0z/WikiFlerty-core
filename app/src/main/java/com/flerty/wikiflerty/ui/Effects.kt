@@ -14,7 +14,6 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -479,58 +478,21 @@ fun <T> Morph(
 @Composable
 fun throttledClock(animated: Boolean, wrapSeconds: Int, shelf: Boolean = false): androidx.compose.runtime.State<Float> {
     val wrap = wrapSeconds * 1000L
-    val live = animated && Motion.enabled
-    if (live) {
-        val scope = androidx.compose.runtime.rememberCoroutineScope()
-        androidx.compose.runtime.DisposableEffect(scope) {
-            ClockTicker.enter(scope)
-            onDispose { ClockTicker.leave(scope) }
-        }
-    }
-    return remember<androidx.compose.runtime.State<Float>>(wrap, shelf, live) {
-        if (!live) androidx.compose.runtime.mutableFloatStateOf(if (shelf) SharedClock.shelfSeconds(wrap) else SharedClock.seconds(wrap))
-        else androidx.compose.runtime.derivedStateOf { ((if (shelf) ClockTicker.shelf.longValue else ClockTicker.global.longValue) % wrap) / 1000f }
-    }
-}
-
-object ClockTicker {
-    val global = androidx.compose.runtime.mutableLongStateOf(SharedClock.millis())
-    val shelf = androidx.compose.runtime.mutableLongStateOf(SharedClock.shelfMillis())
-    private val users = ArrayList<kotlinx.coroutines.CoroutineScope>()
-    private var owner: kotlinx.coroutines.CoroutineScope? = null
-    private var job: kotlinx.coroutines.Job? = null
-
-    fun enter(scope: kotlinx.coroutines.CoroutineScope) {
-        users += scope
-        if (job == null) start(scope)
-    }
-
-    fun leave(scope: kotlinx.coroutines.CoroutineScope) {
-        users -= scope
-        if (owner === scope) {
-            job?.cancel()
-            job = null
-            owner = null
-            users.lastOrNull()?.let { start(it) }
-        }
-    }
-
-    private fun tick() {
-        if (!SharedClock.held) shelf.longValue = SharedClock.shelfMillis()
-        if (!SharedClock.covered) global.longValue = SharedClock.millis()
-    }
-
-    private fun start(scope: kotlinx.coroutines.CoroutineScope) {
-        owner = scope
-        tick()
-        job = scope.launch {
+    val time = remember(wrapSeconds, shelf) { androidx.compose.runtime.mutableFloatStateOf(if (shelf) SharedClock.shelfSeconds(wrap) else SharedClock.seconds(wrap)) }
+    if (animated && Motion.enabled) {
+        LaunchedEffect(wrapSeconds, shelf) {
             while (true) {
                 kotlinx.coroutines.delay(20)
                 androidx.compose.runtime.withFrameNanos { }
-                tick()
+                if (shelf) {
+                    if (!SharedClock.held) time.floatValue = SharedClock.shelfSeconds(wrap)
+                } else if (!SharedClock.covered) {
+                    time.floatValue = SharedClock.seconds(wrap)
+                }
             }
         }
     }
+    return time
 }
 
 private class ClockPause(start: Long) {
@@ -594,8 +556,6 @@ object SharedClock {
         global.release()
         shelf.release()
     }
-
-    fun millis(): Long = global.millis()
 
     fun seconds(wrapMs: Long): Float = (global.millis() % wrapMs) / 1000f
 
