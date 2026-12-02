@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
@@ -280,39 +281,24 @@ fun ArrangeTile(onClick: () -> Unit) {
     androidx.compose.foundation.layout.BoxWithConstraints(
         Modifier
             .fillMaxWidth()
-            .height(96.dp)
             .semantics { contentDescription = label }
             .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onClick)
-            .fieldSurface(shape),
+            .fieldSurface(shape)
+            .padding(top = 10.dp, bottom = 8.dp),
     ) {
         val w = maxWidth.value
-        val shelfY = 96f - 12f
+        val sceneH = 64f
         val bookW = 26f
         val slotW = 34f
+        val gap = 6f
         val start = w * 0.24f
-        Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = 6.dp).padding(bottom = 6.dp).fillMaxWidth().graphicsLayer { scaleY = 0.6f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) }) { Plank(null, false, null) }
-        val books = listOf(start to Color(0xFF2E5A46), start + bookW + 6f + slotW + 6f to Color(0xFF5A2E4A), start + 2 * (bookW + 6f) + slotW + 6f to Color(0xFF7A3B2E))
-        books.forEachIndexed { i, (x, c) ->
-            val h = listOf(46f, 40f, 44f)[i]
-            Box(Modifier.offset(x.dp, (shelfY - h).dp).size(bookW.dp, h.dp).clip(appCorner(3)).background(c))
-        }
-        val slotX = start + bookW + 6f
-        val slot = ((t - 0.5f) / 0.08f).coerceIn(0f, 1f)
-        Box(
-            Modifier.offset(slotX.dp, (shelfY - 42f).dp).size(slotW.dp, 42.dp).drawBehind {
-                drawRoundRect(
-                    accent.copy(alpha = 0.9f * (1f - slot)),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
-                )
-            },
-        )
+        val slotX = start + bookW + gap
         val scale = 0.62f
         val iw = 60f * scale
         val ih = 76f * scale
-        val sx = w * 0.80f; val sy = 6f
-        val ex = slotX + (slotW - iw) / 2f; val ey = shelfY - ih
-        val cx = (sx + ex) / 2f; val cy = -10f
+        val sx = w * 0.80f; val sy = 2f
+        val ex = slotX + (slotW - iw) / 2f; val ey = sceneH - ih
+        val cx = (sx + ex) / 2f; val cy = -6f
         val move = androidx.compose.animation.core.FastOutSlowInEasing.transform((t / 0.5f).coerceIn(0f, 1f))
         val fade = when {
             t < 0.06f -> t / 0.06f
@@ -322,32 +308,55 @@ fun ArrangeTile(onClick: () -> Unit) {
         val u = 1f - move
         val px = u * u * sx + 2 * u * move * cx + move * move * ex
         val py = u * u * sy + 2 * u * move * cy + move * move * ey
-        androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
-            if (t < 0.5f) {
-                val path = androidx.compose.ui.graphics.Path().apply {
-                    moveTo((sx + iw / 2).dp.toPx(), (sy + ih / 2).dp.toPx())
-                    quadraticTo((cx + iw / 2).dp.toPx(), (cy + ih / 2).dp.toPx(), (ex + iw / 2).dp.toPx(), (ey + ih / 2).dp.toPx())
-                }
-                drawPath(path, accent.copy(alpha = 0.7f * fade), style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))))
-            }
-        }
-        Box(
-            Modifier
-                .offset(px.dp, py.dp)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = fade
-                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
-                },
-        ) { ShelfProp(decor, kind) }
+        val slot = ((t - 0.5f) / 0.08f).coerceIn(0f, 1f)
         val lift = if (t < 0.5f) 0f else ((t - 0.5f) / 0.12f).coerceIn(0f, 1f)
-        Icon(
-            AppIcons.Gesture,
-            null,
-            tint = AppColors.Text.copy(alpha = fade * (1f - lift)),
-            modifier = Modifier.offset((px + iw * 0.55f).dp, (py + ih * 0.6f + lift * 10f).dp).size(24.dp),
-        )
+        Column(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().height(sceneH.dp)) {
+                val books = listOf(
+                    Triple(start, 46f, Color(0xFF2E5A46)),
+                    Triple(slotX + slotW + gap, 40f, Color(0xFF5A2E4A)),
+                    Triple(slotX + slotW + gap + bookW + gap, 44f, Color(0xFF7A3B2E)),
+                )
+                books.forEach { (x, h, c) ->
+                    Box(Modifier.offset(x.dp, (sceneH - h).dp).size(bookW.dp, h.dp).clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)).background(c))
+                }
+                Box(
+                    Modifier.offset(slotX.dp, (sceneH - 42f).dp).size(slotW.dp, 42.dp).drawBehind {
+                        drawRoundRect(
+                            accent.copy(alpha = 0.9f * (1f - slot)),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
+                        )
+                    },
+                )
+                androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+                    if (t < 0.5f) {
+                        val path = androidx.compose.ui.graphics.Path().apply {
+                            moveTo((sx + iw / 2).dp.toPx(), (sy + ih / 2).dp.toPx())
+                            quadraticTo((cx + iw / 2).dp.toPx(), (cy + ih / 2).dp.toPx(), (ex + iw / 2).dp.toPx(), (ey + ih / 2).dp.toPx())
+                        }
+                        drawPath(path, accent.copy(alpha = 0.7f * fade), style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))))
+                    }
+                }
+                Box(
+                    Modifier
+                        .offset(px.dp, py.dp)
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = fade
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                        },
+                ) { ShelfProp(decor, kind) }
+                Icon(
+                    AppIcons.Gesture,
+                    null,
+                    tint = AppColors.Text.copy(alpha = fade * (1f - lift)),
+                    modifier = Modifier.offset((px + iw * 0.6f).dp, (py + ih * 0.35f - lift * 10f).dp).size(22.dp),
+                )
+            }
+            Plank(null, false, null)
+        }
     }
 }
 
