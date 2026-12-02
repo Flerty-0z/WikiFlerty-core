@@ -43,6 +43,7 @@ object OtherReaders {
         val favorite: Boolean,
         val rating: Float?,
         val marks: List<Mark>,
+        val shelves: List<String> = emptyList(),
     )
 
     data class Backup(val source: Source, val items: List<Item>)
@@ -69,6 +70,7 @@ object OtherReaders {
             } ?: throw IllegalStateException(tr("Не удалось открыть файл"))
             when {
                 entries.keys.any { it.endsWith("_names.list") } -> moon(context, entries)
+                entries.keys.any { it.substringAfterLast('/') == "library.json" } -> readEraLibrary(entries)
                 entries.containsKey("docs_1.json") || entries.keys.any { it.startsWith("docs_") && it.endsWith(".json") } -> readEra(entries)
                 else -> throw IllegalStateException(tr("Это не резервная копия Moon+ Reader или ReadEra"))
             }
@@ -154,10 +156,30 @@ object OtherReaders {
         return Backup(Source.MoonReader, items.filter { it.title.isNotBlank() || it.file.isNotBlank() })
     }
 
+    private fun readEraLibrary(entries: Map<String, ByteArray>): Backup {
+        val key = entries.keys.first { it.substringAfterLast('/') == "library.json" }
+        val root = JSONObject(String(entries.getValue(key), Charsets.UTF_8))
+        val docs = root.optJSONArray("docs") ?: throw IllegalStateException(tr("Это не резервная копия Moon+ Reader или ReadEra"))
+        val shelves = HashMap<String, MutableList<String>>()
+        val colls = root.optJSONArray("colls")
+        if (colls != null) for (i in 0 until colls.length()) {
+            val c = colls.optJSONObject(i) ?: continue
+            val title = c.optJSONObject("data")?.optString("coll_title").orEmpty().trim()
+            val list = c.optJSONArray("docs") ?: continue
+            if (title.isEmpty()) continue
+            for (j in 0 until list.length()) shelves.getOrPut(list.optString(j)) { ArrayList() } += title.take(40)
+        }
+        return Backup(Source.ReadEra, readEraDocs(listOf(docs), shelves).filter { it.title.isNotBlank() })
+    }
+
     private fun readEra(entries: Map<String, ByteArray>): Backup {
+        val arrays = entries.keys.filter { it.startsWith("docs_") && it.endsWith(".json") }.sorted().map { JSONArray(String(entries.getValue(it), Charsets.UTF_8)) }
+        return Backup(Source.ReadEra, readEraDocs(arrays, emptyMap()).filter { it.title.isNotBlank() })
+    }
+
+    private fun readEraDocs(arrays: List<JSONArray>, shelves: Map<String, List<String>>): List<Item> {
         val items = ArrayList<Item>()
-        entries.keys.filter { it.startsWith("docs_") && it.endsWith(".json") }.sorted().forEach { key ->
-            val arr = JSONArray(String(entries.getValue(key), Charsets.UTF_8))
+        arrays.forEach { arr ->
             for (i in 0 until arr.length()) {
                 val doc = arr.optJSONObject(i) ?: continue
                 val data = doc.optJSONObject("data") ?: continue
@@ -200,10 +222,11 @@ object OtherReaders {
                     favorite = data.optLong("doc_favorites_time", 0L) > 0L,
                     rating = rating?.coerceIn(0f, 5f),
                     marks = marks,
+                    shelves = shelves[doc.optString("uri")].orEmpty().distinct(),
                 )
             }
         }
-        return Backup(Source.ReadEra, items.filter { it.title.isNotBlank() })
+        return items
     }
 
     private fun fragment(xPath: String): Int? = Regex("DocFragment\\[(\\d+)]").find(xPath)?.groupValues?.get(1)?.toIntOrNull()?.minus(1)
@@ -330,6 +353,8 @@ object OtherReaders {
             books++
             if (item.rating != null && book.rating == null) app.library.setRating(book.id, item.rating, book.review)
             if (item.favorite && !book.favorite) app.library.setFavorite(book.id, true)
+            val shelves = (book.shelves + item.shelves).distinct()
+            if (shelves.size != book.shelves.size) app.library.setShelves(book.id, shelves)
             if (item.finished && book.status != ReadStatus.Finished) app.library.setStatus(book.id, ReadStatus.Finished)
             else if (item.planned && book.status == ReadStatus.New) app.library.setStatus(book.id, ReadStatus.Planned)
             if (book.isPdf) return@forEachIndexed

@@ -675,11 +675,12 @@ fun ReaderOverlay(
                 QuickButton.Listen -> state.sheet = ReaderSheet.Listen
                 QuickButton.Search -> state.sheet = ReaderSheet.Search
                 QuickButton.Auto -> auto.onStart()
-                QuickButton.AiRecap, QuickButton.AiQuiz, QuickButton.AiTeacher -> if (ai.manager.current() == null) {
+                QuickButton.AiPreviously, QuickButton.AiRecap, QuickButton.AiQuiz, QuickButton.AiTeacher -> if (ai.manager.current() == null) {
                     state.sheet = ReaderSheet.AiChapter
                 } else {
                     ai.onChapter(
                         when (button) {
+                            QuickButton.AiPreviously -> AiAction.Previously
                             QuickButton.AiRecap -> AiAction.Recap
                             QuickButton.AiQuiz -> AiAction.Quiz
                             else -> AiAction.Teacher
@@ -1794,6 +1795,7 @@ private fun quickIconVector(button: QuickButton): ImageVector = when (button) {
     QuickButton.Listen -> AppIcons.Headphones
     QuickButton.Search -> AppIcons.Search
     QuickButton.Auto -> AppIcons.Play
+    QuickButton.AiPreviously -> AppIcons.Rewind
     QuickButton.AiRecap -> AppIcons.Book
     QuickButton.AiQuiz -> AppIcons.Check
     QuickButton.AiTeacher -> AppIcons.Pencil

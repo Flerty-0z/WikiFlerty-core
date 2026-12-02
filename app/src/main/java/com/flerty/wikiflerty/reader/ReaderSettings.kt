@@ -76,6 +76,7 @@ enum class QuickButton(val id: String, val title: String, val ai: Boolean = fals
     Listen("listen", tr("Слушать")),
     Search("search", tr("Поиск")),
     Auto("auto", tr("Авто")),
+    AiPreviously("ai_previously", tr("Ранее в книге"), ai = true),
     AiRecap("ai_recap", tr("Пересказ главы"), ai = true),
     AiQuiz("ai_quiz", tr("Тест по главе"), ai = true),
     AiTeacher("ai_teacher", tr("ИИ-Учитель"), ai = true),
