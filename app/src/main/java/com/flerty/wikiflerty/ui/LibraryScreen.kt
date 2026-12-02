@@ -363,11 +363,7 @@ fun LibraryScreen(
     } + if (tablet) 2 else 0
 
     Column(modifier) {
-        androidx.compose.animation.AnimatedVisibility(
-            visible = !ShelfEditor.active,
-            enter = androidx.compose.animation.expandVertically(Motion.tween(320)) + androidx.compose.animation.fadeIn(Motion.fade(240)),
-            exit = androidx.compose.animation.shrinkVertically(Motion.tween(300)) + androidx.compose.animation.fadeOut(Motion.fade(180)),
-        ) {
+        Unfold(!ShelfEditor.active, fromBottom = true) {
         Column {
             androidx.compose.animation.AnimatedVisibility(visible = controls.searchOpen || query.isNotEmpty()) {
                 SearchField(query, { query = it }, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp))
@@ -512,13 +508,12 @@ fun LibraryScreen(
                             }
                         }
                     } else null,
-                    header = if (active.id == "all" && q.isEmpty() && !ShelfEditor.active) ({ AudioPlank() }) else null,
+                    header = if (active.id == "all" && q.isEmpty()) ({ Unfold(!ShelfEditor.active, fromBottom = true) { AudioPlank() } }) else null,
                     footer = {
-                        if (ShelfEditor.active) {
-                        } else if (shown.isEmpty() && q.isNotEmpty()) {
+                        if (shown.isEmpty() && q.isNotEmpty()) {
                             Text(tr("Ничего не нашлось"), color = AppColors.Muted, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                         } else if (active.id == "all" && q.isEmpty()) {
-                            NewShelfButton { controls.shelfDialog = ShelfDialog.Create(null) }
+                            Unfold(!ShelfEditor.active) { NewShelfButton { controls.shelfDialog = ShelfDialog.Create(null) } }
                         }
                     },
                 )

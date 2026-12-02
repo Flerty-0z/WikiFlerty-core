@@ -645,11 +645,7 @@ fun BookcaseView(
                 }
                 val padBottom by androidx.compose.animation.core.animateDpAsState(if (editing) 16.dp else 120.dp, Motion.tween(320), label = "edit-bottom")
                 Column(Modifier.fillMaxSize()) {
-                    androidx.compose.animation.AnimatedVisibility(
-                        editing,
-                        enter = androidx.compose.animation.fadeIn(Motion.tween(240)) + androidx.compose.animation.expandVertically(Motion.tween(320), expandFrom = Alignment.Top),
-                        exit = androidx.compose.animation.fadeOut(Motion.tween(180)) + androidx.compose.animation.shrinkVertically(Motion.tween(280), shrinkTowards = Alignment.Top),
-                    ) {
+                    Unfold(editing) {
                         ShelfEditBar(
                             modifier = Modifier.statusBarsPadding().padding(top = 8.dp, bottom = 4.dp),
                             onUndo = {
@@ -690,11 +686,7 @@ fun BookcaseView(
                         }
                         if (footer != null) item(key = "footer") { footer() }
                     }
-                    androidx.compose.animation.AnimatedVisibility(
-                        editing,
-                        enter = androidx.compose.animation.fadeIn(Motion.tween(240)) + androidx.compose.animation.expandVertically(Motion.tween(340), expandFrom = Alignment.Bottom),
-                        exit = androidx.compose.animation.fadeOut(Motion.tween(180)) + androidx.compose.animation.shrinkVertically(Motion.tween(280), shrinkTowards = Alignment.Bottom),
-                    ) {
+                    Unfold(editing, fromBottom = true) {
                         ShelfTray(decor, shelfState.life, placed, Modifier.padding(top = 6.dp, bottom = if (AppStyle.bottomNav) 30.dp else 12.dp)) { kind, at, grab ->
                             if (drag.phase == 0 && !drag.scrolling()) {
                                 val snap = drag.layout().mapValues { pinsOf(it.value) }

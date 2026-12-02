@@ -953,8 +953,11 @@ fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismi
                 Unfold(prefs.view == LibraryView.Shelves && prefs.liveShelf && propCount(AppStyle.kit.decor) > 0) {
                     Box(Modifier.padding(top = 10.dp)) {
                         ArrangeTile {
-                            ShelfEditor.open()
                             close()
+                            app.appScope.launch {
+                                kotlinx.coroutines.delay(220)
+                                ShelfEditor.open()
+                            }
                         }
                     }
                 }

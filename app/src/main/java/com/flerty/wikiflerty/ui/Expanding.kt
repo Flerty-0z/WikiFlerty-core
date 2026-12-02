@@ -242,7 +242,7 @@ fun stableSize(ms: Int = 320): androidx.compose.animation.SizeTransform {
 }
 
 @Composable
-fun Unfold(visible: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun Unfold(visible: Boolean, modifier: Modifier = Modifier, fromBottom: Boolean = false, content: @Composable () -> Unit) {
     val anim = remember { Animatable(if (visible) 1f else 0f) }
     var keep by remember { androidx.compose.runtime.mutableStateOf(visible) }
     LaunchedEffect(visible) {
@@ -260,7 +260,7 @@ fun Unfold(visible: Boolean, modifier: Modifier = Modifier, content: @Composable
             .layout { m, c ->
                 val p = m.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
                 val h = (p.height * anim.value).roundToInt()
-                layout(p.width, h) { p.place(0, 0) }
+                layout(p.width, h) { p.place(0, if (fromBottom) h - p.height else 0) }
             }
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithContent {
@@ -269,12 +269,21 @@ fun Unfold(visible: Boolean, modifier: Modifier = Modifier, content: @Composable
                 if (v < 1f) {
                     val bottom = size.height
                     val span = minOf(fadePx, bottom)
-                    drawRect(
-                        Brush.verticalGradient(0f to Color.Black, 1f to Color.Black.copy(alpha = v * v), startY = bottom - span, endY = bottom),
-                        topLeft = Offset(0f, bottom - span),
-                        size = androidx.compose.ui.geometry.Size(size.width, span),
-                        blendMode = BlendMode.DstIn,
-                    )
+                    if (fromBottom) {
+                        drawRect(
+                            Brush.verticalGradient(0f to Color.Black.copy(alpha = v * v), 1f to Color.Black, startY = 0f, endY = span),
+                            topLeft = Offset.Zero,
+                            size = androidx.compose.ui.geometry.Size(size.width, span),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    } else {
+                        drawRect(
+                            Brush.verticalGradient(0f to Color.Black, 1f to Color.Black.copy(alpha = v * v), startY = bottom - span, endY = bottom),
+                            topLeft = Offset(0f, bottom - span),
+                            size = androidx.compose.ui.geometry.Size(size.width, span),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
                 }
             },
     ) { content() }
