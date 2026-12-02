@@ -274,7 +274,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                     }
                 },
                 floatingActionButton = {
-                    if (section == Section.Library && !bottomNav) {
+                    if (section == Section.Library && !bottomNav && !ShelfEditor.active) {
                         AddBookFab(
                             onFile = { pickBook.launch(arrayOf("*/*")) },
                             onScan = { libraryControls.scanFolder = true },

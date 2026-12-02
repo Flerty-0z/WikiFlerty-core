@@ -268,10 +268,39 @@ fun BookcaseView(
         }
         val styleStore = (androidx.compose.ui.platform.LocalContext.current.applicationContext as App).style
         val achievementsStore = (androidx.compose.ui.platform.LocalContext.current.applicationContext as App).achievements
-        drag.onPropDrop = { pins ->
-            styleStore.update { st -> st.withTune(st.kit, st.tune().copy(propPlace = PropPlace.Custom.id, pins = pins)) }
-            achievementsStore.event("props")
+        val applyPins: (Map<String, List<PropPin>>) -> Unit = { pins ->
+            styleStore.update { st -> st.withTune(st.kit, st.tune().copy(props = true, propPlace = PropPlace.Custom.id, pins = pins)) }
         }
+        drag.onPropDrop = { pins ->
+            val merged = AppStyle.tune.pins + pins
+            applyPins(merged)
+            achievementsStore.event("props")
+            if (ShelfEditor.active) ShelfEditor.push(merged)
+        }
+        val editing = ShelfEditor.active && live && propCount(decor) > 0
+        androidx.compose.runtime.LaunchedEffect(editing) {
+            if (!editing) return@LaunchedEffect
+            androidx.compose.runtime.withFrameNanos { }
+            val merged = AppStyle.tune.pins + drag.layout().mapValues { pinsOf(it.value) }
+            applyPins(merged)
+            ShelfEditor.push(merged)
+            runWiggle()
+        }
+        androidx.compose.runtime.LaunchedEffect(ShelfEditor.resetTick) {
+            if (ShelfEditor.resetTick == 0 || !editing) return@LaunchedEffect
+            var frames = 0
+            while (PropPlace.of(AppStyle.tune.propPlace) == PropPlace.Custom && frames < 40) {
+                androidx.compose.runtime.withFrameNanos { }
+                frames++
+            }
+            androidx.compose.runtime.withFrameNanos { }
+            androidx.compose.runtime.withFrameNanos { }
+            val merged = AppStyle.tune.pins + drag.layout().mapValues { pinsOf(it.value) }
+            applyPins(merged)
+            ShelfEditor.push(merged)
+        }
+        androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (ShelfEditor.active) ShelfEditor.close() } }
+        androidx.activity.compose.BackHandler(editing) { ShelfEditor.close() }
         val slack = with(androidx.compose.ui.platform.LocalDensity.current) { 30.dp.toPx() }
         val keepMargin = with(androidx.compose.ui.platform.LocalDensity.current) { 22.dp.toPx() }
         val tickFeedback = LocalFeedback.current
@@ -281,9 +310,11 @@ fun BookcaseView(
             m
         }
         val listStateHolder = rememberLazyListState()
+        val limitSaid = remember { arrayOfNulls<String>(1) }
         drag.slotAt = slotAt@{
             val unit = drag.prop ?: return@slotAt null
             val p = drag.pointer ?: return@slotAt null
+            if (ShelfEditor.active && ShelfEditor.tray?.contains(p) == true) return@slotAt null
             val plank = drag.target(drag.lastSlot?.first, keepMargin) ?: return@slotAt null
             val seq = drag.layout()[plank]?.filter { it.key != unit.key } ?: return@slotAt null
             val first = listStateHolder.firstVisibleItemIndex
@@ -364,6 +395,15 @@ fun BookcaseView(
             val lay = drag.layout()
             val (plank, idx) = slot
             val seq = lay[plank]?.filter { it.key != unit.key } ?: return@applySlot false
+            if (lay[plank]?.none { it.key == unit.key } != false && seq.count { it is ShelfUnit.Prop } >= ShelfEditor.LIMIT) {
+                if (limitSaid[0] != plank) {
+                    limitSaid[0] = plank
+                    ShelfEditor.say(tr("На полке уже {0} предметов", ShelfEditor.LIMIT))
+                    tickFeedback?.play(FeedbackSound.Deny)
+                }
+                return@applySlot false
+            }
+            limitSaid[0] = null
             val next = HashMap(base)
             lay.entries.firstOrNull { e -> e.key != plank && e.value.any { it.key == unit.key } }?.let { from ->
                 next[from.key] = pinsOf(from.value.filter { it.key != unit.key })
@@ -382,6 +422,22 @@ fun BookcaseView(
                 var candAt = 0L
                 while (drag.phase == 1 && drag.prop != null) {
                     val now = androidx.compose.runtime.withFrameMillis { it }
+                    val at = drag.pointer
+                    val over = ShelfEditor.active && at != null && ShelfEditor.tray?.contains(at) == true
+                    if (over != ShelfEditor.overTray) ShelfEditor.overTray = over
+                    if (over) {
+                        val unit = drag.prop
+                        val base = drag.preview
+                        if (unit != null && base != null) {
+                            val from = drag.layout().entries.firstOrNull { e -> e.value.any { it.key == unit.key } }
+                            if (from != null) {
+                                drag.preview = HashMap(base).apply { put(from.key, pinsOf(from.value.filter { it.key != unit.key })) }
+                                drag.lastSlot = null
+                            }
+                        }
+                        cand = null
+                        continue
+                    }
                     if (drag.autoscroll) {
                         cand = null
                         continue
@@ -395,6 +451,11 @@ fun BookcaseView(
                     if (c == null || now - candAt < 70 || System.currentTimeMillis() - drag.appliedAt < 170) continue
                     drag.applySlot(c)
                 }
+                if (ShelfEditor.overTray) {
+                    tickFeedback?.play(FeedbackSound.Trash)
+                    ShelfEditor.overTray = false
+                }
+                limitSaid[0] = null
             }
         }
         androidx.compose.runtime.LaunchedEffect(drag) {
@@ -576,10 +637,12 @@ fun BookcaseView(
                         }
                     },
             ) {
+                val padTop by androidx.compose.animation.core.animateDpAsState(if (editing) 78.dp else 16.dp, Motion.tween(320), label = "edit-top")
+                val padBottom by androidx.compose.animation.core.animateDpAsState(if (editing) 320.dp else 120.dp, Motion.tween(320), label = "edit-bottom")
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp),
+                    contentPadding = PaddingValues(top = padTop, bottom = padBottom),
                     verticalArrangement = Arrangement.spacedBy(28.dp),
                 ) {
                     if (header != null) item(key = "header") { header() }
@@ -593,6 +656,58 @@ fun BookcaseView(
                         ) { Shelf(row, index, onBook) }
                     }
                     if (footer != null) item(key = "footer") { footer() }
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    editing,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp),
+                    enter = androidx.compose.animation.fadeIn(Motion.tween(240)) + androidx.compose.animation.slideInVertically(Motion.tween(320)) { -it / 2 },
+                    exit = androidx.compose.animation.fadeOut(Motion.tween(180)) + androidx.compose.animation.slideOutVertically(Motion.tween(240)) { -it / 2 },
+                ) {
+                    ShelfEditBar(
+                        onUndo = {
+                            if (ShelfEditor.canUndo) {
+                                ShelfEditor.step--
+                                applyPins(ShelfEditor.steps[ShelfEditor.step])
+                            }
+                        },
+                        onRedo = {
+                            if (ShelfEditor.canRedo) {
+                                ShelfEditor.step++
+                                applyPins(ShelfEditor.steps[ShelfEditor.step])
+                            }
+                        },
+                        onReset = {
+                            val keys = drag.layout().keys
+                            styleStore.update { st -> st.withTune(st.kit, st.tune().copy(props = true, propPlace = PropPlace.Between.id, pins = st.tune().pins - keys)) }
+                            ShelfEditor.resetTick++
+                        },
+                        onDone = { ShelfEditor.close() },
+                    )
+                }
+                val placed = remember(list, decor) {
+                    val n = propCount(decor).coerceAtLeast(1)
+                    list.flatMap { it.units }.filterIsInstance<ShelfUnit.Prop>().groupingBy { ((it.index % n) + n) % n }.eachCount()
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    editing,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+                    enter = androidx.compose.animation.fadeIn(Motion.tween(240)) + androidx.compose.animation.slideInVertically(Motion.tween(360)) { it / 2 },
+                    exit = androidx.compose.animation.fadeOut(Motion.tween(180)) + androidx.compose.animation.slideOutVertically(Motion.tween(260)) { it / 2 },
+                ) {
+                    ShelfTray(decor, shelfState.life, placed) { kind, at, grab ->
+                        if (drag.phase == 0 && !drag.scrolling()) {
+                            val snap = drag.layout().mapValues { pinsOf(it.value) }
+                            drag.snapshot = snap
+                            drag.preview = snap
+                            drag.lastSlot = null
+                            drag.grab = grab
+                            drag.from = ""
+                            drag.dest = null
+                            drag.pointer = at
+                            drag.prop = ShelfUnit.Prop(kind, "p:e" + java.lang.Long.toString(System.nanoTime(), 36))
+                            drag.phase = 1
+                        }
+                    }
                 }
                 DragGhost(drag)
                 PropGhost(drag)
@@ -755,6 +870,7 @@ private fun Modifier.propDraggable(unit: ShelfUnit.Prop, plank: String): Modifie
     val settle = remember(unit.key) { androidx.compose.animation.core.Animatable(1f) }
     val decor = AppStyle.kit.decor
     val kind = propCount(decor).coerceAtLeast(1).let { n -> ((unit.index % n) + n) % n }
+    val wiggleSeed = remember(unit.key) { (unit.key.hashCode() and 0xFFFF) / 65535f * 6.28f }
     androidx.compose.runtime.LaunchedEffect(dragging) {
         if (!dragging && was[0]) {
             was[0] = false
@@ -771,6 +887,7 @@ private fun Modifier.propDraggable(unit: ShelfUnit.Prop, plank: String): Modifie
             val k = settle.value
             scaleY = k
             scaleX = 1f + (1f - k) * 0.5f
+            rotationZ = if (ShelfEditor.active && !dragging) kotlin.math.sin(ShelfEditor.wiggle.value + wiggleSeed) * 2.2f else 0f
             transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
         }
         .pointerInput(unit.key, plank) {

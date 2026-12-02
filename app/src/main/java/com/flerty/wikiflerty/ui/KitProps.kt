@@ -136,6 +136,8 @@ fun ShelfProp(decor: Decor, index: Int, modifier: Modifier = Modifier) {
     }
 }
 
+internal fun propRoleOf(decor: Decor, kind: Int): PropRole = propRole(decor, kind)
+
 private fun propRole(decor: Decor, kind: Int): PropRole = when (decor) {
     Decor.Library -> listOf(PropRole.Today, PropRole.Streak, PropRole.Books)[kind.coerceIn(0, 2)]
     Decor.Zen -> listOf(PropRole.Streak, PropRole.Today, PropRole.Books)[kind.coerceIn(0, 2)]

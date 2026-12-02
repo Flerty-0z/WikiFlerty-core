@@ -940,6 +940,7 @@ fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismi
                         else -> Spacer(Modifier.height(0.dp))
                     }
                 }
+                Column(Modifier.fillMaxWidth()) {
                 PickerRow(
                     label = tr("Прогресс"),
                     icon = AppIcons.Percent,
@@ -949,6 +950,15 @@ fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismi
                     ),
                     selectedId = if (prefs.progressInPages) "pages" else "percent",
                 ) { id -> app.libraryPrefs.update { it.copy(progressInPages = id == "pages") } }
+                Unfold(prefs.view == LibraryView.Shelves && prefs.liveShelf && propCount(AppStyle.kit.decor) > 0) {
+                    Box(Modifier.padding(top = 10.dp)) {
+                        SettingsNavRow(AppIcons.Gesture, tr("Расстановка"), tr("Свои предметы на полках")) {
+                            ShelfEditor.open()
+                            close()
+                        }
+                    }
+                }
+                }
             }
         }
         SettingsNavRow(AppIcons.Copy, tr("Дубликаты"), if (dups > 0) tr("Повторов: {0} — можно объединить", dups) else tr("Повторов не нашлось")) {
