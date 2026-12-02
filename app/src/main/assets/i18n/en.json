@@ -3022,5 +3022,11 @@
 "максимум": "max",
 "почитай": "read today",
 "зажми · перетащи": "hold · drag",
-"запасная полка": "spare shelf"
+"запасная полка": "spare shelf",
+"«Ранее в книге» в панели": "Previously in the book on the panel",
+"Вид и сортировка → «Расстановка»: тащи предметы с запасной полки на свои, до 6 на полку, есть шаги назад — по вашим просьбам": "View and sorting → Arrange: drag items from the spare shelf onto yours, up to 6 per shelf, with undo — by your requests",
+"Кнопку можно поставить в нижнюю панель читалки: Опции → Панель → ИИ в панели": "Add the button to the reader bottom panel: Options → Panel → AI on the panel",
+"Перенос из ReadEra": "Import from ReadEra",
+"Понимает копии новых версий ReadEra, а коллекции переезжают как полки": "Reads backups from new ReadEra versions, and collections become shelves",
+"Расстановка предметов": "Arrange items"
 }
