@@ -255,7 +255,10 @@ fun Fold(fraction: () -> Float, modifier: Modifier = Modifier, fromBottom: Boole
                 val h = (p.height * f).roundToInt()
                 layout(p.width, h) { if (h > 0) p.place(0, if (fromBottom) h - p.height else 0) }
             }
-            .graphicsLayer { alpha = (fraction() * 1.6f - 0.3f).coerceIn(0f, 1f) },
+            .graphicsLayer {
+                compositingStrategy = CompositingStrategy.Offscreen
+                alpha = (fraction() * 1.6f - 0.3f).coerceIn(0f, 1f)
+            },
     ) { content() }
 }
 
