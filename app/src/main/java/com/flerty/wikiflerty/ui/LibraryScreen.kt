@@ -363,59 +363,67 @@ fun LibraryScreen(
     } + if (tablet) 2 else 0
 
     Column(modifier) {
-        androidx.compose.animation.AnimatedVisibility(visible = controls.searchOpen || query.isNotEmpty()) {
-            SearchField(query, { query = it }, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp))
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(Modifier.weight(1f)) {
-                FilterButton(active, coversFor[active.id].orEmpty(), counts[active.id] ?: 0) { showFilterSheet = true }
-            }
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .liveClick(CircleShape, sound = FeedbackSound.Dice) {
-                        showRandom = true
-                        app.achievements.event("random")
-                    }
-                    .fieldSurface(CircleShape),
-                contentAlignment = Alignment.Center,
-            ) { Icon(AppIcons.Dice, tr("Случайная книга"), tint = AppColors.Text, modifier = Modifier.size(21.dp)) }
-        }
-        val audioState by app.audio.state.collectAsStateWithLifecycle()
-        val listening = audioState.bookId != null
         androidx.compose.animation.AnimatedVisibility(
-            visible = listening,
-            enter = androidx.compose.animation.expandVertically(Motion.tween(280)) + androidx.compose.animation.fadeIn(Motion.fade(240)),
-            exit = androidx.compose.animation.shrinkVertically(Motion.tween(240)) + androidx.compose.animation.fadeOut(Motion.fade(180)),
+            visible = !ShelfEditor.active,
+            enter = androidx.compose.animation.expandVertically(Motion.tween(320)) + androidx.compose.animation.fadeIn(Motion.fade(240)),
+            exit = androidx.compose.animation.shrinkVertically(Motion.tween(300)) + androidx.compose.animation.fadeOut(Motion.fade(180)),
         ) {
-            AudioContinueStrip(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
-        }
-        val lastBook = remember { arrayOfNulls<Book>(1) }
-        if (current != null) lastBook[0] = current
-        androidx.compose.animation.AnimatedVisibility(
-            visible = current != null && !listening,
-            enter = androidx.compose.animation.expandVertically(Motion.tween(280)) + androidx.compose.animation.fadeIn(Motion.fade(240)),
-            exit = androidx.compose.animation.shrinkVertically(Motion.tween(240)) + androidx.compose.animation.fadeOut(Motion.fade(180)),
-        ) {
-            lastBook[0]?.let { b ->
-                ContinueStrip(b, viewModel.coverFile(b), prefs.progressInPages, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { open(b) }
+        Column {
+            androidx.compose.animation.AnimatedVisibility(visible = controls.searchOpen || query.isNotEmpty()) {
+                SearchField(query, { query = it }, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp))
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(Modifier.weight(1f)) {
+                    FilterButton(active, coversFor[active.id].orEmpty(), counts[active.id] ?: 0) { showFilterSheet = true }
+                }
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .liveClick(CircleShape, sound = FeedbackSound.Dice) {
+                            showRandom = true
+                            app.achievements.event("random")
+                        }
+                        .fieldSurface(CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(AppIcons.Dice, tr("Случайная книга"), tint = AppColors.Text, modifier = Modifier.size(21.dp)) }
+            }
+            val audioState by app.audio.state.collectAsStateWithLifecycle()
+            val listening = audioState.bookId != null
+            androidx.compose.animation.AnimatedVisibility(
+                visible = listening,
+                enter = androidx.compose.animation.expandVertically(Motion.tween(280)) + androidx.compose.animation.fadeIn(Motion.fade(240)),
+                exit = androidx.compose.animation.shrinkVertically(Motion.tween(240)) + androidx.compose.animation.fadeOut(Motion.fade(180)),
+            ) {
+                AudioContinueStrip(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+            }
+            val lastBook = remember { arrayOfNulls<Book>(1) }
+            if (current != null) lastBook[0] = current
+            androidx.compose.animation.AnimatedVisibility(
+                visible = current != null && !listening,
+                enter = androidx.compose.animation.expandVertically(Motion.tween(280)) + androidx.compose.animation.fadeIn(Motion.fade(240)),
+                exit = androidx.compose.animation.shrinkVertically(Motion.tween(240)) + androidx.compose.animation.fadeOut(Motion.fade(180)),
+            ) {
+                lastBook[0]?.let { b ->
+                    ContinueStrip(b, viewModel.coverFile(b), prefs.progressInPages, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { open(b) }
+                }
+            }
+            if (app.account.available) ClubInvites { b -> menuBookId = b.id }
+            val lastSequel = remember { arrayOfNulls<Pair<Book, com.flerty.wikiflerty.data.BookSeries>>(1) }
+            if (sequel != null) lastSequel[0] = sequel
+            androidx.compose.animation.AnimatedVisibility(
+                visible = sequel != null,
+                enter = androidx.compose.animation.expandVertically(Motion.tween(280)) + androidx.compose.animation.fadeIn(Motion.fade(240)),
+                exit = androidx.compose.animation.shrinkVertically(Motion.tween(240)) + androidx.compose.animation.fadeOut(Motion.fade(180)),
+            ) {
+                lastSequel[0]?.let { (b, s) ->
+                    NextInSeriesCard(b, s, viewModel.coverFile(b), Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { open(b) }
+                }
             }
         }
-        if (app.account.available) ClubInvites { b -> menuBookId = b.id }
-        val lastSequel = remember { arrayOfNulls<Pair<Book, com.flerty.wikiflerty.data.BookSeries>>(1) }
-        if (sequel != null) lastSequel[0] = sequel
-        androidx.compose.animation.AnimatedVisibility(
-            visible = sequel != null,
-            enter = androidx.compose.animation.expandVertically(Motion.tween(280)) + androidx.compose.animation.fadeIn(Motion.fade(240)),
-            exit = androidx.compose.animation.shrinkVertically(Motion.tween(240)) + androidx.compose.animation.fadeOut(Motion.fade(180)),
-        ) {
-            lastSequel[0]?.let { (b, s) ->
-                NextInSeriesCard(b, s, viewModel.coverFile(b), Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { open(b) }
-            }
         }
         val audioShelf = rememberAudioShelf()
         val showAudio = active.id == "all" && q.isEmpty() && audioShelf.isNotEmpty()
@@ -504,9 +512,10 @@ fun LibraryScreen(
                             }
                         }
                     } else null,
-                    header = if (active.id == "all" && q.isEmpty()) ({ AudioPlank() }) else null,
+                    header = if (active.id == "all" && q.isEmpty() && !ShelfEditor.active) ({ AudioPlank() }) else null,
                     footer = {
-                        if (shown.isEmpty() && q.isNotEmpty()) {
+                        if (ShelfEditor.active) {
+                        } else if (shown.isEmpty() && q.isNotEmpty()) {
                             Text(tr("Ничего не нашлось"), color = AppColors.Muted, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                         } else if (active.id == "all" && q.isEmpty()) {
                             NewShelfButton { controls.shelfDialog = ShelfDialog.Create(null) }

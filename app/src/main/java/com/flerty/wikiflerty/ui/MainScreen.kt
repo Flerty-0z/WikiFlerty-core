@@ -238,6 +238,11 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
             Scaffold(
                 containerColor = if (hasBackground) Color.Transparent else AppColors.Background,
                 topBar = {
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = !(section == Section.Library && ShelfEditor.active),
+                        enter = androidx.compose.animation.expandVertically(Motion.tween(320)) + androidx.compose.animation.fadeIn(Motion.fade(240)),
+                        exit = androidx.compose.animation.shrinkVertically(Motion.tween(300)) + androidx.compose.animation.fadeOut(Motion.fade(180)),
+                    ) {
                     Box {
                         MainHeader(
                             section = section,
@@ -266,6 +271,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                         if (busy != null) {
                             KitLinearProgress(Modifier.fillMaxWidth().align(Alignment.BottomCenter))
                         }
+                    }
                     }
                 },
                 bottomBar = {

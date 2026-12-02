@@ -19,6 +19,7 @@ import (
 type metricStat struct {
 	N     int64   `json:"n"`
 	Err   int64   `json:"err"`
+	Gone  int64   `json:"gone"`
 	Limit int64   `json:"limited"`
 	AvgMs float64 `json:"avgMs"`
 	MaxMs int64   `json:"maxMs"`
@@ -163,10 +164,10 @@ func (m *Metrics) record(key, ip string, code int, d time.Duration, bytes int64)
 		}
 		m.minute = slot
 	}
-	if code >= 500 || code == 0 {
+	if code >= 500 {
 		m.errs[slot%6]++
 	}
-	if code == 429 {
+	if code == 429 && key != "other" {
 		m.limited[slot%6]++
 	}
 	m.cur.ips[ip] = struct{}{}
@@ -182,8 +183,11 @@ func (m *Metrics) record(key, ip string, code int, d time.Duration, bytes int64)
 		if ms := d.Milliseconds(); ms > s.MaxMs {
 			s.MaxMs = ms
 		}
-		if code >= 500 || code == 0 {
+		if code >= 500 {
 			s.Err++
+		}
+		if code == 0 {
+			s.Gone++
 		}
 		if code == 429 {
 			s.Limit++
@@ -201,7 +205,7 @@ func (m *Metrics) snapshot() map[string]any {
 			if s.N > 0 {
 				avg = float64(s.sum.Milliseconds()) / float64(s.N)
 			}
-			out = append(out, map[string]any{"path": k, "n": s.N, "err": s.Err, "limited": s.Limit, "avgMs": int64(avg), "maxMs": s.MaxMs})
+			out = append(out, map[string]any{"path": k, "n": s.N, "err": s.Err, "gone": s.Gone, "limited": s.Limit, "avgMs": int64(avg), "maxMs": s.MaxMs})
 		}
 		sort.Slice(out, func(i, j int) bool { return out[i]["n"].(int64) > out[j]["n"].(int64) })
 		return out
