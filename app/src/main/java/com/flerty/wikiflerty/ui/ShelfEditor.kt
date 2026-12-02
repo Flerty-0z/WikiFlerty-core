@@ -7,6 +7,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
@@ -186,7 +189,9 @@ private fun EditChip(icon: androidx.compose.ui.graphics.vector.ImageVector?, lab
 fun ShelfTray(decor: Decor, life: ShelfLife, placed: Map<Int, Int>, modifier: Modifier = Modifier, onGrab: (kind: Int, pointer: Offset, grab: Offset) -> Unit) {
     val n = propCount(decor)
     val over = ShelfEditor.overTray
-    val edge by animateColorAsState(if (over) AppColors.Accent else AppColors.Accent.copy(alpha = 0f), Motion.tween(180), label = "tray-edge")
+    val accent = AppColors.Accent
+    val edge by animateColorAsState(if (over) accent else accent.copy(alpha = 0.7f), Motion.tween(180), label = "tray-edge")
+    val fill by animateColorAsState(accent.copy(alpha = if (over) 0.14f else 0.05f), Motion.tween(180), label = "tray-fill")
     var stage by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -201,107 +206,164 @@ fun ShelfTray(decor: Decor, life: ShelfLife, placed: Map<Int, Int>, modifier: Mo
         delay(1800)
         shown = null
     }
-    val shape = appCorner(20)
+    val label = when {
+        over -> tr("Отпусти, чтобы убрать")
+        shown != null -> shown!!
+        else -> tr("запасная полка")
+    }
     Column(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp)
+            .padding(horizontal = 12.dp)
             .onGloballyPositioned { ShelfEditor.tray = it.boundsInWindow() }
-            .panelSurface(shape)
-            .border(2.dp, edge, shape)
-            .padding(top = 10.dp, bottom = 12.dp),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(22.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(if (over) AppIcons.Trash else AppIcons.Gesture, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
-            androidx.compose.animation.AnimatedContent(
-                when {
-                    over -> tr("Отпусти, чтобы убрать")
-                    shown != null -> shown!!
-                    else -> tr("Зажми и перетащи на полку")
-                },
-                transitionSpec = { androidx.compose.animation.fadeIn(Motion.tween(180)) togetherWith androidx.compose.animation.fadeOut(Motion.tween(120)) },
-                modifier = Modifier.weight(1f),
-                label = "tray-hint",
-            ) { text ->
-                Text(text, color = if (over) AppColors.Accent else AppColors.Muted, fontSize = 12.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+            .drawBehind {
+                val r = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx())
+                drawRoundRect(fill, cornerRadius = r)
+                drawRoundRect(
+                    edge,
+                    cornerRadius = r,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        1.5.dp.toPx(),
+                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
+                    ),
+                )
             }
+            .padding(top = 8.dp, bottom = 8.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom) {
+            repeat(n) { kind -> TrayItem(decor, kind, stage, Modifier.weight(1f), onGrab) }
         }
-        Spacer(Modifier.height(8.dp))
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            itemsIndexed(List(n) { it }) { _, kind ->
-                TrayTile(decor, kind, stage, life, placed[kind] ?: 0, onGrab)
+        Box(Modifier.offset(y = (-2).dp)) { Plank(label, over, null) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)) {
+            repeat(n) { kind ->
+                val (_, hint, _) = growth(propRoleOf(decor, kind), life)
+                val count = placed[kind] ?: 0
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(propName(decor, kind), color = AppColors.Text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        if (count > 0) Text(" ×$count", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    }
+                    Text(hint, color = AppColors.Muted, fontSize = 10.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun TrayTile(decor: Decor, kind: Int, stage: Int, life: ShelfLife, count: Int, onGrab: (Int, Offset, Offset) -> Unit) {
-    val shape = appCorner(16)
-    val role = propRoleOf(decor, kind)
-    val (level, hint, share) = growth(role, life)
+private fun TrayItem(decor: Decor, kind: Int, stage: Int, modifier: Modifier, onGrab: (Int, Offset, Offset) -> Unit) {
     val coords = remember { arrayOf<LayoutCoordinates?>(null) }
-    val press = remember { Animatable(1f) }
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val feedback = LocalFeedback.current
-    val fill by animateFloatAsState(share, tween(Motion.ms(600)), label = "tray-grow")
-    Column(
-        Modifier
-            .width(100.dp)
+    Box(
+        modifier
             .onGloballyPositioned { coords[0] = it }
-            .graphicsLayer {
-                scaleX = press.value
-                scaleY = press.value
-            }
-            .fieldSurface(shape)
             .pointerInput(kind) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { offset ->
                         val c = coords[0] ?: return@detectDragGesturesAfterLongPress
                         haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                         feedback?.prop(decor, kind, place = false)
-                        val at = c.positionInWindow() + offset
-                        onGrab(kind, at, Offset(PropWidth.toPx() / 2f, 60.dp.toPx()))
+                        onGrab(kind, c.positionInWindow() + offset, Offset(PropWidth.toPx() / 2f, 60.dp.toPx()))
                     },
                     onDragEnd = {},
                     onDragCancel = {},
                 ) { change, _ -> change.consume() }
-            }
-            .padding(top = 8.dp, bottom = 8.dp, start = 6.dp, end = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            },
+        contentAlignment = Alignment.BottomCenter,
     ) {
-        Box(contentAlignment = Alignment.TopEnd) {
-            androidx.compose.animation.Crossfade(stage, animationSpec = Motion.tween(420), label = "tray-stage") { s ->
-                androidx.compose.runtime.CompositionLocalProvider(LocalShelfState provides remember(s) { ShelfState(previewLife(s), null) }) {
-                    ShelfProp(decor, kind)
+        androidx.compose.animation.Crossfade(stage, animationSpec = Motion.tween(420), label = "tray-stage") { s ->
+            androidx.compose.runtime.CompositionLocalProvider(LocalShelfState provides remember(s) { ShelfState(previewLife(s), null) }) {
+                ShelfProp(decor, kind)
+            }
+        }
+    }
+}
+
+@Composable
+fun ArrangeTile(onClick: () -> Unit) {
+    val shape = appCorner(18)
+    val decor = AppStyle.kit.decor
+    val kind = (propCount(decor) - 1).coerceAtLeast(0)
+    val loop = androidx.compose.animation.core.rememberInfiniteTransition(label = "arrange")
+    val t by loop.animateFloat(
+        0f,
+        1f,
+        androidx.compose.animation.core.infiniteRepeatable(tween(3200, easing = LinearEasing)),
+        label = "arrange-t",
+    )
+    val accent = AppColors.Accent
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onClick)
+            .fieldSurface(shape)
+            .padding(start = 12.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(width = 132.dp, height = 62.dp)) {
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().graphicsLayer { scaleY = 0.5f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) }) { Plank(null, false, null) }
+            Row(
+                Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 9.dp),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Box(Modifier.size(20.dp, 34.dp).clip(appCorner(3)).background(Color(0xFF2E5A46)))
+                val slot = ((t - 0.5f) / 0.08f).coerceIn(0f, 1f)
+                Box(
+                    Modifier.size(26.dp, 32.dp).drawBehind {
+                        drawRoundRect(
+                            accent.copy(alpha = 0.9f * (1f - slot)),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(1.3.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
+                        )
+                    },
+                )
+                Box(Modifier.size(20.dp, 30.dp).clip(appCorner(3)).background(Color(0xFF5A2E4A)))
+            }
+            val move = androidx.compose.animation.core.FastOutSlowInEasing.transform((t / 0.5f).coerceIn(0f, 1f))
+            val fade = when {
+                t < 0.06f -> t / 0.06f
+                t > 0.86f -> ((1f - t) / 0.14f).coerceIn(0f, 1f)
+                else -> 1f
+            }
+            val sx = 98f; val sy = -4f; val cx = 70f; val cy = -18f; val ex = 37f; val ey = 15f
+            val u = 1f - move
+            val px = u * u * sx + 2 * u * move * cx + move * move * ex
+            val py = u * u * sy + 2 * u * move * cy + move * move * ey
+            androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+                if (t < 0.5f) {
+                    val path = androidx.compose.ui.graphics.Path().apply {
+                        moveTo((sx + 14f).dp.toPx(), (sy + 18f).dp.toPx())
+                        quadraticTo((cx + 14f).dp.toPx(), (cy + 18f).dp.toPx(), (ex + 14f).dp.toPx(), (ey + 18f).dp.toPx())
+                    }
+                    drawPath(path, accent.copy(alpha = 0.7f * fade), style = androidx.compose.ui.graphics.drawscope.Stroke(1.3.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))))
                 }
             }
-            if (count > 0) Box(
+            Box(
                 Modifier
-                    .padding(top = 2.dp)
-                    .clip(appCorner(8))
-                    .background(AppColors.Accent)
-                    .padding(horizontal = 5.dp, vertical = 1.dp),
-            ) { Text("×$count", color = AppColors.OnAccent, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, maxLines = 1) }
+                    .offset(px.dp, py.dp)
+                    .graphicsLayer {
+                        scaleX = 0.5f
+                        scaleY = 0.5f
+                        alpha = fade
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                    },
+            ) { ShelfProp(decor, kind) }
+            val lift = if (t < 0.5f) 0f else ((t - 0.5f) / 0.12f).coerceIn(0f, 1f)
+            Icon(
+                AppIcons.Gesture,
+                null,
+                tint = AppColors.Text.copy(alpha = fade * (1f - lift)),
+                modifier = Modifier.offset((px + 18f).dp, (py + 22f + lift * 8f).dp).size(20.dp),
+            )
         }
-        Spacer(Modifier.height(4.dp))
-        Text(propName(decor, kind), color = AppColors.Text, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(level, color = AppColors.Accent, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false)
-            Box(Modifier.weight(1f).height(4.dp).clip(appCorner(2)).background(AppColors.Accent.copy(alpha = 0.15f))) {
-                Box(Modifier.fillMaxWidth(fill.coerceIn(0.02f, 1f)).height(4.dp).clip(appCorner(2)).background(AppColors.Accent))
-            }
+        Column(Modifier.weight(1f)) {
+            Text(tr("Расстановка"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+            Text(tr("зажми · перетащи"), color = AppColors.Muted, fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         }
-        Spacer(Modifier.height(4.dp))
-        Text(hint, color = AppColors.Muted, fontSize = 10.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(18.dp))
     }
 }
 

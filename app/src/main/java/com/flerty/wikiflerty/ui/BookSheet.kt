@@ -952,7 +952,7 @@ fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismi
                 ) { id -> app.libraryPrefs.update { it.copy(progressInPages = id == "pages") } }
                 Unfold(prefs.view == LibraryView.Shelves && prefs.liveShelf && propCount(AppStyle.kit.decor) > 0) {
                     Box(Modifier.padding(top = 10.dp)) {
-                        SettingsNavRow(AppIcons.Gesture, tr("Расстановка"), tr("Свои предметы на полках")) {
+                        ArrangeTile {
                             ShelfEditor.open()
                             close()
                         }

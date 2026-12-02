@@ -637,75 +637,75 @@ fun BookcaseView(
                         }
                     },
             ) {
-                val padTop by androidx.compose.animation.core.animateDpAsState(if (editing) 78.dp else 16.dp, Motion.tween(320), label = "edit-top")
-                val padBottom by androidx.compose.animation.core.animateDpAsState(if (editing) 340.dp else 120.dp, Motion.tween(320), label = "edit-bottom")
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = padTop, bottom = padBottom),
-                    verticalArrangement = Arrangement.spacedBy(28.dp),
-                ) {
-                    if (header != null) item(key = "header") { header() }
-                    itemsIndexed(list, key = { _, r -> r.key }) { index, row ->
-                        Box(
-                            Modifier.animateItem(
-                                fadeInSpec = null,
-                                fadeOutSpec = null,
-                                placementSpec = androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 320f, visibilityThreshold = androidx.compose.ui.unit.IntOffset.VisibilityThreshold),
-                            ),
-                        ) { Shelf(row, index, onBook) }
-                    }
-                    if (footer != null) item(key = "footer") { footer() }
-                }
-                androidx.compose.animation.AnimatedVisibility(
-                    editing,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp),
-                    enter = androidx.compose.animation.fadeIn(Motion.tween(240)) + androidx.compose.animation.slideInVertically(Motion.tween(320)) { -it / 2 },
-                    exit = androidx.compose.animation.fadeOut(Motion.tween(180)) + androidx.compose.animation.slideOutVertically(Motion.tween(240)) { -it / 2 },
-                ) {
-                    ShelfEditBar(
-                        onUndo = {
-                            if (ShelfEditor.canUndo) {
-                                ShelfEditor.step--
-                                applyPins(ShelfEditor.steps[ShelfEditor.step])
-                            }
-                        },
-                        onRedo = {
-                            if (ShelfEditor.canRedo) {
-                                ShelfEditor.step++
-                                applyPins(ShelfEditor.steps[ShelfEditor.step])
-                            }
-                        },
-                        onReset = {
-                            val keys = drag.layout().keys
-                            styleStore.update { st -> st.withTune(st.kit, st.tune().copy(props = true, propPlace = PropPlace.Between.id, pins = st.tune().pins - keys)) }
-                            ShelfEditor.resetTick++
-                        },
-                        onDone = { ShelfEditor.close() },
-                    )
-                }
                 val placed = remember(list, decor) {
                     val n = propCount(decor).coerceAtLeast(1)
                     list.flatMap { it.units }.filterIsInstance<ShelfUnit.Prop>().groupingBy { ((it.index % n) + n) % n }.eachCount()
                 }
-                androidx.compose.animation.AnimatedVisibility(
-                    editing,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (AppStyle.bottomNav) 30.dp else 12.dp),
-                    enter = androidx.compose.animation.fadeIn(Motion.tween(240)) + androidx.compose.animation.slideInVertically(Motion.tween(360)) { it / 2 },
-                    exit = androidx.compose.animation.fadeOut(Motion.tween(180)) + androidx.compose.animation.slideOutVertically(Motion.tween(260)) { it / 2 },
-                ) {
-                    ShelfTray(decor, shelfState.life, placed) { kind, at, grab ->
-                        if (drag.phase == 0 && !drag.scrolling()) {
-                            val snap = drag.layout().mapValues { pinsOf(it.value) }
-                            drag.snapshot = snap
-                            drag.preview = snap
-                            drag.lastSlot = null
-                            drag.grab = grab
-                            drag.from = ""
-                            drag.dest = null
-                            drag.pointer = at
-                            drag.prop = ShelfUnit.Prop(kind, "p:e" + java.lang.Long.toString(System.nanoTime(), 36))
-                            drag.phase = 1
+                val padBottom by androidx.compose.animation.core.animateDpAsState(if (editing) 16.dp else 120.dp, Motion.tween(320), label = "edit-bottom")
+                Column(Modifier.fillMaxSize()) {
+                    androidx.compose.animation.AnimatedVisibility(
+                        editing,
+                        enter = androidx.compose.animation.fadeIn(Motion.tween(240)) + androidx.compose.animation.expandVertically(Motion.tween(320), expandFrom = Alignment.Top),
+                        exit = androidx.compose.animation.fadeOut(Motion.tween(180)) + androidx.compose.animation.shrinkVertically(Motion.tween(280), shrinkTowards = Alignment.Top),
+                    ) {
+                        ShelfEditBar(
+                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                            onUndo = {
+                                if (ShelfEditor.canUndo) {
+                                    ShelfEditor.step--
+                                    applyPins(ShelfEditor.steps[ShelfEditor.step])
+                                }
+                            },
+                            onRedo = {
+                                if (ShelfEditor.canRedo) {
+                                    ShelfEditor.step++
+                                    applyPins(ShelfEditor.steps[ShelfEditor.step])
+                                }
+                            },
+                            onReset = {
+                                val keys = drag.layout().keys
+                                styleStore.update { st -> st.withTune(st.kit, st.tune().copy(props = true, propPlace = PropPlace.Between.id, pins = st.tune().pins - keys)) }
+                                ShelfEditor.resetTick++
+                            },
+                            onDone = { ShelfEditor.close() },
+                        )
+                    }
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = PaddingValues(top = 16.dp, bottom = padBottom),
+                        verticalArrangement = Arrangement.spacedBy(28.dp),
+                    ) {
+                        if (header != null) item(key = "header") { header() }
+                        itemsIndexed(list, key = { _, r -> r.key }) { index, row ->
+                            Box(
+                                Modifier.animateItem(
+                                    fadeInSpec = null,
+                                    fadeOutSpec = null,
+                                    placementSpec = androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 320f, visibilityThreshold = androidx.compose.ui.unit.IntOffset.VisibilityThreshold),
+                                ),
+                            ) { Shelf(row, index, onBook) }
+                        }
+                        if (footer != null) item(key = "footer") { footer() }
+                    }
+                    androidx.compose.animation.AnimatedVisibility(
+                        editing,
+                        enter = androidx.compose.animation.fadeIn(Motion.tween(240)) + androidx.compose.animation.expandVertically(Motion.tween(340), expandFrom = Alignment.Bottom),
+                        exit = androidx.compose.animation.fadeOut(Motion.tween(180)) + androidx.compose.animation.shrinkVertically(Motion.tween(280), shrinkTowards = Alignment.Bottom),
+                    ) {
+                        ShelfTray(decor, shelfState.life, placed, Modifier.padding(top = 6.dp, bottom = if (AppStyle.bottomNav) 30.dp else 12.dp)) { kind, at, grab ->
+                            if (drag.phase == 0 && !drag.scrolling()) {
+                                val snap = drag.layout().mapValues { pinsOf(it.value) }
+                                drag.snapshot = snap
+                                drag.preview = snap
+                                drag.lastSlot = null
+                                drag.grab = grab
+                                drag.from = ""
+                                drag.dest = null
+                                drag.pointer = at
+                                drag.prop = ShelfUnit.Prop(kind, "p:e" + java.lang.Long.toString(System.nanoTime(), 36))
+                                drag.phase = 1
+                            }
                         }
                     }
                 }
