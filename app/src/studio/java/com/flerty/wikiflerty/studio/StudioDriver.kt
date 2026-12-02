@@ -194,6 +194,7 @@ class StudioDriver : AccessibilityService() {
             "tapAt" -> tap(step.x * w, step.y * h, 70)
             "longAt" -> tap(step.x * w, step.y * h, step.ms.takeIf { it > 0 } ?: 800)
             "swipe" -> swipe(step.x * w, step.y * h, step.x2 * w, step.y2 * h, step.ms.takeIf { it > 0 } ?: 450)
+            "dragAt" -> swipe(step.x * w, step.y * h, step.x2 * w, step.y2 * h, step.ms.takeIf { it > 0 } ?: 900, hold = 600)
             "drag" -> {
                 val r = find(step) ?: return false
                 swipe(r.exactCenterX(), r.exactCenterY(), step.x2 * w, step.y2 * h, step.ms.takeIf { it > 0 } ?: 900, hold = 600)

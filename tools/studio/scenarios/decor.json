@@ -1,0 +1,121 @@
+{
+ "title": "Расстановка предметов",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 5000,
+   "after": 2200,
+   "mark": "sheet"
+  },
+  {
+   "do": "tap",
+   "text": "Расстановка",
+   "exact": true,
+   "scroll": 3,
+   "timeout": 3000,
+   "after": 2500,
+   "mark": "edit"
+  },
+  {
+   "do": "dump",
+   "text": "edit"
+  },
+  {
+   "do": "pause",
+   "ms": 4500,
+   "mark": "stages"
+  },
+  {
+   "do": "drag",
+   "text": "Часы",
+   "exact": true,
+   "x2": 0.5,
+   "y2": 0.32,
+   "ms": 1600,
+   "timeout": 3000,
+   "after": 2200,
+   "mark": "add"
+  },
+  {
+   "do": "drag",
+   "text": "Чернила",
+   "exact": true,
+   "x2": 0.25,
+   "y2": 0.45,
+   "ms": 1600,
+   "timeout": 3000,
+   "after": 2200,
+   "mark": "add2"
+  },
+  {
+   "do": "tap",
+   "text": "Назад",
+   "desc": true,
+   "timeout": 3000,
+   "after": 1800,
+   "mark": "undo"
+  },
+  {
+   "do": "tap",
+   "text": "Вперёд",
+   "desc": true,
+   "timeout": 3000,
+   "after": 1800,
+   "mark": "redo"
+  },
+  {
+   "do": "dragAt",
+   "x": 0.5,
+   "y": 0.3,
+   "x2": 0.5,
+   "y2": 0.86,
+   "ms": 1600,
+   "after": 2200,
+   "mark": "remove"
+  },
+  {
+   "do": "dump",
+   "text": "after"
+  },
+  {
+   "do": "tap",
+   "text": "Сбросить",
+   "exact": true,
+   "timeout": 3000,
+   "after": 2200,
+   "mark": "reset"
+  },
+  {
+   "do": "tap",
+   "text": "Готово",
+   "exact": true,
+   "timeout": 3000,
+   "after": 2500,
+   "mark": "done"
+  },
+  {
+   "do": "dump",
+   "text": "done"
+  }
+ ]
+}
