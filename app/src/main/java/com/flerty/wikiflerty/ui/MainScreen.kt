@@ -239,7 +239,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
             Scaffold(
                 containerColor = if (hasBackground) Color.Transparent else AppColors.Background,
                 topBar = {
-                    Fold({ if (section == Section.Library) 1f - ShelfEditor.p else 1f }, fromBottom = true, keepAlive = true) {
+                    Unfold(!(section == Section.Library && ShelfEditor.active), fromBottom = true) {
                     Box {
                         MainHeader(
                             section = section,
