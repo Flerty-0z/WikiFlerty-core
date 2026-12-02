@@ -214,7 +214,7 @@ private fun DrawScope.comicStatic(light: Boolean, text: Color, accent: Color) {
 }
 
 private fun DrawScope.burst(center: Offset, radius: Float, color: Color) {
-    val path = Path()
+    val path = scratchPath()
     val n = 14
     for (k in 0 until n * 2) {
         val ang = PI * k / n
@@ -263,7 +263,7 @@ private fun DrawScope.seaLive(t: Float, light: Boolean, bubbles: List<Speck>) {
         val top = fx * size.width + sway
         val wp = w * density
         val len = size.height * 0.75f
-        val p = Path().apply {
+        val p = scratchPath().apply {
             moveTo(top, 0f)
             lineTo(top + wp, 0f)
             lineTo(top + wp - len * 0.25f + wp * 0.8f, len)
@@ -277,7 +277,7 @@ private fun DrawScope.seaLive(t: Float, light: Boolean, bubbles: List<Speck>) {
         val x0 = fx * size.width
         val h = fh * size.height
         val sw = sin(t * 0.7f + i * 1.3f) * 10f * density
-        val p = Path().apply {
+        val p = scratchPath().apply {
             moveTo(x0, size.height)
             cubicTo(x0 - 14f * density + sw * 0.3f, size.height - h * 0.3f, x0 + 14f * density + sw * 0.7f, size.height - h * 0.6f, x0 + sw, size.height - h)
         }
@@ -341,14 +341,14 @@ private fun DrawScope.libraryExtras(light: Boolean) {
     drawLine(trim, Offset(0f, top + 10 * d), Offset(w, top + 10 * d), 2 * d)
     var x = 4 * d
     while (x < w) {
-        val p = Path().apply { moveTo(x, top + 10 * d); quadraticTo(x + 8 * d, top + 20 * d, x + 16 * d, top + 10 * d) }
+        val p = scratchPath().apply { moveTo(x, top + 10 * d); quadraticTo(x + 8 * d, top + 20 * d, x + 16 * d, top + 10 * d) }
         drawPath(p, trim, style = androidx.compose.ui.graphics.drawscope.Stroke(1.6f * d))
         x += 20 * d
     }
     val lx = w * 0.86f
     val ly = top + 10 * d
     drawLine(Color(0xFF8A6A3A), Offset(lx, ly), Offset(lx, ly + 16 * d), 1.5f * d)
-    val body = Path().apply {
+    val body = scratchPath().apply {
         moveTo(lx - 11 * d, ly + 16 * d); lineTo(lx + 11 * d, ly + 16 * d); lineTo(lx + 8 * d, ly + 40 * d); lineTo(lx - 8 * d, ly + 40 * d); close()
     }
     drawPath(body, Color(0xFF3A2A12))
@@ -392,7 +392,7 @@ private fun DrawScope.zenExtras(light: Boolean, season: Season? = null) {
     val sand = if (light) Color(0xFFDED4C2) else Color(0xFF34322B)
     var y = h * 0.8f
     while (y < h) {
-        val p = Path().apply {
+        val p = scratchPath().apply {
             moveTo(0f, y)
             var x = 0f
             while (x < w) {
@@ -406,7 +406,7 @@ private fun DrawScope.zenExtras(light: Boolean, season: Season? = null) {
     drawOval(if (light) Color(0xFFB8B0A0) else Color(0xFF55524A), Offset(w * 0.7f, h * 0.86f), Size(w * 0.16f, w * 0.08f))
     drawOval(if (light) Color(0xFFC9C1B1) else Color(0xFF47443D), Offset(w * 0.6f, h * 0.9f), Size(w * 0.09f, w * 0.045f))
     val bark = if (light) Color(0xFF4A3A30) else Color(0xFF6B5A4A)
-    val branch = Path().apply {
+    val branch = scratchPath().apply {
         moveTo(w, h * 0.17f)
         cubicTo(w * 0.85f, h * 0.2f, w * 0.78f, h * 0.24f, w * 0.64f, h * 0.26f)
         moveTo(w * 0.84f, h * 0.19f)
@@ -449,7 +449,7 @@ private fun DrawScope.comicExtras(light: Boolean, measurer: androidx.compose.ui.
         val alpha = if (light) 0.7f else 0.35f
         drawRoundRect(Color.White.copy(alpha = alpha), Offset(bx, by - 16 * d), Size(96 * d, 30 * d), androidx.compose.ui.geometry.CornerRadius(14 * d))
         drawRoundRect(ink.copy(alpha = alpha), Offset(bx, by - 16 * d), Size(96 * d, 30 * d), androidx.compose.ui.geometry.CornerRadius(14 * d), style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f * d))
-        val tail = Path().apply { moveTo(bx + 22 * d, by + 13 * d); lineTo(bx + 16 * d, by + 26 * d); lineTo(bx + 32 * d, by + 14 * d) }
+        val tail = scratchPath().apply { moveTo(bx + 22 * d, by + 13 * d); lineTo(bx + 16 * d, by + 26 * d); lineTo(bx + 32 * d, by + 14 * d) }
         drawPath(tail, Color.White.copy(alpha = alpha))
         drawPath(tail, ink.copy(alpha = alpha), style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f * d))
         val layout = measurer.measure(tr("ВЖУХ!"), androidx.compose.ui.text.TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Black, color = ink.copy(alpha = alpha)))
@@ -471,7 +471,7 @@ private fun DrawScope.seaExtras(light: Boolean) {
     val w = size.width
     val h = size.height
     val sandTop = h * 0.92f
-    val sand = Path().apply {
+    val sand = scratchPath().apply {
         moveTo(0f, sandTop)
         quadraticTo(w * 0.2f, sandTop - 14 * d, w * 0.45f, sandTop - 2 * d)
         quadraticTo(w * 0.75f, sandTop + 8 * d, w, sandTop - 6 * d)
@@ -484,7 +484,7 @@ private fun DrawScope.seaExtras(light: Boolean) {
         val st = androidx.compose.ui.graphics.drawscope.Stroke(4 * d, cap = StrokeCap.Round)
         val col = if (light) Color(0xFF6A8A8A).copy(alpha = 0.6f) else Color(0xFF4A6A70).copy(alpha = 0.7f)
         drawLine(col, Offset(ax, ay), Offset(ax, ay + 46 * d), 4 * d, cap = StrokeCap.Round)
-        val p = Path().apply { moveTo(ax - 14 * d, ay + 36 * d); quadraticTo(ax, ay + 56 * d, ax + 14 * d, ay + 36 * d) }
+        val p = scratchPath().apply { moveTo(ax - 14 * d, ay + 36 * d); quadraticTo(ax, ay + 56 * d, ax + 14 * d, ay + 36 * d) }
         drawPath(p, col, style = st)
         drawLine(col, Offset(ax - 8 * d, ay + 6 * d), Offset(ax + 8 * d, ay + 6 * d), 4 * d, cap = StrokeCap.Round)
         drawCircle(col, 4 * d, Offset(ax, ay - 4 * d), style = androidx.compose.ui.graphics.drawscope.Stroke(3 * d))
@@ -502,7 +502,7 @@ private fun DrawScope.seaLife(t: Float, light: Boolean) {
     val fx = ((t * 14f * d) % span) - 40 * d
     val fy = h * 0.34f + sin(t * 0.8f) * 10 * d
     val fish = Color(0xFFFFB25E).copy(alpha = if (light) 0.7f else 0.55f)
-    val body = Path().apply {
+    val body = scratchPath().apply {
         moveTo(fx, fy); cubicTo(fx - 10 * d, fy - 8 * d, fx - 24 * d, fy - 8 * d, fx - 30 * d, fy)
         cubicTo(fx - 24 * d, fy + 8 * d, fx - 10 * d, fy + 8 * d, fx, fy); close()
         moveTo(fx - 30 * d, fy); lineTo(fx - 40 * d, fy - 7 * d); lineTo(fx - 40 * d, fy + 7 * d); close()
@@ -513,14 +513,14 @@ private fun DrawScope.seaLife(t: Float, light: Boolean) {
     val jy = h * 0.5f + sin(t * 0.5f) * 16 * d
     val pulse = 1f + 0.08f * sin(t * 2.2f)
     val jelly = Color(0xFFC8A8FF).copy(alpha = if (light) 0.55f else 0.45f)
-    val bell = Path().apply {
+    val bell = scratchPath().apply {
         moveTo(jx - 12 * d * pulse, jy); quadraticTo(jx - 12 * d * pulse, jy - 16 * d, jx, jy - 16 * d)
         quadraticTo(jx + 12 * d * pulse, jy - 16 * d, jx + 12 * d * pulse, jy); close()
     }
     drawPath(bell, jelly)
     for (k in 0 until 4) {
         val tx = jx + (-8 + k * 5) * d
-        val p = Path().apply { moveTo(tx, jy); quadraticTo(tx + sin(t * 2f + k) * 4 * d, jy + 11 * d, tx, jy + 22 * d) }
+        val p = scratchPath().apply { moveTo(tx, jy); quadraticTo(tx + sin(t * 2f + k) * 4 * d, jy + 11 * d, tx, jy + 22 * d) }
         drawPath(p, jelly, style = androidx.compose.ui.graphics.drawscope.Stroke(1.2f * d))
     }
 }
@@ -533,7 +533,7 @@ private fun DrawScope.clayExtras(light: Boolean, accent: Color) {
     listOf(Offset(w * 0.78f, h * 0.86f), Offset(w * 0.22f, h * 0.3f)).forEach { c ->
         for (k in 0 until 4) drawOval(ring, Offset(c.x - (4 + k * 3) * d, c.y - (5 + k * 3.5f) * d), Size((8 + k * 6) * d, (10 + k * 7) * d), style = androidx.compose.ui.graphics.drawscope.Stroke(1 * d))
     }
-    val rope = Path().apply {
+    val rope = scratchPath().apply {
         var x = w * 0.45f
         val y = h * 0.94f
         moveTo(x, y)
@@ -631,7 +631,7 @@ fun renderKitPanel(context: android.content.Context, kit: Kit, light: Boolean, w
         androidx.compose.ui.graphics.Canvas(bitmap.asImageBitmap()),
         Size(w, h),
     ) {
-        val clip = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, w, h, androidx.compose.ui.geometry.CornerRadius(radius))) }
+        val clip = scratchPath().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, w, h, androidx.compose.ui.geometry.CornerRadius(radius))) }
         clipPath(clip) {
             kitStatic(kit.decor, base, accent, specks(41, 70), measurer, season)
             drawRect(Color(base.panel).copy(alpha = veil ?: if (light) 0.5f else 0.58f))
@@ -652,7 +652,7 @@ fun renderKitPanel(context: android.content.Context, kit: Kit, light: Boolean, w
             Decor.Comic -> {
                 drawRoundRect(ink, Offset(1.5f * d, 1.5f * d), Size(w - 3 * d, h - 3 * d), androidx.compose.ui.geometry.CornerRadius(radius), style = androidx.compose.ui.graphics.drawscope.Stroke(3 * d))
                 val c = Offset(w - 16 * d, 16 * d)
-                val burst = Path()
+                val burst = scratchPath()
                 for (k in 0 until 16) {
                     val a = 2f * PI.toFloat() * k / 16f
                     val r = (if (k % 2 == 0) 9f else 5f) * d

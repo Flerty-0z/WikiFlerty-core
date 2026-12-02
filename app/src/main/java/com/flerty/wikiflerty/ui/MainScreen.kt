@@ -96,6 +96,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.collectLatest
 import com.flerty.wikiflerty.reader.ReaderActivity
 import kotlin.math.roundToInt
 
@@ -139,6 +140,12 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
     val libraryBooks by libraryViewModel.books.collectAsStateWithLifecycle()
     val libraryControls = remember { LibraryControls() }
     val app = context.applicationContext as com.flerty.wikiflerty.App
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        app.library.books.collectLatest { list ->
+            kotlinx.coroutines.delay(1500)
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Duplicates.count(app, list) }
+        }
+    }
     val notesCount by remember { app.notes.notes.map { it.size } }.collectAsStateWithLifecycle(0)
     val wordsCount by remember { app.dictionary.entries.map { it.size } }.collectAsStateWithLifecycle(0)
     val feedback = LocalFeedback.current

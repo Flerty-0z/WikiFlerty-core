@@ -121,6 +121,14 @@ class App : Application() {
         super.onCreate()
         Lang.init(this)
         crashLog.install()
+        readium = ReadiumServices(this)
+        val early = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+        val lib = early.async { LibraryRepository(this@App, readium) }
+        val notesJob = early.async { NotesRepository(this@App) }
+        val words = early.async { DictionaryRepository(this@App) }
+        val marks = early.async { com.flerty.wikiflerty.data.BookmarksRepository(this@App) }
+        val people = early.async { com.flerty.wikiflerty.data.CharactersRepository(this@App) }
+        val syncJob = early.async { SyncManager(this@App) }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: android.app.Activity) = account.screenShown()
             override fun onActivityStopped(activity: android.app.Activity) = account.screenHidden()
@@ -134,16 +142,8 @@ class App : Application() {
         streakFreeze
         Thread({ runCatching { com.flerty.wikiflerty.reader.FontCatalog.warm(this) }; runCatching { java.io.File(filesDir, "charmap").deleteRecursively(); java.io.File(filesDir, "pet.json").delete() } }, "font-warm").apply { priority = Thread.MIN_PRIORITY }.start()
         style = StyleStore(this)
-        readium = ReadiumServices(this)
         readerSettings = ReaderSettingsStore(this)
         kotlinx.coroutines.runBlocking {
-            val io = kotlinx.coroutines.Dispatchers.IO
-            val lib = async(io) { LibraryRepository(this@App, readium) }
-            val notesJob = async(io) { NotesRepository(this@App) }
-            val words = async(io) { DictionaryRepository(this@App) }
-            val marks = async(io) { com.flerty.wikiflerty.data.BookmarksRepository(this@App) }
-            val people = async(io) { com.flerty.wikiflerty.data.CharactersRepository(this@App) }
-            val syncJob = async(io) { SyncManager(this@App) }
             library = lib.await()
             notes = notesJob.await()
             dictionary = words.await()

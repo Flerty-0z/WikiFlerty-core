@@ -306,3 +306,22 @@ fun Unfold(visible: Boolean, modifier: Modifier = Modifier, fromBottom: Boolean 
             },
     ) { content() }
 }
+
+@Composable
+fun WarmUp(key: Any?, delayMs: Long = 1200, content: @Composable () -> Unit) {
+    var on by remember(key) { androidx.compose.runtime.mutableStateOf(false) }
+    LaunchedEffect(key) {
+        kotlinx.coroutines.delay(delayMs)
+        on = true
+        repeat(3) { androidx.compose.runtime.withFrameNanos { } }
+        on = false
+    }
+    if (on) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.layout { m, c ->
+                m.measure(c.copy(minWidth = 0, minHeight = 0))
+                layout(0, 0) {}
+            },
+        ) { content() }
+    }
+}

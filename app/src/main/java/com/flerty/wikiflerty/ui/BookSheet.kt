@@ -844,7 +844,9 @@ fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismi
     val context = LocalContext.current
     val app = context.applicationContext as App
     val books by app.library.books.collectAsStateWithLifecycle()
-    val dups = remember(books) { Duplicates.find(context, books).size }
+    val dups by androidx.compose.runtime.produceState(Duplicates.peek(books) ?: 0, books) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Duplicates.count(context, books) }
+    }
     AppSheet(onDismiss, title = tr("Вид и сортировка")) {
         val close = sheetClose(onDismiss)
         TabbedFrame(tr("Сортировка"), icon = AppIcons.Sort) {

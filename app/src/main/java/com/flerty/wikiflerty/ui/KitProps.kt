@@ -156,7 +156,7 @@ private fun DrawScope.growGlow(g: Float, d: Float, w: Float, h: Float, accent: C
 }
 
 private fun DrawScope.sparkle(c: Offset, r: Float, color: Color) {
-    val p = Path().apply {
+    val p = scratchPath().apply {
         moveTo(c.x, c.y - r)
         quadraticTo(c.x, c.y, c.x + r, c.y)
         quadraticTo(c.x, c.y, c.x, c.y + r)
@@ -198,7 +198,7 @@ private fun DrawScope.frostDecor(t: Float, d: Float, w: Float, h: Float) {
 
 private fun DrawScope.glowAt(color: Color, alpha: Float, c: Offset, r: Float) {
     if (alpha <= 0f || r <= 0f) return
-    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = alpha), Color.Transparent), center = c, radius = r), r, c)
+    softGlow(color, alpha, c, r, toBlack = true)
 }
 
 private fun DrawScope.smoke(t: Float, d: Float, x: Float, y: Float, color: Color) {
@@ -207,7 +207,7 @@ private fun DrawScope.smoke(t: Float, d: Float, x: Float, y: Float, color: Color
         return
     }
     val phase = (t * 0.35f) % 1f
-    val p = Path().apply {
+    val p = scratchPath().apply {
         moveTo(x, y)
         cubicTo(x - 5 * d, y - 6 * d, x + 5 * d, y - 12 * d, x + sin(t * 1.3f) * 3 * d, y - 22 * d * (0.5f + 0.5f * phase))
     }
@@ -221,7 +221,7 @@ private fun DrawScope.sleepZ(t: Float, d: Float, x: Float, y: Float, color: Colo
         val cx = x + k * 6 * d + phase * 3 * d
         val cy = y - phase * 14 * d - k * 4 * d
         val col = color.copy(alpha = (1f - phase) * 0.9f)
-        val z = Path().apply {
+        val z = scratchPath().apply {
             moveTo(cx - s, cy - s); lineTo(cx + s, cy - s); lineTo(cx - s, cy + s); lineTo(cx + s, cy + s)
         }
         drawPath(z, col, style = Stroke(1.3f * d, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
@@ -245,7 +245,7 @@ private fun DrawScope.candle(t: Float, d: Float, w: Float, h: Float, lit: Boolea
         return
     }
     val sway = sin(t * 6.1f) * 1.2f * d
-    val flame = Path().apply {
+    val flame = scratchPath().apply {
         moveTo(cx + sway, base - 50 * d * flick)
         cubicTo(cx - 6 * d, base - 42 * d, cx - 4 * d, base - 37 * d, cx, base - 37 * d)
         cubicTo(cx + 4 * d, base - 37 * d, cx + 6 * d, base - 42 * d, cx + sway, base - 50 * d * flick)
@@ -271,7 +271,7 @@ private fun DrawScope.hourglass(t: Float, d: Float, w: Float, h: Float, stage: I
         drawCircle(frame, 2 * d, Offset(x + 2 * d, y - 1 * d))
         drawCircle(frame, 2 * d, Offset(x + 24 * d, y - 1 * d))
     }
-    val glass = Path().apply {
+    val glass = scratchPath().apply {
         moveTo(x + 4 * d, y + 4 * d); lineTo(x + 22 * d, y + 4 * d); lineTo(x + 14 * d, y + 22 * d)
         lineTo(x + 22 * d, y + 40 * d); lineTo(x + 4 * d, y + 40 * d); lineTo(x + 12 * d, y + 22 * d); close()
     }
@@ -282,13 +282,13 @@ private fun DrawScope.hourglass(t: Float, d: Float, w: Float, h: Float, stage: I
     val level = y + 21 * d - 15 * d * topFill
     val half = { yy: Float -> 9 * d - 8 * d * ((yy - (y + 4 * d)) / (18 * d)) }
     if (topFill > 0.05f) {
-        val top = Path().apply {
+        val top = scratchPath().apply {
             moveTo(cx - half(level), level); lineTo(cx + half(level), level); lineTo(cx, y + 21 * d); close()
         }
         drawPath(top, sand)
     }
     val hh = 3 * d + 13 * d * f
-    val bottom = Path().apply {
+    val bottom = scratchPath().apply {
         moveTo(x + 5 * d, y + 40 * d); lineTo(x + 21 * d, y + 40 * d); lineTo(cx, y + 40 * d - hh); close()
     }
     drawPath(bottom, sand)
@@ -298,7 +298,7 @@ private fun DrawScope.hourglass(t: Float, d: Float, w: Float, h: Float, stage: I
 }
 
 private fun DrawScope.quill(x: Float, y: Float, d: Float, color: Color, rib: Color) {
-    val q = Path().apply {
+    val q = scratchPath().apply {
         moveTo(x + 15 * d, y + 2 * d)
         cubicTo(x + 26 * d, y - 22 * d, x + 40 * d, y - 40 * d, x + 44 * d, y - 48 * d)
         cubicTo(x + 34 * d, y - 30 * d, x + 26 * d, y - 12 * d, x + 17 * d, y + 3 * d)
@@ -321,7 +321,7 @@ private fun DrawScope.inkwell(t: Float, d: Float, w: Float, h: Float, stage: Int
     }
     val gold = stage >= 5
     quill(x, y, d, if (gold) Color(0xFFF3D27A) else Color(0xFFEDE3CF), if (gold) Color(0xFFB8873F) else Color(0xFFB9A684))
-    val body = Path().apply {
+    val body = scratchPath().apply {
         moveTo(x + 3 * d, y + 6 * d); lineTo(x + 25 * d, y + 6 * d); lineTo(x + 28 * d, y + 24 * d); lineTo(x, y + 24 * d); close()
     }
     drawPath(body, Color(0xFF1B1B2B))
@@ -339,7 +339,7 @@ private fun DrawScope.inkwell(t: Float, d: Float, w: Float, h: Float, stage: Int
 private fun DrawScope.bonsai(t: Float, d: Float, w: Float, h: Float, stage: Int, sad: Boolean) {
     val x = w / 2 - 18 * d
     val y = h - 52 * d
-    val pot = Path().apply { moveTo(x + 2 * d, y + 40 * d); lineTo(x + 34 * d, y + 40 * d); lineTo(x + 30 * d, y + 52 * d); lineTo(x + 6 * d, y + 52 * d); close() }
+    val pot = scratchPath().apply { moveTo(x + 2 * d, y + 40 * d); lineTo(x + 34 * d, y + 40 * d); lineTo(x + 30 * d, y + 52 * d); lineTo(x + 6 * d, y + 52 * d); close() }
     drawPath(pot, Color(0xFF5A6A8A))
     drawRect(Color(0xFF4A5A78), Offset(x, y + 38 * d), Size(36 * d, 4 * d))
     drawRect(Color(0xFF3E3428), Offset(x + 3 * d, y + 37 * d), Size(30 * d, 2 * d))
@@ -352,10 +352,10 @@ private fun DrawScope.bonsai(t: Float, d: Float, w: Float, h: Float, stage: Int,
         return
     }
     val thick = (2.2f + stage * 0.5f).coerceAtMost(4f) * d
-    val trunk = Path().apply { moveTo(x + 18 * d, y + 40 * d); cubicTo(x + 14 * d, y + 30 * d, x + 24 * d, y + 22 * d, x + 18 * d, y + 14 * d) }
+    val trunk = scratchPath().apply { moveTo(x + 18 * d, y + 40 * d); cubicTo(x + 14 * d, y + 30 * d, x + 24 * d, y + 22 * d, x + 18 * d, y + 14 * d) }
     drawPath(trunk, Color(0xFF4A3A30), style = Stroke(thick, cap = StrokeCap.Round))
     if (stage >= 2) {
-        val branch = Path().apply { moveTo(x + 19 * d, y + 26 * d); quadraticTo(x + 26 * d, y + 22 * d, x + 28 * d, y + 12 * d) }
+        val branch = scratchPath().apply { moveTo(x + 19 * d, y + 26 * d); quadraticTo(x + 26 * d, y + 22 * d, x + 28 * d, y + 12 * d) }
         drawPath(branch, Color(0xFF4A3A30), style = Stroke(thick * 0.6f, cap = StrokeCap.Round))
     }
     drawOval(leaf[0], Offset(x, y + 6 * d), Size(26 * d, 15 * d))
@@ -387,7 +387,7 @@ private fun DrawScope.stoneLantern(t: Float, d: Float, w: Float, h: Float, lit: 
     drawRect(Color(0xFFC8C2B4), Offset(x + 4 * d, y + 15 * d), Size(24 * d, 13 * d))
     drawRect(if (lit) Color(0xFFFFD98A) else Color(0xFF4E4A42), Offset(x + 11 * d, y + 18 * d), Size(10 * d, 7 * d))
     if (lit) drawCircle(Color(0xFFFFF4D0), 1.8f * d, Offset(x + 16 * d, y + 22 * d))
-    val roof = Path().apply { moveTo(x, y + 15 * d); lineTo(x + 16 * d, y + 4 * d); lineTo(x + 32 * d, y + 15 * d); close() }
+    val roof = scratchPath().apply { moveTo(x, y + 15 * d); lineTo(x + 16 * d, y + 4 * d); lineTo(x + 32 * d, y + 15 * d); close() }
     drawPath(roof, Color(0xFF9A9484))
     drawCircle(Color(0xFF9A9484), 2.5f * d, Offset(x + 16 * d, y + 3 * d))
     drawOval(Color(0xFF7D9A52).copy(alpha = 0.7f), Offset(x + 6 * d, y + 45 * d), Size(7 * d, 3 * d))
@@ -397,7 +397,7 @@ private fun DrawScope.steam(t: Float, d: Float, x: Float, y: Float, color: Color
     if (!Motion.enabled) return
     for (k in 0 until 2) {
         val phase = (t * 0.6f + k * 0.5f) % 1f
-        val p = Path()
+        val p = scratchPath()
         val sx = x + k * 8 * d
         p.moveTo(sx, y)
         p.cubicTo(sx - 4 * d, y - 6 * d, sx + 4 * d, y - 10 * d, sx + sin(t * 2 + k) * 2 * d, y - 18 * d * (0.6f + 0.4f * phase))
@@ -424,7 +424,7 @@ private fun DrawScope.teaCup(t: Float, d: Float, w: Float, h: Float, light: Bool
     }
     val x = w / 2 - 15 * d + shift * 0.8f
     val y = base - 24 * d
-    val cup = Path().apply {
+    val cup = scratchPath().apply {
         moveTo(x, y + 4 * d); lineTo(x + 30 * d - shift * 0.4f, y + 4 * d)
         val r = x + 30 * d - shift * 0.4f
         val mid = (x + r) / 2
@@ -452,14 +452,14 @@ private fun DrawScope.mascot(t: Float, d: Float, w: Float, h: Float, stage: Int,
     translate(0f, -hop) {
         if (stage >= 2) {
             val sway = if (Motion.enabled) sin(t * 2.4f) * 2 * d else 0f
-            val cape = Path().apply {
+            val cape = scratchPath().apply {
                 moveTo(x + 6 * d, y + 18 * d); lineTo(x + 34 * d, y + 18 * d)
                 lineTo(x + 40 * d + sway, y + 48 * d); lineTo(x + 20 * d, y + 44 * d); lineTo(x + sway, y + 48 * d); close()
             }
             drawPath(cape, Color(0xFFFF3B3B))
             drawPath(cape, ink, style = Stroke(2 * d))
         }
-        val body = Path().apply {
+        val body = scratchPath().apply {
             moveTo(x + 4 * d, y + 46 * d); lineTo(x + 4 * d, y + 26 * d)
             cubicTo(x + 4 * d, y + 4 * d, x + 36 * d, y + 4 * d, x + 36 * d, y + 26 * d); lineTo(x + 36 * d, y + 46 * d); close()
         }
@@ -476,11 +476,11 @@ private fun DrawScope.mascot(t: Float, d: Float, w: Float, h: Float, stage: Int,
                     drawCircle(ink, 2 * d, Offset(x + (ex + 1) * d, y + 25 * d))
                 }
             }
-            val smile = Path().apply { moveTo(x + 14 * d, y + 34 * d); quadraticTo(x + 20 * d, y + 39 * d, x + 26 * d, y + 34 * d) }
+            val smile = scratchPath().apply { moveTo(x + 14 * d, y + 34 * d); quadraticTo(x + 20 * d, y + 39 * d, x + 26 * d, y + 34 * d) }
             drawPath(smile, ink, style = Stroke(2 * d, cap = StrokeCap.Round))
         } else {
             for (ex in listOf(14f, 26f)) {
-                val lid = Path().apply { moveTo(x + (ex - 4) * d, y + 24 * d); quadraticTo(x + ex * d, y + 27 * d, x + (ex + 4) * d, y + 24 * d) }
+                val lid = scratchPath().apply { moveTo(x + (ex - 4) * d, y + 24 * d); quadraticTo(x + ex * d, y + 27 * d, x + (ex + 4) * d, y + 24 * d) }
                 drawPath(lid, ink, style = Stroke(2 * d, cap = StrokeCap.Round))
             }
             drawOval(ink, Offset(x + 18 * d, y + 33 * d), Size(4 * d, 3 * d))
@@ -488,7 +488,7 @@ private fun DrawScope.mascot(t: Float, d: Float, w: Float, h: Float, stage: Int,
         }
         if (stage >= 1) {
             val c = Offset(x + 29 * d, y + 39 * d)
-            val star = Path()
+            val star = scratchPath()
             for (k in 0 until 10) {
                 val r = (if (k % 2 == 0) 4.5f else 2f) * d
                 val a = PI.toFloat() * k / 5 - PI.toFloat() / 2
@@ -499,7 +499,7 @@ private fun DrawScope.mascot(t: Float, d: Float, w: Float, h: Float, stage: Int,
             drawPath(star, ink, style = Stroke(1 * d))
         }
         if (stage >= 4) {
-            val crown = Path().apply {
+            val crown = scratchPath().apply {
                 moveTo(x + 10 * d, y + 9 * d); lineTo(x + 10 * d, y - 1 * d); lineTo(x + 15 * d, y + 4 * d); lineTo(x + 20 * d, y - 4 * d)
                 lineTo(x + 25 * d, y + 4 * d); lineTo(x + 30 * d, y - 1 * d); lineTo(x + 30 * d, y + 9 * d); close()
             }
@@ -508,7 +508,7 @@ private fun DrawScope.mascot(t: Float, d: Float, w: Float, h: Float, stage: Int,
             drawCircle(Color(0xFFFF3B3B), 1.8f * d, Offset(x + 20 * d, y + 5 * d))
             if (stage >= 5) sparkle(Offset(x + 34 * d, y - 2 * d), (2.5f + 1.5f * sin(t * 3.3f).coerceAtLeast(0f)) * d, Color.White)
         } else {
-            val horn = Path().apply { moveTo(x + 18 * d, y + 9 * d); lineTo(x + 17 * d, y); lineTo(x + 24 * d, y + 7 * d); close() }
+            val horn = scratchPath().apply { moveTo(x + 18 * d, y + 9 * d); lineTo(x + 17 * d, y); lineTo(x + 24 * d, y + 7 * d); close() }
             drawPath(horn, Color(0xFFFF3B3B))
             drawPath(horn, ink, style = Stroke(1.5f * d))
         }
@@ -547,17 +547,17 @@ private fun DrawScope.bomb(t: Float, d: Float, w: Float, h: Float, safe: Boolean
     drawRect(Color(0xFF555555), Offset(c.x - 4 * d, c.y - 20 * d), Size(8 * d, 6 * d))
     drawRect(ink, Offset(c.x - 4 * d, c.y - 20 * d), Size(8 * d, 6 * d), style = Stroke(2 * d))
     if (safe) {
-        val fuse = Path().apply { moveTo(c.x, c.y - 20 * d); cubicTo(c.x + 1 * d, c.y - 23 * d, c.x + 4 * d, c.y - 24 * d, c.x + 5 * d, c.y - 25 * d) }
+        val fuse = scratchPath().apply { moveTo(c.x, c.y - 20 * d); cubicTo(c.x + 1 * d, c.y - 23 * d, c.x + 4 * d, c.y - 24 * d, c.x + 5 * d, c.y - 25 * d) }
         drawPath(fuse, Color(0xFF3A2A1A), style = Stroke(2 * d, cap = StrokeCap.Round))
         smoke(t, d, c.x + 5 * d, c.y - 26 * d, Color(0xFF9A9A9A))
         val eye = Color.White
         drawLine(eye, Offset(c.x - 6 * d, c.y + 1 * d), Offset(c.x - 2 * d, c.y + 1 * d), 1.6f * d, cap = StrokeCap.Round)
         drawLine(eye, Offset(c.x + 3 * d, c.y + 1 * d), Offset(c.x + 7 * d, c.y + 1 * d), 1.6f * d, cap = StrokeCap.Round)
-        val smile = Path().apply { moveTo(c.x - 4 * d, c.y + 5 * d); quadraticTo(c.x + 0.5f * d, c.y + 8 * d, c.x + 5 * d, c.y + 5 * d) }
+        val smile = scratchPath().apply { moveTo(c.x - 4 * d, c.y + 5 * d); quadraticTo(c.x + 0.5f * d, c.y + 8 * d, c.x + 5 * d, c.y + 5 * d) }
         drawPath(smile, eye, style = Stroke(1.4f * d, cap = StrokeCap.Round))
         return
     }
-    val fuse = Path().apply { moveTo(c.x, c.y - 20 * d); cubicTo(c.x + 2 * d, c.y - 28 * d, c.x + 10 * d, c.y - 28 * d, c.x + 12 * d, c.y - 34 * d) }
+    val fuse = scratchPath().apply { moveTo(c.x, c.y - 20 * d); cubicTo(c.x + 2 * d, c.y - 28 * d, c.x + 10 * d, c.y - 28 * d, c.x + 12 * d, c.y - 34 * d) }
     drawPath(fuse, Color(0xFF8A5A1C), style = Stroke(2 * d))
     val sp = Offset(c.x + 12 * d, c.y - 35 * d)
     val boost = if (evening) 1.45f else 1f
@@ -577,14 +577,14 @@ private fun DrawScope.coffee(t: Float, d: Float, w: Float, h: Float, light: Bool
     drawOval(if (light) Color(0xFFD8D0BC) else Color(0xFF3A3A3A), Offset(x - 2 * d, h - 7 * d), Size(40 * d, 7 * d))
     drawOval(ink, Offset(x - 2 * d, h - 7 * d), Size(40 * d, 7 * d), style = Stroke(1.2f * d))
     val y = h - 30 * d
-    val cup = Path().apply {
+    val cup = scratchPath().apply {
         moveTo(x + 4 * d, y + 4 * d); lineTo(x + 32 * d, y + 4 * d); lineTo(x + 32 * d, y + 16 * d)
         cubicTo(x + 32 * d, y + 24 * d, x + 26 * d, y + 26 * d, x + 18 * d, y + 26 * d)
         cubicTo(x + 10 * d, y + 26 * d, x + 4 * d, y + 24 * d, x + 4 * d, y + 16 * d); close()
     }
     drawPath(cup, if (light) Color.White else Color(0xFF2A2A2A))
     drawPath(cup, ink, style = Stroke(1.4f * d))
-    val handle = Path().apply { moveTo(x + 32 * d, y + 8 * d); cubicTo(x + 41 * d, y + 8 * d, x + 41 * d, y + 19 * d, x + 32 * d, y + 19 * d) }
+    val handle = scratchPath().apply { moveTo(x + 32 * d, y + 8 * d); cubicTo(x + 41 * d, y + 8 * d, x + 41 * d, y + 19 * d, x + 32 * d, y + 19 * d) }
     drawPath(handle, ink, style = Stroke(1.4f * d))
     drawOval(if (hot) Color(0xFF5A3A20) else Color(0xFF3A281A), Offset(x + 5 * d, y + 2 * d), Size(26 * d, 5 * d))
     if (hot) {
@@ -602,14 +602,14 @@ private fun DrawScope.glasses(t: Float, d: Float, w: Float, h: Float, light: Boo
     val cx = w / 2
     val width = (if (stage >= 3) 2.6f else 2f) * d
     if (stage >= 5) {
-        val chain = Path().apply { moveTo(cx - 27 * d, y - 7 * d); cubicTo(cx - 30 * d, y + 8 * d, cx + 30 * d, y + 8 * d, cx + 27 * d, y - 7 * d) }
+        val chain = scratchPath().apply { moveTo(cx - 27 * d, y - 7 * d); cubicTo(cx - 30 * d, y + 8 * d, cx + 30 * d, y + 8 * d, cx + 27 * d, y - 7 * d) }
         drawPath(chain, Color(0xFFD8B46A), style = Stroke(1 * d, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2 * d, 1.5f * d))))
     }
     drawCircle(Color.White.copy(alpha = 0.12f), 8 * d, Offset(cx - 11 * d, y))
     drawCircle(Color.White.copy(alpha = 0.12f), 8 * d, Offset(cx + 11 * d, y))
     drawCircle(ink, 9 * d, Offset(cx - 11 * d, y), style = Stroke(width))
     drawCircle(ink, 9 * d, Offset(cx + 11 * d, y), style = Stroke(width))
-    val bridge = Path().apply { moveTo(cx - 2.5f * d, y - 1 * d); quadraticTo(cx, y - 4 * d, cx + 2.5f * d, y - 1 * d) }
+    val bridge = scratchPath().apply { moveTo(cx - 2.5f * d, y - 1 * d); quadraticTo(cx, y - 4 * d, cx + 2.5f * d, y - 1 * d) }
     drawPath(bridge, ink, style = Stroke(width))
     drawLine(ink, Offset(cx - 20 * d, y - 2 * d), Offset(cx - 27 * d, y - 7 * d), 1.6f * d)
     drawLine(ink, Offset(cx + 20 * d, y - 2 * d), Offset(cx + 27 * d, y - 7 * d), 1.6f * d)
@@ -657,7 +657,7 @@ private fun DrawScope.paper(d: Float, w: Float, h: Float, light: Boolean, stage:
 private fun DrawScope.shell(t: Float, d: Float, w: Float, h: Float, stage: Int) {
     val x = w / 2 - 20 * d
     val y = h - 30 * d
-    val base = Path().apply { moveTo(x, y + 28 * d); cubicTo(x, y + 10 * d, x + 40 * d, y + 10 * d, x + 40 * d, y + 28 * d); close() }
+    val base = scratchPath().apply { moveTo(x, y + 28 * d); cubicTo(x, y + 10 * d, x + 40 * d, y + 10 * d, x + 40 * d, y + 28 * d); close() }
     drawPath(base, Color(0xFFF4C6D6))
     drawPath(base, Color(0xFFC88AA0), style = Stroke(1 * d))
     val pearl = stage >= 1
@@ -670,7 +670,7 @@ private fun DrawScope.shell(t: Float, d: Float, w: Float, h: Float, stage: Int) 
         drawCircle(Color(0xFFF0E6D8), r, pc, style = Stroke(0.6f * d))
         drawCircle(Color.White, r * 0.35f, Offset(pc.x - r * 0.35f, pc.y - r * 0.35f))
     }
-    val lid = Path().apply {
+    val lid = scratchPath().apply {
         moveTo(x + 2 * d, y + 28 * d)
         cubicTo(x + 4 * d, y + 4 * d / open, x + 36 * d, y + 2 * d / open, x + 38 * d, y + 16 * d)
     }
@@ -682,7 +682,7 @@ private fun DrawScope.shell(t: Float, d: Float, w: Float, h: Float, stage: Int) 
 private fun DrawScope.starfish(t: Float, d: Float, w: Float, h: Float, bright: Boolean) {
     val c = Offset(w / 2, h - 16 * d)
     if (bright) glowAt(Color(0xFFFFB27A), 0.3f + 0.08f * sin(t * 1.7f), c, 24 * d)
-    val p = Path()
+    val p = scratchPath()
     for (k in 0 until 10) {
         val r = (if (k % 2 == 0) 17f else 7f) * d
         val a = PI.toFloat() * k / 5 - PI.toFloat() / 2
@@ -718,7 +718,7 @@ private fun DrawScope.chest(t: Float, d: Float, w: Float, h: Float, stage: Int) 
             drawOval(coin, Offset(cx - 2.6f * d, cy - 1.2f * d), Size(5.2f * d, 2.4f * d))
         }
     }
-    val lid = Path().apply { moveTo(x, y + 13 * d - lift); cubicTo(x, y - lift, x + 42 * d, y - lift, x + 42 * d, y + 13 * d - lift); close() }
+    val lid = scratchPath().apply { moveTo(x, y + 13 * d - lift); cubicTo(x, y - lift, x + 42 * d, y - lift, x + 42 * d, y + 13 * d - lift); close() }
     drawPath(lid, Color(0xFF8A5A30))
     drawPath(lid, gold, style = Stroke(1.4f * d))
     drawRect(gold, Offset(x + 18 * d, y + 10 * d - (if (stage >= 1) lift else 0f)), Size(6 * d, 9 * d))
@@ -746,7 +746,7 @@ private fun DrawScope.coral(t: Float, d: Float, w: Float, h: Float, stage: Int) 
     if (stage >= 5) glowAt(Color(0xFFFF8AB0), 0.32f + 0.08f * sin(t * 1.9f), Offset(w / 2, h - 28 * d), 34 * d)
     val s = Stroke((3f + stage * 0.25f) * d, cap = StrokeCap.Round)
     fun branch(sx: Float, sy: Float, ex: Float, ey: Float) {
-        val p = Path().apply { moveTo(sx, sy); quadraticTo((sx + ex) / 2 + sway / 2, (sy + ey) / 2, ex + sway, ey) }
+        val p = scratchPath().apply { moveTo(sx, sy); quadraticTo((sx + ex) / 2 + sway / 2, (sy + ey) / 2, ex + sway, ey) }
         drawPath(p, c, style = s)
     }
     val branches = listOf(
@@ -783,7 +783,7 @@ private fun DrawScope.clayEyes(t: Float, d: Float, l: Offset, r: Offset, sleepy:
     for (e in listOf(l, r)) {
         when {
             sleepy -> {
-                val lid = Path().apply { moveTo(e.x - 2.2f * d, e.y - 0.5f * d); quadraticTo(e.x, e.y + 1.6f * d, e.x + 2.2f * d, e.y - 0.5f * d) }
+                val lid = scratchPath().apply { moveTo(e.x - 2.2f * d, e.y - 0.5f * d); quadraticTo(e.x, e.y + 1.6f * d, e.x + 2.2f * d, e.y - 0.5f * d) }
                 drawPath(lid, ink, style = Stroke(1.4f * d, cap = StrokeCap.Round))
             }
             blink -> drawLine(ink, Offset(e.x - 2 * d, e.y), Offset(e.x + 2 * d, e.y), 1.6f * d, cap = StrokeCap.Round)
@@ -794,7 +794,7 @@ private fun DrawScope.clayEyes(t: Float, d: Float, l: Offset, r: Offset, sleepy:
 
 private fun DrawScope.snailShell(t: Float, d: Float, x: Float, h: Float) {
     clayBlob(Color(0xFFFFD27A), Offset(x + 10 * d, h - 36 * d), Size(28 * d, 28 * d))
-    val sp = Path().apply {
+    val sp = scratchPath().apply {
         val c = Offset(x + 24 * d, h - 22 * d)
         for (k in 0..30) {
             val a = k * 0.42f
@@ -810,7 +810,7 @@ private fun DrawScope.snailShell(t: Float, d: Float, x: Float, h: Float) {
 private fun DrawScope.snail(t: Float, d: Float, w: Float, h: Float, awake: Boolean) {
     val x = w / 2 - 26 * d
     if (!awake) {
-        val foot = Path().apply {
+        val foot = scratchPath().apply {
             moveTo(x + 8 * d, h); lineTo(x + 40 * d, h)
             cubicTo(x + 40 * d, h - 5 * d, x + 36 * d, h - 7 * d, x + 32 * d, h - 7 * d)
             lineTo(x + 14 * d, h - 7 * d); cubicTo(x + 10 * d, h - 7 * d, x + 8 * d, h - 5 * d, x + 8 * d, h); close()
@@ -823,7 +823,7 @@ private fun DrawScope.snail(t: Float, d: Float, w: Float, h: Float, awake: Boole
     }
     val crawl = if (Motion.enabled) sin(t * 0.7f) * 1.5f * d else 0f
     translate(crawl, 0f) {
-        val body = Path().apply {
+        val body = scratchPath().apply {
             moveTo(x, h); lineTo(x + 46 * d, h)
             cubicTo(x + 46 * d, h - 6 * d, x + 42 * d, h - 9 * d, x + 36 * d, h - 9 * d)
             lineTo(x + 10 * d, h - 9 * d); cubicTo(x + 4 * d, h - 9 * d, x, h - 6 * d, x, h); close()
@@ -843,7 +843,7 @@ private fun DrawScope.oneMushroom(d: Float, cx: Float, h: Float, scale: Float, c
     val cw = 34 * d * scale
     drawRoundRect(Color(0xFFFBF8FF), Offset(cx - sw / 2, h - sh), Size(sw, sh), CornerRadius(5 * d * scale))
     val top = h - 18 * d * scale
-    val p = Path().apply { moveTo(cx - cw / 2, top); cubicTo(cx - cw / 2, top - 18 * d * scale, cx + cw / 2, top - 18 * d * scale, cx + cw / 2, top); close() }
+    val p = scratchPath().apply { moveTo(cx - cw / 2, top); cubicTo(cx - cw / 2, top - 18 * d * scale, cx + cw / 2, top - 18 * d * scale, cx + cw / 2, top); close() }
     drawPath(p, cap)
     drawPath(p, Brush.linearGradient(Shine, start = Offset(cx - cw / 2, top - 18 * d * scale), end = Offset(cx + cw / 2, top)))
     drawCircle(Color.White, 3 * d * scale, Offset(cx - 7 * d * scale, top - 8 * d * scale))
@@ -877,7 +877,7 @@ private fun DrawScope.flower(c: Offset, r: Float, petal: Color) {
 private fun DrawScope.cactus(t: Float, d: Float, w: Float, h: Float, stage: Int, sad: Boolean) {
     val x = w / 2 - 18 * d
     val y = h - 52 * d
-    val pot = Path().apply { moveTo(x + 4 * d, y + 36 * d); lineTo(x + 32 * d, y + 36 * d); lineTo(x + 29 * d, y + 52 * d); lineTo(x + 7 * d, y + 52 * d); close() }
+    val pot = scratchPath().apply { moveTo(x + 4 * d, y + 36 * d); lineTo(x + 32 * d, y + 36 * d); lineTo(x + 29 * d, y + 52 * d); lineTo(x + 7 * d, y + 52 * d); close() }
     drawPath(pot, Color(0xFFFFC89A))
     drawPath(pot, Brush.verticalGradient(Shine, startY = y + 36 * d, endY = y + 52 * d))
     val green = if (sad) Color(0xFFA8C29A) else Color(0xFF8AD09A)
@@ -899,7 +899,7 @@ private fun DrawScope.cactus(t: Float, d: Float, w: Float, h: Float, stage: Int,
     }
     val ey = top + 13 * d
     clayEyes(t, d, Offset(x + 15 * d, ey), Offset(x + 21 * d, ey), sleepy = sad)
-    val smile = Path().apply {
+    val smile = scratchPath().apply {
         if (sad) { moveTo(x + 15.5f * d, ey + 6 * d); quadraticTo(x + 18 * d, ey + 4 * d, x + 20.5f * d, ey + 6 * d) }
         else { moveTo(x + 15 * d, ey + 5 * d); quadraticTo(x + 18 * d, ey + 8 * d, x + 21 * d, ey + 5 * d) }
     }
@@ -917,14 +917,14 @@ private fun DrawScope.xmasTree(t: Float, d: Float, w: Float, h: Float, stage: In
         val by = tier.first
         val half = tier.second * d
         val top = by - tier.third * d
-        val p = Path().apply {
+        val p = scratchPath().apply {
             moveTo(cx - half, by)
             quadraticTo(cx, by + 4 * d, cx + half, by)
             lineTo(cx, top)
             close()
         }
         drawPath(p, tones[i])
-        val shade = Path().apply {
+        val shade = scratchPath().apply {
             moveTo(cx, top)
             lineTo(cx + half, by)
             quadraticTo(cx + half * 0.5f, by + 3 * d, cx + 2 * d, by + 2 * d)
@@ -985,7 +985,7 @@ private fun DrawScope.snowman(t: Float, d: Float, w: Float, h: Float, awake: Boo
     drawCircle(coal, 1.2f * d, Offset(cx, h - 28.5f * d))
     val sway = if (awake && Motion.enabled) sin(t * 2.2f) * 1.5f * d else 0f
     drawRoundRect(accent, Offset(cx - 8 * d, h - 41.5f * d), Size(16 * d, 4.2f * d), CornerRadius(2 * d))
-    val tail = Path().apply {
+    val tail = scratchPath().apply {
         moveTo(cx + 3 * d, h - 38.5f * d)
         lineTo(cx + 7 * d, h - 38.5f * d)
         lineTo(cx + 8 * d + sway, h - 29 * d)
@@ -1001,16 +1001,16 @@ private fun DrawScope.snowman(t: Float, d: Float, w: Float, h: Float, awake: Boo
     if (awake) {
         drawCircle(coal, 1.1f * d, Offset(cx - 2.6f * d, ey))
         drawCircle(coal, 1.1f * d, Offset(cx + 2.6f * d, ey))
-        val smile = Path().apply { moveTo(cx - 3 * d, ey + 4 * d); quadraticTo(cx, ey + 6.4f * d, cx + 3 * d, ey + 4 * d) }
+        val smile = scratchPath().apply { moveTo(cx - 3 * d, ey + 4 * d); quadraticTo(cx, ey + 6.4f * d, cx + 3 * d, ey + 4 * d) }
         drawPath(smile, coal, style = Stroke(1f * d, cap = StrokeCap.Round))
     } else {
         for (side in listOf(-1f, 1f)) {
-            val lid = Path().apply { moveTo(cx + side * 2.6f * d - 1.4f * d, ey); quadraticTo(cx + side * 2.6f * d, ey + 1.4f * d, cx + side * 2.6f * d + 1.4f * d, ey) }
+            val lid = scratchPath().apply { moveTo(cx + side * 2.6f * d - 1.4f * d, ey); quadraticTo(cx + side * 2.6f * d, ey + 1.4f * d, cx + side * 2.6f * d + 1.4f * d, ey) }
             drawPath(lid, coal, style = Stroke(1f * d, cap = StrokeCap.Round))
         }
         sleepZ(t, d, cx + 11 * d, h - 54 * d, Color(0xFF8EA6C2))
     }
-    val nose = Path().apply { moveTo(cx, ey + 1.2f * d); lineTo(cx + 6.5f * d, ey + 2.4f * d); lineTo(cx, ey + 3.4f * d); close() }
+    val nose = scratchPath().apply { moveTo(cx, ey + 1.2f * d); lineTo(cx + 6.5f * d, ey + 2.4f * d); lineTo(cx, ey + 3.4f * d); close() }
     drawPath(nose, Color(0xFFFF9A3C))
 }
 
@@ -1022,7 +1022,7 @@ private fun DrawScope.giftBox(x: Float, y: Float, bw: Float, bh: Float, d: Float
     drawRect(ribbon, Offset(x + bw / 2 - 1.6f * d, y - 1 * d), Size(3.2f * d, bh + 1 * d))
     val top = Offset(x + bw / 2, y - 1 * d)
     for (side in listOf(-1f, 1f)) {
-        val loop = Path().apply {
+        val loop = scratchPath().apply {
             moveTo(top.x, top.y)
             cubicTo(top.x + side * 2 * d, top.y - 6 * d, top.x + side * 7.5f * d, top.y - 5 * d, top.x + side * 5 * d, top.y - 1 * d)
             close()
@@ -1056,16 +1056,16 @@ private fun DrawScope.cocoa(t: Float, d: Float, w: Float, h: Float, hot: Boolean
     val y = h - 27 * d
     val red = Color(0xFFD9434A)
     drawOval(Color.Black.copy(alpha = 0.16f), Offset(cx - 18 * d, h - 4 * d), Size(36 * d, 5 * d))
-    val cane = Path().apply {
+    val cane = scratchPath().apply {
         moveTo(x + 20 * d, y + 6 * d)
         lineTo(x + 24 * d, y - 12 * d)
         cubicTo(x + 25 * d, y - 19 * d, x + 33 * d, y - 18 * d, x + 31 * d, y - 11 * d)
     }
     drawPath(cane, Color.White, style = Stroke(3.4f * d, cap = StrokeCap.Round))
     drawPath(cane, red, style = Stroke(3.4f * d, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3 * d, 4 * d), 2 * d)))
-    val handle = Path().apply { moveTo(x + 27 * d, y + 7 * d); cubicTo(x + 37 * d, y + 7 * d, x + 37 * d, y + 20 * d, x + 26 * d, y + 20 * d) }
+    val handle = scratchPath().apply { moveTo(x + 27 * d, y + 7 * d); cubicTo(x + 37 * d, y + 7 * d, x + 37 * d, y + 20 * d, x + 26 * d, y + 20 * d) }
     drawPath(handle, red, style = Stroke(3.2f * d, cap = StrokeCap.Round))
-    val cup = Path().apply {
+    val cup = scratchPath().apply {
         moveTo(x + 1 * d, y + 3 * d); lineTo(x + 29 * d, y + 3 * d); lineTo(x + 28 * d, y + 18 * d)
         cubicTo(x + 27 * d, y + 25 * d, x + 22 * d, y + 26 * d, x + 15 * d, y + 26 * d)
         cubicTo(x + 8 * d, y + 26 * d, x + 3 * d, y + 25 * d, x + 2 * d, y + 18 * d); close()
@@ -1092,7 +1092,7 @@ fun Modifier.kitFrame(): Modifier = when (AppStyle.kit.decor) {
         val s = Stroke(1.4f * density)
         val corners = listOf(Offset(m, m) to (1f to 1f), Offset(size.width - m, m) to (-1f to 1f), Offset(m, size.height - m) to (1f to -1f), Offset(size.width - m, size.height - m) to (-1f to -1f))
         corners.forEach { (p, dir) ->
-            val path = Path().apply { moveTo(p.x, p.y + a * dir.second); lineTo(p.x, p.y); lineTo(p.x + a * dir.first, p.y) }
+            val path = scratchPath().apply { moveTo(p.x, p.y + a * dir.second); lineTo(p.x, p.y); lineTo(p.x + a * dir.first, p.y) }
             drawPath(path, gold, style = s)
             drawCircle(gold, 2 * density, p)
         }
@@ -1114,11 +1114,11 @@ fun KitDivider() {
                 val gold = Color(0xFFE0B04A).copy(alpha = 0.7f)
                 drawLine(line, Offset(0f, cy), Offset(w, cy), 1f * density)
                 drawLine(gold, Offset(w * 0.3f, cy), Offset(w * 0.7f, cy), 1f * density)
-                val dm = Path().apply { moveTo(w / 2, cy - 3.5f * density); lineTo(w / 2 + 3.5f * density, cy); lineTo(w / 2, cy + 3.5f * density); lineTo(w / 2 - 3.5f * density, cy); close() }
+                val dm = scratchPath().apply { moveTo(w / 2, cy - 3.5f * density); lineTo(w / 2 + 3.5f * density, cy); lineTo(w / 2, cy + 3.5f * density); lineTo(w / 2 - 3.5f * density, cy); close() }
                 drawPath(dm, gold)
             }
             Decor.Zen -> {
-                val p = Path().apply {
+                val p = scratchPath().apply {
                     moveTo(w * 0.06f, cy)
                     cubicTo(w * 0.3f, cy - 2f * density, w * 0.6f, cy + 2f * density, w * 0.94f, cy - 1f * density)
                     lineTo(w * 0.94f, cy)
@@ -1133,7 +1133,7 @@ fun KitDivider() {
                 drawRect(ink, Offset(0f, cy + 1.5f * density), Size(w, 1 * density))
             }
             Decor.Sea -> {
-                val p = Path()
+                val p = scratchPath()
                 var x = 0f
                 p.moveTo(0f, cy)
                 val step = 14 * density
@@ -1146,7 +1146,7 @@ fun KitDivider() {
                 drawPath(p, accent.copy(alpha = 0.55f), style = Stroke(1.4f * density))
             }
             Decor.Clay -> {
-                val p = Path()
+                val p = scratchPath()
                 var x = 6 * density
                 p.moveTo(x, cy)
                 val step = 12 * density

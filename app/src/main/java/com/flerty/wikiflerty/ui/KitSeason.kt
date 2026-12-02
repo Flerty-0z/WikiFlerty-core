@@ -96,12 +96,12 @@ fun KitSeasonLayer(decor: Decor, light: Boolean, moment: KitMoment, modifier: Mo
 
 private fun DrawScope.radial(color: Color, alpha: Float, c: Offset, r: Float) {
     if (alpha <= 0f || r <= 0f) return
-    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = alpha), color.copy(alpha = 0f)), center = c, radius = r), r, c)
+    softGlow(color, alpha, c, r)
 }
 
 private fun DrawScope.crescent(c: Offset, r: Float): Path {
-    val full = Path().apply { addOval(Rect(c, r)) }
-    val cut = Path().apply { addOval(Rect(Offset(c.x + r * 0.45f, c.y - r * 0.2f), r * 0.86f)) }
+    val full = scratchPath().apply { addOval(Rect(c, r)) }
+    val cut = scratchPath().apply { addOval(Rect(Offset(c.x + r * 0.45f, c.y - r * 0.2f), r * 0.86f)) }
     return Path.combine(PathOperation.Difference, full, cut)
 }
 
@@ -183,10 +183,10 @@ private fun DrawScope.dayPart(decor: Decor, light: Boolean, part: DayPart, t: Fl
                             drawCircle(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.6f), Color.Transparent, Color.Black.copy(alpha = 0.1f)), start = Offset(mc.x - mr, mc.y - mr), end = Offset(mc.x + mr, mc.y + mr)), mr, mc)
                             val ink = Color(0xFF3B2F5C)
                             for (ex in listOf(-0.35f, 0.35f)) {
-                                val lid = Path().apply { moveTo(mc.x + (ex - 0.18f) * mr, mc.y - 0.05f * mr); quadraticTo(mc.x + ex * mr, mc.y + 0.15f * mr, mc.x + (ex + 0.18f) * mr, mc.y - 0.05f * mr) }
+                                val lid = scratchPath().apply { moveTo(mc.x + (ex - 0.18f) * mr, mc.y - 0.05f * mr); quadraticTo(mc.x + ex * mr, mc.y + 0.15f * mr, mc.x + (ex + 0.18f) * mr, mc.y - 0.05f * mr) }
                                 drawPath(lid, ink, style = Stroke(1.3f * d, cap = StrokeCap.Round))
                             }
-                            val smile = Path().apply { moveTo(mc.x - 0.16f * mr, mc.y + 0.36f * mr); quadraticTo(mc.x, mc.y + 0.5f * mr, mc.x + 0.16f * mr, mc.y + 0.36f * mr) }
+                            val smile = scratchPath().apply { moveTo(mc.x - 0.16f * mr, mc.y + 0.36f * mr); quadraticTo(mc.x, mc.y + 0.5f * mr, mc.x + 0.16f * mr, mc.y + 0.36f * mr) }
                             drawPath(smile, ink, style = Stroke(1.2f * d, cap = StrokeCap.Round))
                         }
                         else -> Unit
@@ -197,7 +197,7 @@ private fun DrawScope.dayPart(decor: Decor, light: Boolean, part: DayPart, t: Fl
     }
 }
 
-private fun DrawScope.star4Path(c: Offset, r: Float): Path = Path().apply {
+private fun DrawScope.star4Path(c: Offset, r: Float): Path = scratchPath().apply {
     moveTo(c.x, c.y - r)
     quadraticTo(c.x, c.y, c.x + r, c.y)
     quadraticTo(c.x, c.y, c.x, c.y + r)
@@ -210,7 +210,7 @@ private fun DrawScope.star4(c: Offset, r: Float, color: Color) = drawPath(star4P
 
 private fun DrawScope.star4Stroke(c: Offset, r: Float, color: Color, width: Float) = drawPath(star4Path(c, r), color, style = Stroke(width, join = StrokeJoin.Round))
 
-private fun leafPath(c: Offset, r: Float): Path = Path().apply {
+private fun leafPath(c: Offset, r: Float): Path = scratchPath().apply {
     moveTo(c.x - r, c.y)
     quadraticTo(c.x - r * 0.2f, c.y - r * 0.75f, c.x + r, c.y)
     quadraticTo(c.x - r * 0.2f, c.y + r * 0.75f, c.x - r, c.y)
@@ -345,7 +345,7 @@ fun DrawScope.plankGarland(t: Float, seed: Int, light: Boolean) {
     val count = max(1, (w / (72 * d)).toInt())
     val seg = w / count
     val sag = 9 * d
-    val wire = Path().apply {
+    val wire = scratchPath().apply {
         moveTo(0f, 0f)
         for (i in 0 until count) quadraticTo(seg * (i + 0.5f), sag * 2, seg * (i + 1), 0f)
     }
@@ -383,7 +383,7 @@ fun DrawScope.plankSeason(decor: Decor, season: Season, light: Boolean, seed: In
         Season.Winter -> {
             val white = if (decor == Decor.Comic || !light) Color.White else Color(0xFFF7FAFF)
             val shade = Color(0xFFAEC2DC)
-            val cap = Path().apply {
+            val cap = scratchPath().apply {
                 moveTo(0f, 4 * d)
                 var x = 0f
                 lineTo(0f, 0f)
@@ -410,7 +410,7 @@ fun DrawScope.plankSeason(decor: Decor, season: Season, light: Boolean, seed: In
                     val x = (0.06f + r.nextFloat() * 0.88f) * w
                     val len = (5f + r.nextFloat() * 9f) * d
                     val wd = (2f + r.nextFloat() * 1.6f) * d
-                    val ice = Path().apply { moveTo(x - wd, bottom); lineTo(x + wd, bottom); lineTo(x, bottom + len); close() }
+                    val ice = scratchPath().apply { moveTo(x - wd, bottom); lineTo(x + wd, bottom); lineTo(x, bottom + len); close() }
                     drawPath(ice, Brush.verticalGradient(listOf(Color(0xFFEAF6FF), Color(0xFFBFE0F7).copy(alpha = 0.75f)), startY = bottom, endY = bottom + len))
                     if (decor == Decor.Comic) drawPath(ice, InkLine, style = Stroke(1.4f * d, join = StrokeJoin.Round))
                 }

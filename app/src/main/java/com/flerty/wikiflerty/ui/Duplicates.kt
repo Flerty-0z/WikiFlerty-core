@@ -59,6 +59,24 @@ object Duplicates {
         prefs.edit().putStringSet("ignored", ignored(context) + groupKey(group)).apply()
     }
 
+    private var cacheBooks: List<Book>? = null
+    private var cacheSkip: Set<String>? = null
+    private var cacheCount = 0
+
+    fun peek(books: List<Book>): Int? = synchronized(this) { if (books === cacheBooks) cacheCount else null }
+
+    fun count(context: Context, books: List<Book>): Int {
+        val skip = ignored(context)
+        synchronized(this) { if (books === cacheBooks && skip == cacheSkip) return cacheCount }
+        val n = find(context, books).size
+        synchronized(this) {
+            cacheBooks = books
+            cacheSkip = skip
+            cacheCount = n
+        }
+        return n
+    }
+
     fun find(context: Context, books: List<Book>): List<List<Book>> {
         val skip = ignored(context)
         val pool = books.filter { !it.paper }
