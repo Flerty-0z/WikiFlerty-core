@@ -74,9 +74,12 @@ class StudioDriver : AccessibilityService() {
             var failure: String? = null
             for ((i, step) in scenario.steps.withIndex()) {
                 val begin = SystemClock.uptimeMillis()
+                val beginNs = System.nanoTime()
                 lastRect = null
                 val ok = runCatching { perform(step) }.getOrElse { android.util.Log.w(TAG, "step ${i + 1} crashed", it); false }
                 val end = SystemClock.uptimeMillis()
+                if (step.after > 0 && step.kind != "pause") delay(step.after)
+                val frames = FrameProbe.slice(beginNs, System.nanoTime())
                 marks.put(
                     org.json.JSONObject()
                         .put("i", i + 1)
@@ -86,7 +89,8 @@ class StudioDriver : AccessibilityService() {
                         .put("end", end - startedAt)
                         .put("ok", ok)
                         .apply { lastRect?.let { put("rect", org.json.JSONArray().put(it.left).put(it.top).put(it.right).put(it.bottom)) } }
-                        .apply { step.json.optString("mark").takeIf { it.isNotEmpty() }?.let { put("mark", it) } },
+                        .apply { step.json.optString("mark").takeIf { it.isNotEmpty() }?.let { put("mark", it) } }
+                        .apply { frames?.let { put("fr", it) } },
                 )
                 android.util.Log.i(TAG, "step ${i + 1} ${step.label()} ok=$ok ${end - begin}ms rect=$lastRect")
                 if (!ok && !step.optional) {
@@ -96,7 +100,6 @@ class StudioDriver : AccessibilityService() {
                     if (failure == null) failure = "Шаг ${i + 1}: ${step.label()}" else failure += ", ${i + 1}"
                     if (!scenario.lenient) break
                 }
-                if (step.after > 0 && step.kind != "pause") delay(step.after)
             }
             onDone(failure == null, failure ?: "Готово")
         }

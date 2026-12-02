@@ -142,6 +142,7 @@ object Studio {
             android.util.Log.i(StudioDriver.TAG, text)
             File(dir, "app.log").appendText(text + "\n")
         }
+        FrameProbe.start(app as android.app.Application)
         com.flerty.wikiflerty.tts.ReadAloud.trace = { line -> log("TTS $line") }
         if (scene == "ttsjump" || scene == "memsoak") (app as App).readerSettings.update { it.copy(ttsEngine = com.flerty.wikiflerty.tts.NeuralVoices.SILENT) }
         if (scene == "community") communityDemo(app as App)
