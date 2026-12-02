@@ -68,6 +68,16 @@ object ShelfEditor {
     var steps by mutableStateOf<List<Map<String, List<PropPin>>>>(emptyList())
     var step by mutableIntStateOf(0)
     val wiggle = Animatable(0f)
+    val shown = Animatable(0f)
+    val p: Float get() = shown.value
+
+    @Composable
+    fun Drive() {
+        LaunchedEffect(active) {
+            val target = if (active) 1f else 0f
+            if (!Motion.enabled) shown.snapTo(target) else shown.animateTo(target, tween(Motion.ms(460), easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        }
+    }
 
     val canUndo get() = step > 0
     val canRedo get() = step < steps.lastIndex

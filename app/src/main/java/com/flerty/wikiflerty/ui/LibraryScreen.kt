@@ -363,7 +363,7 @@ fun LibraryScreen(
     } + if (tablet) 2 else 0
 
     Column(modifier) {
-        Unfold(!ShelfEditor.active, fromBottom = true) {
+        Fold({ 1f - ShelfEditor.p }, fromBottom = true, keepAlive = true) {
         Column {
             androidx.compose.animation.AnimatedVisibility(visible = controls.searchOpen || query.isNotEmpty()) {
                 SearchField(query, { query = it }, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp))
@@ -508,12 +508,12 @@ fun LibraryScreen(
                             }
                         }
                     } else null,
-                    header = if (active.id == "all" && q.isEmpty()) ({ Unfold(!ShelfEditor.active, fromBottom = true) { AudioPlank() } }) else null,
+                    header = if (active.id == "all" && q.isEmpty()) ({ Fold({ 1f - ShelfEditor.p }, fromBottom = true, keepAlive = true) { AudioPlank() } }) else null,
                     footer = {
                         if (shown.isEmpty() && q.isNotEmpty()) {
                             Text(tr("Ничего не нашлось"), color = AppColors.Muted, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                         } else if (active.id == "all" && q.isEmpty()) {
-                            Unfold(!ShelfEditor.active) { NewShelfButton { controls.shelfDialog = ShelfDialog.Create(null) } }
+                            Fold({ 1f - ShelfEditor.p }, keepAlive = true) { NewShelfButton { controls.shelfDialog = ShelfDialog.Create(null) } }
                         }
                     },
                 )

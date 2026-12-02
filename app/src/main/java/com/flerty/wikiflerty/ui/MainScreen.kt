@@ -235,10 +235,11 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
         Box(Modifier.fillMaxSize()) {
             AppBackground()
             val hasBackground = hasAppBackground
+            ShelfEditor.Drive()
             Scaffold(
                 containerColor = if (hasBackground) Color.Transparent else AppColors.Background,
                 topBar = {
-                    Unfold(!(section == Section.Library && ShelfEditor.active), fromBottom = true) {
+                    Fold({ if (section == Section.Library) 1f - ShelfEditor.p else 1f }, fromBottom = true, keepAlive = true) {
                     Box {
                         MainHeader(
                             section = section,

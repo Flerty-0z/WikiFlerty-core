@@ -242,6 +242,24 @@ fun stableSize(ms: Int = 320): androidx.compose.animation.SizeTransform {
 }
 
 @Composable
+fun Fold(fraction: () -> Float, modifier: Modifier = Modifier, fromBottom: Boolean = false, keepAlive: Boolean = false, content: @Composable () -> Unit) {
+    val visible by remember { androidx.compose.runtime.derivedStateOf { fraction() > 0f } }
+    if (!visible && !keepAlive) return
+    androidx.compose.foundation.layout.Box(
+        modifier
+            .fillMaxWidth()
+            .clipToBounds()
+            .layout { m, c ->
+                val p = m.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+                val f = fraction().coerceIn(0f, 1f)
+                val h = (p.height * f).roundToInt()
+                layout(p.width, h) { if (h > 0) p.place(0, if (fromBottom) h - p.height else 0) }
+            }
+            .graphicsLayer { alpha = (fraction() * 1.6f - 0.3f).coerceIn(0f, 1f) },
+    ) { content() }
+}
+
+@Composable
 fun Unfold(visible: Boolean, modifier: Modifier = Modifier, fromBottom: Boolean = false, content: @Composable () -> Unit) {
     val anim = remember { Animatable(if (visible) 1f else 0f) }
     var keep by remember { androidx.compose.runtime.mutableStateOf(visible) }

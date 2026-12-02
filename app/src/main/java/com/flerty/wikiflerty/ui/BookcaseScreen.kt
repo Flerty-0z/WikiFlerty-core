@@ -274,18 +274,17 @@ fun BookcaseView(
             styleStore.update { st -> st.withTune(st.kit, st.tune().copy(props = true, propPlace = PropPlace.Custom.id, pins = pins)) }
         }
         drag.onPropDrop = { pins ->
-            val merged = AppStyle.tune.pins + pins
+            val base = AppStyle.tune.pins
+            if (ShelfEditor.active && ShelfEditor.steps.isEmpty()) ShelfEditor.push(base + (drag.snapshot ?: emptyMap()))
+            val merged = base + pins
             applyPins(merged)
             achievementsStore.event("props")
             if (ShelfEditor.active) ShelfEditor.push(merged)
         }
-        val editing = ShelfEditor.active && live && propCount(decor) > 0
+        val canEdit = live && propCount(decor) > 0
+        val editing = ShelfEditor.active && canEdit
         androidx.compose.runtime.LaunchedEffect(editing) {
             if (!editing) return@LaunchedEffect
-            androidx.compose.runtime.withFrameNanos { }
-            val merged = AppStyle.tune.pins + drag.layout().mapValues { pinsOf(it.value) }
-            applyPins(merged)
-            ShelfEditor.push(merged)
             runWiggle()
         }
         androidx.compose.runtime.LaunchedEffect(ShelfEditor.resetTick) {
@@ -657,9 +656,8 @@ fun BookcaseView(
                     val n = propCount(decor).coerceAtLeast(1)
                     list.flatMap { it.units }.filterIsInstance<ShelfUnit.Prop>().groupingBy { ((it.index % n) + n) % n }.eachCount()
                 }
-                val padBottom by androidx.compose.animation.core.animateDpAsState(if (editing) 16.dp else 120.dp, Motion.tween(320), label = "edit-bottom")
                 Column(Modifier.fillMaxSize()) {
-                    Unfold(editing) {
+                    Fold({ if (canEdit) ShelfEditor.p else 0f }) {
                         ShelfEditBar(
                             modifier = Modifier.statusBarsPadding().padding(top = 8.dp, bottom = 4.dp),
                             onUndo = {
@@ -675,6 +673,7 @@ fun BookcaseView(
                                 }
                             },
                             onReset = {
+                                if (ShelfEditor.steps.isEmpty()) ShelfEditor.push(AppStyle.tune.pins + drag.layout().mapValues { pinsOf(it.value) })
                                 val keys = drag.layout().keys
                                 styleStore.update { st -> st.withTune(st.kit, st.tune().copy(props = true, propPlace = PropPlace.Between.id, pins = st.tune().pins - keys)) }
                                 ShelfEditor.resetTick++
@@ -685,7 +684,7 @@ fun BookcaseView(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
-                        contentPadding = PaddingValues(top = 16.dp, bottom = padBottom),
+                        contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp),
                         verticalArrangement = Arrangement.spacedBy(28.dp),
                     ) {
                         if (header != null) item(key = "header") { header() }
@@ -700,7 +699,7 @@ fun BookcaseView(
                         }
                         if (footer != null) item(key = "footer") { footer() }
                     }
-                    Unfold(editing, fromBottom = true) {
+                    Fold({ if (canEdit) ShelfEditor.p else 0f }, fromBottom = true) {
                         ShelfTray(decor, shelfState.life, placed, Modifier.padding(top = 6.dp, bottom = if (AppStyle.bottomNav) 30.dp else 12.dp)) { kind, at, grab ->
                             if (drag.phase == 0 && !drag.scrolling()) {
                                 val snap = drag.layout().mapValues { pinsOf(it.value) }
