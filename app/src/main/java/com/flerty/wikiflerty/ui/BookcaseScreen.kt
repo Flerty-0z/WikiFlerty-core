@@ -490,6 +490,20 @@ fun BookcaseView(
         lastOrder[0] = plankOrder
         val seen = remember(animationKey, live) { ShelfSeenStore.of("$animationKey|$live") }
         val listState = listStateHolder
+        val wasTop = remember { booleanArrayOf(true) }
+        androidx.compose.runtime.LaunchedEffect(editing) {
+            if (editing) {
+                wasTop[0] = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 24
+                return@LaunchedEffect
+            }
+            if (!wasTop[0]) return@LaunchedEffect
+            val until = System.nanoTime() + 900_000_000L
+            while (System.nanoTime() < until) {
+                if (listState.isScrollInProgress) break
+                if (listState.firstVisibleItemIndex != 0 || listState.firstVisibleItemScrollOffset != 0) listState.requestScrollToItem(0, 0)
+                androidx.compose.runtime.withFrameNanos { }
+            }
+        }
         val holdScope = androidx.compose.runtime.rememberCoroutineScope()
         androidx.compose.runtime.DisposableEffect(listState) {
             var held = false
