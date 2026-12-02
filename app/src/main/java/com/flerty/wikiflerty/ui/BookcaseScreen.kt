@@ -638,7 +638,7 @@ fun BookcaseView(
                     },
             ) {
                 val padTop by androidx.compose.animation.core.animateDpAsState(if (editing) 78.dp else 16.dp, Motion.tween(320), label = "edit-top")
-                val padBottom by androidx.compose.animation.core.animateDpAsState(if (editing) 320.dp else 120.dp, Motion.tween(320), label = "edit-bottom")
+                val padBottom by androidx.compose.animation.core.animateDpAsState(if (editing) 340.dp else 120.dp, Motion.tween(320), label = "edit-bottom")
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
@@ -690,7 +690,7 @@ fun BookcaseView(
                 }
                 androidx.compose.animation.AnimatedVisibility(
                     editing,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (AppStyle.bottomNav) 30.dp else 12.dp),
                     enter = androidx.compose.animation.fadeIn(Motion.tween(240)) + androidx.compose.animation.slideInVertically(Motion.tween(360)) { it / 2 },
                     exit = androidx.compose.animation.fadeOut(Motion.tween(180)) + androidx.compose.animation.slideOutVertically(Motion.tween(260)) { it / 2 },
                 ) {
