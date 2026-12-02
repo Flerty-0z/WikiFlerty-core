@@ -54,7 +54,8 @@
    "ms": 1600,
    "timeout": 3000,
    "after": 2200,
-   "mark": "add"
+   "mark": "add",
+   "hold": 1400
   },
   {
    "do": "drag",
@@ -65,7 +66,8 @@
    "ms": 1600,
    "timeout": 3000,
    "after": 2200,
-   "mark": "add2"
+   "mark": "add2",
+   "hold": 1400
   },
   {
    "do": "tap",
@@ -91,7 +93,8 @@
    "y2": 0.83,
    "ms": 1600,
    "after": 2200,
-   "mark": "remove"
+   "mark": "remove",
+   "hold": 1400
   },
   {
    "do": "dump",
