@@ -8,6 +8,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.offset
@@ -264,6 +266,7 @@ private fun TrayItem(decor: Decor, kind: Int, stage: Int, modifier: Modifier, on
 @Composable
 fun ArrangeTile(onClick: () -> Unit) {
     val shape = appCorner(18)
+    val label = tr("Расстановка")
     val decor = AppStyle.kit.decor
     val kind = (propCount(decor) - 1).coerceAtLeast(0)
     val loop = androidx.compose.animation.core.rememberInfiniteTransition(label = "arrange")
@@ -278,6 +281,7 @@ fun ArrangeTile(onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .height(96.dp)
+            .semantics { contentDescription = label }
             .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onClick)
             .fieldSurface(shape),
     ) {

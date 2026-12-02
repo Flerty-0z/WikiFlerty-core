@@ -30,11 +30,11 @@
   {
    "do": "tap",
    "text": "Расстановка",
-   "exact": true,
    "scroll": 3,
    "timeout": 3000,
    "after": 2500,
-   "mark": "edit"
+   "mark": "edit",
+   "desc": true
   },
   {
    "do": "dump",
