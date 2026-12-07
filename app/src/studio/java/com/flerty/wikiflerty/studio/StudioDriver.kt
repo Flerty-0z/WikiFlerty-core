@@ -72,7 +72,10 @@ class StudioDriver : AccessibilityService() {
         startedAt = SystemClock.uptimeMillis()
         job = scope.launch {
             var failure: String? = null
+            var skipping = false
             for ((i, step) in scenario.steps.withIndex()) {
+                if (skipping && step.kind != "launch") continue
+                skipping = false
                 val begin = SystemClock.uptimeMillis()
                 val beginNs = System.nanoTime()
                 lastRect = null
@@ -99,6 +102,7 @@ class StudioDriver : AccessibilityService() {
                     android.util.Log.w(TAG, "failed at ${i + 1}")
                     if (failure == null) failure = "Шаг ${i + 1}: ${step.label()}" else failure += ", ${i + 1}"
                     if (!scenario.lenient) break
+                    if (scenario.blocks) skipping = true
                 }
             }
             onDone(failure == null, failure ?: "Готово")

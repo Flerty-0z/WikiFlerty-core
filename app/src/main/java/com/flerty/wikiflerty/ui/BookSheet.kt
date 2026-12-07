@@ -534,6 +534,7 @@ fun BookSheet(
             }
         }
 
+        androidx.activity.compose.BackHandler(enabled = showStats) { showStats = false }
         androidx.compose.animation.AnimatedContent(
             targetState = showStats,
             transitionSpec = {

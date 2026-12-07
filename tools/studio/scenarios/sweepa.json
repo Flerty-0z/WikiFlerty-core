@@ -2,6 +2,7 @@
  "title": "Обход A",
  "note": "Поиск рывков",
  "lenient": true,
+ "blocks": true,
  "steps": [
   {
    "do": "launch",
@@ -25,7 +26,6 @@
    "text": "Вид и сортировка",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "view",
    "desc": true
   },
@@ -44,7 +44,6 @@
    "text": "Сетка",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "grid"
   },
   {
@@ -52,7 +51,6 @@
    "text": "Полки",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "shelves"
   },
   {
@@ -61,34 +59,38 @@
    "mark": "viewclose"
   },
   {
-   "do": "launch",
-   "fresh": true,
-   "ms": 2500
+   "do": "tap",
+   "text": "Поиск",
+   "timeout": 4000,
+   "after": 1700,
+   "mark": "search",
+   "desc": true
+  },
+  {
+   "do": "type",
+   "text": "дочка",
+   "after": 1800,
+   "mark": "searchtype"
   },
   {
    "do": "tap",
-   "text": "Позже",
-   "timeout": 1000,
-   "optional": true
-  },
-  {
-   "do": "wait",
-   "text": "Моя полка",
-   "timeout": 10000,
-   "after": 1000
+   "text": "Поиск",
+   "timeout": 4000,
+   "after": 1700,
+   "mark": "searchclose",
+   "desc": true
   },
   {
    "do": "tap",
    "text": "Случайная книга",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "dice",
    "desc": true
   },
   {
    "do": "pause",
-   "ms": 2500,
+   "ms": 1800,
    "mark": "dicewait"
   },
   {
@@ -97,28 +99,10 @@
    "mark": "diceclose"
   },
   {
-   "do": "launch",
-   "fresh": true,
-   "ms": 2500
-  },
-  {
-   "do": "tap",
-   "text": "Позже",
-   "timeout": 1000,
-   "optional": true
-  },
-  {
-   "do": "wait",
-   "text": "Моя полка",
-   "timeout": 10000,
-   "after": 1000
-  },
-  {
    "do": "tap",
    "text": "Добавить книгу",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "add",
    "desc": true
   },
@@ -146,72 +130,35 @@
   },
   {
    "do": "tap",
-   "text": "Ещё",
-   "timeout": 4000,
-   "after": 1700,
-   "optional": true,
-   "mark": "more",
-   "desc": true
-  },
-  {
-   "do": "back",
-   "after": 1500,
-   "mark": "moreclose"
-  },
-  {
-   "do": "launch",
-   "fresh": true,
-   "ms": 2500
-  },
-  {
-   "do": "tap",
-   "text": "Позже",
-   "timeout": 1000,
-   "optional": true
-  },
-  {
-   "do": "wait",
-   "text": "Моя полка",
-   "timeout": 10000,
-   "after": 1000
-  },
-  {
-   "do": "tap",
    "text": "Капитанская дочка",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "card",
-   "desc": true,
-   "exact": true,
-   "region": [
-    0,
-    0.2,
-    1,
-    0.6
-   ]
+   "desc": true
   },
   {
    "do": "tap",
    "text": "Не начата",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
-   "mark": "status"
+   "mark": "status",
+   "index": 1
   },
   {
-   "do": "back",
-   "after": 1500,
-   "mark": "statusclose"
+   "do": "tap",
+   "text": "Не начата",
+   "timeout": 4000,
+   "after": 1700,
+   "mark": "statusclose",
+   "index": 1
   },
   {
    "do": "tap",
    "text": "Оценка",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "rating",
-   "desc": true
+   "textonly": true
   },
   {
    "do": "back",
@@ -223,26 +170,12 @@
    "text": "Школьная классика",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "series"
   },
   {
    "do": "back",
    "after": 1500,
    "mark": "seriesclose"
-  },
-  {
-   "do": "tap",
-   "text": "#любимое",
-   "timeout": 4000,
-   "after": 1700,
-   "optional": true,
-   "mark": "tag"
-  },
-  {
-   "do": "back",
-   "after": 1500,
-   "mark": "tagclose"
   },
   {
    "do": "launch",
@@ -266,16 +199,8 @@
    "text": "Капитанская дочка",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "card",
-   "desc": true,
-   "exact": true,
-   "region": [
-    0,
-    0.2,
-    1,
-    0.6
-   ]
+   "desc": true
   },
   {
    "do": "swipe",
@@ -292,7 +217,6 @@
    "text": "Статистика книги",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "bookstats"
   },
   {
@@ -315,7 +239,6 @@
    "text": "Читать вместе",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "club"
   },
   {
@@ -324,17 +247,9 @@
    "mark": "clubback"
   },
   {
-   "do": "tap",
-   "text": "Засечь время",
-   "timeout": 4000,
-   "after": 1700,
-   "optional": true,
-   "mark": "timer"
-  },
-  {
    "do": "back",
    "after": 1500,
-   "mark": "timerclose"
+   "mark": "cardclose"
   },
   {
    "do": "launch",
@@ -358,23 +273,14 @@
    "text": "Капитанская дочка",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "card",
-   "desc": true,
-   "exact": true,
-   "region": [
-    0,
-    0.2,
-    1,
-    0.6
-   ]
+   "desc": true
   },
   {
    "do": "tap",
    "text": "Изменить книгу",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "edit",
    "desc": true
   },
@@ -415,7 +321,6 @@
    "text": "Заметки",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "notes",
    "exact": true
   },
@@ -424,7 +329,6 @@
    "text": "Словарь",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "dict",
    "exact": true
   },
@@ -433,7 +337,6 @@
    "text": "Все слова",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "dictfilter"
   },
   {
@@ -446,20 +349,22 @@
    "text": "надзор",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
-   "mark": "word"
+   "mark": "word",
+   "exact": true
   },
   {
-   "do": "back",
-   "after": 1500,
-   "mark": "wordclose"
+   "do": "tap",
+   "text": "надзор",
+   "timeout": 4000,
+   "after": 1700,
+   "mark": "wordclose",
+   "exact": true
   },
   {
    "do": "tap",
    "text": "Добавить своё слово",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "ownword",
    "desc": true
   },
@@ -473,7 +378,6 @@
    "text": "Учить",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "study"
   },
   {
@@ -481,7 +385,6 @@
    "text": "Показать ответ",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "answer"
   },
   {
@@ -489,9 +392,7 @@
    "text": "Легко",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
-   "mark": "easy",
-   "exact": true
+   "mark": "easy"
   },
   {
    "do": "back",
@@ -520,23 +421,8 @@
    "text": "Аккаунт",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "account",
    "exact": true
-  },
-  {
-   "do": "tap",
-   "text": "Изменить",
-   "timeout": 4000,
-   "after": 1700,
-   "optional": true,
-   "mark": "goaledit",
-   "desc": true
-  },
-  {
-   "do": "back",
-   "after": 1500,
-   "mark": "goalclose"
   },
   {
    "do": "swipe",
@@ -563,10 +449,8 @@
    "text": "Достижения",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "achv",
-   "exact": true,
-   "scroll": 6
+   "scroll": 4
   },
   {
    "do": "swipe",

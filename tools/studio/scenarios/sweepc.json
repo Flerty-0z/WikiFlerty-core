@@ -45,7 +45,6 @@
    "text": "Опции",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "options",
    "desc": true
   },
@@ -54,7 +53,6 @@
    "text": "Текст",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "opt_Текст",
    "exact": true
   },
@@ -73,7 +71,6 @@
    "text": "Листание",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "opt_Листание",
    "exact": true
   },
@@ -92,7 +89,6 @@
    "text": "Тема",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "opt_Тема",
    "exact": true
   },
@@ -111,7 +107,6 @@
    "text": "Экран",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "opt_Экран",
    "exact": true
   },
@@ -172,7 +167,6 @@
    "text": "Главы",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "toc",
    "desc": true
   },
@@ -193,7 +187,6 @@
    "text": "Ещё",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "rmore",
    "desc": true
   },
@@ -214,7 +207,6 @@
    "text": "Персонажи",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "heroes",
    "desc": true
   },
@@ -235,7 +227,6 @@
    "text": "Слушать",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "tts",
    "desc": true
   },
@@ -249,7 +240,6 @@
    "text": "Пауза",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "ttspause",
    "desc": true
   },
@@ -300,7 +290,6 @@
    "text": "Показать таймер",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "rtimer",
    "desc": true
   },
@@ -334,7 +323,6 @@
    "text": "Пугачёв",
    "timeout": 3000,
    "after": 1600,
-   "optional": true,
    "mark": "select"
   },
   {
@@ -364,7 +352,6 @@
    "text": "Тестовая аудиокнига",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "audio"
   },
   {
@@ -382,7 +369,6 @@
    "text": "Скорость",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "aspeed",
    "desc": true
   },
@@ -396,7 +382,6 @@
    "text": "Таймер сна",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "asleep",
    "desc": true
   },
@@ -415,5 +400,6 @@
    "ms": 1200,
    "mark": "end"
   }
- ]
+ ],
+ "blocks": true
 }

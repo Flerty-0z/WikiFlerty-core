@@ -25,7 +25,6 @@
    "text": "Настройки",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "settings",
    "desc": true
   },
@@ -34,7 +33,6 @@
    "text": "Аккаунт",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "s_acc",
    "exact": true,
    "scroll": 4
@@ -86,7 +84,6 @@
    "text": "Настройки",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "settings",
    "desc": true
   },
@@ -95,7 +92,6 @@
    "text": "ИИ-помощник",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "s_ai",
    "exact": true,
    "scroll": 4
@@ -147,7 +143,6 @@
    "text": "Настройки",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "settings",
    "desc": true
   },
@@ -156,7 +151,6 @@
    "text": "Кастомизация",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "s_custom",
    "exact": true,
    "scroll": 4
@@ -208,7 +202,6 @@
    "text": "Настройки",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "settings",
    "desc": true
   },
@@ -217,7 +210,6 @@
    "text": "Язык",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "s_lang",
    "exact": true,
    "scroll": 4
@@ -269,7 +261,6 @@
    "text": "Настройки",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "settings",
    "desc": true
   },
@@ -278,7 +269,6 @@
    "text": "Режим E-Ink",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "s_ink",
    "exact": true,
    "scroll": 4
@@ -330,7 +320,6 @@
    "text": "Настройки",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "settings",
    "desc": true
   },
@@ -339,7 +328,6 @@
    "text": "Звук и отклик",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "s_sound",
    "exact": true,
    "scroll": 4
@@ -391,7 +379,6 @@
    "text": "Настройки",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "settings",
    "desc": true
   },
@@ -400,7 +387,6 @@
    "text": "Подсказки",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "s_guide",
    "exact": true,
    "scroll": 4
@@ -452,7 +438,6 @@
    "text": "Настройки",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "settings",
    "desc": true
   },
@@ -461,7 +446,6 @@
    "text": "Резервная копия",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "s_backup",
    "exact": true,
    "scroll": 4
@@ -513,7 +497,6 @@
    "text": "Настройки",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "settings",
    "desc": true
   },
@@ -522,7 +505,6 @@
    "text": "О приложении",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "s_about",
    "exact": true,
    "scroll": 4
@@ -574,7 +556,6 @@
    "text": "Настройки",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "settings",
    "desc": true
   },
@@ -583,7 +564,6 @@
    "text": "Что нового?",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "s_news",
    "exact": true,
    "scroll": 4
@@ -635,7 +615,6 @@
    "text": "Настройки",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "settings",
    "desc": true
   },
@@ -644,7 +623,6 @@
    "text": "Поиск по настройкам и функциям",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "s_search"
   },
   {
@@ -680,7 +658,6 @@
    "text": "Настройки",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "settings",
    "desc": true
   },
@@ -689,7 +666,6 @@
    "text": "Сообщество",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "community"
   },
   {
@@ -707,7 +683,6 @@
    "text": "Параметры",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "comparams",
    "scroll": 5
   },
@@ -716,7 +691,6 @@
    "text": "Окна профиля",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "comwindows"
   },
   {
@@ -751,7 +725,6 @@
    "text": "Настройки",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "settings",
    "desc": true
   },
@@ -760,7 +733,6 @@
    "text": "Сообщество",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "community2"
   },
   {
@@ -768,7 +740,6 @@
    "text": "Общий",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "room",
    "exact": true
   },
@@ -787,7 +758,6 @@
    "text": "Дочитал, финал и правда",
    "timeout": 4000,
    "after": 1600,
-   "optional": true,
    "mark": "actions"
   },
   {
@@ -800,7 +770,6 @@
    "text": "Поиск",
    "timeout": 4000,
    "after": 1700,
-   "optional": true,
    "mark": "roomsearch",
    "desc": true
   },
@@ -819,5 +788,6 @@
    "ms": 1200,
    "mark": "end"
   }
- ]
+ ],
+ "blocks": true
 }
