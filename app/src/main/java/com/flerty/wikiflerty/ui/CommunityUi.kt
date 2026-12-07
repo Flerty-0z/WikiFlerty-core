@@ -497,8 +497,7 @@ private fun RoomsPage(state: Community.State, login: String?) {
             }
         }
         if (state.me.login == null) GuestCard() else {
-            state.me.login?.let { ProfilePrivacy(it) }
-            NotifySettings()
+            CommunitySettingsRow(state.me.login)
         }
     }
 }
@@ -2213,22 +2212,43 @@ private fun ProfilePrivacy(login: String) {
         StatsView.ACHV to AppIcons.Trophy,
         StatsView.TOP to AppIcons.Clock,
     )
+    var windows by remember { mutableStateOf(false) }
     SettingsGroup(tr("Мой профиль")) {
-        SettingsNavRow(AppIcons.Eye, tr("Как меня видят"), tr("Открыто {0} из {1} окон", StatsView.windows.size - hidden.size, StatsView.windows.size), framed = false) {
+        SettingsNavRow(AppIcons.Eye, tr("Как меня видят"), tr("Шторка профиля глазами других"), framed = false) {
             profileCache.remove(login)
             scope.launch {
                 app.community.shareProfile(force = true)?.join()
                 preview = true
             }
         }
-        StatsView.windows.forEach { (key, title) ->
-            SettingSwitch(title, key !in hidden, icon = icons[key]) { on ->
-                hidden = if (on) hidden - key else hidden + key
-                app.community.hiddenWindows = hidden
+        SettingsNavRow(AppIcons.Graph, tr("Окна профиля"), tr("Открыто {0} из {1}", StatsView.windows.size - hidden.size, StatsView.windows.size), framed = false) { windows = true }
+    }
+    if (windows) AppSheet(onDismiss = { windows = false }, title = tr("Окна профиля")) {
+        SettingsGroup(null) {
+            StatsView.windows.forEach { (key, title) ->
+                SettingSwitch(title, key !in hidden, icon = icons[key]) { on ->
+                    hidden = if (on) hidden - key else hidden + key
+                    app.community.hiddenWindows = hidden
+                }
             }
         }
     }
     if (preview) ProfileSheet(login, canMention = false) { preview = false }
+}
+
+@Composable
+private fun CommunitySettingsRow(login: String?) {
+    var open by remember { mutableStateOf(false) }
+    var rules by remember { mutableStateOf(false) }
+    SettingsNavRow(AppIcons.Sliders, tr("Параметры"), if (login != null) tr("Профиль, уведомления, правила") else tr("Уведомления и правила")) { open = true }
+    if (open) AppSheet(onDismiss = { open = false }, title = tr("Параметры")) {
+        if (login != null) ProfilePrivacy(login)
+        NotifySettings()
+        SettingsGroup(tr("Сообщество")) {
+            SettingsNavRow(AppIcons.Scroll, tr("Правила сообщества"), tr("Что можно и чего нельзя"), framed = false) { rules = true }
+        }
+        if (rules) RulesSheet(onAccept = { rules = false }) { rules = false }
+    }
 }
 
 @Composable
@@ -2241,7 +2261,7 @@ private fun NotifySettings() {
     var to by remember { mutableStateOf(community.quietTo) }
     var picking by remember { mutableStateOf(false) }
     val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
-    SettingsGroup(null) {
+    SettingsGroup(tr("Уведомления")) {
         SettingSwitch(tr("Уведомления об ответах"), on, hint = tr("Проверка раз в 15 минут, когда приложение закрыто"), icon = AppIcons.Bell) { v ->
             on = v
             community.notifyOn = v

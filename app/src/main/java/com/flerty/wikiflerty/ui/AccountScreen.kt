@@ -899,9 +899,8 @@ private fun NameSheet(state: Account.State, onDismiss: () -> Unit) {
     fun toast(t: String) = Toast.makeText(context, t, Toast.LENGTH_LONG).show()
     AppSheet(onDismiss = onDismiss, title = tr("Имя")) {
         val close = sheetClose(onDismiss)
-        HintNote(tr("Это имя видят в чате, клубах и отзывах. Входишь ты по-прежнему по логину {0}.", state.login.orEmpty()), AppIcons.Person)
+        HintNote(tr("2–24 символа, менять — раз в 30 дней"), AppIcons.Info)
         InputField(name, { v -> name = v.take(24) }, tr("Имя"), icon = AppIcons.Pencil)
-        HintNote(tr("От 2 до 24 символов. Менять можно раз в 30 дней. Пустое поле — снова показывать логин."), AppIcons.Info)
         AppButton(if (busy) tr("Подожди…") else tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
             if (busy) return@AppButton
             busy = true
