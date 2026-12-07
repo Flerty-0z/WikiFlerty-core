@@ -1519,7 +1519,7 @@ private fun BookStack(books: List<Book>, modifier: Modifier = Modifier, plank: S
             val h = b.id.hashCode() and 0x7FFFFFFF
             val width = 114.dp + (h % 26).dp
             val shift = (((h shr 5) and 0x0F) - 7).dp
-            val pages = i > 0 && (h shr 9) % 3 == 0
+            val pages = (h shr 9) % 3 == 0
             LyingBook(b, width, top = i == 0, pagesOut = pages, modifier = Modifier.offset(x = shift).shelfDraggable(b, plank, LyingSpec(width, i == 0, pages))) { onBook(b) }
         }
     }

@@ -273,10 +273,10 @@ private fun ProfileCard(p: ReadingProfile, on: Boolean, open: Boolean, onApply: 
         ) {
             Box(
                 Modifier.size(42.dp).clip(appCorner(13))
-                    .background(Brush.linearGradient(listOf(AppColors.Accent.copy(alpha = if (on) 0.42f else 0.26f), AppColors.Accent.copy(alpha = 0.08f))))
-                    .border(1.dp, AppColors.Accent.copy(alpha = 0.22f), appCorner(13)),
+                    .background(if (on && accentContent != AppColors.Accent) Brush.linearGradient(listOf(accentContent.copy(alpha = 0.26f), accentContent.copy(alpha = 0.1f))) else Brush.linearGradient(listOf(AppColors.Accent.copy(alpha = if (on) 0.42f else 0.26f), AppColors.Accent.copy(alpha = 0.08f))))
+                    .border(1.dp, (if (on) accentContent else AppColors.Accent).copy(alpha = 0.22f), appCorner(13)),
                 contentAlignment = Alignment.Center,
-            ) { Icon(profileIcon(p.icon), null, tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
+            ) { Icon(profileIcon(p.icon), null, tint = if (on) accentContent else AppColors.Accent, modifier = Modifier.size(20.dp)) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(p.name, color = if (on) accentContent else AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(summary(p), color = if (on) accentContent.copy(alpha = 0.75f) else AppColors.Muted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

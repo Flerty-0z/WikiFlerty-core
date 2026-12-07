@@ -1630,8 +1630,8 @@ private fun ProfileSheet(login: String, canMention: Boolean, onDismiss: () -> Un
             profile.stats != null -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val view = profile.stats
                 if (view.shows(StatsView.READING) && profile.reading.isNotBlank()) ReadingNow(profile)
-                androidx.compose.runtime.CompositionLocalProvider(LocalStatsView provides view) {
-                    statsWindows(view) { medals = true }.forEach { (key, content) -> androidx.compose.runtime.key(key) { content() } }
+                androidx.compose.runtime.CompositionLocalProvider(LocalStatsView provides view, LocalRevealViewport provides null) {
+                    statsWindows(view) { medals = true }.forEach { (key, content) -> androidx.compose.runtime.key(key) { Reveal(content) } }
                 }
                 val hidden = StatsView.windows.filter { it.first in profile.hide }
                 val line = AppColors.PanelBorder

@@ -484,11 +484,21 @@ fun BookSheet(
     }
     val rateRun = celebrationRun(rateTrigger, 1500, 300, FeedbackSound.FxRate)
     val coverAt = remember { arrayOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val pendingOpen = remember { arrayOfNulls<Book>(1) }
     AppSheet({
         onDismiss()
         if (readAfter[0]) onRead()
+        pendingOpen[0]?.let { next -> onOpenBook?.invoke(next) }
     }, aura = aura) {
         val close = sheetClose(onDismiss)
+        val openOther: ((Book) -> Unit)? = onOpenBook?.let {
+            { next: Book ->
+                if (next.id != book.id) {
+                    pendingOpen[0] = next
+                    close()
+                }
+            }
+        }
         Row(Modifier.zIndex(if (rateRun.value < 1f) 2f else 0f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             val halo = aura?.firstOrNull()
             Box(
@@ -583,7 +593,7 @@ fun BookSheet(
                     BookMainContent(app, book, onRead = {
                         readAfter[0] = true
                         close()
-                    }, onStats = { showStats = true }, onRate = { rating = true }, onDelete = { confirmDelete = true }, onEdit = { editPaper = true }, onOpenBook = onOpenBook, inReader = inReader)
+                    }, onStats = { showStats = true }, onRate = { rating = true }, onDelete = { confirmDelete = true }, onEdit = { editPaper = true }, onOpenBook = openOther, inReader = inReader)
                 }
             }
         }

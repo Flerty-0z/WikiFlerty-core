@@ -60,9 +60,9 @@ private fun Modifier.basePanelSurface(shape: Shape, elevation: Dp): Modifier = t
     )
 
 fun Modifier.accentHighlight(shape: Shape): Modifier = when (AppStyle.buttons) {
-    ButtonLook.Filled -> this.background(AppColors.Accent)
+    ButtonLook.Filled -> this.background(AppColors.Accent, shape)
     ButtonLook.Outline -> this.border(1.5.dp, AppColors.Accent, shape)
-    ButtonLook.Soft -> this.background(AppColors.AccentSoft).border(1.dp, AppColors.Accent.copy(alpha = 0.25f), shape)
+    ButtonLook.Soft -> this.background(AppColors.AccentSoft, shape).border(1.dp, AppColors.Accent.copy(alpha = 0.25f), shape)
 }
 
 val accentContent: Color get() = if (AppStyle.buttons == ButtonLook.Filled) AppColors.OnAccent else AppColors.Accent

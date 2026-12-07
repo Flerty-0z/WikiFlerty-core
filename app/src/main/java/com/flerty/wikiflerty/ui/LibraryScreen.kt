@@ -193,7 +193,10 @@ private fun movedOrder(all: List<String>, plank: List<String>, id: String): List
 }
 
 private fun sorted(books: List<Book>, prefs: LibraryPrefs): List<Book> {
-    if (prefs.sort == LibrarySort.Manual) return manualOrder(books, prefs.bookOrder)
+    if (prefs.sort == LibrarySort.Manual) {
+        val manual = manualOrder(books, prefs.bookOrder)
+        return if (prefs.view == LibraryView.Shelves) manual else manual.sortedBy(::gridRank)
+    }
     val comparator: Comparator<Book> = when (prefs.sort) {
         LibrarySort.Manual -> compareBy<Book> { 0 }
         LibrarySort.Recent -> compareBy { it.lastReadAt ?: it.addedAt }
@@ -208,7 +211,13 @@ private fun sorted(books: List<Book>, prefs: LibraryPrefs): List<Book> {
     }
     val ordered = books.sortedWith(if (prefs.descending) comparator.reversed() else comparator)
     if (prefs.view == LibraryView.Shelves || prefs.sort == LibrarySort.Progress) return ordered
-    return ordered.sortedBy { it.status == ReadStatus.Finished }
+    return ordered.sortedBy(::gridRank)
+}
+
+private fun gridRank(book: Book): Int = when {
+    book.favorite -> 0
+    book.status == ReadStatus.Finished -> 2
+    else -> 1
 }
 
 class LibraryControls {
@@ -571,6 +580,7 @@ fun LibraryScreen(
     }
 
     books.firstOrNull { it.id == menuBookId }?.let { book ->
+        androidx.compose.runtime.key(book.id) {
         BookSheet(
             book = book,
             coverFile = viewModel.coverFile(book),
@@ -582,6 +592,7 @@ fun LibraryScreen(
             onDismiss = { menuBookId = null },
             onOpenBook = { menuBookId = it.id },
         )
+        }
     }
 
     if (controls.scanFolder) FolderScanSheet(onDismiss = { controls.scanFolder = false }, onImport = viewModel::importAll)
