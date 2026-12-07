@@ -1,0 +1,333 @@
+{
+ "title": "Обход анимаций",
+ "note": "Поиск резких появлений",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "viewsheet",
+   "desc": true
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "viewclose"
+  },
+  {
+   "do": "tap",
+   "text": "Поиск",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "search",
+   "desc": true
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "searchclose"
+  },
+  {
+   "do": "tap",
+   "text": "Капитанская дочка",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "bookcard",
+   "desc": true,
+   "exact": true,
+   "region": [
+    0,
+    0.2,
+    1,
+    0.6
+   ]
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 600,
+   "after": 1200,
+   "mark": "cardscroll"
+  },
+  {
+   "do": "tap",
+   "text": "Статистика книги",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "bookstats"
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "bookstatsback"
+  },
+  {
+   "do": "tap",
+   "text": "Читать вместе",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "club"
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "clubback"
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "cardclose"
+  },
+  {
+   "do": "tap",
+   "text": "Заметки",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "notes",
+   "exact": true
+  },
+  {
+   "do": "tap",
+   "text": "Словарь",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "dict",
+   "exact": true
+  },
+  {
+   "do": "tap",
+   "text": "Все слова",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "dictfilter"
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "dictfilterclose"
+  },
+  {
+   "do": "tap",
+   "text": "надзор",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "word"
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "wordclose"
+  },
+  {
+   "do": "tap",
+   "text": "Аккаунт",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "account",
+   "exact": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 600,
+   "after": 1200,
+   "mark": "accscroll"
+  },
+  {
+   "do": "tap",
+   "text": "Полка",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "shelf",
+   "exact": true
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "settings",
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Кастомизация",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "custom"
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "customback"
+  },
+  {
+   "do": "tap",
+   "text": "Звук и отклик",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "sound"
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "soundback"
+  },
+  {
+   "do": "tap",
+   "text": "Подсказки",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "guide"
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "guideback"
+  },
+  {
+   "do": "tap",
+   "text": "Резервная копия",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "backup"
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "backupback"
+  },
+  {
+   "do": "tap",
+   "text": "ИИ-помощник",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "ai"
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "aiback"
+  },
+  {
+   "do": "tap",
+   "text": "Язык",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "lang"
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "langclose"
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "settingsback"
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 5000,
+   "mark": "openbook"
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1800,
+   "mark": "panel"
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "options",
+   "desc": true
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "optionsclose"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500,
+   "mark": "panel2"
+  },
+  {
+   "do": "tap",
+   "text": "Главы",
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "toc",
+   "desc": true
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "tocclose"
+  },
+  {
+   "do": "pause",
+   "ms": 1500,
+   "mark": "end"
+  }
+ ]
+}
