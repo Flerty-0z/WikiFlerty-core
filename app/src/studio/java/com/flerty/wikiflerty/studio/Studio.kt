@@ -146,7 +146,8 @@ object Studio {
         com.flerty.wikiflerty.tts.ReadAloud.trace = { line -> log("TTS $line") }
         if (scene == "ttsjump" || scene == "memsoak") (app as App).readerSettings.update { it.copy(ttsEngine = com.flerty.wikiflerty.tts.NeuralVoices.SILENT) }
         if (scene == "community" || scene == "profilestats") communityDemo(app as App)
-        if (scene == "family" || scene == "profilestats" || scene == "spots") familyDemo(app as App)
+        if (scene == "family" || scene == "profilestats" || scene == "spots" || scene == "effects") familyDemo(app as App)
+        if (scene == "effects") (app as App).getSharedPreferences("celebrations", 0).edit().putLong("medal-flash", 1L).putLong("cloud-limit-flerty", 1L).putLong("support-until-flerty", 1L).putStringSet("family-flerty", setOf("flerty", "mama_reads")).apply()
         val memory = scope.launch {
             val rt = Runtime.getRuntime()
             val began = SystemClock.uptimeMillis()
