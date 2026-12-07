@@ -5,6 +5,8 @@ on:
       sig:
         description: Код сбоя
         required: false
+      days:
+        default: "2"
 jobs:
   read:
     runs-on: ubuntu-latest
@@ -18,7 +20,8 @@ jobs:
         run: |
           base=https://wikiflerty-books.s3.ru-3.storage.selcloud.ru
           s3() { curl -sS --fail --max-time 30 --aws-sigv4 "aws:amz:ru-3:s3" --user "$KEY:$SECRET" -H "x-amz-content-sha256: UNSIGNED-PAYLOAD" "$@"; }
-          for d in $(date -u +%Y-%m-%d) $(date -u -d yesterday +%Y-%m-%d); do
+          for n in $(seq 0 $(( ${{ inputs.days || 2 }} - 1 ))); do
+            d=$(date -u -d "-$n day" +%Y-%m-%d)
             keys=$(s3 "$base/?list-type=2&prefix=crashes/$d/" | grep -o '<Key>[^<]*' | sed 's/<Key>//' | sort)
             for k in $keys; do
               case "$k" in *"$SIG"*) ;; *) continue ;; esac
