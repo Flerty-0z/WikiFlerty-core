@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"encoding/base64"
 	"fmt"
+	"log"
 	"math/big"
 	"mime"
 	"net"
@@ -57,6 +58,7 @@ func (m *smtpMailer) Send(to, subject, body string) error {
 		if err != nil {
 			return err
 		}
+		conn.SetDeadline(time.Now().Add(30 * time.Second))
 		c, err := smtp.NewClient(conn, m.host)
 		if err != nil {
 			return err
@@ -133,11 +135,20 @@ func (a *App) sendCode(u *User, email, kind string) *apiError {
 		subject, what = "Код для нового пароля", "входа с новым паролем"
 	}
 	body := "Привет, " + u.Login + "!\n\nТвой код для " + what + " в WikiFlerty: " + code + "\n\nКод действует 15 минут. Если ты ничего не запрашивал(а), просто не обращай внимания на это письмо.\n\nWikiFlerty"
-	go func() {
-		if err := a.mailer.Send(email, subject, body); err != nil {
+	start := time.Now()
+	done := make(chan error, 1)
+	go func() { done <- a.mailer.Send(email, subject, body) }()
+	select {
+	case err := <-done:
+		if err != nil {
+			log.Printf("mail %s %s failed after %s: %v", kind, maskEmail(email), time.Since(start).Round(time.Millisecond), err)
 			a.notify("Письмо на " + maskEmail(email) + " не отправилось: " + err.Error())
+			return fail(502, "mail_send", "Письмо не отправилось. Проверь адрес почты или попробуй через пару минут")
 		}
-	}()
+		log.Printf("mail %s %s sent in %s", kind, maskEmail(email), time.Since(start).Round(time.Millisecond))
+	case <-time.After(20 * time.Second):
+		log.Printf("mail %s %s still sending after 20s", kind, maskEmail(email))
+	}
 	return nil
 }
 

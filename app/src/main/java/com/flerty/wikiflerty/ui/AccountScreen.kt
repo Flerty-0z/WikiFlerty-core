@@ -189,6 +189,7 @@ private fun RecoverSheet(account: Account, initial: String, onMail: () -> Unit, 
             Appear(sent != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     HintNote(tr("Код отправлен на {0}", sent.orEmpty()), AppIcons.Send)
+                    HintNote(tr("Письма нет пару минут — загляни в «Спам» и «Промоакции»"), AppIcons.Alert)
                     InputField(code, { v -> code = v.filter { it.isDigit() }.take(6) }, tr("Код из письма"), monospace = true)
                     InputField(password, { password = it.take(200) }, tr("Новый пароль"), secret = true)
                 }
