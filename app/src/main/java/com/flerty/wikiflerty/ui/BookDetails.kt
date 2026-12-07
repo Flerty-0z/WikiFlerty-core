@@ -226,7 +226,7 @@ private fun SeriesLine(series: BookSeries, onClick: () -> Unit) {
         volumes.size >= 2 && volumes.all { it.status == com.flerty.wikiflerty.data.ReadStatus.Finished }
     }
     val trigger = rememberCelebration(series.name to complete, enabled = complete) { Celebrations.claim(it, "series-done-" + series.name.lowercase()) }
-    val wave = celebrationRun(trigger, 2200, 350)
+    val wave = celebrationRun(trigger, 2200, 350, FeedbackSound.FxSeries)
     val checked = complete && wave.value > 0.45f
     Row(
         Modifier

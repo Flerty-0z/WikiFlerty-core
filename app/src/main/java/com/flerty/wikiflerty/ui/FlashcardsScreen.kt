@@ -665,7 +665,7 @@ fun StudyCard(entries: List<DictionaryEntry>, onStart: () -> Unit, onSettings: (
         DeckDone.words = emptyList()
         true
     }
-    val deckRun = celebrationRun(deckTrigger, 2600, 250)
+    val deckRun = celebrationRun(deckTrigger, 2600, 250, FeedbackSound.FxDeck)
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val cardFill = AppColors.Panel
     val cardLine = AppColors.PanelBorder

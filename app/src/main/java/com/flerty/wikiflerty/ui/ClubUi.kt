@@ -113,7 +113,7 @@ internal fun ClubRow(book: Book) {
             hoppers = fresh
             fresh.isNotEmpty()
         }
-        val hop = celebrationRun(finish, 2400, 300)
+        val hop = celebrationRun(finish, 2400, 300, FeedbackSound.FxClub)
         Box(Modifier.confetti(finish, friends.map { clubColor(it.login) } + listOf(CelebrateGold, AppColors.Accent), count = 60, durationMs = 2600)) {
             TrackNavRow(AppIcons.People, tr("Читать вместе"), tr("кто где — без спойлеров"), onOpen) {
                 ProgressTrack(

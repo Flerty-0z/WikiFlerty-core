@@ -293,7 +293,7 @@ private fun SignedIn(account: Account, state: Account.State) {
             if (d > 0) added = d
             d > 0
         }
-        val growRun = celebrationRun(growTrigger, 2600, 400)
+        val growRun = celebrationRun(growTrigger, 2600, 400, FeedbackSound.FxSpace)
         Box {
             CloudShelf(fraction, Modifier.greenFill({ growRun.value }, 10.dp), height = 92.dp, free = if (fraction > 0.92f) tr("почти полна") else tr("свободно"), freeAccent = fraction > 0.92f, seed = (state.login?.length ?: 0) % 12)
             val pill = growRun.value.let { if (it >= 1f) 0f else (phase(it, 0.35f, 0.5f) - phase(it, 0.85f, 1f)).coerceAtLeast(0f) }
@@ -368,7 +368,7 @@ private fun SignedIn(account: Account, state: Account.State) {
     val localFps = books.mapNotNull { it.fingerprint }.toSet()
     val localIds = books.filter { it.fingerprint != null }.associate { it.fingerprint!! to it.id }
     val cloudTrigger = rememberCelebration(state.books.size) { Celebrations.grew(it, "cloud-books-" + state.login, state.books.size.toLong()) > 0 }
-    val cloudRun = celebrationRun(cloudTrigger, 2600, 300)
+    val cloudRun = celebrationRun(cloudTrigger, 2600, 300, FeedbackSound.FxCloud)
     TabbedFrame(
         tr("Книги в облаке"),
         icon = AppIcons.Cloud,
@@ -752,7 +752,7 @@ private fun FamilyFrame(account: Account, state: Account.State, family: Account.
         newcomers = fresh
         fresh.isNotEmpty()
     }
-    val welcomeRun = celebrationRun(welcome, 1800, 150)
+    val welcomeRun = celebrationRun(welcome, 1800, 150, FeedbackSound.FxFamily)
     TabbedFrame(tr("Семья"), icon = AppIcons.People, trailing = {
         RollingText("${people.size}/${family.seats}") { Text(it, color = AppColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
     }) {

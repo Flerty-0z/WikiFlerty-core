@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -78,11 +79,18 @@ fun rememberCelebration(key: Any?, enabled: Boolean = true, should: (Context) ->
 }
 
 @Composable
-fun celebrationRun(trigger: Int, durationMs: Int, delayMs: Int = 0): Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
+fun celebrationRun(trigger: Int, durationMs: Int, delayMs: Int = 0, sound: FeedbackSound? = null, soundAt: Int = 0): Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
     val progress = remember { Animatable(1f) }
+    val feedback = LocalFeedback.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(trigger) {
         if (trigger <= 0) return@LaunchedEffect
         progress.snapTo(0f)
+        if (sound != null) scope.launch {
+            kotlinx.coroutines.delay((delayMs + soundAt).toLong())
+            feedback?.play(sound, view)
+        }
         if (delayMs > 0) kotlinx.coroutines.delay(delayMs.toLong())
         progress.animateTo(1f, tween(durationMs, easing = LinearEasing))
     }

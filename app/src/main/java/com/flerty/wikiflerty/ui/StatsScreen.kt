@@ -217,7 +217,7 @@ private fun MedalFlash() {
     val newest = unlocked.maxByOrNull { it.value }
     val achievement = newest?.let { n -> Achievements.all.firstOrNull { it.id == n.key } }
     val trigger = rememberCelebration(newest?.value, enabled = achievement != null) { Celebrations.grew(it, "medal-flash", newest?.value ?: 0L) > 0 }
-    val run = celebrationRun(trigger, 3200, 500)
+    val run = celebrationRun(trigger, 3200, 500, FeedbackSound.FxMedal)
     val p = run.value
     if (achievement == null || p >= 1f || trigger == 0) return
     var origin by remember { mutableStateOf(Offset.Zero) }
@@ -350,9 +350,9 @@ fun statsWindows(view: StatsView?, onAchievements: () -> Unit): List<Pair<String
             val todayEntry = perDay[today]
             val reached = dailyGoal > 0 && (if (dailyPages) (todayEntry?.pages ?: 0) >= dailyGoal else (todayEntry?.ms ?: 0L) / 60_000L >= dailyGoal)
             val goalTrigger = rememberCelebration("goal-$today", enabled = view == null && reached) { Celebrations.claim(it, "goal-day-$today") }
-            val goalRun = celebrationRun(goalTrigger, 2800, 450)
+            val goalRun = celebrationRun(goalTrigger, 2800, 450, FeedbackSound.FxGoal)
             val yearAdded = rememberCelebration("year-$finishedThisYear", enabled = view == null) { Celebrations.grew(it, "year-goal-${today.year}", finishedThisYear.toLong()) > 0 }
-            val yearRun = celebrationRun(yearAdded, 2200, 350)
+            val yearRun = celebrationRun(yearAdded, 2200, 350, FeedbackSound.FxYear, 500)
             Column(
                 Modifier.fillMaxWidth()
                     .glowFrame({ val g = goalRun.value; if (g >= 1f) 0f else kotlin.math.sin(Math.PI.toFloat() * g) * 0.85f }, CelebrateGold, 18.dp * AppStyle.corners)

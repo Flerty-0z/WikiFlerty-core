@@ -94,7 +94,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
 
     val firstId = notes.singleOrNull()?.id
     val penTrigger = rememberCelebration(firstId, enabled = firstId != null) { Celebrations.claim(it, "first-note") }
-    val pen = celebrationRun(penTrigger, 2400, 300)
+    val pen = celebrationRun(penTrigger, 2400, 300, FeedbackSound.FxNote)
     if (notes.isEmpty()) {
         Column(
             modifier.padding(32.dp),

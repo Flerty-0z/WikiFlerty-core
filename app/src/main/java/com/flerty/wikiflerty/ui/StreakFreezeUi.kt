@@ -110,7 +110,7 @@ fun StreakCard(perDay: Map<LocalDate, DayEntry>, today: LocalDate) {
     }
     val milestone = current in StreakMilestones
     val fireTrigger = rememberCelebration("streak-$current", enabled = peer == null && milestone && active == null) { Celebrations.claim(it, "streak-$current-$today") }
-    val fire = celebrationRun(fireTrigger, 2600, 400)
+    val fire = celebrationRun(fireTrigger, 2600, 400, FeedbackSound.FxStreak)
     val flame = rememberInfiniteTransition(label = "flame")
     val flicker by flame.animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart), label = "flicker")
     val lit = current > 0 && Motion.enabled
