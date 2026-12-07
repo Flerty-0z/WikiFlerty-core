@@ -63,7 +63,7 @@ fun GoalHeader(icon: ImageVector, title: String, onEdit: () -> Unit) {
         RollingText(title, Modifier.weight(1f)) {
             Text(it, color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
-        Box(
+        if (LocalStatsView.current == null) Box(
             Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Edit, pressedScale = 0.88f, onClick = onEdit).fieldSurface(CircleShape),
             contentAlignment = Alignment.Center,
         ) { Icon(AppIcons.Pencil, tr("Изменить"), tint = AppColors.Muted, modifier = Modifier.size(16.dp)) }
@@ -200,6 +200,11 @@ private fun ShelfSlot(index: Int, part: Float, bookId: String?) {
 private fun SlotCover(bookId: String) {
     val app = LocalContext.current.applicationContext as App
     val books by app.library.books.collectAsStateWithLifecycle()
+    val peer = LocalStatsView.current?.books?.firstOrNull { it.id == bookId }
+    if (peer != null) {
+        GeneratedCover(peer.title, peer.author, Modifier.fillMaxSize())
+        return
+    }
     val book = remember(books, bookId) { app.library.find(bookId) }
     val file = remember(book) { book?.let { app.library.coverFile(it) } }
     val cover by produceState(CoverCache.peek(file, 120), file) {

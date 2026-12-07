@@ -89,7 +89,8 @@ fun YearHeatmapCard(days: Map<String, Map<String, DayEntry>>, perDay: Map<LocalD
     var year by rememberSaveable { mutableStateOf(today.year) }
     var selected by remember { mutableStateOf(today) }
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.flerty.wikiflerty.App
-    val freezes by app.streakFreeze.freezes.collectAsStateWithLifecycle()
+    val ownFreezes by app.streakFreeze.freezes.collectAsStateWithLifecycle()
+    val freezes = LocalStatsView.current?.freezes ?: ownFreezes
     val frozen = remember(freezes) { com.flerty.wikiflerty.data.StreakFreezeStore.days(freezes) }
 
     TabbedFrame(tr("Год чтения"), icon = AppIcons.Calendar, inset = false, trailing = {

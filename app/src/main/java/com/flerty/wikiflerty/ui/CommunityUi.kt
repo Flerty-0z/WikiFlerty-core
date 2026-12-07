@@ -496,7 +496,10 @@ private fun RoomsPage(state: Community.State, login: String?) {
                 }
             }
         }
-        if (state.me.login == null) GuestCard() else NotifySettings()
+        if (state.me.login == null) GuestCard() else {
+            state.me.login?.let { ProfilePrivacy(it) }
+            NotifySettings()
+        }
     }
 }
 
@@ -1564,12 +1567,31 @@ private fun ReportSheet(m: Community.Msg, onDismiss: () -> Unit) {
 private val profileCache = mutableMapOf<String, Community.Profile>()
 
 @Composable
+private fun ReadingNow(profile: Community.Profile) {
+    Row(
+        Modifier.fillMaxWidth().clip(appCorner(16)).background(AppColors.AccentTintStrong).border(1.dp, AppColors.Accent.copy(alpha = 0.4f), appCorner(16)).padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        GeneratedCover(profile.reading, "", Modifier.width(34.dp).height(48.dp).clip(appCorner(4)))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(tr("Сейчас читает"), color = AppColors.Muted, fontSize = 11.sp)
+            Text(profile.reading, color = AppColors.Text, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(AppColors.Line)) {
+                Box(Modifier.fillMaxWidth(profile.progress / 100f).height(4.dp).clip(CircleShape).background(AppColors.Accent))
+            }
+        }
+    }
+}
+
+@Composable
 private fun ProfileSheet(login: String, canMention: Boolean, onDismiss: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
     var p by remember { mutableStateOf<Community.Profile?>(null) }
     var failed by remember { mutableStateOf<String?>(null) }
     var slow by remember { mutableStateOf(false) }
     var settled by remember { mutableStateOf(false) }
+    var medals by remember { mutableStateOf(false) }
     LaunchedEffect(login) {
         launch { kotlinx.coroutines.delay(260); settled = true }
         val cached = profileCache[login]
@@ -1586,30 +1608,55 @@ private fun ProfileSheet(login: String, canMention: Boolean, onDismiss: () -> Un
                     Text(com.flerty.wikiflerty.sync.Names.of(login), color = AppColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (p?.admin == true) Icon(AppIcons.Shield, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
                 }
-                p?.since?.takeIf { it > 0 }?.let { Text(tr("в сообществе с ") + SimpleDateFormat("LLLL yyyy", com.flerty.wikiflerty.Lang.locale).format(Date(it)), color = AppColors.Faint, fontSize = 12.sp) }
+                p?.since?.takeIf { it > 0 }?.let { Text(tr("в сообществе с ") + SimpleDateFormat("LLLL yyyy", com.flerty.wikiflerty.Lang.locale).format(Date(it)), color = AppColors.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                p?.stats?.let { v ->
+                    val total = StatsView.windows.size
+                    val open = total - v.hidden.intersect(StatsView.windows.map { it.first }.toSet()).size
+                    Row(
+                        Modifier.padding(top = 6.dp).clip(CircleShape).border(1.dp, AppColors.PanelBorder, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(AppIcons.Eye, null, tint = AppColors.Muted, modifier = Modifier.size(13.dp))
+                        Text(tr("открыто {0} из {1}", open, total), color = AppColors.Muted, fontSize = 11.sp, maxLines = 1)
+                    }
+                }
             }
         }
         val profile = p
         when {
             failed != null -> HintNote(failed!!, AppIcons.Alert)
             profile == null -> Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) { KitSpinner(Modifier.size(24.dp)) }
-            else -> Column(Modifier.animateContentSize(Motion.tween(260)), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (profile.reading.isNotBlank()) {
+            profile.stats != null -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val view = profile.stats
+                if (view.shows(StatsView.READING) && profile.reading.isNotBlank()) ReadingNow(profile)
+                androidx.compose.runtime.CompositionLocalProvider(LocalStatsView provides view) {
+                    statsWindows(view) { medals = true }.forEach { (key, content) -> androidx.compose.runtime.key(key) { content() } }
+                }
+                val hidden = StatsView.windows.filter { it.first in profile.hide }
+                val line = AppColors.PanelBorder
+                if (hidden.isNotEmpty()) {
                     Row(
-                        Modifier.fillMaxWidth().clip(appCorner(16)).background(AppColors.AccentTintStrong).border(1.dp, AppColors.Accent.copy(alpha = 0.4f), appCorner(16)).padding(10.dp),
+                        Modifier.fillMaxWidth().drawBehind {
+                            val w = 1.dp.toPx()
+                            drawRoundRect(line, androidx.compose.ui.geometry.Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(size.width - w, size.height - w), androidx.compose.ui.geometry.CornerRadius(16.dp.toPx() * AppStyle.corners), style = androidx.compose.ui.graphics.drawscope.Stroke(w, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))))
+                        }.padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        GeneratedCover(profile.reading, "", Modifier.width(34.dp).height(48.dp).clip(appCorner(4)))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(tr("Сейчас читает"), color = AppColors.Muted, fontSize = 11.sp)
-                            Text(profile.reading, color = AppColors.Text, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(AppColors.Line)) {
-                                Box(Modifier.fillMaxWidth(profile.progress / 100f).height(4.dp).clip(CircleShape).background(AppColors.Accent))
-                            }
+                        Icon(AppIcons.Lock, null, tint = AppColors.Muted, modifier = Modifier.size(18.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(tr("Скрыто читателем"), color = AppColors.Text, fontSize = 13.sp, maxLines = 1)
+                            Text(hidden.joinToString(" · ") { it.second }, color = AppColors.Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
+                if (medals) AppSheet({ medals = false }, title = tr("Достижения")) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalStatsView provides view) { AchievementsPage(embedded = true) { medals = false } }
+                }
+            }
+            else -> Column(Modifier.animateContentSize(Motion.tween(260)), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (profile.reading.isNotBlank()) ReadingNow(profile)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("${profile.books}" to tr("прочитано"), "${profile.streak}" to tr("дней подряд"), tr("{0} ч", profile.hours) to tr("чтения")).forEach { (v, t) ->
                         Column(Modifier.weight(1f).fieldSurface(appCorner(14)).padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -2143,6 +2190,44 @@ private fun GoalCard(g: Community.Goal) {
         }
         LaunchedEffect(Unit) { app.community.reportPages() }
     }
+}
+
+@Composable
+private fun ProfilePrivacy(login: String) {
+    val app = LocalContext.current.applicationContext as App
+    var hidden by remember { mutableStateOf(app.community.hiddenWindows) }
+    var preview by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val icons = mapOf(
+        StatsView.READING to AppIcons.Book,
+        StatsView.YEAR to AppIcons.Play,
+        StatsView.GOALS to AppIcons.Target,
+        StatsView.STREAK to AppIcons.Fire,
+        StatsView.MINUTES to AppIcons.Chart,
+        StatsView.HEATMAP to AppIcons.Calendar,
+        StatsView.STATUS to AppIcons.Shelf,
+        StatsView.RATINGS to AppIcons.StarFilled,
+        StatsView.THEMES to AppIcons.Series,
+        StatsView.TILES to AppIcons.Graph,
+        StatsView.ACHV to AppIcons.Trophy,
+        StatsView.TOP to AppIcons.Clock,
+    )
+    SettingsGroup(tr("Мой профиль")) {
+        SettingsNavRow(AppIcons.Eye, tr("Как меня видят"), tr("Открыто {0} из {1} окон", StatsView.windows.size - hidden.size, StatsView.windows.size), framed = false) {
+            profileCache.remove(login)
+            scope.launch {
+                app.community.shareProfile(force = true)?.join()
+                preview = true
+            }
+        }
+        StatsView.windows.forEach { (key, title) ->
+            SettingSwitch(title, key !in hidden, icon = icons[key]) { on ->
+                hidden = if (on) hidden - key else hidden + key
+                app.community.hiddenWindows = hidden
+            }
+        }
+    }
+    if (preview) ProfileSheet(login, canMention = false) { preview = false }
 }
 
 @Composable

@@ -41,7 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun BookCover(bookId: String?, width: Dp, modifier: Modifier = Modifier) {
+fun BookCover(bookId: String?, width: Dp, modifier: Modifier = Modifier, title: String? = null) {
     val app = LocalContext.current.applicationContext as App
     val books by app.library.books.collectAsStateWithLifecycle()
     val book = remember(books, bookId) { app.library.find(bookId) }
@@ -66,6 +66,7 @@ fun BookCover(bookId: String?, width: Dp, modifier: Modifier = Modifier) {
             image != null -> Image(image, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             book != null && androidx.compose.runtime.remember(file) { file == null || !file.exists() } -> GeneratedCover(book.title, book.author, Modifier.fillMaxSize())
             book != null -> Unit
+            title != null && bookId?.startsWith("peer:") == true -> GeneratedCover(title, "", Modifier.fillMaxSize())
             else -> Icon(AppIcons.Book, null, tint = AppColors.Accent, modifier = Modifier.size(width * 0.5f))
         }
     }
@@ -220,7 +221,7 @@ fun BookTag(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BookCover(bookId, coverWidth)
+        BookCover(bookId, coverWidth, title = fallbackTitle)
         Text(
             title,
             color = AppColors.Text,

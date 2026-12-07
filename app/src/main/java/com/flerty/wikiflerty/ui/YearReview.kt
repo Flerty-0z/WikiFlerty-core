@@ -104,6 +104,7 @@ class YearData(
     val quoteBook: String?,
     val words: Int,
     val notes: Int,
+    val peer: String? = null,
 ) {
     val hours: Int get() = (ms / 3_600_000).toInt()
     val minutes: Int get() = ((ms / 60_000) % 60).toInt()
@@ -111,10 +112,10 @@ class YearData(
     val empty: Boolean get() = ms < 10 * 60_000L && finished.isEmpty()
 
     companion object {
-        fun compute(app: App, year: Int): YearData {
+        fun compute(app: App, year: Int, view: StatsView? = null): YearData {
             val zone = ZoneId.systemDefault()
-            val days = app.stats.days.value
-            val books = app.library.books.value
+            val days = view?.days ?: app.stats.days.value
+            val books = view?.books ?: app.library.books.value
             val perDay = StatsCalc.perDay(days).filterKeys { it.year == year }
             val ms = perDay.values.sumOf { it.ms }
             val pages = perDay.values.sumOf { it.pages }
@@ -147,11 +148,11 @@ class YearData(
             val authorPick = finished.filter { it.author.isNotBlank() }.groupBy { it.author.trim() }.maxByOrNull { it.value.size }
                 ?: books.filter { it.author.isNotBlank() && (perBook[it.statsKey] ?: 0L) > 0 }.groupBy { it.author.trim() }
                     .maxByOrNull { g -> g.value.sumOf { perBook[it.statsKey] ?: 0L } }
-            val notes = app.notes.notes.value.filter { it.createdAt in start until end }
+            val notes = if (view != null) emptyList() else app.notes.notes.value.filter { it.createdAt in start until end }
             val quoteNote = notes.filter { it.text.trim().length in 40..260 }.let { list ->
                 if (list.isEmpty()) null else list[(year * 31 + list.size) % list.size]
             }
-            val words = app.dictionary.entries.value.count { it.createdAt in start until end }
+            val words = if (view != null) 0 else app.dictionary.entries.value.count { it.createdAt in start until end }
             return YearData(
                 year = year,
                 ms = ms,
@@ -170,6 +171,7 @@ class YearData(
                 quoteBook = quoteNote?.let { n -> books.firstOrNull { it.id == n.bookId }?.title },
                 words = words,
                 notes = notes.size,
+                peer = view?.owner?.let { com.flerty.wikiflerty.sync.Names.of(it) },
             )
         }
     }
@@ -180,7 +182,7 @@ private val MonthLetters get() = java.text.DateFormatSymbols(com.flerty.wikifler
 private val Weekdays = listOf(tr("понедельник"), tr("вторник"), tr("среда"), tr("четверг"), tr("пятница"), tr("суббота"), tr("воскресенье"))
 
 @Composable
-fun YearBanner(onOpen: () -> Unit) {
+fun YearBanner(view: StatsView? = null, onOpen: () -> Unit) {
     val year = LocalDate.now().year
     val shape = appCorner(20)
     val accent = AppColors.Accent
@@ -197,7 +199,7 @@ fun YearBanner(onOpen: () -> Unit) {
         Row(Modifier.matchParentSize().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(tr("Итоги {0}", year), color = AppColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(tr("Твой год в книгах"), color = AppColors.Muted, fontSize = 13.sp, maxLines = 1)
+                Text(if (view != null) tr("Год в книгах · {0}", com.flerty.wikiflerty.sync.Names.of(view.owner)) else tr("Твой год в книгах"), color = AppColors.Muted, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             Box(Modifier.size(46.dp).clip(androidx.compose.foundation.shape.CircleShape).accentHighlight(androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
                 Icon(AppIcons.Play, tr("Смотреть"), tint = accentContent, modifier = Modifier.size(20.dp))
@@ -207,10 +209,10 @@ fun YearBanner(onOpen: () -> Unit) {
 }
 
 @Composable
-fun YearReviewDialog(onDismiss: () -> Unit) {
+fun YearReviewDialog(view: StatsView? = null, onDismiss: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
     val year = LocalDate.now().year
-    val data by produceState<YearData?>(null) { value = withContext(Dispatchers.Default) { YearData.compute(app, year) } }
+    val data by produceState<YearData?>(null) { value = withContext(Dispatchers.Default) { YearData.compute(app, year, view) } }
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         KeepHostBars()
         val d = data
@@ -360,7 +362,7 @@ private fun Caption(text: String, size: Int = 17) = Text(text, color = AppColors
 @Composable
 private fun IntroPage(data: YearData) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Rise(0) { Caption(tr("Твой"), 22) }
+        Rise(0) { Caption(data.peer ?: tr("Твой"), 22) }
         Rise(200) {
             val y = animatedCount(data.year)
             Text("$y", color = AppColors.Accent, fontSize = 104.sp, lineHeight = 108.sp, fontWeight = FontWeight.Black)
@@ -368,6 +370,7 @@ private fun IntroPage(data: YearData) {
         val emptyText = remember(data.year) {
             val now = java.time.LocalDate.now()
             when {
+                data.peer != null -> tr("Пока здесь пусто.")
                 now.year != data.year -> tr("В этом году книг не было.")
                 now.monthValue <= 2 -> tr("Год только начинается. Почитай — и здесь появится твоя история.")
                 now.monthValue >= 11 -> tr("До конца года ещё есть время. Открой книгу — и здесь появится твоя история.")
@@ -381,7 +384,7 @@ private fun IntroPage(data: YearData) {
 @Composable
 private fun TimePage(data: YearData) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Rise(0) { Label(tr("Ты читал")) }
+        Rise(0) { Label(if (data.peer != null) tr("Время чтения") else tr("Ты читал")) }
         Rise(150) { Big(data.hours, tr(" ч")) }
         Rise(300) { Caption(tr("и ещё {0} мин · {1} стр.", data.minutes, data.pages)) }
         Rise(700) {
@@ -412,7 +415,7 @@ private fun BooksPage(data: YearData) {
                 val off = (i - center)
                 Rise(500 + i * 140) {
                     Box(Modifier.offset(x = (off * 46).dp).graphicsLayer { rotationZ = off * 7f; translationY = (kotlin.math.abs(off) * 8).dp.toPx() }) {
-                        BookCover(b.id, 92.dp)
+                        BookCover(b.id, 92.dp, title = b.title)
                     }
                 }
             }
@@ -476,7 +479,7 @@ private fun TopBookPage(data: YearData) {
     val book = data.topBook ?: return
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Rise(0) { Label(tr("Книга года")) }
-        Rise(200) { BookCover(book.id, 140.dp) }
+        Rise(200) { BookCover(book.id, 140.dp, title = book.title) }
         Rise(450) { Text(book.title, color = AppColors.Text, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis) }
         Rise(600) { Caption(tr("{0} вместе", StatsCalc.duration(data.topBookMs)), 15) }
         if (data.author != null) {
@@ -534,7 +537,7 @@ private fun SummaryPage(data: YearData) {
                     },
             ) { SummaryCard(data) }
         }
-        Rise(350) {
+        if (data.peer == null) Rise(350) {
             AppButton(tr("Поделиться"), primary = true, modifier = Modifier.width(220.dp)) {
                 scope.launch {
                     runCatching {
@@ -580,7 +583,7 @@ private fun SummaryCard(data: YearData) {
             }
             val covers = data.finished.takeLast(6)
             if (covers.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { covers.forEach { BookCover(it.id, 40.dp) } }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { covers.forEach { BookCover(it.id, 40.dp, title = it.title) } }
             }
             if (data.topBook != null) {
                 Text(tr("Книга года: {0}", data.topBook.title), color = AppColors.Text, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)

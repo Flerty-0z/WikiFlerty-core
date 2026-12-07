@@ -91,6 +91,8 @@ class Community(private val app: App) {
         val streak: Int,
         val hours: Int,
         val achv: List<String>,
+        val stats: com.flerty.wikiflerty.ui.StatsView? = null,
+        val hide: Set<String> = emptySet(),
     )
     data class RoomView(
         val room: String = "",
@@ -410,16 +412,39 @@ class Community(private val app: App) {
         demoProfiles[login]?.let { return@withContext Result.success(it) }
         runCatching {
             val j = account.chat("profile", base().put("login", login))
+            val hide = j.optJSONArray("hide").strings().toSet()
+            val owner = j.optString("login").ifBlank { login }
             Profile(
-                j.optString("login"), j.optBoolean("admin"), j.optLong("since"), j.optString("reading"), j.optInt("progress"),
+                owner, j.optBoolean("admin"), j.optLong("since"), j.optString("reading"), j.optInt("progress"),
                 j.optInt("books"), j.optInt("streak"), j.optInt("hours"), j.optJSONArray("achv").strings(),
+                stats = withContext(Dispatchers.Default) { com.flerty.wikiflerty.ui.StatsView.parse(owner, j.optJSONObject("stats"), hide) },
+                hide = hide,
             )
         }
     }
 
-    fun shareProfile() {
-        if (account.state.value.login == null) return
-        scope.launch {
+    private var sharedAt = 0L
+
+    var hiddenWindows: Set<String>
+        get() = prefs.getStringSet("hide", emptySet()).orEmpty().toSet()
+        set(v) {
+            prefs.edit().putStringSet("hide", v).apply()
+            pendingShare?.cancel()
+            pendingShare = scope.launch {
+                kotlinx.coroutines.delay(1500)
+                shareProfile(force = true)
+            }
+        }
+
+    private var pendingShare: kotlinx.coroutines.Job? = null
+
+    fun shareProfile(force: Boolean = false): kotlinx.coroutines.Job? {
+        if (account.state.value.login == null) return null
+        val now = System.currentTimeMillis()
+        if (!force && now - sharedAt < 10 * 60_000L) return null
+        sharedAt = now
+        if (force) pendingShare?.cancel()
+        return scope.launch {
             runCatching {
                 val books = app.library.books.value
                 val current = books.filter { it.status == ReadStatus.Reading || (it.progress > 0.0 && it.progress < 0.999) }.maxByOrNull { it.lastReadAt ?: 0L }
@@ -435,8 +460,10 @@ class Community(private val app: App) {
                     .put("streak", streak)
                     .put("hours", hours)
                     .put("achv", JSONArray(achv))
-                account.chat("me", base().put("profile", p))
-            }
+                    .put("hide", JSONArray(hiddenWindows.toList()))
+                val stats = withContext(Dispatchers.Default) { com.flerty.wikiflerty.ui.StatsView.snapshot(app) }
+                account.chat("me", base().put("profile", p).put("stats", stats))
+            }.onFailure { sharedAt = 0L }
         }
     }
 

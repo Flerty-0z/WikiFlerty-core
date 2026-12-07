@@ -190,12 +190,33 @@ fun StatsScreen(modifier: Modifier = Modifier) {
 
 @Composable
 private fun StatsMain(modifier: Modifier, onAchievements: () -> Unit) {
+    val windows = statsWindows(null, onAchievements)
+    LazyColumn(
+        modifier,
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        windows.forEach { (key, content) -> revealItem(key = key) { content() } }
+    }
+}
+
+@Composable
+fun statsWindows(view: StatsView?, onAchievements: () -> Unit): List<Pair<String, @Composable () -> Unit>> {
     val app = LocalContext.current.applicationContext as App
-    val days by app.stats.days.collectAsStateWithLifecycle()
-    val books by app.library.books.collectAsStateWithLifecycle()
+    val ownDays by app.stats.days.collectAsStateWithLifecycle()
+    val ownBooks by app.library.books.collectAsStateWithLifecycle()
     val prefs by app.libraryPrefs.prefs.collectAsStateWithLifecycle()
-    val freezes by app.streakFreeze.freezes.collectAsStateWithLifecycle()
-    val unlocked by app.achievements.unlocked.collectAsStateWithLifecycle()
+    val ownFreezes by app.streakFreeze.freezes.collectAsStateWithLifecycle()
+    val ownUnlocked by app.achievements.unlocked.collectAsStateWithLifecycle()
+    val days = view?.days ?: ownDays
+    val books = view?.books ?: ownBooks
+    val freezes = view?.freezes ?: ownFreezes
+    val unlocked = view?.unlocked ?: ownUnlocked
+    val dailyGoal = view?.dailyGoal ?: prefs.dailyGoalMinutes
+    val dailyPages = view?.dailyPages ?: prefs.dailyGoalPages
+    val yearGoal = view?.yearGoal ?: prefs.yearGoalBooks
+    val yearPages = view?.yearPages ?: prefs.yearGoalPages
+    val shows: (String) -> Boolean = { view?.shows(it) ?: true }
     val today = LocalDate.now()
     val perDay = remember(days) { StatsCalc.perDay(days) }
     val top by produceState(emptyList<Pair<Book, BookStats>>(), days, books) {
@@ -210,15 +231,13 @@ private fun StatsMain(modifier: Modifier, onAchievements: () -> Unit) {
     val total = remember(perDay) { perDay.values.fold(DayEntry()) { a, b -> a + b } }
     val readingDays = remember(perDay) { perDay.values.count { it.ms >= 60_000 } }
     var yearOpen by remember { mutableStateOf(false) }
-    if (yearOpen) YearReviewDialog { yearOpen = false }
+    if (yearOpen) YearReviewDialog(view) { yearOpen = false }
+    val pagesThisYear = remember(perDay, today.year) { perDay.filterKeys { it.year == today.year }.values.sumOf { it.pages } }
+    val shelfIds = remember(books, yearStart) { books.filter { it.status == ReadStatus.Finished && (it.finishedAt ?: 0) >= yearStart }.sortedBy { it.finishedAt ?: 0 }.map { it.id } }
 
-    LazyColumn(
-        modifier,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (perDay.values.none { it.ms > 0 }) {
-            revealItem(key = "empty") {
+    return buildList {
+        if (perDay.values.none { it.ms > 0 } && view == null) {
+            add("empty" to @Composable {
                 Text(
                     tr("Почитай немного — статистика появится сама."),
                     color = AppColors.Muted,
@@ -226,25 +245,23 @@ private fun StatsMain(modifier: Modifier, onAchievements: () -> Unit) {
                     lineHeight = 20.sp,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                 )
-            }
+            })
         }
-        if (perDay.keys.any { it.year == today.year }) revealItem(key = "year") { YearBanner { yearOpen = true } }
-        revealItem(key = "goals") {
+        if (shows(StatsView.YEAR) && perDay.keys.any { it.year == today.year }) add("year" to @Composable { YearBanner(view) { yearOpen = true } })
+        if (shows(StatsView.GOALS)) add("goals" to @Composable {
             Column(Modifier.fillMaxWidth().fieldSurface(appCorner(18))) {
-                GoalCard(prefs.dailyGoalMinutes, prefs.dailyGoalPages, perDay, framed = false) { v, pages -> app.libraryPrefs.update { it.copy(dailyGoalMinutes = v, dailyGoalPages = pages) } }
+                GoalCard(dailyGoal, dailyPages, perDay, framed = false) { v, pages -> app.libraryPrefs.update { it.copy(dailyGoalMinutes = v, dailyGoalPages = pages) } }
                 Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(AppColors.PanelBorder))
-                val pagesThisYear = remember(perDay, today.year) { perDay.filterKeys { it.year == today.year }.values.sumOf { it.pages } }
-                val shelfIds = remember(books, yearStart) { books.filter { it.status == ReadStatus.Finished && (it.finishedAt ?: 0) >= yearStart }.sortedBy { it.finishedAt ?: 0 }.map { it.id } }
-                YearGoalCard(prefs.yearGoalBooks, prefs.yearGoalPages, finishedThisYear, pagesThisYear, framed = false, bookIds = shelfIds) { n, pages -> app.libraryPrefs.update { it.copy(yearGoalBooks = n, yearGoalPages = pages) } }
+                YearGoalCard(yearGoal, yearPages, finishedThisYear, pagesThisYear, framed = false, bookIds = shelfIds) { n, pages -> app.libraryPrefs.update { it.copy(yearGoalBooks = n, yearGoalPages = pages) } }
             }
-        }
-        revealItem(key = "streak") { StreakCard(perDay, today) }
-        revealItem(key = "minutes") { MinutesCard(perDay, today) }
-        revealItem(key = "heatmap") { YearHeatmapCard(days, perDay, books) }
-        revealItem(key = "status") { StatusCard(books) }
-        if (books.any { (it.rating ?: 0f) > 0f }) revealItem(key = "ratings") { RatingsCard(books, yearStart) }
-        if (books.any { it.series.isNotEmpty() || it.tags.isNotEmpty() }) revealItem(key = "themes") { ThemesCard(books, yearStart) }
-        revealItem(key = "tiles") {
+        })
+        if (shows(StatsView.STREAK)) add("streak" to @Composable { StreakCard(perDay, today) })
+        if (shows(StatsView.MINUTES)) add("minutes" to @Composable { MinutesCard(perDay, today) })
+        if (shows(StatsView.HEATMAP)) add("heatmap" to @Composable { YearHeatmapCard(days, perDay, books) })
+        if (shows(StatsView.STATUS)) add("status" to @Composable { StatusCard(books) })
+        if (shows(StatsView.RATINGS) && books.any { (it.rating ?: 0f) > 0f }) add("ratings" to @Composable { RatingsCard(books, yearStart) })
+        if (shows(StatsView.THEMES) && books.any { it.series.isNotEmpty() || it.tags.isNotEmpty() }) add("themes" to @Composable { ThemesCard(books, yearStart) })
+        if (shows(StatsView.TILES)) add("tiles" to @Composable {
             StatPanel(
                 tr("Итоги чтения"),
                 listOf(
@@ -259,17 +276,15 @@ private fun StatsMain(modifier: Modifier, onAchievements: () -> Unit) {
                 ),
                 icon = AppIcons.Chart,
             )
-        }
-        revealItem(key = "achievements") {
+        })
+        if (shows(StatsView.ACHV)) add("achievements" to @Composable {
             AchievementsButton(Achievements.all.count { it.id in unlocked }, Achievements.all.size, unlocked, onAchievements)
-        }
-        if (top.isNotEmpty()) {
-            revealItem(key = "top") {
-                SettingsGroup(tr("Больше всего времени")) {
-                    top.forEach { (book, stats) -> TopBookRow(app, book, stats) }
-                }
+        })
+        if (shows(StatsView.TOP) && top.isNotEmpty()) add("top" to @Composable {
+            SettingsGroup(tr("Больше всего времени")) {
+                top.forEach { (book, stats) -> TopBookRow(app, book, stats) }
             }
-        }
+        })
     }
 }
 
@@ -303,7 +318,7 @@ private fun TopBookRow(app: App, book: Book, stats: BookStats) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SmallCover(app.library.coverFile(book), Modifier.size(width = 36.dp, height = 54.dp))
+        SmallCover(app.library.coverFile(book), Modifier.size(width = 36.dp, height = 54.dp), title = book.title, author = book.author)
         Column(Modifier.weight(1f)) {
             Text(book.title, color = AppColors.Text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(

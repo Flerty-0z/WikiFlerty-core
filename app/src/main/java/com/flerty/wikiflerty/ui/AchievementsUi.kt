@@ -473,7 +473,8 @@ private fun ToastCard(achievement: Achievement, count: Int, onClick: () -> Unit)
 fun AchievementsButton(earned: Int, total: Int, unlocked: Map<String, Long>, onClick: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
     val shape = appCorner(20)
-    val seenAt = remember(unlocked) { app.achievements.seenAt() }
+    val peer = LocalStatsView.current
+    val seenAt = remember(unlocked) { if (peer != null) Long.MAX_VALUE else app.achievements.seenAt() }
     val fresh = unlocked.values.any { it > seenAt }
     val beat: androidx.compose.runtime.State<Float>? = if (fresh && Motion.enabled) {
         rememberInfiniteTransition(label = "ach-new").animateFloat(0.35f, 1f, infiniteRepeatable(androidx.compose.animation.core.tween(1100), RepeatMode.Reverse), label = "beat")
@@ -557,12 +558,15 @@ private val KindOrder = listOf(
 )
 
 @Composable
-fun AchievementsPage(modifier: Modifier = Modifier, onBack: () -> Unit) {
+fun AchievementsPage(modifier: Modifier = Modifier, embedded: Boolean = false, onBack: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
-    val unlocked by app.achievements.unlocked.collectAsStateWithLifecycle()
-    val progress by app.achievements.progress.collectAsStateWithLifecycle()
-    val seenAt = remember { app.achievements.seenAt() }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { app.achievements.markSeen() } }
+    val peer = LocalStatsView.current
+    val ownUnlocked by app.achievements.unlocked.collectAsStateWithLifecycle()
+    val ownProgress by app.achievements.progress.collectAsStateWithLifecycle()
+    val unlocked = peer?.unlocked ?: ownUnlocked
+    val progress = peer?.progress ?: ownProgress
+    val seenAt = remember { if (peer != null) Long.MAX_VALUE else app.achievements.seenAt() }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (peer == null) app.achievements.markSeen() } }
     val all = Achievements.all
     val earned = all.count { it.id in unlocked }
     val nexts = remember(progress, unlocked) {
@@ -571,13 +575,13 @@ fun AchievementsPage(modifier: Modifier = Modifier, onBack: () -> Unit) {
     }
     val hero = nexts.firstOrNull()
     val revealed = remember { mutableSetOf<String>() }
-    androidx.activity.compose.BackHandler(onBack = onBack)
+    if (!embedded) androidx.activity.compose.BackHandler(onBack = onBack)
 
     Column(
-        modifier.revealScroll().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
+        if (embedded) modifier else modifier.revealScroll().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        PageBar(tr("Достижения"), onBack, icon = AppIcons.Trophy, trailing = { CountBadge(earned) })
+        if (!embedded) PageBar(tr("Достижения"), onBack, icon = AppIcons.Trophy, trailing = { CountBadge(earned) })
 
         Row(
             Modifier.fillMaxWidth().scrollReveal().fieldSurface(appCorner(22)).padding(16.dp),

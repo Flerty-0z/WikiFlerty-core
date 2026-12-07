@@ -82,9 +82,11 @@ fun freezeRange(f: Freeze): String {
 @Composable
 fun StreakCard(perDay: Map<LocalDate, DayEntry>, today: LocalDate) {
     val app = LocalContext.current.applicationContext as App
-    val freezes by app.streakFreeze.freezes.collectAsStateWithLifecycle()
+    val peer = LocalStatsView.current
+    val ownFreezes by app.streakFreeze.freezes.collectAsStateWithLifecycle()
+    val freezes = peer?.freezes ?: ownFreezes
     val (current, best) = StatsCalc.streaks(perDay, today, frozen = StreakFreezeStore.days(freezes))
-    val cooldown = app.streakFreeze.cooldownLeft(today)
+    val cooldown = if (peer != null) 0 else app.streakFreeze.cooldownLeft(today)
     val active = freezes.lastOrNull { !it.end.isBefore(today) }
     var sheet by remember { mutableStateOf(false) }
     val shape = appCorner(20)
@@ -162,7 +164,7 @@ fun StreakCard(perDay: Map<LocalDate, DayEntry>, today: LocalDate) {
                 Text(tr("Серия · лучшая {0}", StatsCalc.days(best)), color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val iceShape = appCorner(16)
-            Box(
+            if (peer == null) Box(
                 Modifier
                     .size(48.dp)
                     .liveClick(iceShape, sound = FeedbackSound.Open, pressedScale = 0.9f) { sheet = true }

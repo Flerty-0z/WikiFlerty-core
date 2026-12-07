@@ -3,8 +3,8 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"math"
 	"log"
+	"math"
 	"net/http"
 	"os"
 	"regexp"
@@ -164,6 +164,7 @@ type ChatMember struct {
 	Achv     []string `json:"achv,omitempty"`
 	Name     string   `json:"name,omitempty"`
 	NameAt   int64    `json:"nameAt,omitempty"`
+	Hide     []string `json:"hide,omitempty"`
 }
 
 type ChatReport struct {
@@ -223,6 +224,9 @@ type Chat struct {
 	tokens    map[string][]string
 	pusher    *Pusher
 	pushArmed map[string]bool
+	stats     map[string]json.RawMessage
+	statsMiss map[string]bool
+	statsDirt map[string]bool
 }
 
 func (c *Chat) pulse(logins ...string) {
@@ -304,6 +308,7 @@ func NewChat(s3 *S3, notify func(string)) *Chat {
 		threads: map[string]*ChatThread{}, starts: map[string]time.Time{}, ideaDay: map[string]int{}, clubs: map[string]*Club{}, ratings: map[string]*BookRatings{},
 		uwake: map[string]chan struct{}{}, uver: map[string]int64{}, gwake: make(chan struct{}), gver: 1,
 		tokens: map[string][]string{}, pushArmed: map[string]bool{}, pusher: NewPusher(os.Getenv("FCM_KEY")),
+		stats: map[string]json.RawMessage{}, statsMiss: map[string]bool{}, statsDirt: map[string]bool{},
 		goal: &ChatGoal{Target: 100000, Readers: map[string]int{}, Today: map[string]int{}},
 	}
 	admins := os.Getenv("CHAT_ADMINS")
@@ -527,6 +532,12 @@ func (c *Chat) Flush() {
 		puts["chat/"+key+".json"] = b
 	}
 	c.dirty = map[string]bool{}
+	for login := range c.statsDirt {
+		if raw, ok := c.stats[login]; ok {
+			puts[statsKey(login)] = raw
+		}
+	}
+	c.statsDirt = map[string]bool{}
 	if len(c.journal) > 0 {
 		now := time.Now().UTC()
 		puts[fmt.Sprintf("chat/log/%s/%d.jsonl", now.Format("2006-01-02"), now.UnixNano())] = []byte(strings.Join(c.journal, "\n") + "\n")
@@ -739,48 +750,49 @@ func (c *Chat) lastOf(st *chatRoomState) *ChatMsg {
 }
 
 type chatReq struct {
-	Paid    bool        `json:"-"`
-	Room    string      `json:"room"`
-	After   int64       `json:"after"`
-	Before  int64       `json:"before"`
-	ID      int64       `json:"id"`
-	Text    string      `json:"text"`
-	Reply   int64       `json:"reply"`
-	Quote   *ChatQuote  `json:"quote"`
-	Book    *ChatBook   `json:"book"`
-	Kind    string      `json:"kind"`
-	Reason  string      `json:"reason"`
-	Login   string      `json:"login"`
-	Op      string      `json:"op"`
-	Hours   int         `json:"hours"`
-	Slow    int         `json:"slow"`
-	On      bool        `json:"on"`
-	Words   []string    `json:"words"`
-	Rooms   []ChatRoom  `json:"rooms"`
-	Viewer  string      `json:"viewer"`
-	Mention int64       `json:"mention"`
-	Profile *ChatMember `json:"profile"`
-	Q       string      `json:"q"`
-	Upto    int         `json:"upto"`
-	Ch      int         `json:"ch"`
-	ChTitle string      `json:"chTitle"`
-	Src     string      `json:"src"`
-	U       int64       `json:"u"`
-	G       int64       `json:"g"`
-	Title   string      `json:"title"`
-	Author  string      `json:"author"`
-	Minutes int         `json:"minutes"`
-	Pages   int         `json:"pages"`
-	Status  string      `json:"status"`
-	Target  int         `json:"target"`
-	Rights  []string    `json:"rights"`
-	Club    string      `json:"club"`
-	Key     string      `json:"key"`
-	P       float64     `json:"p"`
-	Loc     string      `json:"loc"`
-	Excerpt string      `json:"excerpt"`
-	Color   string      `json:"color"`
-	Ref     string      `json:"ref"`
+	Paid    bool            `json:"-"`
+	Room    string          `json:"room"`
+	After   int64           `json:"after"`
+	Before  int64           `json:"before"`
+	ID      int64           `json:"id"`
+	Text    string          `json:"text"`
+	Reply   int64           `json:"reply"`
+	Quote   *ChatQuote      `json:"quote"`
+	Book    *ChatBook       `json:"book"`
+	Kind    string          `json:"kind"`
+	Reason  string          `json:"reason"`
+	Login   string          `json:"login"`
+	Op      string          `json:"op"`
+	Hours   int             `json:"hours"`
+	Slow    int             `json:"slow"`
+	On      bool            `json:"on"`
+	Words   []string        `json:"words"`
+	Rooms   []ChatRoom      `json:"rooms"`
+	Viewer  string          `json:"viewer"`
+	Mention int64           `json:"mention"`
+	Profile *ChatMember     `json:"profile"`
+	Stats   json.RawMessage `json:"stats"`
+	Q       string          `json:"q"`
+	Upto    int             `json:"upto"`
+	Ch      int             `json:"ch"`
+	ChTitle string          `json:"chTitle"`
+	Src     string          `json:"src"`
+	U       int64           `json:"u"`
+	G       int64           `json:"g"`
+	Title   string          `json:"title"`
+	Author  string          `json:"author"`
+	Minutes int             `json:"minutes"`
+	Pages   int             `json:"pages"`
+	Status  string          `json:"status"`
+	Target  int             `json:"target"`
+	Rights  []string        `json:"rights"`
+	Club    string          `json:"club"`
+	Key     string          `json:"key"`
+	P       float64         `json:"p"`
+	Loc     string          `json:"loc"`
+	Excerpt string          `json:"excerpt"`
+	Color   string          `json:"color"`
+	Ref     string          `json:"ref"`
 }
 
 var reactKinds = map[string]bool{"heart": true, "flame": true, "thumb": true, "smile": true, "mark": true}
@@ -788,7 +800,11 @@ var reportReasons = map[string]string{"spam": "спам", "rude": "грубос�
 
 func (a *App) chatRoute(w http.ResponseWriter, r *http.Request, ip string) {
 	var b chatReq
-	if e := decodeChat(r, &b); e != nil {
+	limit := int64(32 << 10)
+	if strings.HasSuffix(r.URL.Path, "/me") {
+		limit = statsLimit + 64<<10
+	}
+	if e := decodeChatLimit(r, &b, limit); e != nil {
 		reply(w, e.status, map[string]string{"error": e.code, "message": e.text})
 		return
 	}
@@ -848,6 +864,9 @@ func (a *App) chatRoute(w http.ResponseWriter, r *http.Request, ip string) {
 		return
 	}
 	c := a.chat
+	if op == "profile" {
+		c.warmStats(strings.ToLower(strings.TrimSpace(b.Login)))
+	}
 	c.mu.Lock()
 	out, e := c.handle(op, &b, login, viewer, time.Now())
 	c.mu.Unlock()
@@ -859,7 +878,11 @@ func (a *App) chatRoute(w http.ResponseWriter, r *http.Request, ip string) {
 }
 
 func decodeChat(r *http.Request, v any) *apiError {
-	r.Body = http.MaxBytesReader(nil, r.Body, 32<<10)
+	return decodeChatLimit(r, v, 32<<10)
+}
+
+func decodeChatLimit(r *http.Request, v any, limit int64) *apiError {
+	r.Body = http.MaxBytesReader(nil, r.Body, limit)
 	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
 		return fail(400, "bad_request", "Неверный запрос")
 	}
@@ -1106,7 +1129,39 @@ func (c *Chat) profile(login string) (any, *apiError) {
 	if m == nil {
 		return nil, fail(404, "member", "Такого читателя нет")
 	}
-	return map[string]any{"login": login, "name": m.Name, "admin": c.admins[login], "since": m.Since, "reading": m.Reading, "progress": m.Progress, "books": m.Books, "streak": m.Streak, "hours": m.Hours, "achv": m.Achv}, nil
+	hide := map[string]bool{}
+	for _, h := range m.Hide {
+		hide[h] = true
+	}
+	out := map[string]any{"login": login, "name": m.Name, "admin": c.admins[login], "since": m.Since, "reading": m.Reading, "progress": m.Progress, "books": m.Books, "streak": m.Streak, "hours": m.Hours, "achv": m.Achv, "hide": nonNil(m.Hide)}
+	if hide["reading"] {
+		out["reading"], out["progress"] = "", 0
+	}
+	if hide["achievements"] {
+		out["achv"] = []string{}
+	}
+	if hide["streak"] {
+		out["streak"] = 0
+	}
+	if hide["tiles"] {
+		out["hours"] = 0
+	}
+	if hide["status"] {
+		out["books"] = 0
+	}
+	if raw, ok := c.stats[login]; ok {
+		if f := filterStats(raw, hide); f != nil {
+			out["stats"] = f
+		}
+	}
+	return out, nil
+}
+
+func nonNil(v []string) []string {
+	if v == nil {
+		return []string{}
+	}
+	return v
 }
 
 func (c *Chat) saveProfile(b *chatReq, login string, now time.Time) (any, *apiError) {
@@ -1124,7 +1179,19 @@ func (c *Chat) saveProfile(b *chatReq, login string, now time.Time) (any, *apiEr
 			}
 		}
 		m.Achv = achv
+		hide := []string{}
+		for _, x := range p.Hide {
+			if statsWindows[x] && len(hide) < len(statsWindows) {
+				hide = append(hide, x)
+			}
+		}
+		m.Hide = hide
 		c.mark("members")
+	}
+	if len(b.Stats) > 0 && len(b.Stats) <= statsLimit && json.Valid(b.Stats) && b.Stats[0] == '{' {
+		c.stats[login] = append(json.RawMessage(nil), b.Stats...)
+		delete(c.statsMiss, login)
+		c.statsDirt[login] = true
 	}
 	return map[string]any{"ok": true}, nil
 }
