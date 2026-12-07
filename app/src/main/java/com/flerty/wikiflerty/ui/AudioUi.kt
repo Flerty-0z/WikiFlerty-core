@@ -1532,6 +1532,7 @@ private fun AudioCloudList(onOpen: (Audiobook?) -> Unit, onDismiss: () -> Unit) 
     val busy by app.audioCloud.busy.collectAsStateWithLifecycle()
     val missing = remember(remote, books) { app.audioCloud.missing() }
     AppSheet(onDismiss = onDismiss, title = tr("Из облака")) {
+        val closeSheet = sheetClose(onDismiss)
         if (missing.isEmpty()) HintNote(tr("Все аудиокниги из облака уже на этом телефоне"), AppIcons.Check)
         missing.forEachIndexed { i, r ->
             val shape = appCorner(16)
@@ -1541,7 +1542,7 @@ private fun AudioCloudList(onOpen: (Audiobook?) -> Unit, onDismiss: () -> Unit) 
                     app.appScope.launch {
                         val res = app.audioCloud.download(r)
                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                            res.onSuccess { onDismiss(); onOpen(it) }.onFailure { android.widget.Toast.makeText(context, it.message ?: tr("Не получилось"), android.widget.Toast.LENGTH_LONG).show() }
+                            res.onSuccess { closeSheet(); onOpen(it) }.onFailure { android.widget.Toast.makeText(context, it.message ?: tr("Не получилось"), android.widget.Toast.LENGTH_LONG).show() }
                         }
                     }
                 }.fieldSurface(shape).padding(12.dp),

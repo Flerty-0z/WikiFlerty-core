@@ -1486,6 +1486,7 @@ private fun ActionsSheet(m: Community.Msg, me: String?, rights: Community.Me, on
     val feedback = LocalFeedback.current
     val clipboard = LocalClipboardManager.current
     AppSheet(onDismiss = onDismiss) {
+        val closeSheet = sheetClose(onDismiss)
         if (me != null) {
             Row(Modifier.fillMaxWidth().fieldSurface(appCorner(18)).padding(8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 reactions.forEach { (kind, look) ->
@@ -1495,7 +1496,7 @@ private fun ActionsSheet(m: Community.Msg, me: String?, rights: Community.Me, on
                             .size(48.dp)
                             .liveClick(appCorner(14), sound = FeedbackSound.React, pressedScale = 0.8f) {
                                 scope.launch { app.community.react(m, kind) }
-                                onDismiss()
+                                closeSheet()
                             }
                             .clip(appCorner(14))
                             .background(if (on) AppColors.AccentTintStrong else AppColors.Background.copy(alpha = 0.4f))
@@ -1508,39 +1509,39 @@ private fun ActionsSheet(m: Community.Msg, me: String?, rights: Community.Me, on
         val fresh = me != null && m.login == me && System.currentTimeMillis() - m.at < 10 * 60_000L
         if (fresh) {
             ActionGroup(buildList {
-                if (m.text.isNotBlank() || (m.quote == null && m.book == null)) add(ActionItem(AppIcons.Pencil, tr("Изменить"), null, FeedbackSound.Edit) { onEdit(); onDismiss() })
+                if (m.text.isNotBlank() || (m.quote == null && m.book == null)) add(ActionItem(AppIcons.Pencil, tr("Изменить"), null, FeedbackSound.Edit) { onEdit(); closeSheet() })
                 add(ActionItem(AppIcons.Trash, tr("Удалить у всех"), AppColors.Bad, FeedbackSound.Trash) {
                     scope.launch { app.community.unsend(m).onFailure { Toast.makeText(app, it.message, Toast.LENGTH_SHORT).show() } }
-                    onDismiss()
+                    closeSheet()
                 })
             })
         }
         val main = buildList {
-            if (me != null) add(ActionItem(AppIcons.Reply, tr("Ответить"), null, FeedbackSound.Edit) { onReply(); onDismiss() })
-            if (m.text.isNotBlank()) add(ActionItem(AppIcons.Copy, tr("Копировать"), null, FeedbackSound.Copy) { clipboard.setText(AnnotatedString(m.text)); onDismiss() })
+            if (me != null) add(ActionItem(AppIcons.Reply, tr("Ответить"), null, FeedbackSound.Edit) { onReply(); closeSheet() })
+            if (m.text.isNotBlank()) add(ActionItem(AppIcons.Copy, tr("Копировать"), null, FeedbackSound.Copy) { clipboard.setText(AnnotatedString(m.text)); closeSheet() })
             add(ActionItem(AppIcons.Note, tr("В заметки"), null, FeedbackSound.Note) {
                 scope.launch {
                     val where = saveToNotes(app, m)
                     Toast.makeText(app, where, Toast.LENGTH_SHORT).show()
                 }
-                onDismiss()
+                closeSheet()
             })
-            add(ActionItem(AppIcons.Person, tr("Профиль {0}", m.login), null, FeedbackSound.Open) { onProfile(); onDismiss() })
-            if (me != null && m.login != me) add(ActionItem(AppIcons.Flag, tr("Пожаловаться"), AppColors.Bad, FeedbackSound.Report) { onReport(); onDismiss() })
+            add(ActionItem(AppIcons.Person, tr("Профиль {0}", m.login), null, FeedbackSound.Open) { onProfile(); closeSheet() })
+            if (me != null && m.login != me) add(ActionItem(AppIcons.Flag, tr("Пожаловаться"), AppColors.Bad, FeedbackSound.Report) { onReport(); closeSheet() })
         }
         ActionGroup(main)
         val tools = buildList {
             if (rights.can("delete")) add(ActionItem(AppIcons.Trash, tr("Удалить"), AppColors.Bad, FeedbackSound.Trash) {
                 scope.launch { app.community.admin("delete") { put("room", m.room); put("id", m.id) } }
-                onDismiss()
+                closeSheet()
             })
             if (m.login != me && rights.can("mute")) add(ActionItem(AppIcons.Mute, tr("Мут на 24 ч"), AppColors.Bad, FeedbackSound.Off) {
                 scope.launch { app.community.admin("mute") { put("login", m.login); put("hours", 24); put("room", m.room); put("id", m.id); put("reason", tr("нарушение правил")) } }
-                onDismiss()
+                closeSheet()
             })
             if (m.login != me && rights.can("ban")) add(ActionItem(AppIcons.Ban, tr("Забанить"), AppColors.Bad, FeedbackSound.Wipe) {
                 scope.launch { app.community.admin("ban") { put("login", m.login); put("room", m.room); put("id", m.id) } }
-                onDismiss()
+                closeSheet()
             })
         }
         if (tools.isNotEmpty()) ActionGroup(tools)
