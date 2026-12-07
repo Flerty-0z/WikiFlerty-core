@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -123,8 +125,27 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
         }
     }
 
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    var arrivingId by remember { mutableStateOf<String?>(null) }
+    var arriveTrigger by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    LaunchedEffect(filtered) {
+        val w = WordArrival.word ?: return@LaunchedEffect
+        if (System.currentTimeMillis() - WordArrival.at > 8000) {
+            WordArrival.word = null
+            return@LaunchedEffect
+        }
+        val i = filtered.indexOfFirst { it.word.trim().equals(w, true) }
+        if (i < 0) return@LaunchedEffect
+        WordArrival.word = null
+        if (!Motion.enabled) return@LaunchedEffect
+        val id = filtered[i].id
+        if (list.layoutInfo.visibleItemsInfo.none { it.key == id }) list.animateScrollToItem(3 + i)
+        arrivingId = id
+        arriveTrigger++
+    }
     LazyColumn(
         modifier = modifier,
+        state = list,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -188,8 +209,21 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
         items(filtered, key = { it.id }) { entry ->
             val open = openId == entry.id
             val shape = appCorner(16)
+            val arrive = celebrationRun(if (entry.id == arrivingId) arriveTrigger else 0, 1500, 280, FeedbackSound.FxWord)
             Column(
                 motionItem()
+                    .graphicsLayer {
+                        val p = arrive.value
+                        if (p < 1f) {
+                            val k = phase(p, 0f, 0.32f).let { 1f - (1f - it) * (1f - it) * (1f - it) }
+                            translationY = (1f - k) * 140.dp.toPx()
+                            scaleX = 0.88f + 0.12f * k
+                            scaleY = 0.88f + 0.12f * k
+                            alpha = k
+                        }
+                    }
+                    .glowFrame({ phase(arrive.value, 0.28f, 0.42f) - phase(arrive.value, 0.72f, 1f) }, AppColors.Accent, 16.dp)
+                    .waveShine({ phase(arrive.value, 0.32f, 0.85f) }, AppColors.Accent, 16.dp)
                     .fillMaxWidth()
                     .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f) { openId = if (open) null else entry.id }
                     .fieldSurface(shape)
@@ -356,4 +390,9 @@ private fun contextAround(context: String, word: String): String {
     if (end < text.length) end++
     val sentence = text.substring(start, end).trim()
     return if (sentence.length >= word.length) sentence else text
+}
+
+object WordArrival {
+    @Volatile var word: String? = null
+    @Volatile var at: Long = 0L
 }

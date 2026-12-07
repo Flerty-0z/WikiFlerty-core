@@ -15,6 +15,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -54,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -196,6 +198,8 @@ private fun FlashcardSessionBody(onClose: () -> Unit, studied: MutableList<Strin
     var correct by remember { mutableIntStateOf(0) }
     var undo by remember { mutableStateOf<Undo?>(null) }
     var extraNew by remember { mutableIntStateOf(0) }
+    var lastGrade by remember { mutableStateOf<Grade?>(null) }
+    val feedback = LocalFeedback.current
     val speaker = remember { WordSpeaker(context, readerSettings.ttsEngine) }
     DisposableEffect(Unit) { onDispose { speaker.shutdown() } }
     BackHandler(onBack = onClose)
@@ -216,6 +220,8 @@ private fun FlashcardSessionBody(onClose: () -> Unit, studied: MutableList<Strin
         if (ok) studied += entry.word
         answered++
         if (ok) correct++
+        lastGrade = grade
+        if (grade == Grade.Easy && Motion.enabled) feedback?.play(FeedbackSound.FxCard)
         queue.removeAt(0)
         if (after.step >= 0 && after.due - now <= LEARN_AHEAD) {
             val position = if (after.due - now <= 2 * 60_000L) 3 else 7
@@ -236,6 +242,7 @@ private fun FlashcardSessionBody(onClose: () -> Unit, studied: MutableList<Strin
                 newCount = if (u.wasNew && p.newDay == today) maxOf(0, p.newCount - 1) else p.newCount,
             )
         }
+        lastGrade = null
         queue.clear()
         queue.addAll(u.queue)
         answered = u.answered
@@ -299,6 +306,7 @@ private fun FlashcardSessionBody(onClose: () -> Unit, studied: MutableList<Strin
                 speaker = speaker,
                 onFlip = { flippedId = it },
                 onAnswer = { entry, grade -> answer(entry, grade) },
+                easy = lastGrade == Grade.Easy,
                 newLeft = newLeft,
                 learnLeft = learnLeft,
                 reviewLeft = reviewLeft,
@@ -321,6 +329,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.StudyBody(
     speaker: WordSpeaker,
     onFlip: (String?) -> Unit,
     onAnswer: (DictionaryEntry, Grade) -> Unit,
+    easy: Boolean,
     newLeft: Int,
     learnLeft: Int,
     reviewLeft: Int,
@@ -346,12 +355,37 @@ private fun androidx.compose.foundation.layout.ColumnScope.StudyBody(
         AnimatedContent(
             targetState = current.id,
             transitionSpec = {
-                (slideInHorizontally(Motion.tween(280)) { it / 3 } + fadeIn(Motion.fade(220)))
-                    .togetherWith(slideOutHorizontally(Motion.tween(240)) { -it / 3 } + fadeOut(Motion.fade(180)))
+                if (easy) {
+                    (androidx.compose.animation.scaleIn(Motion.tween(360, 140), initialScale = 0.92f) + fadeIn(Motion.tween(300, 140)))
+                        .togetherWith(slideOutHorizontally(tween(Motion.ms(460), easing = androidx.compose.animation.core.FastOutLinearInEasing)) { it + it / 4 } + fadeOut(tween(Motion.ms(420), Motion.ms(60))))
+                } else {
+                    (slideInHorizontally(Motion.tween(280)) { it / 3 } + fadeIn(Motion.fade(220)))
+                        .togetherWith(slideOutHorizontally(Motion.tween(240)) { -it / 3 } + fadeOut(Motion.fade(180)))
+                }
             },
             label = "card",
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) { id ->
+            val leaving by transition.animateFloat(transitionSpec = { tween(Motion.ms(460), easing = androidx.compose.animation.core.FastOutLinearInEasing) }, label = "card-leave") {
+                if (it == androidx.compose.animation.EnterExitState.PostExit && easy) 1f else 0f
+            }
+            val trail = AppColors.Good
+            Box(
+                Modifier.fillMaxSize().graphicsLayer {
+                    rotationZ = 16f * leaving
+                    translationY = -size.height * 0.08f * leaving
+                }.drawBehind {
+                    if (leaving > 0.01f) {
+                        val w = size.width * 0.9f * leaving
+                        drawRoundRect(
+                            androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Transparent, trail.copy(alpha = 0.45f * (1f - leaving * 0.6f))), startX = -w, endX = 0f),
+                            topLeft = androidx.compose.ui.geometry.Offset(-w, size.height * 0.18f),
+                            size = androidx.compose.ui.geometry.Size(w, size.height * 0.64f),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(40f, 40f),
+                        )
+                    }
+                },
+            ) {
             byId[id]?.let { entry ->
             LaunchedEffect(id) { if (prefs.autoSpeak && !reverse) speaker.speak(entry.word) }
             FlipCard(
@@ -364,6 +398,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.StudyBody(
                 },
                 onSpeak = { speaker.speak(entry.word) },
             )
+            }
             }
         }
 
@@ -805,6 +840,8 @@ fun OwnWordSheet(initial: String = "", onDismiss: () -> Unit) {
         val ready = word.isNotBlank() && meaning.isNotBlank()
         AppButton(tr("Добавить"), primary = ready, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Success) {
             if (!ready) return@AppButton
+            WordArrival.word = word.trim()
+            WordArrival.at = System.currentTimeMillis()
             scope.launch { app.dictionary.add(word, meaning, "", null, null, null) }
             close()
         }

@@ -1896,7 +1896,7 @@ fun TagPill(
             modifier = Modifier.weight(1f, fill = false),
         )
         if (count != null) {
-            Text(count.toString(), color = tint, fontSize = if (small) 11.sp else 12.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+            RollingText(count.toString()) { Text(it, color = tint, fontSize = if (small) 11.sp else 12.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false) }
         }
     }
 }

@@ -307,3 +307,43 @@ fun Modifier.greenFill(progress: () -> Float, corner: Dp): Modifier = drawWithCo
         drawStar(Offset(size.width * (0.05f + i * 0.095f), -q * 16.dp.toPx()), 5.dp.toPx(), (if (i % 2 == 0) CelebrateGold else Color(0xFF7ED59A)).copy(alpha = 1f - q), q * 3f)
     }
 }
+
+fun Modifier.starsToCover(progress: () -> Float, from: () -> Offset, color: Color = CelebrateGold): Modifier = drawWithContent {
+    drawContent()
+    val p = progress()
+    if (p <= 0f || p >= 1f) return@drawWithContent
+    val f = from()
+    val end = Offset(size.width / 2f, size.height / 2f)
+    if (f != Offset.Unspecified) {
+        for (i in 0 until 5) {
+            val q = phase(p, i * 0.05f, 0.42f + i * 0.05f)
+            if (q <= 0f || q >= 1f) continue
+            val k = easeInOut(q)
+            val start = Offset(f.x + (i - 2) * 21.dp.toPx(), f.y)
+            val pos = Offset(start.x + (end.x - start.x) * k, start.y + (end.y - start.y) * k - sin(PI.toFloat() * k) * 70.dp.toPx())
+            drawStar(pos, 9.dp.toPx() * (1f - 0.35f * k), color, k * 4f)
+        }
+    }
+    val land = phase(p, 0.5f, 0.85f)
+    if (land > 0f && land < 1f) {
+        for (i in 0 until 10) {
+            val a = i * PI.toFloat() / 5f + hash(i, 5)
+            val d = size.minDimension * (0.35f + 0.55f * easeOut(land))
+            drawStar(Offset(end.x + cos(a) * d, end.y + sin(a) * d), (4f + hash(i, 9) * 4f) * density * (1f - land * 0.5f), (if (i % 3 == 0) Color.White else color).copy(alpha = 1f - land), land * 3f)
+        }
+    }
+}
+
+fun Modifier.traceFrame(progress: () -> Float, color: Color, corner: Dp): Modifier = drawWithContent {
+    drawContent()
+    val p = progress()
+    if (p <= 0f) return@drawWithContent
+    val fade = 1f - phase(p, 0.75f, 1f)
+    if (fade <= 0f) return@drawWithContent
+    val path = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, CornerRadius(corner.toPx()))) }
+    val measure = androidx.compose.ui.graphics.PathMeasure().apply { setPath(path, false) }
+    val part = Path()
+    measure.getSegment(0f, measure.length * easeInOut(phase(p, 0f, 0.45f)), part, true)
+    for (i in 1..3) drawPath(part, color.copy(alpha = fade * 0.22f / i), style = Stroke(i * 4.dp.toPx(), cap = StrokeCap.Round))
+    drawPath(part, color.copy(alpha = fade), style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
+}

@@ -10,7 +10,7 @@ import com.flerty.wikiflerty.R
 import com.flerty.wikiflerty.reader.ReaderSettings
 import kotlinx.coroutines.flow.StateFlow
 
-enum class FeedbackSound { Tap, Toggle, Open, Close, Star, Success, Freeze, Thaw, Tick, Pick, Place, Check, Uncheck, Pop, Trash, Page, Reveal, Copy, YearSwipe, YearRise, YearCount, YearFinale, Back, Nav, Segment, On, Off, Sheet, Confirm, Play, Pause, Bookmark, Search, Add, Deny, Edit, Ai, Expand, Collapse, Share, Photo, Voice, Timer, Note, Go, More, Marker, Download, Dice, Undo, Color, SkipBack, SkipNext, Hold, Sync, Read, SignIn, SignUp, SignOut, Wipe, Plan, Pay, Grow, Send, Incoming, React, Report, Mention, Rules, FxGoal, FxYear, FxStreak, FxMedal, FxClub, FxSeries, FxDeck, FxNote, FxCloud, FxSpace, FxFamily }
+enum class FeedbackSound { Tap, Toggle, Open, Close, Star, Success, Freeze, Thaw, Tick, Pick, Place, Check, Uncheck, Pop, Trash, Page, Reveal, Copy, YearSwipe, YearRise, YearCount, YearFinale, Back, Nav, Segment, On, Off, Sheet, Confirm, Play, Pause, Bookmark, Search, Add, Deny, Edit, Ai, Expand, Collapse, Share, Photo, Voice, Timer, Note, Go, More, Marker, Download, Dice, Undo, Color, SkipBack, SkipNext, Hold, Sync, Read, SignIn, SignUp, SignOut, Wipe, Plan, Pay, Grow, Send, Incoming, React, Report, Mention, Rules, FxGoal, FxYear, FxStreak, FxMedal, FxClub, FxSeries, FxDeck, FxNote, FxCloud, FxSpace, FxFamily, FxRate, FxWord, FxCard, FxShelf }
 
 class Feedback(context: Context, private val settings: StateFlow<ReaderSettings>) {
     private val pool: SoundPool = SoundPool.Builder()
@@ -69,6 +69,10 @@ class Feedback(context: Context, private val settings: StateFlow<ReaderSettings>
         FeedbackSound.FxCloud to pool.load(context, R.raw.fx_cloud, 1),
         FeedbackSound.FxSpace to pool.load(context, R.raw.fx_space, 1),
         FeedbackSound.FxFamily to pool.load(context, R.raw.fx_family, 1),
+        FeedbackSound.FxRate to pool.load(context, R.raw.fx_rate, 1),
+        FeedbackSound.FxWord to pool.load(context, R.raw.fx_word, 1),
+        FeedbackSound.FxCard to pool.load(context, R.raw.fx_card, 1),
+        FeedbackSound.FxShelf to pool.load(context, R.raw.fx_shelf, 1),
         FeedbackSound.Send to pool.load(context, R.raw.ui_send, 1),
         FeedbackSound.Incoming to pool.load(context, R.raw.ui_incoming, 1),
         FeedbackSound.React to pool.load(context, R.raw.ui_react, 1),
@@ -159,7 +163,7 @@ class Feedback(context: Context, private val settings: StateFlow<ReaderSettings>
                 FeedbackSound.YearRise -> volume * 0.42f
                 FeedbackSound.YearSwipe, FeedbackSound.YearCount -> volume * 0.55f
                 FeedbackSound.Freeze, FeedbackSound.Thaw, FeedbackSound.YearFinale -> volume * 0.7f
-                FeedbackSound.FxGoal, FeedbackSound.FxYear, FeedbackSound.FxStreak, FeedbackSound.FxMedal, FeedbackSound.FxClub, FeedbackSound.FxSeries, FeedbackSound.FxDeck, FeedbackSound.FxNote, FeedbackSound.FxCloud, FeedbackSound.FxSpace, FeedbackSound.FxFamily -> volume * 0.75f
+                FeedbackSound.FxGoal, FeedbackSound.FxYear, FeedbackSound.FxStreak, FeedbackSound.FxMedal, FeedbackSound.FxClub, FeedbackSound.FxSeries, FeedbackSound.FxDeck, FeedbackSound.FxNote, FeedbackSound.FxCloud, FeedbackSound.FxSpace, FeedbackSound.FxFamily, FeedbackSound.FxRate, FeedbackSound.FxWord, FeedbackSound.FxCard, FeedbackSound.FxShelf -> volume * 0.75f
                 else -> volume
             }
             val choices = listOfNotNull(ids[sound]) + variants[sound].orEmpty()

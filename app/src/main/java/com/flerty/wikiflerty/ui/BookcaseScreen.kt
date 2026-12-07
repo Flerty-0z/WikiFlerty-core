@@ -622,7 +622,8 @@ fun BookcaseView(
         androidx.compose.runtime.key(animationKey, live) {
         val shelfState = if (live) rememberShelfState() else LocalShelfState.current
         val kitMoment = if (live) rememberKitMoment() else null
-        androidx.compose.runtime.CompositionLocalProvider(LocalShelfSeen provides seen, LocalShelfState provides shelfState, LocalKitMoment provides kitMoment, LocalShelfDrag provides drag) {
+        val arrivals = rememberShelfArrivals(planks, live)
+        androidx.compose.runtime.CompositionLocalProvider(LocalShelfSeen provides seen, LocalShelfState provides shelfState, LocalKitMoment provides kitMoment, LocalShelfDrag provides drag, LocalShelfArrivals provides arrivals) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -1451,8 +1452,63 @@ private fun StandingBook(book: Book, lean: Boolean, modifier: Modifier = Modifie
             .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.96f, onLongClick = if (LocalShelfDrag.current?.enabled == true) null else onClick, onClick = onClick)
             .semantics { contentDescription = book.title },
     ) {
-        BookCover(book.id, BookWidth)
+        val arrive = celebrationRun(if (book.id in LocalShelfArrivals.current) 1 else 0, 1800, 350, FeedbackSound.FxShelf)
+        val p = arrive.value
+        Box(
+            Modifier
+                .warmBloom({ phase(p, 0f, 0.8f) })
+                .traceFrame({ if (p < 1f) p else 0f }, CelebrateGold, 6.dp)
+                .starTwinkle({ phase(p, 0.4f, 1f) }, reach = 0.8f)
+                .graphicsLayer {
+                    if (p < 1f) {
+                        val k = phase(p, 0.3f, 0.7f)
+                        alpha = k
+                        scaleX = 0.92f + 0.08f * k
+                        scaleY = 0.92f + 0.08f * k
+                    }
+                },
+        ) {
+            BookCover(book.id, BookWidth)
+            if (p > 0.55f && p < 1f) {
+                val k = phase(p, 0.55f, 0.68f)
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 6.dp, y = (-4).dp)
+                        .graphicsLayer {
+                            val s = 0.4f + 0.6f * k + 0.2f * kotlin.math.sin(k * Math.PI.toFloat())
+                            scaleX = s
+                            scaleY = s
+                            rotationZ = 14f
+                            alpha = 1f - phase(p, 0.9f, 1f)
+                        }
+                        .background(AppColors.Accent, androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                        .padding(horizontal = 5.dp, vertical = 1.dp),
+                ) { Text(tr("новая"), color = AppColors.OnAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+            }
+        }
     }
+}
+
+val LocalShelfArrivals = androidx.compose.runtime.compositionLocalOf<Set<String>> { emptySet() }
+
+@Composable
+private fun rememberShelfArrivals(planks: List<PlankSpec>, live: Boolean): Set<String> {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val recent = remember(planks) {
+        val now = System.currentTimeMillis()
+        planks.asSequence().flatMap { it.books.asSequence() }.filter { now - it.addedAt in 0..120_000 }.map { it.id }.toSet()
+    }
+    var out by remember { mutableStateOf(emptySet<String>()) }
+    androidx.compose.runtime.LaunchedEffect(recent, live) {
+        if (!live) return@LaunchedEffect
+        val fresh = Celebrations.fresh(context, "shelf-arrived", recent)
+        if (fresh.isEmpty() || fresh.size > 3 || !Motion.enabled) return@LaunchedEffect
+        out = fresh
+        kotlinx.coroutines.delay(3500)
+        out = emptySet()
+    }
+    return out
 }
 
 @Composable

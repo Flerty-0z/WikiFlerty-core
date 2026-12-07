@@ -42,6 +42,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -472,19 +475,48 @@ fun BookSheet(
     val aura by rememberCoverAura(coverFile, app.libraryPrefs.prefs.value.aura && !EInk.on)
 
     val readAfter = remember { booleanArrayOf(false) }
+    var lastRating by remember(book.id) { mutableStateOf(book.rating) }
+    var rateTrigger by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    LaunchedEffect(book.rating) {
+        val r = book.rating
+        if (r != null && r > 0f && r != lastRating && Motion.enabled) rateTrigger++
+        lastRating = r
+    }
+    val rateRun = celebrationRun(rateTrigger, 1500, 300, FeedbackSound.FxRate)
+    val coverAt = remember { arrayOf(androidx.compose.ui.geometry.Offset.Zero) }
     AppSheet({
         onDismiss()
         if (readAfter[0]) onRead()
     }, aura = aura) {
         val close = sheetClose(onDismiss)
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.zIndex(if (rateRun.value < 1f) 2f else 0f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             val halo = aura?.firstOrNull()
             Box(
                 Modifier
                     .size(width = 84.dp, height = 126.dp)
-                    .then(if (halo != null) Modifier.shadow(20.dp, appCorner(8), clip = false, ambientColor = halo, spotColor = halo) else Modifier),
+                    .then(Modifier.onGloballyPositioned { coverAt[0] = it.positionInRoot() })
+                    .then(if (halo != null) Modifier.shadow(20.dp, appCorner(8), clip = false, ambientColor = halo, spotColor = halo) else Modifier)
+                    .glowFrame({ phase(rateRun.value, 0.42f, 0.55f) - phase(rateRun.value, 0.8f, 1f) }, CelebrateGold, 8.dp)
+                    .starsToCover({ rateRun.value }, { RateSpot.at.let { if (it == androidx.compose.ui.geometry.Offset.Unspecified) it else it - coverAt[0] } }),
             ) {
                 SmallCover(coverFile, Modifier.matchParentSize(), title = book.title, author = book.author)
+                val badge = rateRun.value
+                if (badge > 0.45f && badge < 1f) {
+                    val k = phase(badge, 0.45f, 0.6f)
+                    Box(
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(4.dp)
+                            .graphicsLayer {
+                                val s = 0.4f + 0.6f * k + 0.18f * kotlin.math.sin(k * Math.PI.toFloat())
+                                scaleX = s
+                                scaleY = s
+                                alpha = 1f - phase(badge, 0.88f, 1f)
+                            }
+                            .background(CelebrateGold, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    ) { Text("★ " + ratingText(book.rating ?: 0f), color = Color(0xFF2A1E0A), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                }
                 Box(
                     Modifier
                         .align(Alignment.BottomEnd)
@@ -780,8 +812,12 @@ private fun RateRow(book: Book, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        StarRating(book.rating ?: 0f, 18.dp, gap = 3.dp)
+        StarRating(book.rating ?: 0f, 18.dp, gap = 3.dp, modifier = Modifier.onGloballyPositioned { RateSpot.at = it.positionInRoot() + androidx.compose.ui.geometry.Offset(it.size.width / 2f, it.size.height / 2f) })
     }
+}
+
+private object RateSpot {
+    var at: androidx.compose.ui.geometry.Offset = androidx.compose.ui.geometry.Offset.Unspecified
 }
 
 @Composable
