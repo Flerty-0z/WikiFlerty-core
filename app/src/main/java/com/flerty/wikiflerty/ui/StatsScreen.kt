@@ -232,7 +232,7 @@ private fun MedalFlash() {
         val dim = (phase(p, 0f, 0.12f) - phase(p, 0.6f, 0.82f)).coerceAtLeast(0f)
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f * dim)))
         val center = Offset(box.width / 2f, box.height * 0.38f)
-        val target = MedalSpot.center?.let { it - origin } ?: Offset(box.width * 0.2f, box.height * 0.8f)
+        val target = MedalSpot.center?.let { it - origin }?.takeIf { it.y in 0f..box.height.toFloat() } ?: Offset(box.width * 0.5f, box.height * 1.08f)
         val fly = phase(p, 0.6f, 0.85f).let { if (it < 0.5f) 4f * it * it * it else 1f - (-2f * it + 2f).let { v -> v * v * v } / 2f }
         val pos = center + (target - center) * fly
         val rays = (phase(p, 0.04f, 0.2f) - phase(p, 0.58f, 0.7f)).coerceAtLeast(0f)
@@ -386,6 +386,7 @@ fun statsWindows(view: StatsView?, onAchievements: () -> Unit): List<Pair<String
             )
         })
         if (shows(StatsView.ACHV)) add("achievements" to @Composable {
+            if (view == null) androidx.compose.runtime.DisposableEffect(Unit) { onDispose { MedalSpot.center = null } }
             Box(Modifier.then(if (view == null) Modifier.onGloballyPositioned { MedalSpot.center = it.positionInRoot() + Offset(it.size.height * 1.1f, it.size.height / 2f) } else Modifier)) {
                 AchievementsButton(Achievements.all.count { it.id in unlocked }, Achievements.all.size, unlocked, onAchievements)
             }
