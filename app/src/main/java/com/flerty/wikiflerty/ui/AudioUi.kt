@@ -587,14 +587,17 @@ private fun BookTimeline(book: Audiobook, positionMs: Long, onDrag: (Long) -> Un
                     }
                 },
         ) {
-            val n = count
+            val sub = if (count < 24) (24 + count - 1) / count else 1
+            val n = count * sub
             val gap = (if (n > 40) 1.5f else 3f).dp.toPx()
             val w = ((size.width - gap * (n - 1)) / n).coerceAtLeast(1f)
             val edge = head * size.width
             val r = androidx.compose.ui.geometry.CornerRadius(minOf(w / 3f, 4.dp.toPx()))
-            for (i in 0 until n) {
-                val x = i * (w + gap)
-                val h = size.height * (heights.getOrNull(i) ?: 0.7f)
+            for (k in 0 until n) {
+                val i = k / sub
+                val x = k * (w + gap)
+                val wobble = if (sub > 1) 0.8f + 0.2f * (((k * 7919 + i * 104729) % 97) / 96f) else 1f
+                val h = size.height * (heights.getOrNull(i) ?: 0.7f) * wobble
                 val top = size.height - h
                 val tl = androidx.compose.ui.geometry.Offset(x, top)
                 val sz = androidx.compose.ui.geometry.Size(w, h)
