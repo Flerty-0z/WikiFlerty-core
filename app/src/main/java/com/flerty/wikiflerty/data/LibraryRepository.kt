@@ -270,7 +270,7 @@ class LibraryRepository(
                 } else {
                     it.copy(
                         pdf = true,
-                        fileName = if (text != null) "${book.id}.epub" else it.fileName,
+                        fileName = if (text != null) "${book.id}.epub" else pdf.name,
                         coverFileName = if (blankCover) null else it.coverFileName,
                         locatorJson = oldPage?.let { p -> com.flerty.wikiflerty.reader.PdfLocators.pageLocator(p, total).toJSON().toString() } ?: it.locatorJson,
                     )

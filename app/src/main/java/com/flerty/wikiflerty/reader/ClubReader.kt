@@ -86,7 +86,7 @@ internal fun ClubMarks(modifier: Modifier = Modifier) {
                     .background(clubColor(m.login))
                     .border(1.5.dp, AppColors.Panel, CircleShape),
                 contentAlignment = Alignment.Center,
-            ) { Text(m.login.take(1).uppercase(), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+            ) { Text(com.flerty.wikiflerty.sync.Names.of(m.login).take(1).uppercase(), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
             }
         }
     }
@@ -135,7 +135,7 @@ internal fun ClubNotePage() {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ClubAvatar(note.from, 40.dp)
             Column(Modifier.weight(1f)) {
-                Text(note.from, color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(com.flerty.wikiflerty.sync.Names.of(note.from), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 Text(ago(note.at), color = AppColors.Faint, fontSize = 12.sp)
             }
         }
@@ -201,7 +201,7 @@ internal fun ClubNotePage() {
                         ClubAvatar(r.from, 26.dp)
                         Column(Modifier.weight(1f)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(r.from, color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Text(com.flerty.wikiflerty.sync.Names.of(r.from), color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                 Text(ago(r.at), color = AppColors.Faint, fontSize = 11.sp)
                             }
                             Text(r.text, color = AppColors.Text, fontSize = 14.sp, lineHeight = 20.sp)

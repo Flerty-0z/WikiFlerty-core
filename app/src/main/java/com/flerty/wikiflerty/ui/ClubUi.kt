@@ -72,7 +72,7 @@ fun ClubAvatar(login: String, size: Dp = 34.dp, ring: Boolean = false) {
             .then(if (ring) Modifier.border(2.dp, AppColors.Accent, shape) else Modifier.border(1.dp, Color.White.copy(alpha = 0.18f), shape)),
         contentAlignment = Alignment.Center,
     ) {
-        Text(login.take(1).uppercase(), color = Color.White, fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(com.flerty.wikiflerty.sync.Names.of(login).take(1).uppercase(), color = Color.White, fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -142,7 +142,7 @@ fun ClubSheet(book: Book, onDismiss: () -> Unit) {
                             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 ClubAvatar(inv.from, 42.dp)
                                 Column(Modifier.weight(1f)) {
-                                    Text(tr("{0} зовёт читать вместе", inv.from), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                                    Text(tr("{0} зовёт читать вместе", com.flerty.wikiflerty.sync.Names.of(inv.from)), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
                                     Text(tr("В клубе: {0}", inv.members), color = AppColors.Muted, fontSize = 12.5.sp)
                                 }
                             }
@@ -258,7 +258,7 @@ private fun MemberRow(m: Clubs.Member, owner: Boolean, mine: Boolean, canKick: B
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(m.login, color = AppColors.Text, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(com.flerty.wikiflerty.sync.Names.of(m.login), color = AppColors.Text, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 SupportMark(m.login)
                 if (mine) Tag(tr("ты"))
                 if (owner) Icon(AppIcons.StarFilled, tr("Создатель клуба"), tint = StarYellow, modifier = Modifier.size(13.dp))
@@ -296,7 +296,7 @@ private fun PendingRow(login: String, onCancel: () -> Unit) {
     ) {
         Box(Modifier.graphicsLayer { alpha = 0.55f }) { ClubAvatar(login, 32.dp) }
         Column(Modifier.weight(1f)) {
-            Text(login, color = AppColors.Text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(com.flerty.wikiflerty.sync.Names.of(login), color = AppColors.Text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(tr("Ждём ответа"), color = AppColors.Faint, fontSize = 12.sp)
         }
         Box(Modifier.size(32.dp).liveClick(CircleShape, sound = FeedbackSound.Trash, pressedScale = 0.88f, onClick = onCancel), contentAlignment = Alignment.Center) {
@@ -380,7 +380,7 @@ private fun InviteBanner(inv: Clubs.Invite, busy: Boolean, onNo: () -> Unit, onY
     ) {
         ClubAvatar(inv.from, 36.dp)
         Column(Modifier.weight(1f)) {
-            Text(tr("{0} зовёт читать вместе", inv.from), color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(tr("{0} зовёт читать вместе", com.flerty.wikiflerty.sync.Names.of(inv.from)), color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(inv.title, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box(
@@ -529,7 +529,7 @@ private fun FeedLine(login: String, me: String?, text: String, at: Long) {
         Text(
             androidx.compose.ui.text.buildAnnotatedString {
                 pushStyle(androidx.compose.ui.text.SpanStyle(color = clubColor(login), fontWeight = FontWeight.SemiBold))
-                append(if (login == me) tr("ты") else login)
+                append(if (login == me) tr("ты") else com.flerty.wikiflerty.sync.Names.of(login))
                 pop()
                 append(" ")
                 append(text)

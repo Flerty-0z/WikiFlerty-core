@@ -174,6 +174,7 @@ object PdfTextConverter {
             val pagesText = List(count) { i -> privateDigits(raw.getOrNull(i).orEmpty()).replace("\r", "").replace(Regex("(\\p{L})\u00AD\\s*\\n"), "$1-\n").replace("\u00AD", "") }
             val totalChars = pagesText.sumOf { t -> t.replace(markerRegex, "").count { it.isLetterOrDigit() } }
             if (totalChars < count * 60 && totalChars < 4000) return null
+            if (pictureBook(doc, pagesText)) return null
 
             val info = runCatching { doc.documentInformation }.getOrNull()
             val metaTitle = info?.title?.trim()?.takeIf { it.length in 2..200 && !it.lowercase().let { l -> l == "untitled" || l.endsWith(".doc") || l.endsWith(".docx") || l.endsWith(".pdf") } }
@@ -609,6 +610,23 @@ object PdfTextConverter {
             )
         }
         return out.toString()
+    }
+
+    private fun pictureBook(doc: PDDocument, pagesText: List<String>): Boolean {
+        val count = doc.numberOfPages
+        val sample = if (count <= 40) (0 until count).toList() else (0 until 40).map { it * (count - 1) / 39 }.distinct()
+        var pictures = 0
+        for (p in sample) {
+            val letters = pagesText.getOrNull(p).orEmpty().replace(markerRegex, "").count { it.isLetterOrDigit() }
+            if (letters >= 500) continue
+            val page = runCatching { doc.getPage(p) }.getOrNull() ?: continue
+            val box = page.cropBox ?: page.mediaBox
+            val area = (box.width * box.height).coerceAtLeast(1f)
+            val spots = runCatching { Spots().also { it.processPage(page) }.found }.getOrDefault(emptyList())
+            val biggest = spots.maxOfOrNull { (it.right - it.left) * (it.top - it.bottom) } ?: 0f
+            if (biggest >= area * 0.5f) pictures++
+        }
+        return sample.isNotEmpty() && pictures * 10 >= sample.size * 4
     }
 
     private fun joinProse(lines: List<String>): String {

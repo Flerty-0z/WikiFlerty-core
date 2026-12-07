@@ -237,9 +237,13 @@ private fun SignedIn(account: Account, state: Account.State) {
     var deleting by remember { mutableStateOf(false) }
     var buying by remember { mutableStateOf(false) }
     var mailing by remember { mutableStateOf(false) }
+    var naming by remember { mutableStateOf(false) }
     val feedback = LocalFeedback.current
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
-    androidx.compose.runtime.LaunchedEffect(Unit) { account.refresh() }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        account.refresh()
+        app.community.loadNames()
+    }
 
     Column(
         Modifier.fillMaxWidth().scrollReveal().fieldSurface(appCorner(20)).animateContentSize(Motion.tween(260)).padding(16.dp),
@@ -248,7 +252,17 @@ private fun SignedIn(account: Account, state: Account.State) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AccountAvatarBox(52.dp)
             Column(Modifier.weight(1f)) {
-                Text(state.login.orEmpty(), color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val custom = com.flerty.wikiflerty.sync.Names.custom(state.login)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(custom ?: state.login.orEmpty(), color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Box(
+                        Modifier.size(28.dp).liveClick(CircleShape, sound = FeedbackSound.Open, pressedScale = 0.86f) { naming = true },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(AppIcons.Pencil, tr("Изменить имя"), tint = AppColors.Muted, modifier = Modifier.size(15.dp)) }
+                }
+                Appear(custom != null) {
+                    Text(tr("логин: {0}", state.login.orEmpty()), color = AppColors.Faint, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 Text(planLine(state), color = if (state.until > 0) AppColors.Accent else AppColors.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -398,6 +412,7 @@ private fun SignedIn(account: Account, state: Account.State) {
     if (buying) PlanSheet(account, state) { buying = false }
 
     if (mailing) EmailSheet(account, state) { mailing = false }
+    if (naming) NameSheet(state) { naming = false }
     if (changing) PasswordSheet(
         title = tr("Сменить пароль"),
         fields = listOf(tr("Текущий пароль"), tr("Новый пароль")),
@@ -792,6 +807,33 @@ private fun EmailSheet(account: Account, state: Account.State, onDismiss: () -> 
                 } else {
                     account.emailConfirm(code).onSuccess { toast(tr("Почта подтверждена")); close() }.onFailure { toast(it.message ?: tr("Не получилось")) }
                 }
+                busy = false
+            }
+        }
+    }
+}
+
+@Composable
+private fun NameSheet(state: Account.State, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val app = context.applicationContext as App
+    val scope = rememberCoroutineScope()
+    val current = com.flerty.wikiflerty.sync.Names.custom(state.login).orEmpty()
+    var name by remember { mutableStateOf(current) }
+    var busy by remember { mutableStateOf(false) }
+    fun toast(t: String) = Toast.makeText(context, t, Toast.LENGTH_LONG).show()
+    AppSheet(onDismiss = onDismiss, title = tr("Имя")) {
+        val close = sheetClose(onDismiss)
+        HintNote(tr("Это имя видят в чате, клубах и отзывах. Входишь ты по-прежнему по логину {0}.", state.login.orEmpty()), AppIcons.Person)
+        InputField(name, { v -> name = v.take(24) }, tr("Имя"), icon = AppIcons.Pencil)
+        HintNote(tr("От 2 до 24 символов. Менять можно раз в 30 дней. Пустое поле — снова показывать логин."), AppIcons.Info)
+        AppButton(if (busy) tr("Подожди…") else tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
+            if (busy) return@AppButton
+            busy = true
+            scope.launch {
+                app.community.setName(name)
+                    .onSuccess { close() }
+                    .onFailure { toast(it.message ?: tr("Не получилось")) }
                 busy = false
             }
         }

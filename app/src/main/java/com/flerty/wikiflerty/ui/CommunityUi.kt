@@ -172,7 +172,7 @@ fun LetterAvatar(login: String, size: Dp, modifier: Modifier = Modifier) {
             .border(1.dp, AppColors.Accent.copy(alpha = 0.25f), shape),
         contentAlignment = Alignment.Center,
     ) {
-        Text(login.firstOrNull()?.uppercase() ?: "?", color = Color.White.copy(alpha = 0.92f), fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(com.flerty.wikiflerty.sync.Names.of(login).firstOrNull()?.uppercase() ?: "?", color = Color.White.copy(alpha = 0.92f), fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -449,7 +449,7 @@ private fun RoomsPage(state: Community.State, login: String?) {
                 Tile(AppIcons.At, 34.dp)
                 Column(Modifier.weight(1f)) {
                     Text(if (mentions.size == 1) tr("Тебе ответили") else tr("Ответов тебе: {0}", mentions.size), color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text("${top.from}: ${top.text}", color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${com.flerty.wikiflerty.sync.Names.of(top.from)}: ${top.text}", color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(20.dp))
             }
@@ -948,7 +948,7 @@ private fun SearchPanel(roomId: String, upto: Int, onPick: (Community.Msg) -> Un
                     ) {
                         LetterAvatar(m.login, 28.dp)
                         Column(Modifier.weight(1f)) {
-                            Text(m.login, color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(com.flerty.wikiflerty.sync.Names.of(m.login), color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             Text(m.text.ifBlank { m.quote?.text ?: m.book?.title.orEmpty() }, color = AppColors.Text, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                         Text(chatAgo(m.at), color = AppColors.Faint, fontSize = 10.sp)
@@ -1096,7 +1096,7 @@ private fun MessageItem(
                 ) {
                     if (!mine && first) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(m.login, color = if (m.admin) AppColors.Accent else AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(com.flerty.wikiflerty.sync.Names.of(m.login), color = if (m.admin) AppColors.Accent else AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             SupportMark(m.login)
                             if (m.admin) {
                                 Row(
@@ -1114,7 +1114,7 @@ private fun MessageItem(
                         Row(Modifier.liveClick(appCorner(8), sound = FeedbackSound.Nav, pressedScale = 0.97f, onLongClick = onLong) { onQuote(r.id) }.clip(appCorner(8)).background(AppColors.Background.copy(alpha = 0.5f)).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
                             Box(Modifier.width(2.dp).fillMaxHeight().background(AppColors.Accent))
                             Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
-                                Text(r.login, color = AppColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(com.flerty.wikiflerty.sync.Names.of(r.login), color = AppColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                 Text(r.text, color = AppColors.Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
@@ -1148,7 +1148,7 @@ private fun SprintNote(m: Community.Msg, sprint: Community.Sprint?) {
     ) {
         Tile(AppIcons.Timer, 38.dp, filled = live)
         Column(Modifier.weight(1f)) {
-            Text(m.login, color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(com.flerty.wikiflerty.sync.Names.of(m.login), color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text(m.text, color = AppColors.Text, fontSize = 13.sp, lineHeight = 18.sp)
         }
         if (live) Text(tr("Вступить"), color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -1350,7 +1350,7 @@ private fun Composer(
             ) {
                 Icon(if (isEdit) AppIcons.Pencil else AppIcons.Reply, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(if (isEdit) tr("Изменить сообщение") else r.login, color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(if (isEdit) tr("Изменить сообщение") else com.flerty.wikiflerty.sync.Names.of(r.login), color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(r.text.ifBlank { r.quote?.text ?: r.book?.title.orEmpty() }, color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box(Modifier.size(32.dp).liveClick(CircleShape, sound = FeedbackSound.Close) {
@@ -1583,7 +1583,7 @@ private fun ProfileSheet(login: String, canMention: Boolean, onDismiss: () -> Un
             LetterAvatar(login, 60.dp)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(login, color = AppColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(com.flerty.wikiflerty.sync.Names.of(login), color = AppColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (p?.admin == true) Icon(AppIcons.Shield, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
                 }
                 p?.since?.takeIf { it > 0 }?.let { Text(tr("в сообществе с ") + SimpleDateFormat("LLLL yyyy", com.flerty.wikiflerty.Lang.locale).format(Date(it)), color = AppColors.Faint, fontSize = 12.sp) }
@@ -1721,7 +1721,7 @@ private fun ModPage() {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     LetterAvatar(r.msg.login, 30.dp)
                     Column(Modifier.weight(1f)) {
-                        Text(r.msg.login, color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(com.flerty.wikiflerty.sync.Names.of(r.msg.login), color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Text(
                             tr("Жалоб: {0} · ", r.count) + r.reasons.entries.joinToString(", ") { it.key } + if (r.hidden) tr(" · скрыто") else "",
                             color = AppColors.Bad,
@@ -1814,7 +1814,7 @@ private fun ModRightsTable(mods: List<Pair<String, List<String>>>, all: List<Str
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         LetterAvatar(login, 28.dp)
-                        Text(login, color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(com.flerty.wikiflerty.sync.Names.of(login), color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     all.forEach { r ->
                         val on = r in rights
@@ -1852,7 +1852,7 @@ private fun LimitRow(login: String, sub: String, action: String, onClick: () -> 
     ) {
         LetterAvatar(login, 30.dp)
         Column(Modifier.weight(1f)) {
-            Text(login, color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(com.flerty.wikiflerty.sync.Names.of(login), color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text(sub, color = AppColors.Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text(action, color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.liveClick(appCorner(10), sound = FeedbackSound.On, onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp))
@@ -2067,7 +2067,7 @@ private fun DayQuoteCard(q: Community.DayQuote) {
             }
         }
         Text("«${q.text}»", color = AppColors.Text, fontSize = 15.sp, lineHeight = 22.sp, fontStyle = FontStyle.Italic, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
-        Text(listOf(q.book, q.author).filter { it.isNotBlank() }.joinToString(" · ") + tr(" — прислал(а) {0}", q.login), color = AppColors.Muted, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(listOf(q.book, q.author).filter { it.isNotBlank() }.joinToString(" · ") + tr(" — прислал(а) {0}", com.flerty.wikiflerty.sync.Names.of(q.login)), color = AppColors.Muted, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -2333,7 +2333,7 @@ private fun SprintPage(state: Community.State) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("${i + 1}", color = if (i < 3 && !waiting) AppColors.Accent else AppColors.Faint, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(22.dp))
                     LetterAvatar(p.login, 30.dp)
-                    Text(p.login, color = if (p.login == account.login) AppColors.Accent else AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text(com.flerty.wikiflerty.sync.Names.of(p.login), color = if (p.login == account.login) AppColors.Accent else AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Text(tr("{0} стр.", p.pages), color = AppColors.Muted, fontSize = 13.sp)
                 }
             }
@@ -2513,7 +2513,7 @@ private fun IdeaCard(idea: Community.Idea, bump: Int, canManage: Boolean, onVote
                     Icon(icon, null, tint = statusColor, modifier = Modifier.size(11.dp))
                     Text(label, color = statusColor, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                 }
-                Text(idea.login + " · " + chatAgo(idea.at), color = AppColors.Faint, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(com.flerty.wikiflerty.sync.Names.of(idea.login) + " · " + chatAgo(idea.at), color = AppColors.Faint, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (idea.note.isNotBlank()) {
                 Row(Modifier.clip(appCorner(10)).background(AppColors.AccentTintStrong).padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

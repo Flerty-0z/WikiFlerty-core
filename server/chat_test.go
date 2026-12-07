@@ -170,3 +170,37 @@ func TestChat(t *testing.T) {
 		t.Fatal("profile", out)
 	}
 }
+
+func TestDisplayName(t *testing.T) {
+	fs := fakeS3()
+	defer fs.Close()
+	s3 := &S3{Host: strings.TrimPrefix(fs.URL, "https://"), Region: "ru-3", Access: "a", Secret: "b", Client: fs.Client()}
+	c := NewChat(s3, nil)
+	now := time.Now()
+	c.member("anna", now)
+	c.member("boris", now)
+	if _, e := c.setName("Анна К.", "anna", now); e != nil {
+		t.Fatalf("set: %v", e.text)
+	}
+	if c.names()["anna"] != "Анна К." {
+		t.Fatal("name not stored")
+	}
+	if _, e := c.setName("Аня", "anna", now.Add(time.Hour)); e == nil || e.status != 429 {
+		t.Fatal("cooldown not applied")
+	}
+	if _, e := c.setName("анна  к.", "boris", now); e == nil || e.status != 409 {
+		t.Fatal("duplicate allowed")
+	}
+	if _, e := c.setName("Anna", "boris", now); e == nil || e.status != 409 {
+		t.Fatal("login lookalike allowed")
+	}
+	if _, e := c.setName("x", "boris", now); e == nil {
+		t.Fatal("short allowed")
+	}
+	if _, e := c.setName("Борис", "boris", now.Add(time.Hour)); e != nil {
+		t.Fatalf("boris: %v", e.text)
+	}
+	if _, e := c.setName("", "anna", now.Add(2*time.Hour)); e != nil || c.names()["anna"] != "" {
+		t.Fatal("clear failed")
+	}
+}

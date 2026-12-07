@@ -224,6 +224,25 @@ class Community(private val app: App) {
         supportersAt = now
         runCatching { _supporters.value = account.chat("supporters", JSONObject()).optJSONArray("logins").strings().toSet() }
             .onFailure { supportersAt = 0L }
+        loadNames()
+    }
+
+    suspend fun loadNames() = withContext(Dispatchers.IO) {
+        runCatching {
+            val j = account.chat("names", JSONObject()).optJSONObject("names") ?: JSONObject()
+            val map = HashMap<String, String>()
+            j.keys().forEach { k -> j.optString(k).takeIf { it.isNotBlank() }?.let { map[k] = it } }
+            Names.replace(map)
+        }
+    }
+
+    suspend fun setName(name: String): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val j = account.chat("name", JSONObject().put("text", name.trim()))
+            val saved = j.optString("name")
+            account.state.value.login?.let { Names.put(it, saved) }
+            saved
+        }
     }
 
     suspend fun refresh(): Result<State> = withContext(Dispatchers.IO) {

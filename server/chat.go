@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"log"
 	"net/http"
 	"os"
@@ -161,6 +162,8 @@ type ChatMember struct {
 	Streak   int      `json:"streak,omitempty"`
 	Hours    int      `json:"hours,omitempty"`
 	Achv     []string `json:"achv,omitempty"`
+	Name     string   `json:"name,omitempty"`
+	NameAt   int64    `json:"nameAt,omitempty"`
 }
 
 type ChatReport struct {
@@ -814,6 +817,18 @@ func (a *App) chatRoute(w http.ResponseWriter, r *http.Request, ip string) {
 		reply(w, 200, map[string]any{"logins": a.supporters()})
 		return
 	}
+	if op == "name" {
+		key := strings.ToLower(strings.Join(strings.Fields(b.Text), ""))
+		if key != "" && key != login && loginRe.MatchString(key) {
+			a.st.mu.Lock()
+			_, err := a.st.load(key)
+			a.st.mu.Unlock()
+			if err == nil {
+				reply(w, 409, map[string]string{"error": "name", "message": "Это имя уже занято"})
+				return
+			}
+		}
+	}
 	if op == "club/invite" {
 		target := strings.ToLower(strings.TrimSpace(b.Login))
 		a.st.mu.Lock()
@@ -915,6 +930,8 @@ func (c *Chat) handle(op string, b *chatReq, login, viewer string, now time.Time
 		return c.sprintView(login, now), nil
 	case "rate/get", "rate/list":
 		return c.ratingRead(strings.TrimPrefix(op, "rate/"), b, login)
+	case "names":
+		return map[string]any{"names": c.names()}, nil
 	}
 	if login == "" {
 		return nil, fail(401, "auth", "Войди в аккаунт, чтобы писать в сообществе")
@@ -927,6 +944,8 @@ func (c *Chat) handle(op string, b *chatReq, login, viewer string, now time.Time
 		return map[string]any{"ok": true}, nil
 	case "me":
 		return c.saveProfile(b, login, now)
+	case "name":
+		return c.setName(b.Text, login, now)
 	case "send":
 		return c.send(b, login, now)
 	case "react":
@@ -1087,7 +1106,7 @@ func (c *Chat) profile(login string) (any, *apiError) {
 	if m == nil {
 		return nil, fail(404, "member", "Такого читателя нет")
 	}
-	return map[string]any{"login": login, "admin": c.admins[login], "since": m.Since, "reading": m.Reading, "progress": m.Progress, "books": m.Books, "streak": m.Streak, "hours": m.Hours, "achv": m.Achv}, nil
+	return map[string]any{"login": login, "name": m.Name, "admin": c.admins[login], "since": m.Since, "reading": m.Reading, "progress": m.Progress, "books": m.Books, "streak": m.Streak, "hours": m.Hours, "achv": m.Achv}, nil
 }
 
 func (c *Chat) saveProfile(b *chatReq, login string, now time.Time) (any, *apiError) {
@@ -1108,6 +1127,74 @@ func (c *Chat) saveProfile(b *chatReq, login string, now time.Time) (any, *apiEr
 		c.mark("members")
 	}
 	return map[string]any{"ok": true}, nil
+}
+
+const nameCooldown = 30 * 24 * time.Hour
+
+func (c *Chat) names() map[string]string {
+	out := map[string]string{}
+	for login, m := range c.members {
+		if m.Name != "" {
+			out[login] = m.Name
+		}
+	}
+	return out
+}
+
+func nameKey(s string) string {
+	return lookalike.Replace(strings.ToLower(strings.Join(strings.Fields(s), "")))
+}
+
+func (c *Chat) setName(raw, login string, now time.Time) (any, *apiError) {
+	name := strings.Join(strings.Fields(raw), " ")
+	m := c.member(login, now)
+	if name == "" || strings.EqualFold(name, login) {
+		if m.Name != "" {
+			m.Name = ""
+			c.mark("members")
+		}
+		return map[string]any{"name": "", "next": m.NameAt + nameCooldown.Milliseconds()}, nil
+	}
+	if name == m.Name {
+		return map[string]any{"name": m.Name, "next": m.NameAt + nameCooldown.Milliseconds()}, nil
+	}
+	if m.NameAt > 0 && now.Sub(time.UnixMilli(m.NameAt)) < nameCooldown {
+		left := int(math.Ceil(nameCooldown.Hours()/24 - now.Sub(time.UnixMilli(m.NameAt)).Hours()/24))
+		return nil, fail(429, "name", fmt.Sprintf("Имя можно менять раз в 30 дней. Осталось дней: %d", left))
+	}
+	runes := []rune(name)
+	if len(runes) < 2 || len(runes) > 24 {
+		return nil, fail(400, "name", "Имя: от 2 до 24 символов")
+	}
+	letters := 0
+	for _, r := range runes {
+		switch {
+		case unicode.IsLetter(r):
+			letters++
+		case unicode.IsDigit(r), r == ' ', r == '_', r == '-', r == '.':
+		default:
+			return nil, fail(400, "name", "Имя: буквы, цифры, пробел, _ - .")
+		}
+	}
+	if letters == 0 {
+		return nil, fail(400, "name", "В имени нужна хотя бы одна буква")
+	}
+	if c.dirtyText(name) || blockedText(name) != "" {
+		return nil, fail(400, "name", "Такое имя нельзя")
+	}
+	key := nameKey(name)
+	for other, om := range c.members {
+		if other == login {
+			continue
+		}
+		if nameKey(other) == key || (om.Name != "" && nameKey(om.Name) == key) {
+			return nil, fail(409, "name", "Это имя уже занято")
+		}
+	}
+	m.Name = name
+	m.NameAt = now.UnixMilli()
+	c.mark("members")
+	return map[string]any{"name": m.Name, "next": m.NameAt + nameCooldown.Milliseconds()}, nil
 }
 
 func bound(v, lo, hi int) int {
