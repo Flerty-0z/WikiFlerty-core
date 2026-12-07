@@ -98,7 +98,7 @@ internal fun ClubRow(book: Book) {
         club != null -> club.members.filter { it.login != account.login }.take(2).joinToString(", ") { "${com.flerty.wikiflerty.sync.Names.of(it.login)} ${(it.p * 100).roundToInt()}%" }.ifBlank { tr("Пригласи друзей по логину") }
         else -> tr("До 5 друзей, без спойлеров")
     }
-    val onOpen = {
+    val onOpen: () -> Unit = {
         if (account.login == null) {
             SettingsNav.account = true
             closeAll?.invoke()
