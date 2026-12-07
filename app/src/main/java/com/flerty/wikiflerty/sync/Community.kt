@@ -296,13 +296,16 @@ class Community(private val app: App) {
         j.optBoolean("joined"), j.optLong("now"), j.optBoolean("done"),
     )
 
+    private val roomCache = java.util.concurrent.ConcurrentHashMap<String, RoomView>()
+
     fun open(roomId: String, upto: Int = Int.MAX_VALUE) {
         pollJob?.cancel()
         demoRoom?.let { d ->
             _room.value = d.copy(room = roomId, msgs = d.msgs.map { it.copy(room = roomId) })
             return
         }
-        _room.value = RoomView(room = roomId, upto = upto)
+        val cached = roomCache["$roomId:$upto"]?.takeIf { it.msgs.isNotEmpty() && !it.off }
+        _room.value = cached?.copy(error = null) ?: RoomView(room = roomId, upto = upto)
         pollJob = scope.launch {
             var ver = 0L
             var fails = 0
@@ -341,6 +344,11 @@ class Community(private val app: App) {
     fun close() {
         pollJob?.cancel()
         pollJob = null
+        val cur = _room.value
+        if (cur.loaded && cur.room.isNotEmpty() && demoRoom == null) {
+            if (roomCache.size > 12) roomCache.clear()
+            roomCache["${cur.room}:${cur.upto}"] = cur.copy(msgs = cur.msgs.takeLast(120))
+        }
     }
 
     private fun merge(old: List<Msg>, fresh: List<Msg>): List<Msg> {
