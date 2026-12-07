@@ -436,6 +436,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         org.json.JSONArray("[$raw]").optString(0).takeIf { it.isNotBlank() && it != "null" }
     }.getOrNull()
 
+    private var openedSession: ReaderSession? = null
+
     private val mySession: ReadAloudSession? get() = app.readAloud.session.value?.takeIf { it.bookId == bookId }
 
     private fun resyncListening(byTurn: Boolean = false) {
@@ -2225,6 +2227,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
         publication = session.publication
         bookId = session.bookId
+        openedSession = session
         if (app.library.books.value.firstOrNull { it.id == bookId }?.pdfText == true) {
             pdfMap = com.flerty.wikiflerty.data.convert.PdfPageMap.load(this, bookId)
         }
@@ -4854,9 +4857,12 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         flushProgress()
         super.onDestroy()
         if (isFinishing && !restarting) {
+            val current = app.readerSession == null || app.readerSession?.publication === openedSession?.publication
             if (mySession != null) app.readAloud.stop()
-            app.ambient.stopAll()
-            app.closeReader()
+            if (current) {
+                app.ambient.stopAll()
+                app.closeReader()
+            }
         } else if (restarting && mySession != null) {
             app.readAloud.stop()
         }

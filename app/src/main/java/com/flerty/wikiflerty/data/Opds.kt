@@ -84,10 +84,21 @@ class OpdsStore(private val context: Context) {
 
     private fun load(): List<OpdsCatalog> = runCatching {
         val arr = JSONArray(prefs.getString("catalogs", "[]"))
-        (0 until arr.length()).map { i ->
+        val list = (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
-            val url = o.getString("url").replace("://m.gutenberg.org/", "://www.gutenberg.org/")
-            OpdsCatalog(o.getString("id"), o.getString("title"), url, o.optString("user"), o.optString("pass"))
+            OpdsCatalog(o.getString("id"), o.getString("title"), o.getString("url"), o.optString("user"), o.optString("pass"))
+        }
+        if (!prefs.getBoolean("dropped_default", false)) {
+            prefs.edit().putBoolean("dropped_default", true).apply()
+            val kept = list.filterNot { it.id == "gutenberg" }
+            if (kept.size != list.size) {
+                val out = JSONArray()
+                kept.forEach { out.put(JSONObject().put("id", it.id).put("title", it.title).put("url", it.url).put("user", it.user).put("pass", it.pass)) }
+                prefs.edit().putString("catalogs", out.toString()).apply()
+            }
+            kept
+        } else {
+            list
         }
     }.getOrElse { emptyList() }
 
@@ -385,9 +396,7 @@ class OpdsStore(private val context: Context) {
     }
 
     companion object {
-        val suggested = listOf(
-            OpdsCatalog("gutenberg", "Project Gutenberg", "https://www.gutenberg.org/ebooks.opds/"),
-        )
+        val suggested = emptyList<OpdsCatalog>()
 
         fun parse(xml: String, base: String): OpdsFeed {
             val parser = XmlPullParserFactory.newInstance().apply { isNamespaceAware = true }.newPullParser()

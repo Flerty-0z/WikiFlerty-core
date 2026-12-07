@@ -334,7 +334,7 @@ private fun FeedPage(catalog: OpdsCatalog, url: String, onOpenBook: (Book) -> Un
             }
         }
         if (!searching) {
-            items(list, key = { "e:" + it.id + it.title }) { entry ->
+            items(remember(list) { list.distinctBy { it.id + it.title } }, key = { "e:" + it.id + it.title }) { entry ->
                 Box(Modifier.animateItem()) {
                     if (entry.isBook) {
                         BookEntryRow(entry, app.opds.downloaded(entry.id) != null) { picked = entry }

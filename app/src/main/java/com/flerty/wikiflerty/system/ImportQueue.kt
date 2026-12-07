@@ -144,17 +144,31 @@ class ImportService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val app = applicationContext as App
         val notification = build(this, app.imports.progress.value)
-        runCatching {
+        val ok = runCatching {
             if (Build.VERSION.SDK_INT >= 29) {
                 startForeground(ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
             } else {
                 startForeground(ID, notification)
             }
-        }.onFailure { stopSelf() }
+        }.isSuccess
+        running = true
+        if (!ok || !wanted) finish()
         return START_NOT_STICKY
     }
 
     override fun onTimeout(startId: Int, fgsType: Int) {
+        finish()
+    }
+
+    override fun onDestroy() {
+        running = false
+        super.onDestroy()
+    }
+
+    private fun finish() {
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") stopForeground(true)
+        }
         stopSelf()
     }
 
@@ -162,11 +176,18 @@ class ImportService : Service() {
         private const val ID = 4107
         private const val CHANNEL = "import"
 
+        @Volatile
+        private var wanted = false
+
+        @Volatile
+        private var running = false
+
         fun start(context: Context, foreground: Boolean) {
             if (!foreground) return
+            wanted = true
             runCatching {
                 androidx.core.content.ContextCompat.startForegroundService(context, Intent(context, ImportService::class.java))
-            }
+            }.onFailure { wanted = false }
         }
 
         fun update(context: Context, progress: ImportQueue.Progress) {
@@ -177,7 +198,9 @@ class ImportService : Service() {
         }
 
         fun stop(context: Context) {
-            runCatching { context.stopService(Intent(context, ImportService::class.java)) }
+            val was = wanted
+            wanted = false
+            if (was && running) runCatching { context.stopService(Intent(context, ImportService::class.java)) }
             runCatching { context.getSystemService(NotificationManager::class.java)?.cancel(ID) }
         }
 

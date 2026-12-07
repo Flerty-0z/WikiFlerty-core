@@ -106,9 +106,10 @@ private fun boot(url: Url, resource: Resource): Resource {
     val path = url.toString().substringBefore('?').lowercase()
     if (!(path.endsWith(".xhtml") || path.endsWith(".html") || path.endsWith(".htm"))) return resource
     return resource.map { bytes ->
-        val text = String(bytes, Charsets.UTF_8)
+        val raw = String(bytes, Charsets.UTF_8)
+        val text = com.flerty.wikiflerty.data.convert.LongParagraphs.split(raw)
         val at = text.indexOf("</head>", ignoreCase = true)
-        if (at < 0 || text.contains("id='wf-boot'")) Try.success(bytes)
+        if (at < 0 || text.contains("id='wf-boot'")) Try.success(if (text === raw) bytes else text.toByteArray(Charsets.UTF_8))
         else {
             val extra = if (text.contains("<div class=\"page\" id=\"page")) COMIC else ""
             Try.success((text.substring(0, at) + BOOT + extra + text.substring(at)).toByteArray(Charsets.UTF_8))

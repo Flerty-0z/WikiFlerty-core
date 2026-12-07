@@ -217,7 +217,7 @@ private fun earnedDate(millis: Long): String {
     return if (date.year == LocalDate.now().year) shortDate.format(date) else longDate.format(date)
 }
 
-private fun number(n: Long): String = String.format(ruLocale, "%,d", n)
+private fun number(n: Long): String = com.flerty.wikiflerty.Lang.digits(n)
 
 private fun progressLabel(achievement: Achievement, progress: AchievementProgress): String {
     val value = progress.value(achievement).coerceAtMost(achievement.target)

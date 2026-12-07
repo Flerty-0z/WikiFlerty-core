@@ -54,27 +54,46 @@ object OtherReaders {
 
     suspend fun read(context: Context, uri: Uri): Result<Backup> = withContext(Dispatchers.IO) {
         runCatching {
-            val entries = HashMap<String, ByteArray>()
-            context.contentResolver.openInputStream(uri)?.use { raw ->
-                ZipInputStream(raw.buffered()).use { zip ->
-                    var total = 0L
-                    while (true) {
-                        val e = zip.nextEntry ?: break
-                        if (e.isDirectory) continue
-                        val bytes = zip.readBytes()
-                        total += bytes.size
-                        if (total > 200L * 1024 * 1024) throw IllegalStateException(tr("Файл копии слишком большой"))
-                        entries[e.name] = bytes
+            val small = scan(context, uri) { name -> name.endsWith(".json") || name.endsWith("_names.list") }
+            val namesKey = small.keys.firstOrNull { it.endsWith("_names.list") }
+            val entries: Map<String, ByteArray> = if (namesKey != null) {
+                val folder = namesKey.substringBeforeLast('/', "")
+                val names = String(small.getValue(namesKey), Charsets.UTF_8).lines().map { it.trim() }.filter { it.isNotEmpty() }
+                val wanted = HashSet<String>()
+                names.forEachIndexed { i, n ->
+                    if (n.endsWith("databases/mrbooks.db") || (n.contains("shared_prefs/positions") && n.endsWith(".xml"))) {
+                        wanted += (if (folder.isEmpty()) "" else "$folder/") + "${i + 1}.tag"
                     }
                 }
-            } ?: throw IllegalStateException(tr("Не удалось открыть файл"))
+                small + scan(context, uri) { it in wanted }
+            } else {
+                small
+            }
             when {
-                entries.keys.any { it.endsWith("_names.list") } -> moon(context, entries)
+                namesKey != null -> moon(context, entries)
                 entries.keys.any { it.substringAfterLast('/') == "library.json" } -> readEraLibrary(entries)
                 entries.containsKey("docs_1.json") || entries.keys.any { it.startsWith("docs_") && it.endsWith(".json") } -> readEra(entries)
                 else -> throw IllegalStateException(tr("Это не резервная копия Moon+ Reader или ReadEra"))
             }
         }
+    }
+
+    private fun scan(context: Context, uri: Uri, keep: (String) -> Boolean): Map<String, ByteArray> {
+        val entries = HashMap<String, ByteArray>()
+        context.contentResolver.openInputStream(uri)?.use { raw ->
+            ZipInputStream(raw.buffered()).use { zip ->
+                var total = 0L
+                while (true) {
+                    val e = zip.nextEntry ?: break
+                    if (e.isDirectory || !keep(e.name)) continue
+                    val bytes = zip.readBytes()
+                    total += bytes.size
+                    if (total > 120L * 1024 * 1024) throw IllegalStateException(tr("Файл копии слишком большой"))
+                    entries[e.name] = bytes
+                }
+            }
+        } ?: throw IllegalStateException(tr("Не удалось открыть файл"))
+        return entries
     }
 
     private fun moon(context: Context, entries: Map<String, ByteArray>): Backup {
@@ -241,18 +260,25 @@ object OtherReaders {
 
     private fun unescape(s: String) = s.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'")
 
-    private fun key(s: String) = s.lowercase().replace('ё', 'е').replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+    private val nonWord = Regex("[^\\p{L}\\p{N}]+")
 
-    fun match(app: App, backup: Backup): List<Match> {
+    private fun key(s: String) = s.lowercase().replace('ё', 'е').replace(nonWord, " ").trim()
+
+    suspend fun match(app: App, backup: Backup): List<Match> = withContext(Dispatchers.Default) {
         val books = app.library.books.value.filter { !it.paper }
-        return backup.items.map { item ->
+        val titles = books.map { key(it.title) }
+        val authors = books.map { key(it.author) }
+        val byTitle = HashMap<String, MutableList<Int>>()
+        titles.forEachIndexed { i, t -> byTitle.getOrPut(t) { ArrayList() } += i }
+        backup.items.map { item ->
             val t = key(item.title)
             val a = key(item.author)
             val f = key(item.file.substringBeforeLast('.'))
-            val found = books.firstOrNull { key(it.title) == t && (a.isEmpty() || key(it.author).let { ba -> ba.isEmpty() || ba == a || ba.contains(a) || a.contains(ba) }) }
-                ?: books.firstOrNull { key(it.title) == t }
-                ?: books.firstOrNull { f.isNotEmpty() && t.isNotEmpty() && (f.contains(key(it.title)) && key(it.title).length > 3) }
-            Match(item, found)
+            val same = byTitle[t].orEmpty()
+            val found = same.firstOrNull { i -> a.isEmpty() || authors[i].let { ba -> ba.isEmpty() || ba == a || ba.contains(a) || a.contains(ba) } }
+                ?: same.firstOrNull()
+                ?: if (f.isNotEmpty() && t.isNotEmpty()) titles.indices.firstOrNull { i -> titles[i].length > 3 && f.contains(titles[i]) } else null
+            Match(item, found?.let { books[it] })
         }
     }
 
@@ -337,7 +363,7 @@ object OtherReaders {
         return locator(text, chapter, offset, null).let { it.copy(locations = it.locations.copy(totalProgression = ratio)) }
     }
 
-    suspend fun apply(app: App, matches: List<Match>, onStep: (Int, Int) -> Unit = { _, _ -> }): Report {
+    suspend fun apply(app: App, matches: List<Match>, onStep: (Int, Int) -> Unit = { _, _ -> }): Report = withContext(Dispatchers.Default) {
         var books = 0
         var progress = 0
         var notes = 0
@@ -403,6 +429,6 @@ object OtherReaders {
                 runCatching { pub.close() }
             }
         }
-        return Report(books, progress, notes, marks, skipped, missing)
+        Report(books, progress, notes, marks, skipped, missing)
     }
 }

@@ -17,6 +17,16 @@ object Lang {
 
     val locale: Locale get() = if (en) Locale.ENGLISH else Locale.forLanguageTag("ru")
 
+    fun digits(n: Long, sep: Char = '\u00A0'): String {
+        val raw = kotlin.math.abs(n).toString()
+        val out = StringBuilder()
+        raw.forEachIndexed { i, c ->
+            if (i > 0 && (raw.length - i) % 3 == 0) out.append(sep)
+            out.append(c)
+        }
+        return if (n < 0) "-$out" else out.toString()
+    }
+
     private var words: Map<String, String> = emptyMap()
 
     private val russianSide = setOf("ru", "uk", "be", "kk", "ky", "uz", "tg", "hy", "az", "ka", "tk", "mn")

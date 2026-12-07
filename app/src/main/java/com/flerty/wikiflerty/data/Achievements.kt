@@ -100,7 +100,7 @@ data class AchievementProgress(val metrics: Map<String, Long> = emptyMap()) {
 }
 
 object Achievements {
-    private fun n(v: Long): String = String.format(com.flerty.wikiflerty.Lang.locale, "%,d", v).replace('\u00A0', ' ')
+    private fun n(v: Long): String = com.flerty.wikiflerty.Lang.digits(v, ' ')
 
     private fun streak(d: Long) = Achievement(
         "streak$d",

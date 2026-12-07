@@ -2075,7 +2075,7 @@ private val ShelfSpines = listOf(0xFF7A3E44, 0xFF3F5A7A, 0xFF6B5A32, 0xFF2F5A46,
 private val ShelfMonths = listOf(tr("января"), tr("февраля"), tr("марта"), tr("апреля"), tr("мая"), tr("июня"), tr("июля"), tr("августа"), tr("сентября"), tr("октября"), tr("ноября"), tr("декабря"))
 private val ShelfHeights = listOf(0.80f, 0.92f, 0.76f, 0.88f, 1f, 0.84f)
 
-private fun pagesText(n: Int) = "%,d".format(Locale.ROOT, n).replace(',', '\u00A0')
+private fun pagesText(n: Int) = com.flerty.wikiflerty.Lang.digits(n.toLong())
 
 @Composable
 private fun GoalCard(g: Community.Goal) {
