@@ -405,6 +405,7 @@ class Community(private val app: App) {
             account.chat("accept", base())
             _state.value = _state.value.copy(me = _state.value.me.copy(accepted = true))
             shareProfile()
+            Unit
         }
     }
 
