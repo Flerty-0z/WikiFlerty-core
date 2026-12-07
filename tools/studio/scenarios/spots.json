@@ -1,0 +1,163 @@
+{
+ "title": "Места для эффектов",
+ "note": "Кадры мест для эффектов",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2500,
+   "mark": "shelf"
+  },
+  {
+   "do": "long",
+   "text": "Капитанская дочка",
+   "timeout": 5000,
+   "after": 3000,
+   "mark": "book"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.74,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 700,
+   "after": 2000,
+   "mark": "book1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.74,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 700,
+   "after": 2000,
+   "mark": "book2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.74,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 700,
+   "after": 2000,
+   "mark": "book3"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.74,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 700,
+   "after": 2000,
+   "mark": "book4"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Словарь",
+   "exact": true,
+   "timeout": 4000,
+   "after": 3000,
+   "mark": "dict"
+  },
+  {
+   "do": "tap",
+   "text": "Заметки",
+   "exact": true,
+   "timeout": 4000,
+   "after": 3000,
+   "mark": "notes"
+  },
+  {
+   "do": "tap",
+   "text": "Аккаунт",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "аккаунт и синхронизация",
+   "timeout": 4000,
+   "after": 3500,
+   "optional": true,
+   "mark": "acct"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.74,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 700,
+   "after": 2000,
+   "mark": "acct1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.74,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 700,
+   "after": 2000,
+   "mark": "acct2"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Полка",
+   "exact": true,
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 2500,
+   "mark": "reader"
+  },
+  {
+   "do": "pause",
+   "ms": 1500,
+   "mark": "end"
+  }
+ ]
+}

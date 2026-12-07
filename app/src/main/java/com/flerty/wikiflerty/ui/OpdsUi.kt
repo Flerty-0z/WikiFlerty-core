@@ -420,7 +420,7 @@ private fun BookEntryRow(entry: OpdsEntry, have: Boolean, onClick: () -> Unit) {
             if (entry.author.isNotBlank()) Text(entry.author, color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 OpdsFormats.sorted(entry.files).take(3).forEach { (f, _) -> FormatTag(f) }
-                if (have) Icon(AppIcons.Check, tr("Уже на полке"), tint = AppColors.Good, modifier = Modifier.size(14.dp))
+                Pop(have) { Icon(AppIcons.Check, tr("Уже на полке"), tint = AppColors.Good, modifier = Modifier.size(14.dp)) }
             }
         }
     }

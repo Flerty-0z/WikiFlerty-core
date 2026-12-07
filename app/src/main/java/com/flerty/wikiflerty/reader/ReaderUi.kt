@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.ui.Pop
 import com.flerty.wikiflerty.tr
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.ui.layout.positionInRoot
@@ -3110,7 +3111,7 @@ private fun CheckMark(checked: Boolean) {
         Modifier.size(24.dp).clip(shape).background(bg).border(2.dp, if (checked) AppColors.Accent else AppColors.Faint, shape),
         contentAlignment = Alignment.Center,
     ) {
-        if (checked) Icon(AppIcons.Check, null, tint = AppColors.OnAccent, modifier = Modifier.size(16.dp))
+        Pop(checked) { Icon(AppIcons.Check, null, tint = AppColors.OnAccent, modifier = Modifier.size(16.dp)) }
     }
 }
 

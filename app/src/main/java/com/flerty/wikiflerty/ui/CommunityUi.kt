@@ -1961,7 +1961,7 @@ fun ChatShareHost() {
                     ) {
                         Tile(roomIcon(r.icon), 30.dp)
                         Text(r.title, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        if (on) Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+                        Pop(on) { Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp)) }
                     }
                 }
                 InputField(comment, { comment = it.take(300) }, tr("Комментарий, если хочешь"))

@@ -380,7 +380,7 @@ fun SheetOptionRow(option: PickerOption, selected: Boolean, fallbackIcon: ImageV
         }
         if (trailing != null) Text(trailing, color = AppColors.Faint, fontSize = 14.sp, maxLines = 1)
         Box(Modifier.padding(start = 6.dp).size(22.dp), contentAlignment = Alignment.Center) {
-            if (selected) Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
+            Pop(selected) { Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
         }
     }
 }

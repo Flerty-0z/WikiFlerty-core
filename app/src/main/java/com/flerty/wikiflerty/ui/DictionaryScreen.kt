@@ -297,7 +297,7 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
                         )
                         Text(f.count.toString(), color = AppColors.Faint, fontSize = 14.sp)
                         Box(Modifier.padding(start = 6.dp).size(22.dp), contentAlignment = Alignment.Center) {
-                            if (selected) Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
+                            Pop(selected) { Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
                         }
                     }
                 }

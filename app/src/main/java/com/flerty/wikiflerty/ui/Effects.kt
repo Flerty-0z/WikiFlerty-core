@@ -454,6 +454,16 @@ fun Appear(
 }
 
 @Composable
+fun Pop(visible: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = androidx.compose.animation.scaleIn(Motion.spring(), initialScale = 0.3f) + androidx.compose.animation.fadeIn(Motion.tween(160)),
+        exit = androidx.compose.animation.scaleOut(Motion.tween(150), targetScale = 0.3f) + androidx.compose.animation.fadeOut(Motion.tween(130)),
+    ) { content() }
+}
+
+@Composable
 fun <T> Morph(
     target: T,
     modifier: Modifier = Modifier,

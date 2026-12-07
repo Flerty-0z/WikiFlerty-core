@@ -649,7 +649,7 @@ private fun StatusOptions(current: ReadStatus, modifier: Modifier, onPick: (Read
             ) {
                 Icon(statusIcon(s), null, tint = if (selected) AppColors.Accent else AppColors.Muted, modifier = Modifier.size(18.dp))
                 Text(s.title, color = if (selected) AppColors.Accent else AppColors.Text, fontSize = 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, modifier = Modifier.weight(1f))
-                if (selected) Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(17.dp))
+                Pop(selected) { Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(17.dp)) }
             }
         }
     }
@@ -1115,7 +1115,7 @@ fun ShelfDialogView(dialog: ShelfDialog, shelves: List<String>, onDismiss: () ->
                 }
             },
         )
-        if (taken) Text(tr("Такая полка уже есть"), color = Danger, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
+        Appear(taken) { Text(tr("Такая полка уже есть"), color = Danger, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp)) }
         BookPickList(tr("Книги на полке"), books, chosen, onToggle = { b -> chosen = if (b.id in chosen) chosen - b.id else chosen + b.id })
         AppButton(if (dialog is ShelfDialog.Create) tr("Создать полку") else tr("Применить"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
             if (ready) {

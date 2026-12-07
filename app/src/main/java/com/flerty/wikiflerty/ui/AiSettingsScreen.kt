@@ -633,7 +633,9 @@ private fun CustomCard(ai: AiManager, expanded: Boolean, onExpand: () -> Unit) {
                         busy = false
                     }
                 }
-                error?.let { Text(it, color = Bad, fontSize = 13.sp, lineHeight = 18.sp) }
+                val shown = remember { arrayOf("") }
+                error?.let { shown[0] = it }
+                Appear(error != null) { Text(shown[0], color = Bad, fontSize = 13.sp, lineHeight = 18.sp) }
                 HintNote(tr("Подойдёт любой сервис с OpenAI-совместимым API"))
             }
         }
@@ -703,7 +705,9 @@ private fun LocalCard(ai: AiManager, kind: LocalKind, expanded: Boolean, onExpan
                         busy = false
                     }
                 }
-                error?.let { Text(it, color = Bad, fontSize = 13.sp, lineHeight = 18.sp) }
+                val shown = remember { arrayOf("") }
+                error?.let { shown[0] = it }
+                Appear(error != null) { Text(shown[0], color = Bad, fontSize = 13.sp, lineHeight = 18.sp) }
                 HintNote(kind.hint, AppIcons.Info)
             }
         }

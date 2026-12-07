@@ -297,7 +297,7 @@ private fun FoundRow(book: FoundBook, checked: Boolean, onToggle: () -> Unit) {
                 .then(if (checked) Modifier.background(AppColors.Accent) else Modifier.border(1.5.dp, AppColors.Faint, CircleShape)),
             contentAlignment = Alignment.Center,
         ) {
-            if (checked) Icon(AppIcons.Check, null, tint = AppColors.OnAccent, modifier = Modifier.size(14.dp))
+            Pop(checked) { Icon(AppIcons.Check, null, tint = AppColors.OnAccent, modifier = Modifier.size(14.dp)) }
         }
         Column(Modifier.weight(1f)) {
             Text(

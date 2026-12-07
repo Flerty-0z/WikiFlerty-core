@@ -192,7 +192,7 @@ private fun BookChoiceRow(selected: Boolean, count: Int, cover: @Composable () -
         )
         CountBadge(count)
         Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
-            if (selected) Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
+            Pop(selected) { Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
         }
     }
 }

@@ -65,7 +65,7 @@ fun CountBadge(
                 layout(side, side) { p.place((side - p.width) / 2, (side - p.height) / 2) }
             },
     ) {
-        Text("$count", color = color, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        RollingText("$count") { Text(it, color = color, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
     }
 }
 
