@@ -22,10 +22,18 @@
    "mark": "shelf"
   },
   {
-   "do": "long",
+   "do": "tap",
    "text": "Капитанская дочка",
-   "timeout": 5000,
+   "desc": true,
+   "exact": true,
+   "timeout": 6000,
    "after": 3000,
+   "region": [
+    0,
+    0.2,
+    1,
+    0.6
+   ],
    "mark": "book"
   },
   {
@@ -69,7 +77,9 @@
    "mark": "book4"
   },
   {
-   "do": "back",
+   "do": "backIf",
+   "text": "Удалить с телефона",
+   "timeout": 2500,
    "after": 1500
   },
   {
