@@ -94,15 +94,34 @@ internal fun ClubRow(book: Book) {
     val closeAll = LocalSheetCloseAll.current
     val subtitle = when {
         account.login == null -> tr("Нужен аккаунт")
-        invite != null -> tr("{0} зовёт читать вместе", invite.from)
-        club != null -> club.members.filter { it.login != account.login }.take(2).joinToString(", ") { "${it.login} ${(it.p * 100).roundToInt()}%" }.ifBlank { tr("Пригласи друзей по логину") }
+        invite != null -> tr("{0} зовёт читать вместе", com.flerty.wikiflerty.sync.Names.of(invite.from))
+        club != null -> club.members.filter { it.login != account.login }.take(2).joinToString(", ") { "${com.flerty.wikiflerty.sync.Names.of(it.login)} ${(it.p * 100).roundToInt()}%" }.ifBlank { tr("Пригласи друзей по логину") }
         else -> tr("До 5 друзей, без спойлеров")
     }
-    SettingsNavRow(AppIcons.People, tr("Читать вместе"), subtitle) {
+    val onOpen = {
         if (account.login == null) {
             SettingsNav.account = true
             closeAll?.invoke()
         } else open = true
+    }
+    val friends = club?.members?.filter { it.login != account.login }.orEmpty()
+    if (club != null && invite == null && friends.isNotEmpty()) {
+        TrackNavRow(AppIcons.People, tr("Читать вместе"), tr("кто где — без спойлеров"), onOpen) {
+            ProgressTrack(
+                book.progress.toFloat(),
+                marks = friends.take(4).map { m ->
+                    m.p.toFloat() to @Composable {
+                        Box(Modifier.size(22.dp).background(clubColor(m.login), CircleShape).border(2.dp, AppColors.Field, CircleShape), contentAlignment = Alignment.Center) {
+                            Text(com.flerty.wikiflerty.sync.Names.of(m.login).take(1).uppercase(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
+                    }
+                },
+                me = true,
+                fill = AppColors.Accent.copy(alpha = 0.45f),
+            )
+        }
+    } else {
+        SettingsNavRow(AppIcons.People, tr("Читать вместе"), subtitle, onClick = onOpen)
     }
     if (open) ClubSheet(book) { open = false }
 }

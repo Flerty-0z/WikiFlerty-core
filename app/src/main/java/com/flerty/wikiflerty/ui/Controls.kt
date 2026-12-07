@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -114,6 +116,81 @@ fun SettingsNavRow(icon: ImageVector, title: String, subtitle: String, framed: B
             )
         }
         Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(20.dp))
+    }
+}
+
+@Composable
+fun TrackNavRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit, track: @Composable () -> Unit) {
+    val shape = appCorner(18)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .sheetReveal()
+            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onClick)
+            .fieldSurface(shape)
+            .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(
+                Modifier
+                    .size(42.dp)
+                    .clip(appCorner(13))
+                    .background(Brush.linearGradient(listOf(AppColors.Accent.copy(alpha = 0.28f), AppColors.Accent.copy(alpha = 0.1f))))
+                    .border(1.dp, AppColors.Accent.copy(alpha = 0.2f), appCorner(13)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(22.dp)) }
+            Column(Modifier.weight(1f)) {
+                Text(title, color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                if (subtitle.isNotBlank()) Text(
+                    subtitle,
+                    color = AppColors.Muted,
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+                )
+            }
+            Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(20.dp))
+        }
+        track()
+    }
+}
+
+@Composable
+fun ProgressTrack(progress: Float, marks: List<Pair<Float, @Composable () -> Unit>> = emptyList(), ticks: Boolean = false, me: Boolean = false, fill: Color = AppColors.Accent) {
+    val target = remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(progress) { target.animateTo(progress.coerceIn(0f, 1f), Motion.tween(700)) }
+    val line = AppColors.Line
+    val knob = AppColors.Text
+    val accent = AppColors.Accent
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(if (marks.isNotEmpty() || me) 28.dp else 12.dp), contentAlignment = Alignment.CenterStart) {
+        val w = maxWidth
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(7.dp)) {
+            val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
+            drawRoundRect(line, size = size, cornerRadius = r)
+            drawRoundRect(fill, size = androidx.compose.ui.geometry.Size(size.width * target.value, size.height), cornerRadius = r)
+            if (ticks) for (k in 1..9) {
+                val x = size.width * k / 10f
+                drawLine(line.copy(alpha = 0.9f), androidx.compose.ui.geometry.Offset(x, -size.height * 0.6f), androidx.compose.ui.geometry.Offset(x, size.height * 1.6f), strokeWidth = 1.5.dp.toPx())
+            }
+        }
+        marks.forEachIndexed { i, (at, content) ->
+            val appear = remember { androidx.compose.animation.core.Animatable(0f) }
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                kotlinx.coroutines.delay(120L + i * 90L)
+                appear.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 420f))
+            }
+            Box(Modifier.offset(x = w * at.coerceIn(0f, 1f) - 11.dp).size(22.dp).then(Modifier.graphicsLayer(scaleX = appear.value, scaleY = appear.value)), contentAlignment = Alignment.Center) { content() }
+        }
+        if (me) {
+            Box(
+                Modifier
+                    .offset(x = w * target.value - 9.dp)
+                    .size(18.dp)
+                    .background(knob, CircleShape)
+                    .border(3.dp, accent, CircleShape),
+            )
+        }
     }
 }
 

@@ -737,7 +737,7 @@ private fun ColumnScope.BookMainContent(
     CommunityRating(book)
     BookAboutCard(app, book, onOpenBook)
 
-    SettingsNavRow(AppIcons.Chart, tr("Статистика книги"), tr("Время, скорость, остаток")) { onStats() }
+    BookStatsRow(app, book, onStats)
 
     if (app.account.available && !book.paper) ClubRow(book)
 
@@ -780,6 +780,31 @@ private fun RateRow(book: Book, onClick: () -> Unit) {
             )
         }
         StarRating(book.rating ?: 0f, 18.dp, gap = 3.dp)
+    }
+}
+
+@Composable
+private fun BookStatsRow(app: App, book: Book, onStats: () -> Unit) {
+    val days by app.stats.days.collectAsStateWithLifecycle()
+    val stats = remember(days, book.statsKey) { StatsCalc.book(days, book.statsKey) }
+    val speed = stats.pagesPerHour
+    val percent = (book.progress * 100).toInt().coerceIn(0, 100)
+    val left = when {
+        book.status == ReadStatus.Finished -> tr("прочитана")
+        speed != null && book.positions > 0 -> tr("осталось ≈ {0}", StatsCalc.duration(((1.0 - book.progress).coerceAtLeast(0.0) * book.positions / speed * 3_600_000).toLong()))
+        else -> ""
+    }
+    val subtitle = if (stats.ms <= 0L) tr("Время, скорость, остаток") else listOfNotNull(tr("прочитано {0}%", percent), speed?.let { tr("{0} стр/ч", it.toInt()) }).joinToString(" · ")
+    TrackNavRow(AppIcons.Chart, tr("Статистика книги"), subtitle, onStats) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            ProgressTrack(book.progress.toFloat(), ticks = true)
+            if (stats.ms > 0L || left.isNotBlank()) {
+                Row(Modifier.fillMaxWidth()) {
+                    Text(if (stats.ms > 0L) StatsCalc.duration(stats.ms) else "", color = AppColors.Faint, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                    Text(left, color = AppColors.Faint, fontSize = 11.sp, maxLines = 1)
+                }
+            }
+        }
     }
 }
 
