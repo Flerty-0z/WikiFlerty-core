@@ -171,6 +171,7 @@ object StatsCalc {
 fun StatsScreen(modifier: Modifier = Modifier) {
     var achievements by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val app = LocalContext.current.applicationContext as App
+    val mainList = androidx.compose.foundation.lazy.rememberLazyListState()
     androidx.compose.animation.AnimatedContent(
         targetState = achievements,
         transitionSpec = {
@@ -186,17 +187,18 @@ fun StatsScreen(modifier: Modifier = Modifier) {
     ) { page ->
         when (page) {
             1 -> AchievementsPage(modifier) { achievements = 0 }
-            else -> StatsMain(modifier) { achievements = 1 }
+            else -> StatsMain(modifier, mainList) { achievements = 1 }
         }
     }
 }
 
 @Composable
-private fun StatsMain(modifier: Modifier, onAchievements: () -> Unit) {
+private fun StatsMain(modifier: Modifier, list: androidx.compose.foundation.lazy.LazyListState, onAchievements: () -> Unit) {
     val windows = statsWindows(null, onAchievements)
     Box(modifier) {
         LazyColumn(
             Modifier.fillMaxSize(),
+            state = list,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
