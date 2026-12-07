@@ -3056,5 +3056,8 @@
 "Сейчас читаю": "Currently reading",
 "Скрыто читателем": "Hidden by reader",
 "Цели": "Goals",
-"открыто {0} из {1}": "{0} of {1} visible"
+"открыто {0} из {1}": "{0} of {1} visible",
+"Войти в аккаунт": "Sign in",
+"Синхронизация, сообщество и облако": "Sync, community and cloud",
+"аккаунт и синхронизация": "account and sync"
 }

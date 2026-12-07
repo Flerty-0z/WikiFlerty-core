@@ -653,7 +653,7 @@ private fun BottomNav(section: Section, addOpen: Boolean, onSelect: (Section) ->
             BottomItem(Section.Notes, tr("Заметки"), section, onSelect, Modifier.weight(1f))
             Spacer(Modifier.weight(1f))
             BottomItem(Section.Dictionary, tr("Словарь"), section, onSelect, Modifier.weight(1f))
-            BottomItem(Section.Stats, tr("Итоги"), section, onSelect, Modifier.weight(1f))
+            AccountItem(section == Section.Stats, Modifier.weight(1f)) { onSelect(Section.Stats) }
         }
         Box(
             Modifier
@@ -762,6 +762,32 @@ private fun AddFan(open: Boolean, onClose: () -> Unit, onFile: () -> Unit, onSca
         ) {
             Icon(AppIcons.Plus, tr("Закрыть"), tint = AppColors.OnAccent, modifier = Modifier.size(28.dp).graphicsLayer { rotationZ = 45f * p.coerceIn(0f, 1f) })
         }
+    }
+}
+
+@Composable
+private fun AccountItem(on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val app = LocalContext.current.applicationContext as com.flerty.wikiflerty.App
+    val account by app.account.state.collectAsStateWithLifecycle()
+    val version by AccountAvatar.version.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val photo = remember(version) { AccountAvatar.file(context).exists() }
+    val color = if (on) AppColors.Accent else AppColors.Faint
+    val login = account.login
+    Column(
+        modifier
+            .fillMaxHeight()
+            .liveClick(RectangleShape, sound = FeedbackSound.Nav, pressedScale = 0.92f, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+    ) {
+        val ring = Modifier.border(1.5.dp, if (on) AppColors.Accent else Color.Transparent, appCorner(9)).padding(2.dp)
+        when {
+            login != null && photo -> Box(ring) { AccountAvatarBox(22.dp) }
+            login != null -> LetterAvatar(login, 22.dp, ring)
+            else -> Icon(AppIcons.Person, null, tint = color, modifier = Modifier.size(22.dp))
+        }
+        Text(tr("Аккаунт"), color = color, fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
     }
 }
 
@@ -897,7 +923,7 @@ private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -
 
 private fun sectionTitle(section: Section): String = when (section) {
     Section.Library -> tr("Моя полка")
-    Section.Stats -> tr("Итоги")
+    Section.Stats -> if (AppStyle.bottomNav) tr("Аккаунт") else tr("Итоги")
     Section.Community -> CommunityNav.title
     Section.Catalogs -> OpdsNav.title
     else -> section.title

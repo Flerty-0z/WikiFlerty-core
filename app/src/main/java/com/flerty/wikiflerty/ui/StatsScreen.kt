@@ -236,6 +236,7 @@ fun statsWindows(view: StatsView?, onAchievements: () -> Unit): List<Pair<String
     val shelfIds = remember(books, yearStart) { books.filter { it.status == ReadStatus.Finished && (it.finishedAt ?: 0) >= yearStart }.sortedBy { it.finishedAt ?: 0 }.map { it.id } }
 
     return buildList {
+        if (view == null && AppStyle.bottomNav) add("account" to @Composable { AccountCard() })
         if (perDay.values.none { it.ms > 0 } && view == null) {
             add("empty" to @Composable {
                 Text(
@@ -285,6 +286,43 @@ fun statsWindows(view: StatsView?, onAchievements: () -> Unit): List<Pair<String
                 top.forEach { (book, stats) -> TopBookRow(app, book, stats) }
             }
         })
+    }
+}
+
+@Composable
+private fun AccountCard() {
+    val app = LocalContext.current.applicationContext as App
+    val account by app.account.state.collectAsStateWithLifecycle()
+    val login = account.login
+    val shape = appCorner(20)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f) { SettingsNav.account = true }
+            .fieldSurface(shape)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        AccountAvatarBox(52.dp)
+        Column(Modifier.weight(1f)) {
+            Text(
+                login?.let { com.flerty.wikiflerty.sync.Names.of(it) } ?: tr("Войти в аккаунт"),
+                color = AppColors.Text,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                if (login != null) "@$login · " + tr("аккаунт и синхронизация") else tr("Синхронизация, сообщество и облако"),
+                color = AppColors.Muted,
+                fontSize = 12.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(18.dp))
     }
 }
 
