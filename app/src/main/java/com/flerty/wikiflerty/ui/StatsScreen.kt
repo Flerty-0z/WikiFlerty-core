@@ -1,5 +1,8 @@
 package com.flerty.wikiflerty.ui
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.layout.positionInRoot
 import com.flerty.wikiflerty.tr
 import androidx.compose.animation.animateContentSize
 import androidx.compose.runtime.LaunchedEffect
@@ -191,12 +194,106 @@ fun StatsScreen(modifier: Modifier = Modifier) {
 @Composable
 private fun StatsMain(modifier: Modifier, onAchievements: () -> Unit) {
     val windows = statsWindows(null, onAchievements)
-    LazyColumn(
-        modifier,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    Box(modifier) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            windows.forEach { (key, content) -> revealItem(key = key) { content() } }
+        }
+        MedalFlash()
+    }
+}
+
+object MedalSpot {
+    var center by mutableStateOf<Offset?>(null)
+}
+
+@Composable
+private fun MedalFlash() {
+    val app = LocalContext.current.applicationContext as App
+    val unlocked by app.achievements.unlocked.collectAsStateWithLifecycle()
+    val newest = unlocked.maxByOrNull { it.value }
+    val achievement = newest?.let { n -> Achievements.all.firstOrNull { it.id == n.key } }
+    val trigger = rememberCelebration(newest?.value, enabled = achievement != null) { Celebrations.grew(it, "medal-flash", newest?.value ?: 0L) > 0 }
+    val run = celebrationRun(trigger, 3200, 500)
+    val p = run.value
+    if (achievement == null || p >= 1f || trigger == 0) return
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    var box by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    Box(
+        Modifier.fillMaxSize().onGloballyPositioned {
+            origin = it.positionInRoot()
+            box = it.size
+        },
     ) {
-        windows.forEach { (key, content) -> revealItem(key = key) { content() } }
+        val dim = (phase(p, 0f, 0.12f) - phase(p, 0.6f, 0.82f)).coerceAtLeast(0f)
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f * dim)))
+        val center = Offset(box.width / 2f, box.height * 0.38f)
+        val target = MedalSpot.center?.let { it - origin } ?: Offset(box.width * 0.2f, box.height * 0.8f)
+        val fly = phase(p, 0.6f, 0.85f).let { if (it < 0.5f) 4f * it * it * it else 1f - (-2f * it + 2f).let { v -> v * v * v } / 2f }
+        val pos = center + (target - center) * fly
+        val rays = (phase(p, 0.04f, 0.2f) - phase(p, 0.58f, 0.7f)).coerceAtLeast(0f)
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            if (rays > 0f) {
+                rotate(p * 140f, center) {
+                    for (i in 0 until 12) {
+                        rotate(i * 30f, center) {
+                            val len = size.minDimension * 0.5f * rays
+                            val path = androidx.compose.ui.graphics.Path().apply {
+                                moveTo(center.x, center.y)
+                                lineTo(center.x - 16.dp.toPx(), center.y - len)
+                                lineTo(center.x + 16.dp.toPx(), center.y - len)
+                                close()
+                            }
+                            drawPath(path, if (i % 2 == 0) CelebrateGold.copy(alpha = 0.32f * rays) else Color.White.copy(alpha = 0.14f * rays))
+                        }
+                    }
+                }
+            }
+            val land = phase(p, 0.85f, 1f)
+            if (land > 0f && land < 1f) {
+                for (i in 0 until 14) {
+                    val a = i / 14f * 2f * Math.PI.toFloat()
+                    val d = (18f + 50f * land) * density.density
+                    drawStar(Offset(target.x + kotlin.math.cos(a) * d, target.y + kotlin.math.sin(a) * d), 5.dp.toPx(), (if (i % 2 == 0) CelebrateGold else Color.White).copy(alpha = 1f - land), land * 3f)
+                }
+            }
+        }
+        val pop = phase(p, 0f, 0.16f)
+        val scale = GrowEasing.transform(pop) * (1f - 0.68f * fly)
+        if (fly < 1f) {
+            val size = 120.dp
+            val half = with(density) { (size / 2).toPx() }
+            Box(
+                Modifier
+                    .offset { androidx.compose.ui.unit.IntOffset((pos.x - half).toInt(), (pos.y - half).toInt()) }
+                    .size(size)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    },
+                contentAlignment = Alignment.Center,
+            ) { AchievementMedal(achievement, true, 1f, size, glow = true) }
+        }
+        val label = (phase(p, 0.14f, 0.24f) - phase(p, 0.52f, 0.62f)).coerceAtLeast(0f)
+        if (label > 0f) {
+            Column(
+                Modifier
+                    .offset { androidx.compose.ui.unit.IntOffset(0, (center.y + with(density) { 84.dp.toPx() }).toInt()) }
+                    .fillMaxWidth()
+                    .graphicsLayer { alpha = label },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(Modifier.clip(CircleShape).background(AppColors.Panel).border(1.5.dp, CelebrateGold, CircleShape).padding(horizontal = 16.dp, vertical = 7.dp)) {
+                    Text(tr("Новое достижение"), color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+                Text(achievement.title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 24.dp))
+            }
+        }
     }
 }
 
@@ -250,10 +347,20 @@ fun statsWindows(view: StatsView?, onAchievements: () -> Unit): List<Pair<String
         }
         if (shows(StatsView.YEAR) && perDay.keys.any { it.year == today.year }) add("year" to @Composable { YearBanner(view) { yearOpen = true } })
         if (shows(StatsView.GOALS)) add("goals" to @Composable {
-            Column(Modifier.fillMaxWidth().fieldSurface(appCorner(18))) {
-                GoalCard(dailyGoal, dailyPages, perDay, framed = false) { v, pages -> app.libraryPrefs.update { it.copy(dailyGoalMinutes = v, dailyGoalPages = pages) } }
+            val todayEntry = perDay[today]
+            val reached = dailyGoal > 0 && (if (dailyPages) (todayEntry?.pages ?: 0) >= dailyGoal else (todayEntry?.ms ?: 0L) / 60_000L >= dailyGoal)
+            val goalTrigger = rememberCelebration("goal-$today", enabled = view == null && reached) { Celebrations.claim(it, "goal-day-$today") }
+            val goalRun = celebrationRun(goalTrigger, 2800, 450)
+            val yearAdded = rememberCelebration("year-$finishedThisYear", enabled = view == null) { Celebrations.grew(it, "year-goal-${today.year}", finishedThisYear.toLong()) > 0 }
+            val yearRun = celebrationRun(yearAdded, 2200, 350)
+            Column(
+                Modifier.fillMaxWidth()
+                    .glowFrame({ val g = goalRun.value; if (g >= 1f) 0f else kotlin.math.sin(Math.PI.toFloat() * g) * 0.85f }, CelebrateGold, 18.dp * AppStyle.corners)
+                    .fieldSurface(appCorner(18)),
+            ) {
+                GoalCard(dailyGoal, dailyPages, perDay, framed = false, wave = { goalRun.value }) { v, pages -> app.libraryPrefs.update { it.copy(dailyGoalMinutes = v, dailyGoalPages = pages) } }
                 Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(AppColors.PanelBorder))
-                YearGoalCard(yearGoal, yearPages, finishedThisYear, pagesThisYear, framed = false, bookIds = shelfIds) { n, pages -> app.libraryPrefs.update { it.copy(yearGoalBooks = n, yearGoalPages = pages) } }
+                YearGoalCard(yearGoal, yearPages, finishedThisYear, pagesThisYear, framed = false, bookIds = shelfIds, glow = { yearRun.value }) { n, pages -> app.libraryPrefs.update { it.copy(yearGoalBooks = n, yearGoalPages = pages) } }
             }
         })
         if (shows(StatsView.STREAK)) add("streak" to @Composable { StreakCard(perDay, today) })
@@ -279,7 +386,9 @@ fun statsWindows(view: StatsView?, onAchievements: () -> Unit): List<Pair<String
             )
         })
         if (shows(StatsView.ACHV)) add("achievements" to @Composable {
-            AchievementsButton(Achievements.all.count { it.id in unlocked }, Achievements.all.size, unlocked, onAchievements)
+            Box(Modifier.then(if (view == null) Modifier.onGloballyPositioned { MedalSpot.center = it.positionInRoot() + Offset(it.size.height * 1.1f, it.size.height / 2f) } else Modifier)) {
+                AchievementsButton(Achievements.all.count { it.id in unlocked }, Achievements.all.size, unlocked, onAchievements)
+            }
         })
         if (shows(StatsView.TOP) && top.isNotEmpty()) add("top" to @Composable {
             SettingsGroup(tr("Больше всего времени")) {
@@ -445,7 +554,7 @@ fun GoalRing(todayMs: Long, goalMinutes: Int, size: androidx.compose.ui.unit.Dp,
 }
 
 @Composable
-private fun GoalCard(goalMinutes: Int, inPages: Boolean, perDay: Map<LocalDate, DayEntry>, framed: Boolean = true, onGoal: (Int, Boolean) -> Unit) {
+private fun GoalCard(goalMinutes: Int, inPages: Boolean, perDay: Map<LocalDate, DayEntry>, framed: Boolean = true, wave: () -> Float = { 1f }, onGoal: (Int, Boolean) -> Unit) {
     val today = LocalDate.now()
     val unit = if (inPages) tr("стр.") else tr("мин")
     var lastGoal by remember { mutableStateOf(goalMinutes) }
@@ -454,9 +563,10 @@ private fun GoalCard(goalMinutes: Int, inPages: Boolean, perDay: Map<LocalDate, 
     Column(
         Modifier.fillMaxWidth().then(if (framed) Modifier.fieldSurface(appCorner(18)) else Modifier).padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        GoalHeader(AppIcons.Target, if (goalMinutes > 0) tr("День · {0} {1}", goalMinutes, unit) else tr("День · без цели")) { custom = true }
+        val w = wave()
+        GoalHeader(AppIcons.Target, if (goalMinutes > 0) tr("День · {0} {1}", goalMinutes, unit) else tr("День · без цели"), done = w > 0.3f && w < 0.97f) { custom = true }
         GoalReveal(goalMinutes > 0) {
-            Box(Modifier.padding(top = 12.dp)) { WeekGoalBars(perDay, today, lastGoal, inPages) }
+            Box(Modifier.padding(top = 12.dp).goldSweep(wave)) { WeekGoalBars(perDay, today, lastGoal, inPages) }
         }
     }
     if (custom) {

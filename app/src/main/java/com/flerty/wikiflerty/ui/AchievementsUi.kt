@@ -288,7 +288,7 @@ private fun AchievementBadge(
 val YearGoalChoices = listOf(0, 5, 8, 12, 16, 20)
 
 @Composable
-fun YearGoalCard(goal: Int, inPages: Boolean, finishedBooks: Int, pagesRead: Int, framed: Boolean = true, bookIds: List<String> = emptyList(), onGoal: (Int, Boolean) -> Unit) {
+fun YearGoalCard(goal: Int, inPages: Boolean, finishedBooks: Int, pagesRead: Int, framed: Boolean = true, bookIds: List<String> = emptyList(), glow: () -> Float = { 1f }, onGoal: (Int, Boolean) -> Unit) {
     val finished = if (inPages) pagesRead else finishedBooks
     var lastGoal by remember { mutableStateOf(goal) }
     if (goal > 0) lastGoal = goal
@@ -296,7 +296,7 @@ fun YearGoalCard(goal: Int, inPages: Boolean, finishedBooks: Int, pagesRead: Int
     Column(Modifier.fillMaxWidth().then(if (framed) Modifier.fieldSurface(appCorner(18)) else Modifier).padding(horizontal = 14.dp, vertical = 12.dp)) {
         GoalHeader(AppIcons.Trophy, if (goal > 0) tr("Год · {0} из {1}", finished, goal) + (if (inPages) tr(" стр.") else "") else tr("Год · без цели")) { custom = true }
         GoalReveal(goal > 0) {
-            Box(Modifier.padding(top = 12.dp)) { YearShelf(finished, lastGoal, inPages, bookIds) }
+            Box(Modifier.padding(top = 12.dp)) { YearShelf(finished, lastGoal, inPages, bookIds, glow) }
         }
     }
     if (custom) {

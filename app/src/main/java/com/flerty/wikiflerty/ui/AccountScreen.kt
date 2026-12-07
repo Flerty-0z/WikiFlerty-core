@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import androidx.compose.ui.graphics.Color
 import com.flerty.wikiflerty.tr
 import android.widget.Toast
 import androidx.compose.animation.animateContentSize
@@ -268,16 +269,48 @@ private fun SignedIn(account: Account, state: Account.State) {
         }
         if (state.until > 0 && !state.trial) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(AppIcons.HeartFilled, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp))
+                val beat = rememberCelebration(state.until) { Celebrations.grew(it, "support-until-" + state.login, state.until) > 0 }
+                val heart = celebrationRun(beat, 1600, 900)
+                Icon(
+                    AppIcons.HeartFilled,
+                    null,
+                    tint = AppColors.Accent,
+                    modifier = Modifier.size(14.dp).graphicsLayer {
+                        val h = heart.value
+                        val k = if (h >= 1f) 0f else (phase(h, 0f, 0.15f) - phase(h, 0.15f, 0.35f) + phase(h, 0.4f, 0.55f) - phase(h, 0.55f, 0.8f))
+                        scaleX = 1f + 0.55f * k
+                        scaleY = 1f + 0.55f * k
+                    }.sparkBurst(beat, listOf(AppColors.Accent, Color(0xFFFF8FB1), CelebrateGold), count = 10, reach = 1.8f, durationMs = 900),
+                )
                 Text(tr("Ты поддерживаешь WikiFlerty — значок виден в чате, клубах и отзывах"), color = AppColors.Muted, fontSize = 12.sp, lineHeight = 16.sp)
             }
         }
         val limit = state.limit.takeIf { it > 0 } ?: (500L shl 20)
         val fraction = if (state.used > 0) (state.used.toFloat() / limit).coerceIn(0.02f, 1f) else 0f
-        CloudShelf(fraction, height = 92.dp, free = if (fraction > 0.92f) tr("почти полна") else tr("свободно"), freeAccent = fraction > 0.92f, seed = (state.login?.length ?: 0) % 12)
+        var added by remember { mutableStateOf(0L) }
+        val growTrigger = rememberCelebration(state.limit, enabled = state.limit > 0) { ctx ->
+            val d = Celebrations.grew(ctx, "cloud-limit-" + state.login, state.limit)
+            if (d > 0) added = d
+            d > 0
+        }
+        val growRun = celebrationRun(growTrigger, 2600, 400)
+        Box {
+            CloudShelf(fraction, Modifier.greenFill({ growRun.value }, 10.dp), height = 92.dp, free = if (fraction > 0.92f) tr("почти полна") else tr("свободно"), freeAccent = fraction > 0.92f, seed = (state.login?.length ?: 0) % 12)
+            val pill = growRun.value.let { if (it >= 1f) 0f else (phase(it, 0.35f, 0.5f) - phase(it, 0.85f, 1f)).coerceAtLeast(0f) }
+            if (pill > 0f && added > 0) {
+                Box(
+                    Modifier.align(Alignment.Center).graphicsLayer {
+                        val k = GrowEasing.transform(phase(growRun.value, 0.35f, 0.55f))
+                        scaleX = k
+                        scaleY = k
+                        alpha = pill
+                    }.clip(CircleShape).background(AppColors.Panel).border(1.5.dp, AppColors.Good, CircleShape).padding(horizontal = 14.dp, vertical = 6.dp),
+                ) { Text("+" + cloudSize(added), color = AppColors.Good, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${state.books.size} ${countWord(state.books.size, tr("книга"), tr("книги"), tr("книг"))} · ${cloudSize(state.used)}", color = AppColors.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1)
-            Text(tr("из {0}", cloudSize(limit)), color = AppColors.Faint, fontSize = 13.sp)
+            RollingText(tr("из {0}", cloudSize(limit))) { Text(it, color = AppColors.Faint, fontSize = 13.sp) }
         }
         val line = state.working ?: state.notice
         Appear(line != null) {
@@ -334,7 +367,25 @@ private fun SignedIn(account: Account, state: Account.State) {
 
     val localFps = books.mapNotNull { it.fingerprint }.toSet()
     val localIds = books.filter { it.fingerprint != null }.associate { it.fingerprint!! to it.id }
-    TabbedFrame(tr("Книги в облаке"), icon = AppIcons.Cloud, trailing = { CountBadge(state.books.size) }) {
+    val cloudTrigger = rememberCelebration(state.books.size) { Celebrations.grew(it, "cloud-books-" + state.login, state.books.size.toLong()) > 0 }
+    val cloudRun = celebrationRun(cloudTrigger, 2600, 300)
+    TabbedFrame(
+        tr("Книги в облаке"),
+        icon = AppIcons.Cloud,
+        modifier = Modifier
+            .glowFrame({ val c = cloudRun.value; if (c >= 1f) 0f else (phase(c, 0.3f, 0.6f) - phase(c, 0.75f, 1f)).coerceAtLeast(0f) * 0.85f }, CelebrateSky, 20.dp * AppStyle.corners)
+            .risingDrops({ cloudRun.value }, { androidx.compose.ui.geometry.Offset(it.width / 2f, 26.dp.toPx()) }),
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Pop(cloudRun.value > 0.55f && cloudRun.value < 0.97f) {
+                    Box(Modifier.size(22.dp).clip(CircleShape).background(AppColors.Good), contentAlignment = Alignment.Center) {
+                        Icon(AppIcons.Check, null, tint = Color.White, modifier = Modifier.size(13.dp))
+                    }
+                }
+                CountBadge(state.books.size)
+            }
+        },
+    ) {
         Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (state.books.isNotEmpty()) {
                 var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
@@ -695,8 +746,15 @@ private fun FamilyFrame(account: Account, state: Account.State, family: Account.
     }
     var adding by remember { mutableStateOf(false) }
     val people = listOf(family.owner) + family.members
+    var newcomers by remember { mutableStateOf(emptySet<String>()) }
+    val welcome = rememberCelebration(people) { ctx ->
+        val fresh = Celebrations.fresh(ctx, "family-" + family.owner, people.toSet())
+        newcomers = fresh
+        fresh.isNotEmpty()
+    }
+    val welcomeRun = celebrationRun(welcome, 1800, 150)
     TabbedFrame(tr("Семья"), icon = AppIcons.People, trailing = {
-        Text("${people.size}/${family.seats}", color = AppColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        RollingText("${people.size}/${family.seats}") { Text(it, color = AppColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
     }) {
         Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (family.active && family.pool > 0) {
@@ -710,12 +768,28 @@ private fun FamilyFrame(account: Account, state: Account.State, family: Account.
                 HintNote(tr("Тариф «Семья» закончился — общее место вернётся после продления"), AppIcons.Alert)
             }
             AnimatedItems(people, key = { it }) { who ->
+                val arriving = who in newcomers
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 44.dp).riseIn(who, people.indexOf(who)),
+                    Modifier.fillMaxWidth().heightIn(min = 44.dp).riseIn(who, people.indexOf(who)).graphicsLayer {
+                        if (arriving) {
+                            val k = phase(welcomeRun.value, 0f, 0.45f)
+                            translationX = (1f - GrowEasing.transform(k)) * size.width * 0.6f
+                            alpha = (k * 1.5f).coerceIn(0f, 1f)
+                        }
+                    },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    ClubAvatar(who, 34.dp, ring = who == state.login)
+                    Box(
+                        Modifier.graphicsLayer {
+                            if (arriving) {
+                                val v = welcomeRun.value
+                                val k = if (v >= 1f) 0f else (phase(v, 0.4f, 0.6f) - phase(v, 0.6f, 0.85f))
+                                scaleX = 1f + 0.35f * k
+                                scaleY = 1f + 0.35f * k
+                            }
+                        }.sparkBurst(if (newcomers.isNotEmpty() && arriving) welcome else 0, listOf(clubColor(who), CelebrateGold, AppColors.Accent), count = 10, reach = 1.6f, durationMs = 800),
+                    ) { ClubAvatar(who, 34.dp, ring = who == state.login) }
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(who, color = AppColors.Text, fontSize = 14.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         if (who == family.owner) Icon(AppIcons.StarFilled, tr("Владелец"), tint = AppColors.Accent, modifier = Modifier.size(14.dp))

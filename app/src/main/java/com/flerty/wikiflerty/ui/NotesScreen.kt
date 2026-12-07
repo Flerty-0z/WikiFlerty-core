@@ -92,6 +92,9 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
         .toList()
         .sortedBy { (bookId, _) -> bookOrder.indexOf(bookId).let { if (it < 0) Int.MAX_VALUE else it } }
 
+    val firstId = notes.singleOrNull()?.id
+    val penTrigger = rememberCelebration(firstId, enabled = firstId != null) { Celebrations.claim(it, "first-note") }
+    val pen = celebrationRun(penTrigger, 2400, 300)
     if (notes.isEmpty()) {
         Column(
             modifier.padding(32.dp),
@@ -214,7 +217,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
         }
         groups.forEach { (bookId, bookNotes) ->
             items(bookNotes.sortedBy { it.progression }, key = { it.id }) { note ->
-                Box(motionItem()) {
+                Box(motionItem().then(if (note.id == firstId && penTrigger > 0) Modifier.penWrite({ pen.value }, AppColors.Accent) else Modifier)) {
                     NoteCard(
                         note,
                         onOpen = { viewModel.openNote(note) },

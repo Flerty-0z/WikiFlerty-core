@@ -219,23 +219,42 @@ private fun FactGrid(items: List<FactItem>) {
 @Composable
 private fun SeriesLine(series: BookSeries, onClick: () -> Unit) {
     val shape = appCorner(12)
+    val app = LocalContext.current.applicationContext as com.flerty.wikiflerty.App
+    val books by app.library.books.collectAsStateWithLifecycle()
+    val complete = remember(books, series.name) {
+        val volumes = books.filter { b -> b.series.any { it.name.equals(series.name, ignoreCase = true) } }
+        volumes.size >= 2 && volumes.all { it.status == com.flerty.wikiflerty.data.ReadStatus.Finished }
+    }
+    val trigger = rememberCelebration(series.name to complete, enabled = complete) { Celebrations.claim(it, "series-done-" + series.name.lowercase()) }
+    val wave = celebrationRun(trigger, 2200, 350)
+    val checked = complete && wave.value > 0.45f
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 44.dp)
+            .glowFrame({ val w = wave.value; if (w >= 1f) 0f else (phase(w, 0.4f, 0.6f) - phase(w, 0.8f, 1f)).coerceAtLeast(0f) * 0.8f }, AppColors.Good, 12.dp * AppStyle.corners)
             .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onClick)
             .clip(shape)
             .background(AppColors.AccentSoft)
             .border(1.dp, AppColors.Accent.copy(alpha = 0.25f), shape)
+            .waveShine({ wave.value }, AppColors.Good, 12.dp)
             .padding(start = 10.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         Icon(AppIcons.Series, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
         Text(series.name, color = AppColors.Text, fontSize = 13.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        series.numberLabel?.let { n ->
-            Box(Modifier.heightIn(min = 26.dp).clip(appCorner(8)).background(AppColors.Accent).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                Text("№ $n", color = AppColors.OnAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        if (series.numberLabel != null || checked) {
+            Morph(checked, contentAlignment = Alignment.Center) { done ->
+                if (done) {
+                    Box(Modifier.heightIn(min = 26.dp).clip(appCorner(8)).background(AppColors.Good).padding(horizontal = 9.dp), contentAlignment = Alignment.Center) {
+                        Icon(AppIcons.Check, tr("Серия прочитана"), tint = Color.White, modifier = Modifier.size(15.dp))
+                    }
+                } else series.numberLabel?.let { n ->
+                    Box(Modifier.heightIn(min = 26.dp).clip(appCorner(8)).background(AppColors.Accent).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                        Text("№ $n", color = AppColors.OnAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    }
+                }
             }
         }
         Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(16.dp))

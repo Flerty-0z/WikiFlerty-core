@@ -108,12 +108,15 @@ fun StreakCard(perDay: Map<LocalDate, DayEntry>, today: LocalDate) {
         }
         hadActive = now
     }
+    val milestone = current in StreakMilestones
+    val fireTrigger = rememberCelebration("streak-$current", enabled = peer == null && milestone && active == null) { Celebrations.claim(it, "streak-$current-$today") }
+    val fire = celebrationRun(fireTrigger, 2600, 400)
     val flame = rememberInfiniteTransition(label = "flame")
     val flicker by flame.animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart), label = "flicker")
     val lit = current > 0 && Motion.enabled
 
     Column(
-        Modifier.fillMaxWidth().frostBloom(snow, IceColor, 20f * AppStyle.corners).snowfall(snow, IceColor, count = 12, durationMs = 2800).thawMelt(thaw, IceColor, AppColors.Accent, 20f * AppStyle.corners).fieldSurface(shape).padding(16.dp),
+        Modifier.fillMaxWidth().glowFrame({ val f = fire.value; if (f >= 1f) 0f else (phase(f, 0.45f, 0.75f) - phase(f, 0.85f, 1f)).coerceAtLeast(0f) * 0.9f }, CelebrateFire, 20.dp * AppStyle.corners).frostBloom(snow, IceColor, 20f * AppStyle.corners).snowfall(snow, IceColor, count = 12, durationMs = 2800).thawMelt(thaw, IceColor, AppColors.Accent, 20f * AppStyle.corners).fieldSurface(shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -127,6 +130,7 @@ fun StreakCard(perDay: Map<LocalDate, DayEntry>, today: LocalDate) {
                         scaleY = k
                         rotationZ = (1f - k) * -70f
                     }
+                    .fireRing { fire.value }
                     .drawBehind {
                         if (lit) {
                             val w = (kotlin.math.sin(flicker * 2f * Math.PI.toFloat()) + 1f) / 2f
@@ -153,14 +157,17 @@ fun StreakCard(perDay: Map<LocalDate, DayEntry>, today: LocalDate) {
                 )
             }
             Column(Modifier.weight(1f)) {
-                Text(
-                    StatsCalc.days(current),
-                    color = AppColors.Text,
-                    fontWeight = FontWeight.Black,
-                    maxLines = 1,
-                    softWrap = false,
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 24.sp, stepSize = 0.5.sp),
-                )
+                val f = fire.value
+                RollingText(StatsCalc.days(if (f > 0f && f < 0.78f) (current - 1).coerceAtLeast(0) else current)) {
+                    Text(
+                        it,
+                        color = AppColors.Text,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 24.sp, stepSize = 0.5.sp),
+                    )
+                }
                 Text(tr("Серия · лучшая {0}", StatsCalc.days(best)), color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val iceShape = appCorner(16)
@@ -514,3 +521,5 @@ fun BoxScope.StreakRescue() {
         }
     }
 }
+
+val StreakMilestones = setOf(3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 250, 300, 365, 500, 730, 1000)

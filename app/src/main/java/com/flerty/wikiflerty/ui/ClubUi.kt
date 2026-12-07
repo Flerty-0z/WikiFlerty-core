@@ -106,19 +106,43 @@ internal fun ClubRow(book: Book) {
     }
     val friends = club?.members?.filter { it.login != account.login }.orEmpty()
     if (club != null && invite == null && friends.isNotEmpty()) {
-        TrackNavRow(AppIcons.People, tr("Читать вместе"), tr("кто где — без спойлеров"), onOpen) {
-            ProgressTrack(
-                book.progress.toFloat(),
-                marks = friends.take(4).map { m ->
-                    m.p.toFloat() to @Composable {
-                        Box(Modifier.size(22.dp).background(clubColor(m.login), CircleShape).border(2.dp, AppColors.Field, CircleShape), contentAlignment = Alignment.Center) {
-                            Text(com.flerty.wikiflerty.sync.Names.of(m.login).take(1).uppercase(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        val done = friends.filter { it.p >= 0.995 }.map { it.login }.toSet()
+        var hoppers by remember { mutableStateOf(emptySet<String>()) }
+        val finish = rememberCelebration(done) { ctx ->
+            val fresh = Celebrations.fresh(ctx, "club-done-${club.id}", done)
+            hoppers = fresh
+            fresh.isNotEmpty()
+        }
+        val hop = celebrationRun(finish, 2400, 300)
+        Box(Modifier.confetti(finish, friends.map { clubColor(it.login) } + listOf(CelebrateGold, AppColors.Accent), count = 60, durationMs = 2600)) {
+            TrackNavRow(AppIcons.People, tr("Читать вместе"), tr("кто где — без спойлеров"), onOpen) {
+                ProgressTrack(
+                    book.progress.toFloat(),
+                    marks = friends.take(4).map { m ->
+                        m.p.toFloat() to @Composable {
+                            Box(
+                                Modifier.size(22.dp).graphicsLayer {
+                                    if (m.login in hoppers) {
+                                        val k = hop.value
+                                        if (k < 1f) {
+                                            val q = phase(k, 0f, 0.55f)
+                                            translationY = -kotlin.math.abs(kotlin.math.sin(q * Math.PI.toFloat() * 3f)) * 14.dp.toPx() * (1f - q * 0.4f)
+                                            val pop = phase(k, 0.55f, 0.7f) - phase(k, 0.7f, 0.85f)
+                                            scaleX = 1f + 0.25f * pop
+                                            scaleY = 1f + 0.25f * pop
+                                        }
+                                    }
+                                }.background(clubColor(m.login), CircleShape).border(2.dp, AppColors.Field, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(com.flerty.wikiflerty.sync.Names.of(m.login).take(1).uppercase(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
                         }
-                    }
-                },
-                me = true,
-                fill = AppColors.Accent.copy(alpha = 0.45f),
-            )
+                    },
+                    me = true,
+                    fill = AppColors.Accent.copy(alpha = 0.45f),
+                )
+            }
         }
     } else {
         SettingsNavRow(AppIcons.People, tr("Читать вместе"), subtitle, onClick = onOpen)

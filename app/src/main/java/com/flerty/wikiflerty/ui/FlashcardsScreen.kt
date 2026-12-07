@@ -1,5 +1,10 @@
 package com.flerty.wikiflerty.ui
 
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.draw.drawWithContent
 import com.flerty.wikiflerty.tr
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
@@ -164,6 +169,20 @@ private class Undo(val id: String, val before: SrsState, val queue: List<String>
 
 @Composable
 fun FlashcardSession(onClose: () -> Unit, modifier: Modifier = Modifier) {
+    val studied = remember { mutableListOf<String>() }
+    val finish: () -> Unit = {
+        if (studied.isNotEmpty()) DeckDone.words = studied.distinct().take(4)
+        onClose()
+    }
+    FlashcardSessionBody(finish, studied, modifier)
+}
+
+object DeckDone {
+    var words by mutableStateOf<List<String>>(emptyList())
+}
+
+@Composable
+private fun FlashcardSessionBody(onClose: () -> Unit, studied: MutableList<String>, modifier: Modifier) {
     val context = LocalContext.current
     val app = context.applicationContext as App
     val entries by app.dictionary.entries.collectAsStateWithLifecycle()
@@ -194,6 +213,7 @@ fun FlashcardSession(onClose: () -> Unit, modifier: Modifier = Modifier) {
         scope.launch { app.dictionary.saveReview(entry.id, after) }
         val ok = grade != Grade.Again
         app.flashcards.recordAnswer(ok, wasNew = before.isNew)
+        if (ok) studied += entry.word
         answered++
         if (ok) correct++
         queue.removeAt(0)
@@ -638,22 +658,66 @@ fun StudyCard(entries: List<DictionaryEntry>, onStart: () -> Unit, onSettings: (
     val mastered = remember(entries) { entries.count { it.srs.isMastered } }
     val today = prefs.history[java.time.LocalDate.now().toString()]?.first ?: 0
     val shape = appCorner(22)
+    val deck = DeckDone.words
+    var flying by remember { mutableStateOf(emptyList<String>()) }
+    val deckTrigger = rememberCelebration(deck, enabled = deck.isNotEmpty()) {
+        flying = deck
+        DeckDone.words = emptyList()
+        true
+    }
+    val deckRun = celebrationRun(deckTrigger, 2600, 250)
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val cardFill = AppColors.Panel
+    val cardLine = AppColors.PanelBorder
+    val ink = AppColors.Text
+    var buttonRoot by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    var cardRoot by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     Column(
         Modifier
             .fillMaxWidth()
+            .onGloballyPositioned { cardRoot = it.positionInRoot() }
             .fieldSurface(shape)
+            .drawWithContent {
+                drawContent()
+                val buttonCenter = buttonRoot - cardRoot
+                val p = deckRun.value
+                if (p >= 1f || flying.isEmpty()) return@drawWithContent
+                flying.forEachIndexed { i, word ->
+                    val q = phase(p, i * 0.08f, 0.42f + i * 0.08f)
+                    if (q <= 0f) return@forEachIndexed
+                    val fade = 1f - phase(p, 0.5f, 0.6f)
+                    if (fade <= 0f) return@forEachIndexed
+                    val k = if (q < 0.5f) 4f * q * q * q else 1f - (-2f * q + 2f).let { it * it * it } / 2f
+                    val start = androidx.compose.ui.geometry.Offset(size.width * (0.3f + 0.13f * i), size.height + 160.dp.toPx() + i * 40.dp.toPx())
+                    val end = buttonCenter + androidx.compose.ui.geometry.Offset(0f, -i * 3.dp.toPx())
+                    val pos = start + (end - start) * k - androidx.compose.ui.geometry.Offset(0f, kotlin.math.sin(k * Math.PI.toFloat()) * 70.dp.toPx())
+                    val w = 96.dp.toPx()
+                    val h = 52.dp.toPx()
+                    rotate((1f - k) * (if (i % 2 == 0) -22f else 22f), pos) {
+                        drawRoundRect(cardFill.copy(alpha = fade), androidx.compose.ui.geometry.Offset(pos.x - w / 2, pos.y - h / 2), androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()))
+                        drawRoundRect(cardLine.copy(alpha = fade), androidx.compose.ui.geometry.Offset(pos.x - w / 2, pos.y - h / 2), androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+                        val layout = measurer.measure(word.take(12), androidx.compose.ui.text.TextStyle(color = ink.copy(alpha = fade), fontSize = 12.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                        drawText(layout, topLeft = androidx.compose.ui.geometry.Offset(pos.x - layout.size.width / 2f, pos.y - layout.size.height / 2f))
+                    }
+                }
+                val burst = phase(p, 0.5f, 0.95f)
+                if (burst > 0f && burst < 1f) {
+                    for (i in 0 until 10) {
+                        val a = -Math.PI.toFloat() * (0.15f + 0.7f * i / 9f)
+                        val d = (30f + 120f * burst) * density
+                        drawStar(buttonCenter + androidx.compose.ui.geometry.Offset(kotlin.math.cos(a) * d * 1.4f, kotlin.math.sin(a) * d), 7.dp.toPx() * (1f - burst * 0.4f), (if (i % 3 == 0) Color.White else CelebrateGold).copy(alpha = 1f - burst), burst * 4f)
+                    }
+                }
+            }
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(tr("Сегодня повторить"), color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                Text(
-                    tr("Выучено {0}/{1}", mastered, entries.size) + if (today > 0) tr(" · сегодня {0}", today) else "",
-                    color = AppColors.Muted,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                )
+                RollingText(tr("Выучено {0}/{1}", mastered, entries.size) + if (today > 0) tr(" · сегодня {0}", today) else "") {
+                    Text(it, color = AppColors.Muted, fontSize = 12.sp, maxLines = 1)
+                }
             }
             Box(
                 Modifier.size(40.dp).liveClick(CircleShape, sound = FeedbackSound.Sheet, onClick = onSettings).background(AppColors.Shade.copy(alpha = 0.07f)),
@@ -667,23 +731,40 @@ fun StudyCard(entries: List<DictionaryEntry>, onStart: () -> Unit, onSettings: (
         }
         val button = appCorner(16)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(
+            val learned = deckRun.value.let { it > 0.5f && it < 0.97f }
+            Box(
                 Modifier.weight(1f).heightIn(min = 50.dp)
+                    .onGloballyPositioned { buttonRoot = it.positionInRoot() + androidx.compose.ui.geometry.Offset(it.size.width / 2f, it.size.height / 2f) }
                     .liveClick(button, sound = FeedbackSound.Play, pressedScale = 0.97f, onClick = onStart)
                     .accentHighlight(button),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
+                contentAlignment = Alignment.Center,
             ) {
-                Icon(AppIcons.Play, null, tint = accentContent, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    if (counts.total > 0) tr("Учить · {0}", counts.total) else tr("Повторять пока нечего"),
-                    color = accentContent,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                )
+                Morph(learned, contentAlignment = Alignment.Center) { ok ->
+                    if (ok) {
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(button).background(AppColors.Good),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(AppIcons.Check, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(tr("Выучено"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        }
+                    } else {
+                        Row(Modifier.heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                            Icon(AppIcons.Play, null, tint = accentContent, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                if (counts.total > 0) tr("Учить · {0}", counts.total) else tr("Повторять пока нечего"),
+                                color = accentContent,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
             }
             if (onAdd != null) {
                 Box(

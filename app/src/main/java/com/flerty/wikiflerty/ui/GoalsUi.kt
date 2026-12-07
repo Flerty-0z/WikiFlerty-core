@@ -55,7 +55,7 @@ private val GoalYellow = Color(0xFFF2C14E)
 private val WeekLetters = listOf(tr("Пн"), tr("Вт"), tr("Ср"), tr("Чт"), tr("Пт"), tr("Сб"), tr("Вс"))
 
 @Composable
-fun GoalHeader(icon: ImageVector, title: String, onEdit: () -> Unit) {
+fun GoalHeader(icon: ImageVector, title: String, done: Boolean = false, onEdit: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(34.dp).clip(CircleShape).background(AppColors.AccentSoft), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
@@ -66,7 +66,13 @@ fun GoalHeader(icon: ImageVector, title: String, onEdit: () -> Unit) {
         if (LocalStatsView.current == null) Box(
             Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Edit, pressedScale = 0.88f, onClick = onEdit).fieldSurface(CircleShape),
             contentAlignment = Alignment.Center,
-        ) { Icon(AppIcons.Pencil, tr("Изменить"), tint = AppColors.Muted, modifier = Modifier.size(16.dp)) }
+        ) {
+            Morph(done, contentAlignment = Alignment.Center) { ok ->
+                if (ok) Box(Modifier.size(28.dp).clip(CircleShape).background(AppColors.Good), contentAlignment = Alignment.Center) {
+                    Icon(AppIcons.Check, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                } else Icon(AppIcons.Pencil, tr("Изменить"), tint = AppColors.Muted, modifier = Modifier.size(16.dp))
+            }
+        }
     }
 }
 
@@ -128,7 +134,7 @@ fun WeekGoalBars(perDay: Map<LocalDate, DayEntry>, today: LocalDate, goal: Int, 
 }
 
 @Composable
-fun YearShelf(finished: Int, goal: Int, inPages: Boolean, bookIds: List<String>) {
+fun YearShelf(finished: Int, goal: Int, inPages: Boolean, bookIds: List<String>, glow: () -> Float = { 1f }) {
     val perSlot = !inPages && goal <= 30
     val slots = if (perSlot) goal else 10
     val filled = if (perSlot) finished.coerceAtMost(slots).toFloat() else (finished.toFloat() / goal * 10f).coerceIn(0f, 10f)
@@ -143,7 +149,7 @@ fun YearShelf(finished: Int, goal: Int, inPages: Boolean, bookIds: List<String>)
                         Box(Modifier.weight(1f)) {
                             if (i < slots) {
                                 val part = (filled - i).coerceIn(0f, 1f)
-                                ShelfSlot(i, part, if (perSlot && part >= 1f) bookIds.getOrNull(i) else null)
+                                ShelfSlot(i, part, if (perSlot && part >= 1f) bookIds.getOrNull(i) else null, if (perSlot && i == finished - 1) glow else null)
                             }
                         }
                     }
@@ -155,7 +161,7 @@ fun YearShelf(finished: Int, goal: Int, inPages: Boolean, bookIds: List<String>)
 }
 
 @Composable
-private fun ShelfSlot(index: Int, part: Float, bookId: String?) {
+private fun ShelfSlot(index: Int, part: Float, bookId: String?, glow: (() -> Float)? = null) {
     val appear = remember { Animatable(if (Motion.enabled) 0f else 1f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, Motion.tween(460, 140 + index * 45, GrowEasing)) }
     val shape = appCorner(4)
@@ -165,6 +171,7 @@ private fun ShelfSlot(index: Int, part: Float, bookId: String?) {
         Modifier
             .fillMaxWidth()
             .aspectRatio(0.64f)
+            .then(if (glow != null) Modifier.warmBloom(glow).starTwinkle(glow, count = 8, reach = 0.9f) else Modifier)
             .graphicsLayer {
                 val v = appear.value
                 alpha = v.coerceIn(0f, 1f)
@@ -172,7 +179,8 @@ private fun ShelfSlot(index: Int, part: Float, bookId: String?) {
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
             }
             .drawBehind {
-                if (part < 1f) {
+                val g = glow?.invoke() ?: 1f
+                if (part < 1f || (g > 0f && g < 0.45f)) {
                     val w = 1.dp.toPx()
                     drawRoundRect(
                         line,
@@ -189,7 +197,18 @@ private fun ShelfSlot(index: Int, part: Float, bookId: String?) {
             },
     ) {
         if (part >= 1f) {
-            Box(Modifier.fillMaxSize().clip(shape).background(accent)) {
+            Box(
+                Modifier.fillMaxSize().graphicsLayer {
+                    val g = glow?.invoke() ?: 1f
+                    if (g < 1f) {
+                        val k = phase(g, 0.3f, 0.65f)
+                        val s = 0.55f + 0.45f * GrowEasing.transform(k)
+                        scaleX = s
+                        scaleY = s
+                        alpha = (k * 1.6f).coerceIn(0f, 1f)
+                    }
+                }.clip(shape).background(accent),
+            ) {
                 if (bookId != null) SlotCover(bookId)
             }
         }
