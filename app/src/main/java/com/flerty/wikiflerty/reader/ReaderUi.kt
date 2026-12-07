@@ -1054,7 +1054,7 @@ fun ReaderOverlay(
                 below <= maxY -> below
                 else -> maxY
             }.coerceIn(minY, maxOf(minY, maxY))
-            val layout = remember(settings.selectionButtons, settings.selectionMore) { settings.selectionLayout() }
+            val layout = remember(settings.selectionButtons, settings.selectionMore) { settings.selectionLayout().let { (m, o) -> m to o.take(SelectionButton.MAX) } }
             val menuY = remember { androidx.compose.animation.core.Animatable(y) }
             val menuFeedback = com.flerty.wikiflerty.ui.LocalFeedback.current
             var placed by remember { mutableStateOf(false) }
@@ -2183,13 +2183,22 @@ private fun TextOptions(
         onCommit = { v -> onSettingsChange { it.copy(lineHeight = v) } },
     )
     StepSlider(
-        label = tr("Поля"),
+        label = tr("Поля по бокам"),
         icon = AppIcons.Margins,
         value = settings.margins,
         range = 0.0..3.0,
         step = 0.25,
         format = { String.format(Locale.US, "%.2f", it) },
         onCommit = { v -> onSettingsChange { it.copy(margins = v) } },
+    )
+    StepSlider(
+        label = tr("Поля сверху и снизу"),
+        icon = AppIcons.Margins,
+        value = settings.marginsV,
+        range = 0.0..3.0,
+        step = 0.25,
+        format = { String.format(Locale.US, "%.2f", it) },
+        onCommit = { v -> onSettingsChange { it.copy(marginsV = v) } },
     )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2557,11 +2566,19 @@ private fun SelectionOptions(settings: ReaderSettings, onSettingsChange: ((Reade
             onMove = { b -> onSettingsChange { s -> val (m, o) = s.selectionLayout(); s.withSelection(m - b, listOf(b) + o) } },
         )
     }
-    Group(tr("Под «⋯»"), icon = AppIcons.More) {
-        SelectionButtonList(more, settings.markerColor, toMain = true, canMove = main.size < SelectionButton.MAX,
+    Group(tr("Под «⋯» · {0}/{1}", more.size.coerceAtMost(SelectionButton.MAX), SelectionButton.MAX), icon = AppIcons.More) {
+        SelectionButtonList(more.take(SelectionButton.MAX), settings.markerColor, toMain = true, canMove = main.size < SelectionButton.MAX,
             onUp = { b -> onSettingsChange { s -> val (m, o) = s.selectionLayout(); s.withSelection(m, o.moveUp(b)) } },
             onMove = { b -> onSettingsChange { s -> val (m, o) = s.selectionLayout(); if (m.size >= SelectionButton.MAX) s else s.withSelection(m + b, o - b) } },
         )
+    }
+    com.flerty.wikiflerty.ui.Appear(more.size > SelectionButton.MAX) {
+        Group(tr("Скрыто"), icon = AppIcons.EyeOff) {
+            SelectionButtonList(more.drop(SelectionButton.MAX), settings.markerColor, toMain = true, canMove = main.size < SelectionButton.MAX,
+                onUp = { b -> onSettingsChange { s -> val (m, o) = s.selectionLayout(); s.withSelection(m, o.moveUp(b)) } },
+                onMove = { b -> onSettingsChange { s -> val (m, o) = s.selectionLayout(); if (m.size >= SelectionButton.MAX) s else s.withSelection(m + b, o - b) } },
+            )
+        }
     }
     PickerRow(
         label = tr("Перевод на"),
@@ -2765,6 +2782,7 @@ internal fun GestureOptions(settings: ReaderSettings, onSettingsChange: ((Reader
     SwitchRow(tr("Левый край тоже вперёд"), settings.leftTapForward, enabled = settings.edgeTaps, icon = AppIcons.Forward) { v ->
         onSettingsChange { it.copy(leftTapForward = v) }
     }
+    SwitchRow(tr("Яркость свайпом слева"), settings.brightnessSwipe, icon = AppIcons.Sun) { v -> onSettingsChange { it.copy(brightnessSwipe = v) } }
 }
 
 @Composable

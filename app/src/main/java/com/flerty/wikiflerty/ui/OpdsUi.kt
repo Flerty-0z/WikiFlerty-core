@@ -298,7 +298,7 @@ private fun FeedPage(catalog: OpdsCatalog, url: String, onOpenBook: (Book) -> Un
             .onFailure { error = it.message }
         searching = false
     }
-    val list = found?.entries ?: (feed?.entries.orEmpty() + extra)
+    val list = (found?.entries ?: (feed?.entries.orEmpty() + extra)).distinctBy { it.id + it.title }
     val listState = rememberLazyListState()
     LazyColumn(
         state = listState,
@@ -334,7 +334,7 @@ private fun FeedPage(catalog: OpdsCatalog, url: String, onOpenBook: (Book) -> Un
             }
         }
         if (!searching) {
-            items(remember(list) { list.distinctBy { it.id + it.title } }, key = { "e:" + it.id + it.title }) { entry ->
+            items(list, key = { "e:" + it.id + it.title }) { entry ->
                 Box(Modifier.animateItem()) {
                     if (entry.isBook) {
                         BookEntryRow(entry, app.opds.downloaded(entry.id) != null) { picked = entry }

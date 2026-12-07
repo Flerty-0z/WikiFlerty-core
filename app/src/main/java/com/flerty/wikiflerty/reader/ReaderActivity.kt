@@ -4164,6 +4164,77 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
+    private var brightState = 0
+    private var brightX0 = 0f
+    private var brightY0 = 0f
+    private var brightFrom = 0.5f
+    private var brightValue = 0.5f
+
+    private fun brightnessGesture(ev: android.view.MotionEvent): Boolean {
+        val s = settings
+        when (ev.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                brightState = 0
+                if (!s.brightnessSwipe || s.scroll || ui.sheet != null || ui.selection != null || ui.panelsVisible || overPanels(ev)) return false
+                val area = areaOrigin()
+                val edge = 28f * resources.displayMetrics.density
+                val x = ev.rawX - area[0]
+                val y = ev.rawY - area[1]
+                if (x < 0f || x > edge || y < 0f || y > bookArea.height) return false
+                brightState = 1
+                brightX0 = ev.rawX
+                brightY0 = ev.rawY
+                return false
+            }
+            android.view.MotionEvent.ACTION_POINTER_DOWN -> {
+                if (brightState == 1) brightState = 0
+                return brightState == 2
+            }
+            android.view.MotionEvent.ACTION_MOVE -> {
+                if (brightState == 1) {
+                    val slop = android.view.ViewConfiguration.get(this).scaledTouchSlop * 1.5f
+                    val dx = ev.rawX - brightX0
+                    val dy = ev.rawY - brightY0
+                    if (kotlin.math.abs(dy) > slop && kotlin.math.abs(dy) > kotlin.math.abs(dx) * 1.6f) {
+                        brightState = 2
+                        brightFrom = if (s.brightness < 0) 0.5f else s.brightness.toFloat()
+                        brightY0 = ev.rawY
+                        brightValue = brightFrom
+                        val cancel = android.view.MotionEvent.obtain(ev).apply { action = android.view.MotionEvent.ACTION_CANCEL }
+                        super.dispatchTouchEvent(cancel)
+                        cancel.recycle()
+                        swipeVelocity?.recycle()
+                        swipeVelocity = null
+                        swipeState = SwipeState.Ignored
+                        ui.brightnessHint = (brightValue * 100).roundToInt()
+                    } else if (kotlin.math.abs(dx) > slop) {
+                        brightState = 0
+                    }
+                }
+                if (brightState == 2) {
+                    val span = (bookArea.height * 0.8f).coerceAtLeast(1f)
+                    brightValue = (brightFrom - (ev.rawY - brightY0) / span).coerceIn(0.03f, 1f)
+                    ui.brightnessHint = (brightValue * 100).roundToInt()
+                    setWindowBrightness(brightValue.toDouble())
+                    return true
+                }
+                return false
+            }
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                val active = brightState == 2
+                brightState = 0
+                if (active) {
+                    ui.brightnessHint = null
+                    val v = brightValue.toDouble()
+                    app.readerSettings.update { it.copy(brightness = v) }
+                    return true
+                }
+                return false
+            }
+        }
+        return brightState == 2
+    }
+
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         if (!::curl.isInitialized) return super.dispatchTouchEvent(ev)
         if (::pageZoom.isInitialized) {
@@ -4185,6 +4256,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 return true
             }
         }
+        if (brightnessGesture(ev)) return true
         when (ev.actionMasked) {
             android.view.MotionEvent.ACTION_DOWN -> {
                 swipeVelocity?.recycle()
@@ -4593,8 +4665,9 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val density = resources.displayMetrics.density
         val params = bookArea.layoutParams as ViewGroup.MarginLayoutParams
         val bars = if (s.fullscreen) Insets.NONE else systemBars
-        val top = bars.top + (20 * density).toInt()
-        val bottom = bars.bottom + ((if (s.showFlag) 22 + 24 * s.flagSize.coerceIn(0.8, 1.0) else 18.0) * density).toInt()
+        val k = s.marginsV.coerceIn(0.0, 3.0)
+        val top = bars.top + (20 * k * density).toInt()
+        val bottom = bars.bottom + ((if (s.showFlag) 4 + 24 * s.flagSize.coerceIn(0.8, 1.0) + 18 * k else 18 * k) * density).toInt()
         if (params.topMargin != top || params.bottomMargin != bottom) {
             params.topMargin = top
             params.bottomMargin = bottom
@@ -4610,6 +4683,15 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val s = settings
+        val page = when (event.keyCode) {
+            KeyEvent.KEYCODE_PAGE_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_NAVIGATE_NEXT -> 1
+            KeyEvent.KEYCODE_PAGE_UP, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_NAVIGATE_PREVIOUS -> -1
+            else -> 0
+        }
+        if (page != 0 && ::navigator.isInitialized && mySession == null && ui.sheet == null && ui.selection == null && !ui.panelsVisible) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) manualTurn(forward = page > 0)
+            return true
+        }
         if (s.volumeKeys && ::navigator.isInitialized && mySession == null &&
             (event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || event.keyCode == KeyEvent.KEYCODE_VOLUME_UP)
         ) {
@@ -4705,6 +4787,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             bookArea.postDelayed(blankWatch, 1000)
         }
         visible = true
+        com.flerty.wikiflerty.tts.ReadAloud.readerVisible = true
         lastActivity = SystemClock.elapsedRealtime()
         profileTicker?.cancel()
         profileTicker = lifecycleScope.launch {
@@ -4813,6 +4896,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
         trackReading()
         visible = false
+        com.flerty.wikiflerty.tts.ReadAloud.readerVisible = false
         app.appScope.launch(Dispatchers.IO) {
             app.stats.save()
             if (isFinishing) app.autoBackup.runIfDue()

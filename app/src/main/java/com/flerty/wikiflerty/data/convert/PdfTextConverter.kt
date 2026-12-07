@@ -66,7 +66,7 @@ object PdfTextConverter {
         ready = true
     }
 
-    const val VERSION = 2
+    const val VERSION = 3
 
     private class Stripper : PDFTextStripper() {
         init {
@@ -171,7 +171,7 @@ object PdfTextConverter {
             val writer = StringWriter()
             Stripper().writeText(doc, writer)
             val raw = writer.toString().split(PAGE).drop(1)
-            val pagesText = List(count) { i -> raw.getOrNull(i).orEmpty().replace("\r", "").replace(Regex("(\\p{L})\u00AD\\s*\\n"), "$1-\n").replace("\u00AD", "") }
+            val pagesText = List(count) { i -> privateDigits(raw.getOrNull(i).orEmpty()).replace("\r", "").replace(Regex("(\\p{L})\u00AD\\s*\\n"), "$1-\n").replace("\u00AD", "") }
             val totalChars = pagesText.sumOf { t -> t.replace(markerRegex, "").count { it.isLetterOrDigit() } }
             if (totalChars < count * 60 && totalChars < 4000) return null
 
@@ -208,7 +208,7 @@ object PdfTextConverter {
 
             val emptyPages = pages.indices.filter { i -> pages[i].sumOf { b -> b.sumOf { it.text.length } } < 12 }.toSet()
             val images = renderImages(source, emptyPages.take(60))
-            val figures = runCatching { pageFigures(doc, images.keys) }.getOrDefault(emptyMap())
+            val figures = runCatching { pageFigures(doc, source, images.keys) }.getOrDefault(emptyMap())
 
             val items = mutableListOf<Item>()
             for (p in 0 until count) {
@@ -470,41 +470,145 @@ object PdfTextConverter {
         return cont * 10 >= (lines.size - 1) * 6
     }
 
-    private fun pageFigures(doc: PDDocument, skip: Set<Int>): Map<Int, List<ByteArray>> {
+    private class Spot(val image: com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject, val left: Float, val bottom: Float, val right: Float, val top: Float)
+
+    private class Spots : com.tom_roush.pdfbox.contentstream.PDFStreamEngine() {
+        val found = ArrayList<Spot>()
+
+        init {
+            addOperator(com.tom_roush.pdfbox.contentstream.operator.state.Concatenate())
+            addOperator(com.tom_roush.pdfbox.contentstream.operator.DrawObject())
+            addOperator(com.tom_roush.pdfbox.contentstream.operator.state.SetGraphicsStateParameters())
+            addOperator(com.tom_roush.pdfbox.contentstream.operator.state.Save())
+            addOperator(com.tom_roush.pdfbox.contentstream.operator.state.Restore())
+            addOperator(com.tom_roush.pdfbox.contentstream.operator.state.SetMatrix())
+        }
+
+        override fun processOperator(operator: com.tom_roush.pdfbox.contentstream.operator.Operator, operands: MutableList<com.tom_roush.pdfbox.cos.COSBase>) {
+            if (operator.name == "Do" && found.size < 12) {
+                val name = operands.firstOrNull() as? com.tom_roush.pdfbox.cos.COSName
+                val x = name?.let { runCatching { resources?.getXObject(it) }.getOrNull() }
+                if (x is com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject) {
+                    val m = graphicsState.currentTransformationMatrix
+                    val xs = floatArrayOf(m.translateX, m.translateX + m.scaleX, m.translateX + m.shearX, m.translateX + m.scaleX + m.shearX)
+                    val ys = floatArrayOf(m.translateY, m.translateY + m.shearY, m.translateY + m.scaleY, m.translateY + m.shearY + m.scaleY)
+                    found += Spot(x, xs.min(), ys.min(), xs.max(), ys.max())
+                    return
+                }
+            }
+            super.processOperator(operator, operands)
+        }
+    }
+
+    private fun pageFigures(doc: PDDocument, source: File, skip: Set<Int>): Map<Int, List<ByteArray>> {
         val out = HashMap<Int, List<ByteArray>>()
         var budget = 150
         var bytesLeft = 40L * 1024 * 1024
-        for (p in 0 until doc.numberOfPages) {
-            if (budget <= 0 || bytesLeft <= 0) break
-            if (p in skip) continue
-            val res = runCatching { doc.getPage(p).resources }.getOrNull() ?: continue
-            val list = ArrayList<ByteArray>()
-            for (name in runCatching { res.xObjectNames.toList() }.getOrDefault(emptyList())) {
-                if (list.size >= 4) break
-                val x = runCatching { res.getXObject(name) }.getOrNull() as? com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject ?: continue
-                if (x.width < 220 || x.height < 160 || x.width.toLong() * x.height > 25_000_000L) continue
-                val bmp = runCatching { x.image }.getOrNull() ?: continue
-                try {
-                    val scale = minOf(1f, 1200f / maxOf(bmp.width, bmp.height))
-                    val sized = if (scale < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt().coerceAtLeast(1), (bmp.height * scale).toInt().coerceAtLeast(1), true) else bmp
-                    val flat = Bitmap.createBitmap(sized.width, sized.height, Bitmap.Config.ARGB_8888)
-                    android.graphics.Canvas(flat).apply { drawColor(Color.WHITE); drawBitmap(sized, 0f, 0f, null) }
-                    if (sized !== bmp) sized.recycle()
-                    val bytes = ByteArrayOutputStream().use { s ->
-                        flat.compress(Bitmap.CompressFormat.JPEG, 80, s)
-                        s.toByteArray()
-                    }
-                    flat.recycle()
+        val fd = runCatching { ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY) }.getOrNull()
+        val renderer = fd?.let { runCatching { PdfRenderer(it) }.getOrNull() }
+        try {
+            for (p in 0 until doc.numberOfPages) {
+                if (budget <= 0 || bytesLeft <= 0) break
+                if (p in skip) continue
+                val page = runCatching { doc.getPage(p) }.getOrNull() ?: continue
+                val box = page.cropBox ?: page.mediaBox
+                val pageArea = (box.width * box.height).coerceAtLeast(1f)
+                val spots = runCatching { Spots().also { it.processPage(page) }.found }.getOrDefault(emptyList())
+                val list = ArrayList<ByteArray>()
+                val seen = HashSet<Any>()
+                for (spot in spots) {
+                    if (list.size >= 4) break
+                    val x = spot.image
+                    if (!seen.add(x.cosObject)) continue
+                    val w = spot.right - spot.left
+                    val h = spot.top - spot.bottom
+                    if (w < 60f || h < 45f || w * h > pageArea * 0.86f) continue
+                    if (x.width < 160 || x.height < 120) continue
+                    val bytes = decoded(x) ?: renderer?.let { region(it, p, page.rotation, box, spot) } ?: continue
                     list += bytes
                     budget--
                     bytesLeft -= bytes.size
-                } finally {
-                    bmp.recycle()
                 }
+                if (list.isNotEmpty()) out[p] = list
             }
-            if (list.isNotEmpty()) out[p] = list
+        } finally {
+            runCatching { renderer?.close() }
+            runCatching { fd?.close() }
         }
         return out
+    }
+
+    private fun decoded(x: com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject): ByteArray? {
+        if (x.width.toLong() * x.height > 25_000_000L) return null
+        val bmp = runCatching { x.image }.getOrNull() ?: return null
+        return try {
+            val scale = minOf(1f, 1200f / maxOf(bmp.width, bmp.height))
+            val sized = if (scale < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt().coerceAtLeast(1), (bmp.height * scale).toInt().coerceAtLeast(1), true) else bmp
+            val flat = Bitmap.createBitmap(sized.width, sized.height, Bitmap.Config.ARGB_8888)
+            android.graphics.Canvas(flat).apply { drawColor(Color.WHITE); drawBitmap(sized, 0f, 0f, null) }
+            if (sized !== bmp) sized.recycle()
+            val bytes = ByteArrayOutputStream().use { s ->
+                flat.compress(Bitmap.CompressFormat.JPEG, 80, s)
+                s.toByteArray()
+            }
+            flat.recycle()
+            bytes
+        } catch (e: Throwable) {
+            null
+        } finally {
+            bmp.recycle()
+        }
+    }
+
+    private fun region(renderer: PdfRenderer, index: Int, rotation: Int, box: com.tom_roush.pdfbox.pdmodel.common.PDRectangle, spot: Spot): ByteArray? {
+        if (index >= renderer.pageCount || rotation % 360 != 0) return null
+        return runCatching {
+            val page = renderer.openPage(index)
+            try {
+                val left = (spot.left - box.lowerLeftX).coerceIn(0f, box.width)
+                val right = (spot.right - box.lowerLeftX).coerceIn(0f, box.width)
+                val top = (box.upperRightY - spot.top).coerceIn(0f, box.height)
+                val bottom = (box.upperRightY - spot.bottom).coerceIn(0f, box.height)
+                val w = right - left
+                val h = bottom - top
+                if (w < 20f || h < 20f) return@runCatching null
+                val k = page.width / box.width.coerceAtLeast(1f)
+                val s = minOf(1200f / maxOf(w, h), 4f) * k
+                val bw = (w * s).toInt().coerceIn(1, 1600)
+                val bh = (h * s).toInt().coerceIn(1, 1600)
+                val bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+                bmp.eraseColor(Color.WHITE)
+                val m = android.graphics.Matrix()
+                m.postScale(s, s)
+                m.postTranslate(-left * s, -top * s)
+                page.render(bmp, null, m, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                val bytes = ByteArrayOutputStream().use { o ->
+                    bmp.compress(Bitmap.CompressFormat.JPEG, 82, o)
+                    o.toByteArray()
+                }
+                bmp.recycle()
+                bytes
+            } finally {
+                page.close()
+            }
+        }.getOrNull()
+    }
+
+    private fun privateDigits(text: String): String {
+        if (text.none { it in '\uE000'..'\uF8FF' }) return text
+        val out = StringBuilder(text.length)
+        for (c in text) {
+            out.append(
+                when (c) {
+                    in '\uF730'..'\uF739' -> '0' + (c - '\uF730')
+                    '\uF6DC' -> '1'
+                    '\uF639' -> '0'
+                    in '\uF63A'..'\uF641' -> '2' + (c - '\uF63A')
+                    else -> c
+                },
+            )
+        }
+        return out.toString()
     }
 
     private fun joinProse(lines: List<String>): String {

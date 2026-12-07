@@ -68,6 +68,13 @@ class ReadAloud(private val app: App) : TtsNavigator.Listener {
         if (starting) return
         starting = true
         stop()
+        if (settings.dual && settings.dualMode == "replace") {
+            val cache = com.flerty.wikiflerty.reader.DualCache(app, bookId)
+            val lang = settings.translateTo
+            TtsTranslation.set(lang) { href -> cache.load(href, lang) }
+        } else {
+            TtsTranslation.set(null, null)
+        }
         runCatching { if (app.audio.state.value.playing) app.audio.pause() }
         scope.launch {
             try {
@@ -304,7 +311,18 @@ class ReadAloud(private val app: App) : TtsNavigator.Listener {
             }
             launch {
                 var last = 0L
+                var lastPage = -1
                 navigator.currentLocator.collect { locator ->
+                    val total = app.library.books.value.firstOrNull { it.id == bookId }?.positions ?: 0
+                    val progress = locator.locations.totalProgression
+                    if (total > 0 && progress != null) {
+                        val page = (progress * total).toInt()
+                        if (lastPage >= 0 && page > lastPage && !readerVisible) {
+                            val key = app.library.books.value.firstOrNull { it.id == bookId }?.statsKey ?: bookId
+                            app.stats.add(key, 0L, (page - lastPage).coerceAtMost(20))
+                        }
+                        lastPage = page
+                    }
                     val now = System.currentTimeMillis()
                     if (now - last > 3_000) {
                         last = now
@@ -672,6 +690,9 @@ class ReadAloud(private val app: App) : TtsNavigator.Listener {
     }
 
     companion object {
+        @Volatile
+        var readerVisible = false
+
         @Volatile var trace: ((String) -> Unit)? = null
         fun preferences(s: ReaderSettings): AndroidTtsPreferences {
             val voiceLanguage = s.ttsVoiceLanguage.takeIf { s.ttsVoice.isNotBlank() && it.isNotBlank() }?.let { Language(it) }

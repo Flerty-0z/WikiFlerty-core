@@ -1159,9 +1159,11 @@ class PdfReaderActivity : ComponentActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val volume = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
-        if (volume && app.readerSettings.settings.value.volumeKeys && ::state.isInitialized && state.doc != null && state.sheet == null) {
-            if (event.action == KeyEvent.ACTION_DOWN) {
-                val delta = if (event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) 1 else -1
+        val next = event.keyCode in setOf(KeyEvent.KEYCODE_PAGE_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_NAVIGATE_NEXT)
+        val prev = event.keyCode in setOf(KeyEvent.KEYCODE_PAGE_UP, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_NAVIGATE_PREVIOUS)
+        if (((volume && app.readerSettings.settings.value.volumeKeys) || next || prev) && ::state.isInitialized && state.doc != null && state.sheet == null) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                val delta = if (event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || next) 1 else -1
                 val count = state.doc?.count ?: 0
                 state.jump = (state.page + delta).coerceIn(0, (count - 1).coerceAtLeast(0))
             }
@@ -1469,7 +1471,7 @@ private fun PdfReaderScreen(host: PdfReaderActivity, state: PdfUiState) {
                     val (m, o) = settings.selectionLayout()
                     val main = m.filter { it in supported }
                     val more = (o.filter { it in supported } + supported.filter { it !in m && it !in o }).distinct()
-                    main to more
+                    main to more.take(SelectionButton.MAX)
                 }
                 SelectionMenu(
                     markerColor = settings.markerColor,

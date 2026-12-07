@@ -121,6 +121,7 @@ data class ReaderSettings(
     val fontSize: Double = 1.0,
     val lineHeight: Double = 1.5,
     val margins: Double = 1.0,
+    val marginsV: Double = 1.0,
     val bold: Boolean = false,
     val bionic: Boolean = false,
     val dual: Boolean = false,
@@ -225,6 +226,7 @@ data class ReaderSettings(
         put("fontSize", fontSize)
         put("lineHeight", lineHeight)
         put("margins", margins)
+        put("marginsV", marginsV)
         put("bold", bold)
         put("bionic", bionic)
         put("dual", dual)
@@ -306,6 +308,7 @@ data class ReaderSettings(
                 fontSize = json.optDouble("fontSize", d.fontSize).coerceIn(0.5, 2.5),
                 lineHeight = json.optDouble("lineHeight", d.lineHeight).coerceIn(1.0, 2.0),
                 margins = json.optDouble("margins", d.margins).coerceIn(0.0, 4.0),
+                marginsV = json.optDouble("marginsV", d.marginsV).coerceIn(0.0, 3.0),
                 bold = json.optBoolean("bold", d.bold),
                 bionic = json.optBoolean("bionic", d.bionic),
                 dual = json.optBoolean("dual", d.dual),

@@ -11,11 +11,53 @@ import org.readium.r2.shared.util.mediatype.MediaType
 import org.readium.r2.shared.util.resource.InMemoryResource
 import org.readium.r2.shared.util.resource.Resource
 
+object TtsTranslation {
+    @Volatile var language: String? = null
+    @Volatile var lookup: (suspend (String) -> Map<String, String>)? = null
+
+    fun set(language: String?, lookup: (suspend (String) -> Map<String, String>)?) {
+        this.language = language
+        this.lookup = lookup
+    }
+}
+
+@OptIn(ExperimentalReadiumApi::class)
+private class TranslatedIterator(private val inner: Content.Iterator, private val map: Map<String, String>, private val language: String) : Content.Iterator {
+    override suspend fun hasNext() = inner.hasNext()
+    override fun next(): Content.Element = swap(inner.next())
+    override suspend fun hasPrevious() = inner.hasPrevious()
+    override fun previous(): Content.Element = swap(inner.previous())
+
+    private fun swap(e: Content.Element): Content.Element {
+        if (e !is Content.TextElement) return e
+        val text = e.text ?: return e
+        val tr = map[com.flerty.wikiflerty.reader.DualCache.key(text.take(2400))]?.takeIf { it.isNotBlank() } ?: return e
+        val at = e.locator.copy(text = Locator.Text(highlight = tr))
+        val lang = Content.Attribute(Content.AttributeKey.LANGUAGE, org.readium.r2.shared.util.Language(language))
+        return Content.TextElement(locator = at, role = e.role, segments = listOf(Content.TextElement.Segment(at, tr, listOf(lang))), attributes = e.attributes.filter { it.key != Content.AttributeKey.LANGUAGE } + lang)
+    }
+}
+
 @OptIn(ExperimentalReadiumApi::class)
 object SafeContent : ResourceContentIteratorFactory {
     @Volatile var lastIssue: String? = null
 
     override suspend fun create(
+        manifest: Manifest,
+        servicesHolder: PublicationServicesHolder,
+        readingOrderIndex: Int,
+        resource: Resource,
+        mediaType: MediaType,
+        locator: Locator,
+    ): Content.Iterator? {
+        val base = createBase(manifest, servicesHolder, readingOrderIndex, resource, mediaType, locator) ?: return null
+        val lookup = TtsTranslation.lookup ?: return base
+        val language = TtsTranslation.language ?: return base
+        val map = runCatching { lookup(locator.href.toString().substringBefore('#')) }.getOrNull().orEmpty()
+        return if (map.isEmpty()) base else TranslatedIterator(base, map, language)
+    }
+
+    private suspend fun createBase(
         manifest: Manifest,
         servicesHolder: PublicationServicesHolder,
         readingOrderIndex: Int,
