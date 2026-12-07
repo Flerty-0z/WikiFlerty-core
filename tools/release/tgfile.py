@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import time
 import urllib.parse
 import urllib.request
 
@@ -15,11 +16,25 @@ os.makedirs(out, exist_ok=True)
 
 def call(method, params):
     req = urllib.request.Request(api + method, data=urllib.parse.urlencode(params).encode())
-    try:
-        with urllib.request.urlopen(req, timeout=120) as r:
-            return json.loads(r.read())
-    except urllib.error.HTTPError as e:
-        return json.loads(e.read() or b"{}")
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return json.loads(e.read() or b"{}")
+        except OSError:
+            time.sleep(3 + attempt * 3)
+    return {}
+
+
+def fetch(url):
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(url, timeout=300) as d:
+                return d.read()
+        except OSError:
+            time.sleep(3 + attempt * 3)
+    return None
 
 
 for mid in ids:
@@ -36,9 +51,10 @@ for mid in ids:
         meta["size"] = f.get("file_size")
         g = call("getFile", {"file_id": f["file_id"]})
         if g.get("ok"):
-            with urllib.request.urlopen(f"https://api.telegram.org/file/bot{token}/{g['result']['file_path']}", timeout=300) as d:
-                open(os.path.join(out, f"{mid}_" + os.path.basename(meta["name"])), "wb").write(d.read())
-            meta["got"] = True
+            data = fetch(f"https://api.telegram.org/file/bot{token}/{g['result']['file_path']}")
+            if data is not None:
+                open(os.path.join(out, f"{mid}_" + os.path.basename(meta["name"])), "wb").write(data)
+            meta["got"] = data is not None
         else:
             meta["got"] = False
     json.dump(meta, open(os.path.join(out, f"{mid}.json"), "w"), ensure_ascii=False)
