@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
@@ -214,11 +215,11 @@ fun Modifier.waveShine(progress: () -> Float, second: Color, corner: Dp): Modifi
     }
 }
 
-fun Modifier.risingDrops(progress: () -> Float, target: (Size) -> Offset, color: Color = CelebrateSky, count: Int = 36): Modifier = drawWithContent {
+fun Modifier.risingDrops(progress: () -> Float, target: DrawScope.(Size) -> Offset, color: Color = CelebrateSky, count: Int = 36): Modifier = drawWithContent {
     drawContent()
     val p = progress()
     if (p <= 0f || p >= 1f) return@drawWithContent
-    val t = target(size)
+    val t = target(this, size)
     for (i in 0 until count) {
         val start = hash(i, 5) * 0.5f
         val q = phase(p, start, start + 0.38f)
@@ -245,7 +246,7 @@ fun Modifier.penWrite(progress: () -> Float, ink: Color, nib: Color = CelebrateG
     val show = phase(p, 0.62f, 0.9f)
     if (show > 0f) {
         val lift = (1f - easeOut(show)) * 18.dp.toPx()
-        androidx.compose.ui.graphics.drawscope.translate(0f, lift) { this@drawWithContent.drawContent() }
+        translate(0f, lift) { this@drawWithContent.drawContent() }
     }
     val w = phase(p, 0f, 0.6f)
     val fadeLine = 1f - phase(p, 0.7f, 0.95f)
