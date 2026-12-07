@@ -4832,6 +4832,13 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     loaded = now
                     app.clubs.load(club, p)
                     syncClubNotes(club)
+                    com.flerty.wikiflerty.ui.ClubNav.pendingNote?.let { id ->
+                        com.flerty.wikiflerty.ui.ClubNav.pendingNote = null
+                        if (ui.sheet == null) {
+                            ClubReaderNav.note = id
+                            ui.sheet = ReaderSheet.ClubNote
+                        }
+                    }
                 }
                 kotlinx.coroutines.delay(4_000)
             }

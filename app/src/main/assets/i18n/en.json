@@ -3028,5 +3028,9 @@
 "Кнопку можно поставить в нижнюю панель читалки: Опции → Панель → ИИ в панели": "Add the button to the reader bottom panel: Options → Panel → AI on the panel",
 "Перенос из ReadEra": "Import from ReadEra",
 "Понимает копии новых версий ReadEra, а коллекции переезжают как полки": "Reads backups from new ReadEra versions, and collections become shelves",
-"Расстановка предметов": "Arrange items"
+"Расстановка предметов": "Arrange items",
+"Под «⋯» · {0}/{1}": "Under «⋯» · {0}/{1}",
+"Поля по бокам": "Side margins",
+"Поля сверху и снизу": "Top and bottom margins",
+"Скрыто": "Hidden"
 }

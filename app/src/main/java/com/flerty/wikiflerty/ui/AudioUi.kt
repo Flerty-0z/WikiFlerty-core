@@ -473,9 +473,6 @@ private fun AudioMain(book: Audiobook, open: (AudioPanel) -> Unit) {
                 }
             }
             item { FrameTool(AppIcons.Toc, tr("Главы"), null) { open(AudioPanel.Chapters) } }
-            if (book.bookId != null && app.audioSync.has(book.id)) {
-                item { FrameTool(AppIcons.Book, tr("Текст"), null, sound = FeedbackSound.Read) { AudioNav.openText = book.id } }
-            }
             item { FrameTool(AppIcons.Link, tr("Книга"), null, active = book.bookId != null) { open(AudioPanel.Link) } }
             if (app.account.available) {
                 item {
@@ -1193,9 +1190,27 @@ private fun AudioSyncCard(book: Audiobook) {
                     AppIcons.Info,
                 )
             }
-            AppButton(if (has) tr("Сопоставить заново") else tr("Сопоставить с текстом"), primary = !has, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Go) {
-                if (has) app.audioSync.clear(book.id)
-                app.audioSync.start(book.id)
+            if (done && book.bookId != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(44.dp)
+                            .liveClick(appCorner(12), sound = FeedbackSound.Go, pressedScale = 0.9f) {
+                                app.audioSync.clear(book.id)
+                                app.audioSync.start(book.id)
+                            }
+                            .fieldSurface(appCorner(12))
+                            .border(1.dp, AppColors.PanelBorder, appCorner(12)),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(AppIcons.Rotate, tr("Сопоставить заново"), tint = AppColors.Muted, modifier = Modifier.size(19.dp)) }
+                    AppButton(tr("Открыть в книге"), primary = true, modifier = Modifier.weight(1f), labeled = true, sound = FeedbackSound.Read) {
+                        AudioNav.openText = book.id
+                    }
+                }
+            } else {
+                AppButton(if (has) tr("Сопоставить заново") else tr("Сопоставить с текстом"), primary = !has, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Go) {
+                    if (has) app.audioSync.clear(book.id)
+                    app.audioSync.start(book.id)
+                }
             }
         }
     }

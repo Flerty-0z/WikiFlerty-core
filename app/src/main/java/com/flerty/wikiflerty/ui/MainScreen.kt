@@ -178,6 +178,14 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
     LaunchedEffect(Unit) {
         libraryViewModel.messages.collect { snackbar.showSnackbar(it) }
     }
+    LaunchedEffect(ClubNav.openNote) {
+        val (club, note) = ClubNav.openNote ?: return@LaunchedEffect
+        ClubNav.openNote = null
+        val book = app.clubs.bookFor(club.id, club.book, club.title, club.author) ?: return@LaunchedEffect
+        val at = runCatching { org.readium.r2.shared.publication.Locator.fromJSON(org.json.JSONObject(note.loc)) }.getOrNull()
+        ClubNav.pendingNote = note.id
+        libraryViewModel.open(book, at)
+    }
     LaunchedEffect(AudioNav.openText) {
         val id = AudioNav.openText ?: return@LaunchedEffect
         AudioNav.openText = null

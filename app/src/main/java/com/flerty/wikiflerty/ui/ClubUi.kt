@@ -54,6 +54,8 @@ import kotlin.math.roundToInt
 object ClubNav {
     var pendingTitle by mutableStateOf<String?>(null)
     var autoOpen by mutableStateOf(false)
+    var openNote by mutableStateOf<Pair<com.flerty.wikiflerty.sync.Clubs.Club, com.flerty.wikiflerty.sync.Clubs.Note>?>(null)
+    var pendingNote: Long? = null
 }
 
 private val Palette = listOf(0xFF6E8EFF, 0xFFE0475F, 0xFF3E9E66, 0xFFD9922B, 0xFF7653E0, 0xFF1FA392, 0xFFD45A93, 0xFF2F6FD6)
@@ -503,7 +505,7 @@ private fun ClubFeed(cl: Clubs.Club, st: Clubs.BookState?, me: String?) {
                     }, item.at)
                     is FeedItem.Nt -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         FeedLine(item.n.from, me, tr("оставил(а) заметку"), item.at)
-                        FeedNote(item.n)
+                        FeedNote(item.n) { ClubNav.openNote = cl to item.n }
                     }
                 }
                 }
@@ -539,12 +541,12 @@ private fun FeedLine(login: String, me: String?, text: String, at: Long) {
 }
 
 @Composable
-private fun FeedNote(n: Clubs.Note) {
+private fun FeedNote(n: Clubs.Note, onOpen: () -> Unit) {
     val shape = appCorner(12)
     var open by remember(n.id) { mutableStateOf(false) }
     var long by remember(n.id) { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(AppColors.Line.copy(alpha = 0.22f)).border(1.dp, AppColors.PanelBorder, shape).padding(10.dp),
+        Modifier.fillMaxWidth().clip(shape).liveClick(shape, sound = FeedbackSound.Read, pressedScale = 0.98f, onClick = onOpen).background(AppColors.Line.copy(alpha = 0.22f)).border(1.dp, AppColors.PanelBorder, shape).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ExpandingText(
