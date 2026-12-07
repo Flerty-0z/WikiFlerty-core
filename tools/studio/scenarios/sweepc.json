@@ -1,0 +1,419 @@
+{
+ "title": "Обход C",
+ "note": "Поиск рывков",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 5000,
+   "mark": "openbook"
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1600,
+   "mark": "panel"
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "options",
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Текст",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "opt_Текст",
+   "exact": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "opt_Текст_scroll"
+  },
+  {
+   "do": "tap",
+   "text": "Листание",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "opt_Листание",
+   "exact": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "opt_Листание_scroll"
+  },
+  {
+   "do": "tap",
+   "text": "Тема",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "opt_Тема",
+   "exact": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "opt_Тема_scroll"
+  },
+  {
+   "do": "tap",
+   "text": "Экран",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "opt_Экран",
+   "exact": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "opt_Экран_scroll"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "optclose"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 5000,
+   "mark": "openbook"
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1600,
+   "mark": "panel"
+  },
+  {
+   "do": "tap",
+   "text": "Главы",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "toc",
+   "desc": true
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "tocclose"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1600,
+   "mark": "panel"
+  },
+  {
+   "do": "tap",
+   "text": "Ещё",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "rmore",
+   "desc": true
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "rmoreclose"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1600,
+   "mark": "panel"
+  },
+  {
+   "do": "tap",
+   "text": "Персонажи",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "heroes",
+   "desc": true
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "heroesclose"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1600,
+   "mark": "panel"
+  },
+  {
+   "do": "tap",
+   "text": "Слушать",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "tts",
+   "desc": true
+  },
+  {
+   "do": "pause",
+   "ms": 2000,
+   "mark": "ttsplay"
+  },
+  {
+   "do": "tap",
+   "text": "Пауза",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "ttspause",
+   "desc": true
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "ttsclose"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 5000,
+   "mark": "openbook"
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1600,
+   "mark": "panel"
+  },
+  {
+   "do": "tap",
+   "text": "Показать таймер",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "rtimer",
+   "desc": true
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "rtimerclose"
+  },
+  {
+   "do": "swipe",
+   "x": 0.85,
+   "y": 0.5,
+   "x2": 0.15,
+   "y2": 0.5,
+   "ms": 300,
+   "after": 1200,
+   "mark": "pageturn"
+  },
+  {
+   "do": "swipe",
+   "x": 0.85,
+   "y": 0.5,
+   "x2": 0.15,
+   "y2": 0.5,
+   "ms": 300,
+   "after": 1200,
+   "mark": "pageturn2"
+  },
+  {
+   "do": "long",
+   "text": "Пугачёв",
+   "timeout": 3000,
+   "after": 1600,
+   "optional": true,
+   "mark": "select"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "selectclose"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Тестовая аудиокнига",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "audio"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "audioscroll"
+  },
+  {
+   "do": "tap",
+   "text": "Скорость",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "aspeed",
+   "desc": true
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "aspeedclose"
+  },
+  {
+   "do": "tap",
+   "text": "Таймер сна",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "asleep",
+   "desc": true
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "asleepclose"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "audioclose"
+  },
+  {
+   "do": "pause",
+   "ms": 1200,
+   "mark": "end"
+  }
+ ]
+}

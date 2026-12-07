@@ -1,0 +1,823 @@
+{
+ "title": "Обход B",
+ "note": "Поиск рывков",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "settings",
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Аккаунт",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "s_acc",
+   "exact": true,
+   "scroll": 4
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_acc_scroll"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_acc_scroll2"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "s_acc_back"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "settings",
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "ИИ-помощник",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "s_ai",
+   "exact": true,
+   "scroll": 4
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_ai_scroll"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_ai_scroll2"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "s_ai_back"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "settings",
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Кастомизация",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "s_custom",
+   "exact": true,
+   "scroll": 4
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_custom_scroll"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_custom_scroll2"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "s_custom_back"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "settings",
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Язык",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "s_lang",
+   "exact": true,
+   "scroll": 4
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_lang_scroll"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_lang_scroll2"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "s_lang_back"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "settings",
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Режим E-Ink",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "s_ink",
+   "exact": true,
+   "scroll": 4
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_ink_scroll"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_ink_scroll2"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "s_ink_back"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "settings",
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Звук и отклик",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "s_sound",
+   "exact": true,
+   "scroll": 4
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_sound_scroll"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_sound_scroll2"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "s_sound_back"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "settings",
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Подсказки",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "s_guide",
+   "exact": true,
+   "scroll": 4
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_guide_scroll"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_guide_scroll2"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "s_guide_back"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "settings",
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Резервная копия",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "s_backup",
+   "exact": true,
+   "scroll": 4
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_backup_scroll"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_backup_scroll2"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "s_backup_back"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "settings",
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "О приложении",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "s_about",
+   "exact": true,
+   "scroll": 4
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_about_scroll"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_about_scroll2"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "s_about_back"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "settings",
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Что нового?",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "s_news",
+   "exact": true,
+   "scroll": 4
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_news_scroll"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "s_news_scroll2"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "s_news_back"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "settings",
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Поиск по настройкам и функциям",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "s_search"
+  },
+  {
+   "do": "type",
+   "text": "шрифт",
+   "after": 2000,
+   "mark": "s_searchtype"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "s_searchback"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "settings",
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Сообщество",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "community"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.36,
+   "ms": 650,
+   "after": 1300,
+   "mark": "comscroll"
+  },
+  {
+   "do": "tap",
+   "text": "Параметры",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "comparams",
+   "scroll": 5
+  },
+  {
+   "do": "tap",
+   "text": "Окна профиля",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "comwindows"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "comwindowsback"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "comparamsclose"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1000,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "settings",
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Сообщество",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "community2"
+  },
+  {
+   "do": "tap",
+   "text": "Общий",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "room",
+   "exact": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.3,
+   "x2": 0.5,
+   "y2": 0.82,
+   "ms": 650,
+   "after": 1300,
+   "mark": "roomscroll"
+  },
+  {
+   "do": "long",
+   "text": "Дочитал, финал и правда",
+   "timeout": 4000,
+   "after": 1600,
+   "optional": true,
+   "mark": "actions"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "actionsclose"
+  },
+  {
+   "do": "tap",
+   "text": "Поиск",
+   "timeout": 4000,
+   "after": 1700,
+   "optional": true,
+   "mark": "roomsearch",
+   "desc": true
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "roomsearchback"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "roomback"
+  },
+  {
+   "do": "pause",
+   "ms": 1200,
+   "mark": "end"
+  }
+ ]
+}
