@@ -3035,5 +3035,12 @@
 "Скрыто": "Hidden",
 "От 2 до 24 символов. Менять можно раз в 30 дней. Пустое поле — снова показывать логин.": "2 to 24 characters. You can change it once every 30 days. Leave empty to show your login again.",
 "Это имя видят в чате, клубах и отзывах. Входишь ты по-прежнему по логину {0}.": "Others see this name in chat, clubs and reviews. You still sign in with your login {0}.",
-"логин: {0}": "login: {0}"
+"логин: {0}": "login: {0}",
+"Позиция в книге": "Position in book",
+"до конца главы": "end of chapter",
+"конец": "end",
+"начало": "start",
+"не связана": "not linked",
+"осталось {0}": "{0} left",
+"связана": "linked"
 }

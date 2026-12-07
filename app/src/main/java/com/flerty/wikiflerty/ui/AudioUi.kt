@@ -411,41 +411,38 @@ private fun AudioMain(book: Audiobook, open: (AudioPanel) -> Unit) {
     val app = LocalContext.current.applicationContext as App
     val state by app.audio.state.collectAsStateWithLifecycle()
     val ch = book.chapterAt(state.track, state.positionMs)
-    val chapter = book.chapters.getOrNull(ch)
     val global = book.offsetOf(state.track) + state.positionMs
-    val start = book.chapterStart(ch)
-    val end = book.chapterEnd(ch)
-    var drag by remember { mutableStateOf<Float?>(null) }
+    val total = book.totalMs.coerceAtLeast(1)
+    var drag by remember { mutableStateOf<Long?>(null) }
+    val shownMs = drag ?: global
     val breathe by animateFloatAsState(if (state.playing) 1f else 0.94f, Motion.spring(), label = "audio-cover")
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        AudioCover(book.id, book.title, Modifier.padding(top = 4.dp).size(176.dp).graphicsLayer { scaleX = breathe; scaleY = breathe }, 18.dp)
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(book.title, color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val length = (end - start).coerceAtLeast(1)
-            Text(
-                (chapter?.title.orEmpty()) + " · " + audioTime(global - start) + tr(" из ") + audioTime(length),
-                color = AppColors.Muted,
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.liveClick(appCorner(10), sound = FeedbackSound.Open) { open(AudioPanel.Chapters) }.padding(horizontal = 8.dp, vertical = 4.dp),
-            )
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            AudioCover(book.id, book.title, Modifier.size(88.dp).graphicsLayer { scaleX = breathe; scaleY = breathe }, 14.dp)
+            Column(Modifier.weight(1f)) {
+                Text(book.title, color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 21.sp)
+                if (book.author.isNotBlank()) Text(book.author, color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
+                    AnimatedContent(audioTime(shownMs), transitionSpec = { fadeIn(Motion.fade(160)) togetherWith fadeOut(Motion.fade(120)) }, label = "audio-now") { t ->
+                        Text(t, color = AppColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                    Text(" / " + audioTime(total), color = AppColors.Muted, fontSize = 13.sp, maxLines = 1, modifier = Modifier.padding(bottom = 3.dp))
+                }
+            }
         }
-        ChapterSpines(book, ch) { app.audio.chapter(it) }
-        val length = (end - start).coerceAtLeast(1)
-        val shown = drag ?: ((global - start).toFloat() / length).coerceIn(0f, 1f)
-        WaveSeek(
-            value = shown,
-            seed = book.id.hashCode() * 31 + ch,
+        BookTimeline(
+            book = book,
+            positionMs = shownMs,
             onDrag = { drag = it },
             onDone = {
-                drag?.let { app.audio.seekGlobal(start + (it * length).toLong()) }
+                drag?.let { app.audio.seekGlobal(it) }
                 drag = null
             },
         )
-        Row(Modifier.fillMaxWidth().padding(top = 0.dp)) {
-            Text(audioTime((shown * length).toLong()), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.weight(1f))
-            Text("-" + audioTime(((1f - shown) * length).toLong()), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("начало"), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Text(tr("осталось {0}", audioTime(((total - shownMs) / state.speed).toLong().coerceAtLeast(0))), color = AppColors.Accent, fontSize = 12.sp, maxLines = 1)
+            Text(tr("конец"), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
         }
         Row(
             Modifier.fillMaxWidth().fieldSurface(RoundedCornerShape(40.dp)).padding(6.dp),
@@ -459,29 +456,171 @@ private fun AudioMain(book: Audiobook, open: (AudioPanel) -> Unit) {
             RoundTool(AppIcons.SkipNext, tr("Следующая глава"), FeedbackSound.SkipNext, size = 44.dp) { app.audio.nextChapter() }
         }
         state.error?.let { HintNote(it, AppIcons.Info) }
-        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 2.dp)) {
-            item { FrameTool(AppIcons.Speed, tr("Скорость"), "%.2f×".format(state.speed).replace(".00", "").replace(",00", "")) { open(AudioPanel.Speed) } }
-            item {
-                val left = if (state.sleepAt > 0) audioLeft(state.sleepAt - System.currentTimeMillis()) else if (state.sleepChapter) tr("глава") else null
-                FrameTool(AppIcons.Moon, tr("Таймер сна"), left, active = left != null) { open(AudioPanel.Sleep) }
+        val sleepLeft = if (state.sleepAt > 0) audioLeft(state.sleepAt - System.currentTimeMillis()) else if (state.sleepChapter) tr("до конца главы") else null
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                InfoTool(AppIcons.Speed, tr("Скорость"), speedLabel(state.speed), Modifier.weight(1f)) { open(AudioPanel.Speed) }
+                InfoTool(AppIcons.Moon, tr("Таймер сна"), sleepLeft ?: tr("выкл"), Modifier.weight(1f), active = sleepLeft != null) { open(AudioPanel.Sleep) }
             }
-            item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                InfoTool(AppIcons.Toc, tr("Главы"), "${ch + 1} / ${book.chapters.size.coerceAtLeast(1)}", Modifier.weight(1f)) { open(AudioPanel.Chapters) }
+                InfoTool(AppIcons.Link, tr("Книга"), if (book.bookId != null) tr("связана") else tr("не связана"), Modifier.weight(1f), active = book.bookId != null) { open(AudioPanel.Link) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val near = app.audio.markNear(book, state.track, state.positionMs) != null
-                MarkTool(near) {
+                LabelTool(AppIcons.Bookmark, if (near) tr("Убрать") else tr("Закладка"), Modifier.weight(1f), active = near, sound = FeedbackSound.Bookmark) {
                     val added = app.audio.toggleMark()
                     android.widget.Toast.makeText(app, if (added) tr("Закладка на ") + audioTime(app.audio.positionNow()) else tr("Закладка убрана"), android.widget.Toast.LENGTH_SHORT).show()
                 }
-            }
-            item { FrameTool(AppIcons.Toc, tr("Главы"), null) { open(AudioPanel.Chapters) } }
-            item { FrameTool(AppIcons.Link, tr("Книга"), null, active = book.bookId != null) { open(AudioPanel.Link) } }
-            if (app.account.available) {
-                item {
+                if (app.account.available) {
                     val remote by app.audioCloud.remote.collectAsStateWithLifecycle()
                     val inCloud = remote.any { it.id == book.id }
-                    FrameTool(AppIcons.Cloud, tr("Облако"), if (inCloud) "✓" else null, active = inCloud) { open(AudioPanel.Cloud) }
+                    LabelTool(AppIcons.Cloud, tr("Облако"), Modifier.weight(1f), active = inCloud) { open(AudioPanel.Cloud) }
+                }
+                LabelTool(AppIcons.Trash, tr("Удалить"), Modifier.weight(1f), sound = FeedbackSound.Trash) { open(AudioPanel.Delete) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoTool(icon: ImageVector, title: String, value: String, modifier: Modifier, active: Boolean = false, onClick: () -> Unit) {
+    val shape = appCorner(14)
+    Row(
+        modifier.heightIn(min = 54.dp).liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.95f, onClick = onClick).fieldSurface(shape, selected = active).semantics(mergeDescendants = true) { contentDescription = title }.padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = AppColors.Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            AnimatedContent(value, transitionSpec = { fadeIn(Motion.fade(180)) togetherWith fadeOut(Motion.fade(120)) }, label = "info-tool") { v ->
+                Text(v, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LabelTool(icon: ImageVector, label: String, modifier: Modifier, active: Boolean = false, sound: FeedbackSound = FeedbackSound.Open, onClick: () -> Unit) {
+    val shape = appCorner(14)
+    val pop = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(active) {
+        pop.snapTo(0.84f)
+        pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f))
+    }
+    Row(
+        modifier.height(46.dp).liveClick(shape, sound = sound, pressedScale = 0.94f, onClick = onClick).fieldSurface(shape, selected = active).semantics(mergeDescendants = true) { contentDescription = label }.padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
+        Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(17.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value })
+        FitText(label, AppColors.Text, 12.sp)
+    }
+}
+
+@Composable
+private fun BookTimeline(book: Audiobook, positionMs: Long, onDrag: (Long) -> Unit, onDone: () -> Unit) {
+    val palette = spinePalette()
+    val heights = remember(book.id, book.chapters, book.tracks) { spineHeights(book) }
+    val count = book.chapters.size.coerceAtLeast(1)
+    val starts = remember(book.id, book.chapters, book.tracks) { LongArray(count) { book.chapterStart(it) } }
+    val ends = remember(book.id, book.chapters, book.tracks) { LongArray(count) { book.chapterEnd(it) } }
+    fun place(ms: Long): Float {
+        if (book.chapters.isEmpty()) return (ms.toFloat() / book.totalMs.coerceAtLeast(1)).coerceIn(0f, 1f)
+        var i = starts.indexOfLast { it <= ms }.coerceAtLeast(0)
+        if (i >= count) i = count - 1
+        val f = ((ms - starts[i]).toFloat() / (ends[i] - starts[i]).coerceAtLeast(1)).coerceIn(0f, 1f)
+        return ((i + f) / count).coerceIn(0f, 1f)
+    }
+    fun timeAt(x: Float): Long {
+        val v = x.coerceIn(0f, 0.9999f) * count
+        if (book.chapters.isEmpty()) return (x.coerceIn(0f, 1f) * book.totalMs).toLong()
+        val i = v.toInt().coerceIn(0, count - 1)
+        return starts[i] + ((v - i) * (ends[i] - starts[i])).toLong()
+    }
+    val target = place(positionMs)
+    val head by animateFloatAsState(target, Motion.tween(160), label = "timeline-head")
+    val current = if (book.chapters.isEmpty()) -1 else (head * count).toInt().coerceIn(0, count - 1)
+    val title = book.chapters.getOrNull(current)?.title.orEmpty()
+    val latestDrag by androidx.compose.runtime.rememberUpdatedState(onDrag)
+    val latestDone by androidx.compose.runtime.rememberUpdatedState(onDone)
+    val feedback = LocalFeedback.current
+    val accent = AppColors.Accent
+    val headColor = AppColors.Text
+    Column(Modifier.fillMaxWidth()) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(28.dp)) {
+            val chipWidth = 160.dp
+            val x = (maxWidth * head - chipWidth / 2).coerceIn(0.dp, (maxWidth - chipWidth).coerceAtLeast(0.dp))
+            Box(Modifier.offset(x = x).width(chipWidth), contentAlignment = Alignment.Center) {
+                AnimatedContent(title, transitionSpec = { fadeIn(Motion.fade(180)) togetherWith fadeOut(Motion.fade(120)) }, label = "timeline-chip") { t ->
+                    if (t.isNotBlank()) {
+                        Text(
+                            t, color = AppColors.Text, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.background(AppColors.Field, appCorner(10)).border(1.dp, accent.copy(alpha = 0.55f), appCorner(10)).padding(horizontal = 10.dp, vertical = 3.dp),
+                        )
+                    }
                 }
             }
-            item { FrameTool(AppIcons.Trash, tr("Удалить"), null, sound = FeedbackSound.Trash) { open(AudioPanel.Delete) } }
+        }
+        androidx.compose.foundation.Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(96.dp)
+                .padding(horizontal = 10.dp)
+                .semantics { contentDescription = tr("Позиция в книге") }
+                .pointerInput(count) {
+                    detectTapGestures { p ->
+                        latestDrag(timeAt(p.x / size.width))
+                        feedback?.play(FeedbackSound.Tick)
+                        latestDone()
+                    }
+                }
+                .pointerInput(count) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { p -> latestDrag(timeAt(p.x / size.width)) },
+                        onDragEnd = { latestDone() },
+                        onDragCancel = { latestDone() },
+                    ) { change, _ ->
+                        change.consume()
+                        latestDrag(timeAt(change.position.x / size.width))
+                    }
+                },
+        ) {
+            val n = count
+            val gap = (if (n > 40) 1.5f else 3f).dp.toPx()
+            val w = ((size.width - gap * (n - 1)) / n).coerceAtLeast(1f)
+            val edge = head * size.width
+            val r = androidx.compose.ui.geometry.CornerRadius(minOf(w / 3f, 4.dp.toPx()))
+            for (i in 0 until n) {
+                val x = i * (w + gap)
+                val h = size.height * (heights.getOrNull(i) ?: 0.7f)
+                val top = size.height - h
+                val tl = androidx.compose.ui.geometry.Offset(x, top)
+                val sz = androidx.compose.ui.geometry.Size(w, h)
+                val rest = palette[i % palette.size]
+                when {
+                    x + w <= edge -> drawRoundRect(accent, tl, sz, r)
+                    x >= edge -> drawRoundRect(rest, tl, sz, r, alpha = 0.85f)
+                    else -> {
+                        drawRoundRect(rest, tl, sz, r, alpha = 0.85f)
+                        clipRect(right = edge) { drawRoundRect(accent, tl, sz, r) }
+                    }
+                }
+            }
+            drawLine(headColor, androidx.compose.ui.geometry.Offset(edge, 0f), androidx.compose.ui.geometry.Offset(edge, size.height), strokeWidth = 2.dp.toPx())
+        }
+        Box(Modifier.fillMaxWidth()) {
+            Plank(null, false, null)
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.matchParentSize().padding(horizontal = 10.dp)) {
+                Box(
+                    Modifier
+                        .offset(x = maxWidth * head - 8.dp, y = 0.dp)
+                        .size(16.dp)
+                        .background(headColor, CircleShape)
+                        .border(3.dp, accent.copy(alpha = 0.45f), CircleShape),
+                )
+            }
         }
     }
 }
@@ -493,41 +632,6 @@ private fun spineHeights(book: Audiobook): FloatArray {
     val lens = starts.mapIndexed { i, st -> ((if (i + 1 < starts.size) starts[i + 1] else offsets.last()) - st).coerceAtLeast(1) }
     val max = lens.maxOrNull()?.toFloat() ?: 1f
     return FloatArray(lens.size) { 0.38f + 0.62f * (lens[it] / max) }
-}
-
-@Composable
-private fun ChapterSpines(book: Audiobook, current: Int, onPick: (Int) -> Unit) {
-    val palette = spinePalette()
-    val heights = remember(book.id, book.chapters, book.tracks) { spineHeights(book) }
-    val list = androidx.compose.foundation.lazy.rememberLazyListState()
-    LaunchedEffect(current) { runCatching { list.animateScrollToItem((current - 3).coerceAtLeast(0)) } }
-    val many = book.chapters.size > 12
-    Column(Modifier.fillMaxWidth()) {
-        androidx.compose.foundation.lazy.LazyRow(
-            state = list,
-            modifier = Modifier.fillMaxWidth().height(112.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp, if (many) Alignment.Start else Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.Bottom,
-            contentPadding = PaddingValues(horizontal = 14.dp),
-        ) {
-            items(book.chapters.size) { i ->
-                val on = i == current
-                val lift by animateFloatAsState(if (on) 1f else 0f, Motion.spring(), label = "spine-lift")
-                val shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 1.dp, bottomEnd = 1.dp)
-                Box(
-                    Modifier
-                        .width(if (many) 22.dp else 30.dp)
-                        .height((100 * heights[i]).dp)
-                        .graphicsLayer { translationY = -lift * 9.dp.toPx() }
-                        .liveClick(shape, sound = FeedbackSound.Pick, pressedScale = 0.92f) { onPick(i) }
-                        .background(palette[i % palette.size], shape)
-                        .then(if (on) Modifier.border(2.dp, AppColors.Accent, shape) else Modifier)
-                        .semantics { contentDescription = book.chapters[i].title },
-                )
-            }
-        }
-        Plank(null, false, null)
-    }
 }
 
 private fun waveHeights(seed: Int, count: Int): FloatArray {
@@ -545,84 +649,6 @@ private fun waveHeights(seed: Int, count: Int): FloatArray {
 }
 
 @Composable
-private fun WaveSeek(value: Float, seed: Int, onDrag: (Float) -> Unit, onDone: () -> Unit) {
-    val bars = remember(seed) { waveHeights(seed, 64) }
-    val played = AppColors.Accent
-    val rest = AppColors.Line
-    val shown by animateFloatAsState(value, Motion.tween(180), label = "wave-pos")
-    val latestDrag by androidx.compose.runtime.rememberUpdatedState(onDrag)
-    val latestDone by androidx.compose.runtime.rememberUpdatedState(onDone)
-    val feedback = LocalFeedback.current
-    androidx.compose.foundation.Canvas(
-        Modifier
-            .fillMaxWidth()
-            .height(34.dp)
-            .semantics { contentDescription = tr("Позиция в главе") }
-            .pointerInput(Unit) {
-                detectTapGestures { p ->
-                    latestDrag((p.x / size.width).coerceIn(0f, 1f))
-                    feedback?.play(FeedbackSound.Tick)
-                    latestDone()
-                }
-            }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onDragStart = { p -> latestDrag((p.x / size.width).coerceIn(0f, 1f)) },
-                    onDragEnd = { latestDone() },
-                    onDragCancel = { latestDone() },
-                ) { change, _ ->
-                    change.consume()
-                    latestDrag((change.position.x / size.width).coerceIn(0f, 1f))
-                }
-            },
-    ) {
-        val n = bars.size
-        val gap = 2.dp.toPx()
-        val w = (size.width - gap * (n - 1)) / n
-        val edge = shown * size.width
-        val radius = androidx.compose.ui.geometry.CornerRadius(w / 2f, w / 2f)
-        for (i in 0 until n) {
-            val x = i * (w + gap)
-            val h = (size.height * bars[i]).coerceAtLeast(w)
-            val top = (size.height - h) / 2f
-            val topLeft = androidx.compose.ui.geometry.Offset(x, top)
-            val sz = androidx.compose.ui.geometry.Size(w, h)
-            when {
-                x + w <= edge -> drawRoundRect(played, topLeft, sz, radius)
-                x >= edge -> drawRoundRect(rest, topLeft, sz, radius)
-                else -> {
-                    drawRoundRect(rest, topLeft, sz, radius)
-                    clipRect(right = edge) { drawRoundRect(played, topLeft, sz, radius) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MarkTool(on: Boolean, onClick: () -> Unit) {
-    val shape = appCorner(14)
-    val fill by androidx.compose.animation.animateColorAsState(if (on) AppColors.Accent else AppColors.Accent.copy(alpha = 0f), Motion.fade(240), label = "mark-fill")
-    val tint by androidx.compose.animation.animateColorAsState(if (on) AppColors.OnAccent else AppColors.Accent, Motion.fade(240), label = "mark-tint")
-    val pop = remember { androidx.compose.animation.core.Animatable(1f) }
-    LaunchedEffect(on) {
-        pop.snapTo(0.82f)
-        pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f))
-    }
-    Box(
-        Modifier
-            .size(width = 52.dp, height = 48.dp)
-            .liveClick(shape, sound = FeedbackSound.Bookmark, pressedScale = 0.9f, onClick = onClick)
-            .fieldSurface(shape, selected = on)
-            .background(fill, shape)
-            .semantics { contentDescription = if (on) tr("Убрать закладку") else tr("Поставить закладку") },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(AppIcons.Bookmark, null, tint = tint, modifier = Modifier.size(19.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value })
-    }
-}
-
-@Composable
 private fun RoundTool(icon: ImageVector, description: String, sound: FeedbackSound, label: String? = null, size: Dp = 52.dp, onClick: () -> Unit) {
     Box(
         Modifier.size(size).liveClick(CircleShape, sound = sound, pressedScale = 0.86f, onClick = onClick).fieldSurface(CircleShape)
@@ -631,24 +657,6 @@ private fun RoundTool(icon: ImageVector, description: String, sound: FeedbackSou
     ) {
         Icon(icon, null, tint = AppColors.Text, modifier = Modifier.size(if (label != null) 18.dp else 21.dp).graphicsLayer { translationY = if (label != null) -5.dp.toPx() else 0f })
         if (label != null) Text(label, color = AppColors.Muted, fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp))
-    }
-}
-
-@Composable
-private fun FrameTool(icon: ImageVector, description: String, value: String?, active: Boolean = false, sound: FeedbackSound = FeedbackSound.Open, onClick: () -> Unit) {
-    val shape = appCorner(14)
-    Row(
-        Modifier
-            .heightIn(min = 48.dp)
-            .liveClick(shape, sound = sound, pressedScale = 0.92f, onLongClick = null, onClick = onClick)
-            .fieldSurface(shape, selected = active)
-            .padding(horizontal = 14.dp)
-            .semantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(19.dp))
-        if (value != null) Text(value, color = AppColors.Text, fontSize = 12.sp, maxLines = 1)
     }
 }
 
