@@ -39,6 +39,9 @@ jobs:
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in server/deploy.key.enc -out ~/.ssh/id_ed25519 -pass env:PASS
           chmod 600 ~/.ssh/id_ed25519
           ssh -o StrictHostKeyChecking=accept-new root@"$HOST" 'journalctl -u wikiflerty --since "-${{ inputs.hours }}h" --no-pager' > out/server.txt 2>&1 || true
+          keys=$(s3 "$base/?list-type=2&prefix=notify/&max-keys=1000" | grep -o '<Key>[^<]*' | sed 's/<Key>//' | sort | tail -200)
+          for k in $keys; do echo "=== $k" >> out/notify.txt; s3 "$base/$k" >> out/notify.txt || true; echo >> out/notify.txt; done
+          ssh root@"$HOST" 'h=$(grep ^SMTP_HOST= /opt/wikiflerty/env | cut -d= -f2); echo "host set: $([ -n "$h" ] && echo yes)"; for p in 465 587; do echo "port $p:"; timeout 12 bash -c "echo QUIT | openssl s_client -connect $h:$p -quiet -crlf $( [ $p = 587 ] && echo -starttls smtp ) 2>&1 | head -3"; done' > out/smtp.txt 2>&1 || true
           tar -cf got.tar out
           echo "${{ inputs.key }}" | base64 -d > pub.pem
           openssl rand -out k.bin 32

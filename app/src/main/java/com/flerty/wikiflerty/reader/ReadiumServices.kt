@@ -96,10 +96,29 @@ private class UserFontsContainer(
         if (text.contains(UserFonts.PATH)) {
             UserFonts.file(context, text)?.let { return org.readium.r2.shared.util.file.FileResource(it) }
         }
-        return inner[url]
+        return inner[url]?.let { SafeResource(it) }
     }
 
     override fun close() = inner.close()
+}
+
+private class SafeResource(private val inner: Resource) : Resource {
+    override val sourceUrl: org.readium.r2.shared.util.AbsoluteUrl? get() = inner.sourceUrl
+    override suspend fun properties(): Try<Resource.Properties, org.readium.r2.shared.util.data.ReadError> = guard { inner.properties() }
+    override suspend fun length(): Try<Long, org.readium.r2.shared.util.data.ReadError> = guard { inner.length() }
+    override suspend fun read(range: LongRange?): Try<ByteArray, org.readium.r2.shared.util.data.ReadError> = guard { inner.read(range) }
+    override fun close() {
+        runCatching { inner.close() }
+    }
+
+    private inline fun <T> guard(block: () -> Try<T, org.readium.r2.shared.util.data.ReadError>): Try<T, org.readium.r2.shared.util.data.ReadError> =
+        try {
+            block()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Try.failure(org.readium.r2.shared.util.data.ReadError.Decoding(e))
+        }
 }
 
 private fun boot(url: Url, resource: Resource): Resource {
