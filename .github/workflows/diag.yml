@@ -1,0 +1,55 @@
+name: Diag
+
+on:
+  workflow_dispatch:
+    inputs:
+      key:
+        description: key
+        required: true
+      days:
+        default: "4"
+      hours:
+        default: "30"
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect
+        env:
+          KEY: ${{ secrets.SELECTEL_S3_ACCESS }}
+          SECRET: ${{ secrets.SELECTEL_S3_SECRET }}
+          PASS: ${{ secrets.SELECTEL_S3_SECRET }}
+          HOST: ${{ secrets.VDS_HOST }}
+        run: |
+          mkdir -p out
+          base=https://wikiflerty-books.s3.ru-3.storage.selcloud.ru
+          s3() { curl -sS --fail --max-time 30 --aws-sigv4 "aws:amz:ru-3:s3" --user "$KEY:$SECRET" -H "x-amz-content-sha256: UNSIGNED-PAYLOAD" "$@"; }
+          for n in $(seq 0 $(( ${{ inputs.days }} - 1 ))); do
+            d=$(date -u -d "-$n day" +%Y-%m-%d)
+            keys=$(s3 "$base/?list-type=2&prefix=crashes/$d/&max-keys=1000" | grep -o '<Key>[^<]*' | sed 's/<Key>//' | sort)
+            for k in $keys; do
+              echo "=== $k" >> out/crashes.txt
+              s3 "$base/$k" | head -80 >> out/crashes.txt || true
+            done
+          done
+          mkdir -p ~/.ssh
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in server/deploy.key.enc -out ~/.ssh/id_ed25519 -pass env:PASS
+          chmod 600 ~/.ssh/id_ed25519
+          ssh -o StrictHostKeyChecking=accept-new root@"$HOST" 'journalctl -u wikiflerty --since "-${{ inputs.hours }}h" --no-pager' > out/server.txt 2>&1 || true
+          tar -cf got.tar out
+          echo "${{ inputs.key }}" | base64 -d > pub.pem
+          openssl rand -out k.bin 32
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in got.tar -out got.enc -pass file:k.bin
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -in k.bin -out k.enc
+          rm -rf out got.tar k.bin
+          echo "sealed $(stat -c %s got.enc)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sealed
+          path: |
+            got.enc
+            k.enc
+          retention-days: 1
