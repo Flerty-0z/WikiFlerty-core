@@ -145,8 +145,8 @@ object Studio {
         FrameProbe.start(app as android.app.Application)
         com.flerty.wikiflerty.tts.ReadAloud.trace = { line -> log("TTS $line") }
         if (scene == "ttsjump" || scene == "memsoak") (app as App).readerSettings.update { it.copy(ttsEngine = com.flerty.wikiflerty.tts.NeuralVoices.SILENT) }
-        if (scene == "community") communityDemo(app as App)
-        if (scene == "family") familyDemo(app as App)
+        if (scene == "community" || scene == "profilestats") communityDemo(app as App)
+        if (scene == "family" || scene == "profilestats") familyDemo(app as App)
         val memory = scope.launch {
             val rt = Runtime.getRuntime()
             val began = SystemClock.uptimeMillis()
