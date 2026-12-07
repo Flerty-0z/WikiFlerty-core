@@ -11,14 +11,14 @@
   {
    "do": "tap",
    "text": "Позже",
-   "timeout": 1500,
+   "timeout": 1200,
    "optional": true
   },
   {
    "do": "wait",
    "text": "Моя полка",
    "timeout": 10000,
-   "after": 1500
+   "after": 1200
   },
   {
    "do": "tap",
@@ -35,18 +35,21 @@
    "mark": "viewclose"
   },
   {
-   "do": "tap",
-   "text": "Поиск",
-   "timeout": 4000,
-   "after": 1800,
-   "optional": true,
-   "mark": "search",
-   "desc": true
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
   },
   {
-   "do": "back",
-   "after": 1600,
-   "mark": "searchclose"
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1200,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1200
   },
   {
    "do": "tap",
@@ -106,13 +109,21 @@
    "mark": "cardclose"
   },
   {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
    "do": "tap",
-   "text": "Заметки",
-   "timeout": 4000,
-   "after": 1800,
-   "optional": true,
-   "mark": "notes",
-   "exact": true
+   "text": "Позже",
+   "timeout": 1200,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1200
   },
   {
    "do": "tap",
@@ -150,6 +161,23 @@
    "mark": "wordclose"
   },
   {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1200,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1200
+  },
+  {
    "do": "tap",
    "text": "Аккаунт",
    "timeout": 4000,
@@ -159,23 +187,36 @@
    "exact": true
   },
   {
-   "do": "swipe",
-   "x": 0.5,
-   "y": 0.8,
-   "x2": 0.5,
-   "y2": 0.3,
-   "ms": 600,
-   "after": 1200,
-   "mark": "accscroll"
-  },
-  {
    "do": "tap",
-   "text": "Полка",
+   "text": "Достижения",
    "timeout": 4000,
    "after": 1800,
    "optional": true,
-   "mark": "shelf",
-   "exact": true
+   "mark": "achv",
+   "exact": true,
+   "scroll": 6
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "achvback"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1200,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1200
   },
   {
    "do": "tap",
@@ -192,7 +233,8 @@
    "timeout": 4000,
    "after": 1800,
    "optional": true,
-   "mark": "custom"
+   "mark": "custom",
+   "exact": true
   },
   {
    "do": "back",
@@ -205,7 +247,8 @@
    "timeout": 4000,
    "after": 1800,
    "optional": true,
-   "mark": "sound"
+   "mark": "sound",
+   "exact": true
   },
   {
    "do": "back",
@@ -218,7 +261,8 @@
    "timeout": 4000,
    "after": 1800,
    "optional": true,
-   "mark": "guide"
+   "mark": "guide",
+   "exact": true
   },
   {
    "do": "back",
@@ -231,7 +275,8 @@
    "timeout": 4000,
    "after": 1800,
    "optional": true,
-   "mark": "backup"
+   "mark": "backup",
+   "exact": true
   },
   {
    "do": "back",
@@ -244,7 +289,8 @@
    "timeout": 4000,
    "after": 1800,
    "optional": true,
-   "mark": "ai"
+   "mark": "ai",
+   "exact": true
   },
   {
    "do": "back",
@@ -257,17 +303,30 @@
    "timeout": 4000,
    "after": 1800,
    "optional": true,
-   "mark": "lang"
+   "mark": "lang",
+   "exact": true
   },
   {
    "do": "back",
    "after": 1600,
-   "mark": "langclose"
+   "mark": "langback"
   },
   {
-   "do": "back",
-   "after": 1600,
-   "mark": "settingsback"
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1200,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1200
   },
   {
    "do": "open",
