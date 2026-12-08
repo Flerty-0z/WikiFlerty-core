@@ -1612,11 +1612,7 @@ internal fun Plank(name: String?, highlighted: Boolean, onEdit: (() -> Unit)?) {
     val decor = AppStyle.kit.decor
     val accent = AppColors.Accent
     val ink = AppColors.Text
-    val wood = when {
-        decor == Decor.Library -> if (light) listOf(Color(0xFF9A6A3C), Color(0xFF7A4E28), Color(0xFF5A3518)) else listOf(Color(0xFF7A4A24), Color(0xFF5E381A), Color(0xFF40240F))
-        light -> listOf(Color(0xFFC9A375), Color(0xFFB08656), Color(0xFF8E6538))
-        else -> listOf(Color(0xFFA8743F), Color(0xFF8A5A30), Color(0xFF6B4322))
-    }
+    val wood = plankWood(decor, light)
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
     Column(Modifier.fillMaxWidth()) {
         Box(
@@ -1627,65 +1623,7 @@ internal fun Plank(name: String?, highlighted: Boolean, onEdit: (() -> Unit)?) {
                 .then(if (decor == Decor.Comic) Modifier.hardShadow(shape, 4.dp) else Modifier)
                 .then(if (onEdit != null) Modifier.liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.99f, onLongClick = onEdit, onClick = onEdit) else Modifier)
                 .drawBehind {
-                    if (EInk.on) {
-                        val r = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())
-                        drawRoundRect(Color.White, cornerRadius = r)
-                        drawRoundRect(Color.Black, cornerRadius = r, style = Stroke(1.5.dp.toPx()))
-                        if (highlighted) drawRoundRect(Color.Black.copy(alpha = 0.15f), cornerRadius = r)
-                        return@drawBehind
-                    }
-                    when (decor) {
-                        Decor.Zen -> {
-                            val seg = 46.dp.toPx()
-                            drawRoundRect(if (light) Color(0xFFA7B37A) else Color(0xFF6E7A48), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
-                            var x = seg
-                            while (x < size.width) {
-                                drawLine(if (light) Color(0xFF7D8A52) else Color(0xFF4E5A30), Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
-                                x += seg
-                            }
-                            drawRect(Color.White.copy(alpha = 0.18f), Offset(0f, size.height * 0.18f), androidx.compose.ui.geometry.Size(size.width, size.height * 0.16f))
-                        }
-                        Decor.Comic -> {
-                            drawRect(Color(0xFFFFCC00))
-                            drawRect(Color(0xFF111111), style = Stroke(2.5.dp.toPx()))
-                        }
-                        Decor.News -> {
-                            drawRect(ink, size = androidx.compose.ui.geometry.Size(size.width, 4.dp.toPx()))
-                            drawRect(ink, Offset(0f, size.height - 1.dp.toPx()), androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
-                            if (highlighted) drawRect(accent.copy(alpha = 0.12f))
-                        }
-                        Decor.Clay -> {
-                            val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
-                            drawRoundRect(if (highlighted) AppColors.AccentLight else accent, cornerRadius = r)
-                            drawRoundRect(
-                                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent, Color.Black.copy(alpha = 0.18f))),
-                                cornerRadius = r,
-                            )
-                        }
-                        Decor.Sea -> {
-                            val core = size.height * 0.55f
-                            drawRoundRect(accent.copy(alpha = if (highlighted) 0.3f else 0.18f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
-                            drawRoundRect(
-                                Brush.verticalGradient(listOf(Color.White.copy(alpha = if (light) 0.85f else 0.35f), Color.White.copy(alpha = if (light) 0.35f else 0.08f))),
-                                Offset(0f, (size.height - core) / 2),
-                                androidx.compose.ui.geometry.Size(size.width, core),
-                                androidx.compose.ui.geometry.CornerRadius(core / 2),
-                            )
-                        }
-                        else -> {
-                            drawRoundRect(Brush.verticalGradient(wood), cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
-                            drawRect(Color(0x73FFDCAA), size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
-                            if (highlighted) drawRect(Color(0x26FFD9A0))
-                            var x = 0f
-                            val grain = Color(0x14000000)
-                            var k = 0
-                            while (x < size.width) {
-                                val y = size.height * (0.35f + 0.3f * ((k * 37) % 10) / 10f)
-                                drawLine(grain, Offset(x, y), Offset(x + 60.dp.toPx(), y + 1.dp.toPx()), 1.dp.toPx())
-                                x += 46.dp.toPx(); k++
-                            }
-                        }
-                    }
+                    drawPlankBoard(decor, light, accent, ink, wood, highlighted)
                 },
             contentAlignment = Alignment.Center,
         ) {
@@ -1829,3 +1767,86 @@ private fun lighten(c: Color, amount: Float): Color = Color(
 )
 
 private fun Color.luminanceApprox(): Float = 0.299f * red + 0.587f * green + 0.114f * blue
+
+internal fun plankWood(decor: Decor, light: Boolean): List<Color> = when {
+    decor == Decor.Library -> if (light) listOf(Color(0xFF9A6A3C), Color(0xFF7A4E28), Color(0xFF5A3518)) else listOf(Color(0xFF7A4A24), Color(0xFF5E381A), Color(0xFF40240F))
+    light -> listOf(Color(0xFFC9A375), Color(0xFFB08656), Color(0xFF8E6538))
+    else -> listOf(Color(0xFFA8743F), Color(0xFF8A5A30), Color(0xFF6B4322))
+}
+
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPlankBoard(decor: Decor, light: Boolean, accent: Color, ink: Color, wood: List<Color>, highlighted: Boolean) {
+    if (EInk.on) {
+        val r = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())
+        drawRoundRect(Color.White, cornerRadius = r)
+        drawRoundRect(Color.Black, cornerRadius = r, style = Stroke(1.5.dp.toPx()))
+        if (highlighted) drawRoundRect(Color.Black.copy(alpha = 0.15f), cornerRadius = r)
+        return
+    }
+    when (decor) {
+        Decor.Zen -> {
+            val seg = 46.dp.toPx()
+            drawRoundRect(if (light) Color(0xFFA7B37A) else Color(0xFF6E7A48), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
+            var x = seg
+            while (x < size.width) {
+                drawLine(if (light) Color(0xFF7D8A52) else Color(0xFF4E5A30), Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
+                x += seg
+            }
+            drawRect(Color.White.copy(alpha = 0.18f), Offset(0f, size.height * 0.18f), androidx.compose.ui.geometry.Size(size.width, size.height * 0.16f))
+        }
+        Decor.Comic -> {
+            drawRect(Color(0xFFFFCC00))
+            drawRect(Color(0xFF111111), style = Stroke(2.5.dp.toPx()))
+        }
+        Decor.News -> {
+            drawRect(ink, size = androidx.compose.ui.geometry.Size(size.width, 4.dp.toPx()))
+            drawRect(ink, Offset(0f, size.height - 1.dp.toPx()), androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
+            if (highlighted) drawRect(accent.copy(alpha = 0.12f))
+        }
+        Decor.Clay -> {
+            val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+            drawRoundRect(if (highlighted) AppColors.AccentLight else accent, cornerRadius = r)
+            drawRoundRect(
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent, Color.Black.copy(alpha = 0.18f))),
+                cornerRadius = r,
+            )
+        }
+        Decor.Sea -> {
+            val core = size.height * 0.55f
+            drawRoundRect(accent.copy(alpha = if (highlighted) 0.3f else 0.18f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
+            drawRoundRect(
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = if (light) 0.85f else 0.35f), Color.White.copy(alpha = if (light) 0.35f else 0.08f))),
+                Offset(0f, (size.height - core) / 2),
+                androidx.compose.ui.geometry.Size(size.width, core),
+                androidx.compose.ui.geometry.CornerRadius(core / 2),
+            )
+        }
+        else -> {
+            drawRoundRect(Brush.verticalGradient(wood), cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
+            drawRect(Color(0x73FFDCAA), size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
+            if (highlighted) drawRect(Color(0x26FFD9A0))
+            var x = 0f
+            val grain = Color(0x14000000)
+            var k = 0
+            while (x < size.width) {
+                val y = size.height * (0.35f + 0.3f * ((k * 37) % 10) / 10f)
+                drawLine(grain, Offset(x, y), Offset(x + 60.dp.toPx(), y + 1.dp.toPx()), 1.dp.toPx())
+                x += 46.dp.toPx(); k++
+            }
+        }
+    }
+}
+
+@Composable
+fun MiniPlank(modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 6.dp) {
+    val light = AppStyle.light
+    val decor = AppStyle.kit.decor
+    val accent = AppColors.Accent
+    val ink = AppColors.Text
+    val wood = plankWood(decor, light)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .drawBehind { drawPlankBoard(decor, light, accent, ink, wood, false) },
+    )
+}

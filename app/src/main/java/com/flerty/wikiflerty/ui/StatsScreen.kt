@@ -401,34 +401,57 @@ private fun AccountCard() {
     val account by app.account.state.collectAsStateWithLifecycle()
     val login = account.login
     val shape = appCorner(20)
-    Row(
+    androidx.compose.runtime.LaunchedEffect(login) { if (login != null) app.account.refresh() }
+    Column(
         Modifier
             .fillMaxWidth()
             .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f) { SettingsNav.account = true }
             .fieldSurface(shape)
             .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        AccountAvatarBox(52.dp)
-        Column(Modifier.weight(1f)) {
-            Text(
-                login?.let { com.flerty.wikiflerty.sync.Names.of(it) } ?: tr("Войти в аккаунт"),
-                color = AppColors.Text,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                if (login != null) "@$login · " + tr("аккаунт и синхронизация") else tr("Синхронизация, сообщество и облако"),
-                color = AppColors.Muted,
-                fontSize = 12.5.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            AccountAvatarBox(52.dp)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    login?.let { com.flerty.wikiflerty.sync.Names.of(it) } ?: tr("Войти в аккаунт"),
+                    color = AppColors.Text,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    if (login != null) "@$login · " + tr("облако") else tr("Синхронизация, сообщество и облако"),
+                    color = AppColors.Muted,
+                    fontSize = 12.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(18.dp))
         }
-        Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(18.dp))
+        if (login != null) {
+            val limit = account.limit.takeIf { it > 0 } ?: (500L shl 20)
+            val fraction = if (account.used > 0) (account.used.toFloat() / limit).coerceIn(0.02f, 1f) else 0f
+            val n = account.books.size
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(appCorner(14))
+                    .background(AppColors.Panel.copy(alpha = 0.55f))
+                    .border(1.dp, AppColors.PanelBorder, appCorner(14))
+                    .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                CloudShelf(fraction, height = 46.dp, free = "", seed = login.length % 12, stagger = 35)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RollingText("$n") { Text(it, color = AppColors.Muted, fontSize = 11.5.sp, maxLines = 1) }
+                    Text(" " + com.flerty.wikiflerty.Lang.plural(n, tr("книга"), tr("книги"), tr("книг")) + " " + tr("в облаке"), color = AppColors.Muted, fontSize = 11.5.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                    Text(tr("{0} из {1}", cloudSize(account.used), cloudSize(limit)), color = if (fraction > 0.92f) AppColors.Accent else AppColors.Good, fontSize = 11.5.sp, maxLines = 1)
+                }
+            }
+        }
     }
 }
 

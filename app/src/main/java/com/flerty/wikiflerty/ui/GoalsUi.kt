@@ -154,7 +154,7 @@ fun YearShelf(finished: Int, goal: Int, inPages: Boolean, bookIds: List<String>,
                         }
                     }
                 }
-                Box(Modifier.fillMaxWidth().height(4.dp).clip(appCorner(2)).background(AppColors.Accent.copy(alpha = 0.28f)))
+                MiniPlank(height = 6.dp)
             }
         }
     }

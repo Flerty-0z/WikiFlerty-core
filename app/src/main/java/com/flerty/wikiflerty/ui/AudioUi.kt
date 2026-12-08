@@ -1254,7 +1254,7 @@ private fun SyncShelf(fill: Float, pulse: Boolean) {
                 )
             }
         }
-        Plank(null, false, null)
+        MiniPlank(height = 6.dp)
     }
 }
 

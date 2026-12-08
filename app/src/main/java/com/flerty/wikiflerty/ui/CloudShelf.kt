@@ -111,7 +111,6 @@ fun CloudShelf(
 ) {
     val palette = spinePalette()
     val animate = Motion.enabled && animated
-    val board = AppColors.Text.copy(alpha = 0.22f).compositeOver(AppColors.Panel)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val total = maxWidth
         val gap = 3.dp
@@ -147,7 +146,7 @@ fun CloudShelf(
                     }
                 }
             }
-            Box(Modifier.fillMaxWidth().height(4.dp).background(board, RoundedCornerShape(2.dp)))
+            MiniPlank(height = 6.dp)
         }
     }
 }
@@ -156,7 +155,6 @@ fun CloudShelf(
 fun ShelfSyncScene(modifier: Modifier = Modifier) {
     val palette = spinePalette()
     val frame = AppColors.PanelBorder
-    val board = AppColors.Text.copy(alpha = 0.22f).compositeOver(AppColors.Panel)
     val t = rememberInfiniteTransition(label = "sync-scene")
     val p by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart), label = "fly")
     val still = !Motion.enabled
@@ -177,7 +175,7 @@ fun ShelfSyncScene(modifier: Modifier = Modifier) {
                     books.forEach { (h, c) -> Box(Modifier.width(8.dp).height(h).background(palette[c], RoundedCornerShape(2.dp))) }
                     if (extra > 0f) Box(Modifier.width(8.dp).height(36.dp).graphicsLayer { alpha = extra; scaleY = 0.6f + 0.4f * extra; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) }.background(palette[0], RoundedCornerShape(2.dp)))
                 }
-                Box(Modifier.fillMaxWidth().height(3.dp).background(board, RoundedCornerShape(2.dp)))
+                MiniPlank(height = 4.dp)
             }
             Text(label, color = AppColors.Muted, fontSize = 12.sp)
         }
