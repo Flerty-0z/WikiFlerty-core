@@ -626,8 +626,13 @@ internal object TextSelection {
               used.set(tag, f);
               var e = b;
               if (q) for (var k = rs.length - 1; k >= 0; k--) if (rs[k].width > 0) { e = rs[k]; break; }
-              f.style.left = (q ? e.right - o.left - w * 0.12 : b.left - o.left - fs * 0.22) + "px";
-              f.style.top = (q ? e.top - o.top + e.height * 0.18 - h * 0.5 : b.top - o.top + b.height * 0.2 - h * 0.52) + "px";
+              var lx = q ? e.right - o.left - w * 0.12 : b.left - o.left - fs * 0.22;
+              var ty = q ? e.top - o.top + e.height * 0.18 - h * 0.5 : b.top - o.top + b.height * 0.2 - h * 0.52;
+              var pl = (paged ? page * vw - (window.scrollX || 0) : 0) - o.left;
+              lx = Math.max(pl, Math.min(lx, pl + vw - w));
+              if (paged) ty = Math.max(-o.top, ty);
+              f.style.left = lx + "px";
+              f.style.top = ty + "px";
               f.style.width = w + "px";
               f.style.height = h + "px";
               hits[i].flag = f;

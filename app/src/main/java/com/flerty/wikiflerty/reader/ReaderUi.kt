@@ -374,8 +374,9 @@ private fun HandleDot(point: androidx.compose.ui.geometry.Offset, start: Boolean
     val pad = (box - dot) / 2f
     val screen = with(density) { androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.toPx() }
     val edge = with(density) { 10.dp.toPx() }
-    val rawLeft = if (start) point.x - dot - pad else point.x - pad
-    val left = if (style == HandleStyle.Drop) rawLeft.coerceIn(edge - pad, screen - edge - pad - dot) else rawLeft
+    val flip = style == HandleStyle.Drop && (if (start) point.x - dot < edge else point.x + dot > screen - edge)
+    val side = start != flip
+    val left = if (side) point.x - dot - pad else point.x - pad
     val top = point.y - with(density) { 2.dp.toPx() }
     val coords = remember { arrayOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
     Box(
@@ -402,7 +403,7 @@ private fun HandleDot(point: androidx.compose.ui.geometry.Offset, start: Boolean
                 .padding(top = 2.dp)
                 .size(20.dp),
         ) {
-            drawSelectionHandle(style, start, color, androidx.compose.ui.geometry.Offset(if (start) size.width else 0f, 0f), 1.dp.toPx())
+            drawSelectionHandle(style, side, color, androidx.compose.ui.geometry.Offset(if (side) size.width else 0f, 0f), 1.dp.toPx())
         }
     }
 }
@@ -3083,9 +3084,10 @@ internal fun OptionFrame(content: @Composable () -> Unit) {
             var y = edge
             placeables.forEachIndexed { i, p ->
                 if (i > 0) {
-                    y += gap
+                    val g = (gap * (p.height / (gap * 4f)).coerceAtMost(1f)).roundToInt()
+                    y += g
                     dividers += y.toFloat()
-                    y += gap
+                    y += g
                 }
                 ys += y
                 y += p.height

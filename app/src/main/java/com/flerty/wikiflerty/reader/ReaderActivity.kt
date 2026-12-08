@@ -1613,6 +1613,15 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (!on) {
             clearedBacks.entries.toList().forEach { (v, d) -> v.background = d }
             clearedBacks.clear()
+            val color = settings.pageTheme.background.toInt()
+            fun tint(v: View) {
+                if (v is android.webkit.WebView) return
+                (v.background as? android.graphics.drawable.ColorDrawable)?.let { d ->
+                    if (d.color != color && android.graphics.Color.alpha(d.color) == 255) v.setBackgroundColor(color)
+                }
+                if (v is ViewGroup) for (i in 0 until v.childCount) tint(v.getChildAt(i))
+            }
+            tint(root ?: container)
             return
         }
         fun walk(v: View) {
@@ -3789,6 +3798,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 val want = mySession == null
                 if (v.settings.offscreenPreRaster != want) v.settings.offscreenPreRaster = want
                 if (!v.settings.blockNetworkLoads) v.settings.blockNetworkLoads = true
+                if (v.isVerticalScrollBarEnabled) v.isVerticalScrollBarEnabled = false
+                if (v.isHorizontalScrollBarEnabled) v.isHorizontalScrollBarEnabled = false
                 return
             }
             if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
@@ -3918,6 +3929,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 val want = mySession == null
                 if (v.settings.offscreenPreRaster != want) v.settings.offscreenPreRaster = want
                 if (!v.settings.blockNetworkLoads) v.settings.blockNetworkLoads = true
+                if (v.isVerticalScrollBarEnabled) v.isVerticalScrollBarEnabled = false
+                if (v.isHorizontalScrollBarEnabled) v.isHorizontalScrollBarEnabled = false
                 return
             }
             if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))

@@ -875,6 +875,5 @@ fun FlashcardSettingsSheet(onDismiss: () -> Unit) {
                 app.flashcards.update { it.copy(autoSpeak = v) }
             }
         }
-        HintNote(tr("«Снова» — слово вернётся через минуту. «Хорошо» — через всё более длинные промежутки: день, неделя, месяц. Так слова запоминаются надолго."), AppIcons.Clock)
     }
 }

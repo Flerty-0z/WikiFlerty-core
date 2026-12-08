@@ -477,7 +477,11 @@ fun LibraryScreen(
                     }
                 } else {
                     val edit = if (active.isShelf) ({ controls.shelfDialog = ShelfDialog.Edit(active.title) }) else null
-                    listOf(PlankSpec(active.id, if (active.isShelf) active.title else null, shown, edit ?: if (q.isEmpty()) ({ addBook() }) else null, edit, wrap = true, sortable = q.isEmpty()))
+                    val add = edit ?: if (q.isEmpty()) ({ addBook() }) else null
+                    val parts = shown.chunked(REST_SHELF).ifEmpty { listOf(emptyList()) }
+                    parts.mapIndexed { k, part ->
+                        PlankSpec(if (k == 0) active.id else active.id + "#" + k, if (k == 0 && active.isShelf) active.title else null, part, if (k == parts.lastIndex) add else null, edit, wrap = false, sortable = q.isEmpty())
+                    }
                 } }
                 val orderNow by androidx.compose.runtime.rememberUpdatedState(ordered)
                 BookcaseView(
