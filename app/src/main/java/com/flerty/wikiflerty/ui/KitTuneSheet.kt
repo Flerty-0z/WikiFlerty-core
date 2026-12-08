@@ -96,7 +96,7 @@ fun KitTuneSheet(kit: Kit, onDismiss: () -> Unit) {
         if (propCount(kit.decor) > 0) {
             TabbedFrame(tr("Декор на полках"), icon = AppIcons.Shelf) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ShelfPreview(tune)
+                    ShelfPreview(tune, propCount(kit.decor))
                     SettingSwitch(tr("Предметы на полках"), tune.props, icon = AppIcons.Fire) { v -> set(tune.copy(props = v)) }
                     val on = tune.props
                     val dim by animateFloatAsState(if (on) 1f else 0.4f, Motion.fade(220), label = "props-dim")
@@ -133,10 +133,10 @@ fun KitTuneSheet(kit: Kit, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun ShelfPreview(tune: KitTune) {
-    val items = remember(tune) {
+private fun ShelfPreview(tune: KitTune, limit: Int) {
+    val items = remember(tune, limit) {
         val books = List(7) { PreviewItem("b$it", it) }
-        if (!tune.props) books else placeProps(books, tune, "preview") { k -> PreviewItem("p$k", -1) }
+        if (!tune.props) books else placeProps(books, tune, "preview", limit) { k -> PreviewItem("p$k", -1) }
     }
     val accent = AppColors.Accent
     val tones = listOf(accent, accent.copy(alpha = 0.55f), AppColors.Muted, accent.copy(alpha = 0.8f), AppColors.Faint, accent.copy(alpha = 0.4f), AppColors.Text.copy(alpha = 0.6f))

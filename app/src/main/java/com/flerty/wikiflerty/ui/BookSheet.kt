@@ -1008,6 +1008,8 @@ fun LibraryViewSheet(
     tags: Int = 0,
     seriesName: String? = null,
     tagName: String? = null,
+    seriesBooks: List<String> = emptyList(),
+    tagBooks: List<String> = emptyList(),
     onSeries: () -> Unit = {},
     onTags: () -> Unit = {},
     pages: @Composable () -> Unit = {},
@@ -1142,8 +1144,8 @@ fun LibraryViewSheet(
         if (series > 0 || tags > 0) {
             TabbedFrame(tr("Свои полки"), icon = AppIcons.Shelf) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (series > 0) OwnShelfTile(tr("Серии"), AppIcons.Series, series, seriesName, 0, Modifier.weight(1f), onSeries)
-                    if (tags > 0) OwnShelfTile(tr("Теги"), AppIcons.Hash, tags, tagName?.let { "#$it" }, 5, Modifier.weight(1f), onTags)
+                    if (series > 0) OwnShelfTile(tr("Серии"), AppIcons.Series, series, seriesName, seriesBooks, Modifier.weight(1f), onSeries)
+                    if (tags > 0) OwnShelfTile(tr("Теги"), AppIcons.Hash, tags, tagName?.let { "#$it" }, tagBooks, Modifier.weight(1f), onTags)
                 }
             }
         }
@@ -1155,22 +1157,54 @@ fun LibraryViewSheet(
 }
 
 @Composable
-private fun OwnShelfTile(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, count: Int, name: String?, seed: Int, modifier: Modifier, onClick: () -> Unit) {
+private fun OwnShelfTile(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, count: Int, name: String?, covers: List<String>, modifier: Modifier, onClick: () -> Unit) {
     val shape = appCorner(16)
     Column(
         modifier
             .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.97f, onClick = onClick)
             .fieldSurface(shape)
-            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        CloudShelf(0.86f, height = 46.dp, free = "", seed = seed, stagger = 35)
+        CoverFan(covers)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-            Text(title, color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
-            CountBadge(count, AppColors.Muted, AppColors.Line)
+            Text(title, color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
+            CountBadge(count, AppColors.Muted, AppColors.Line, minSize = 22.dp)
         }
-        Text(name ?: " ", color = AppColors.Faint, fontSize = 12.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(name ?: " ", color = AppColors.Faint, fontSize = 12.5.sp, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun CoverFan(covers: List<String>) {
+    val ids = covers.take(3).ifEmpty { listOf<String?>(null) }
+    val spread = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) { spread.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 170f)) }
+    val slots = when (ids.size) {
+        1 -> listOf(0f)
+        2 -> listOf(-0.6f, 0.6f)
+        else -> listOf(-1f, 1f, 0f)
+    }
+    val order = if (ids.size == 3) listOf(ids[0], ids[2], ids[1]) else ids
+    Box(Modifier.fillMaxWidth().height(70.dp), contentAlignment = Alignment.Center) {
+        order.forEachIndexed { k, id ->
+            val side = slots[k]
+            androidx.compose.runtime.key(id ?: "none") {
+            BookCover(
+                id,
+                38.dp,
+                Modifier
+                    .graphicsLayer {
+                        val t = spread.value
+                        translationX = side * 22.dp.toPx() * t
+                        translationY = kotlin.math.abs(side) * 4.dp.toPx() * t
+                        rotationZ = side * 11f * t
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+                    },
+            )
+            }
+        }
     }
 }
 

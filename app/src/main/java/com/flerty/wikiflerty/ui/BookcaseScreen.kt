@@ -89,13 +89,13 @@ class PlankSpec(val key: String, val name: String?, val books: List<Book>, val o
 
 private class PlankRow(val key: String, val plank: String, val name: String?, val units: List<ShelfUnit>, val onEdit: (() -> Unit)?, val scroll: Boolean)
 
-internal fun <T> placeProps(content: List<T>, tune: KitTune, seed: String, prop: (Int) -> T): List<T> {
+internal fun <T> placeProps(content: List<T>, tune: KitTune, seed: String, limit: Int = Int.MAX_VALUE, prop: (Int) -> T): List<T> {
     val base = seed.hashCode() and 0x7FFFFFFF
     var placed = 0
-    fun next(): T = prop(placed).also { placed++ }
-    if (content.isEmpty()) return listOf(next())
-    val n = tune.propEvery.coerceIn(1, 6)
     val out = mutableListOf<T>()
+    fun next(): List<T> = if (placed >= limit) emptyList() else listOf(prop(placed).also { placed++ })
+    if (content.isEmpty()) return next()
+    val n = tune.propEvery.coerceIn(1, 6)
     when (PropPlace.of(tune.propPlace)) {
         PropPlace.Between, PropPlace.Custom -> {
             content.forEachIndexed { i, u ->
@@ -109,7 +109,7 @@ internal fun <T> placeProps(content: List<T>, tune: KitTune, seed: String, prop:
                 if (i > 0 && r.nextInt(n + 1) == 0) out += next()
                 out += u
             }
-            if (placed == 0) out.add(r.nextInt(out.size + 1), next())
+            if (placed == 0) out.addAll(r.nextInt(out.size + 1), next())
         }
         PropPlace.Edges -> {
             out += next()
@@ -128,9 +128,9 @@ internal fun <T> placeProps(content: List<T>, tune: KitTune, seed: String, prop:
     return out
 }
 
-private fun withProps(content: List<ShelfUnit>, tune: KitTune, seed: String): List<ShelfUnit> {
-    val base = seed.hashCode() and 0x7FFFFFFF
-    return placeProps(content, tune, seed) { k -> ShelfUnit.Prop(base + k * 7, "p:$seed:$k") }
+private fun withProps(content: List<ShelfUnit>, tune: KitTune, seed: String, count: Int): List<ShelfUnit> {
+    val kinds = (0 until count).shuffled(kotlin.random.Random(seed.hashCode()))
+    return placeProps(content, tune, seed, limit = count) { k -> ShelfUnit.Prop(kinds[k], "p:$seed:$k") }
 }
 
 private fun arrange(books: List<Book>, onAdd: (() -> Unit)?, live: Boolean, decor: Decor = Decor.None, seed: String = "", behave: Boolean = true, tune: KitTune = KitTune(), stacks: Boolean = true): List<ShelfUnit> {
@@ -151,8 +151,8 @@ private fun arrange(books: List<Book>, onAdd: (() -> Unit)?, live: Boolean, deco
     val pins = if (PropPlace.of(tune.propPlace) == PropPlace.Custom) tune.pins[seed] else null
     val units = when {
         !props -> content
-        pins != null -> pinned(content, pins)
-        else -> withProps(content, tune, seed)
+        pins != null -> pinned(content, pins, propCount(decor))
+        else -> withProps(content, tune, seed, propCount(decor))
     }.toMutableList()
     if (onAdd != null) units += ShelfUnit.Add(onAdd)
     return units
@@ -171,7 +171,19 @@ private fun anchors(units: List<ShelfUnit>): Map<ShelfUnit, String> {
     return out
 }
 
-private fun pinned(content: List<ShelfUnit>, pins: List<PropPin>): List<ShelfUnit> {
+private fun distinct(pins: List<PropPin>, n: Int): List<PropPin> {
+    val used = HashSet<Int>()
+    val out = mutableListOf<PropPin>()
+    pins.forEach { pin ->
+        val kind = ((pin.variant % n) + n) % n
+        if (used.add(kind)) out += pin
+        else (0 until n).firstOrNull { it !in used }?.let { free -> used += free; out += pin.copy(variant = free) }
+    }
+    return out
+}
+
+private fun pinned(content: List<ShelfUnit>, all: List<PropPin>, n: Int): List<ShelfUnit> {
+    val pins = distinct(all, n.coerceAtLeast(1))
     val names = anchors(content)
     val index = HashMap<String, Int>()
     content.forEachIndexed { i, u -> names[u]?.let { index[it] = i + 1 } }
@@ -400,6 +412,16 @@ fun BookcaseView(
                 if (limitSaid[0] != plank) {
                     limitSaid[0] = plank
                     ShelfEditor.say(tr("На полке уже {0} предметов", ShelfEditor.LIMIT))
+                    tickFeedback?.play(FeedbackSound.Deny)
+                }
+                return@applySlot false
+            }
+            val count = propCount(decor).coerceAtLeast(1)
+            fun kindOf(u: ShelfUnit.Prop) = ((u.index % count) + count) % count
+            if (seq.any { it is ShelfUnit.Prop && kindOf(it) == kindOf(unit) }) {
+                if (limitSaid[0] != "same:$plank") {
+                    limitSaid[0] = "same:$plank"
+                    ShelfEditor.say(tr("Такой предмет уже на полке"))
                     tickFeedback?.play(FeedbackSound.Deny)
                 }
                 return@applySlot false

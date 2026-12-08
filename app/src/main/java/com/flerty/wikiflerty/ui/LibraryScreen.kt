@@ -605,6 +605,8 @@ fun LibraryScreen(
     if (controls.showViewSheet) {
         val topSeries = remember(books) { books.flatMap { b -> b.series.map { it.name.trim() } }.filter { it.isNotEmpty() }.groupingBy { it.lowercase() }.eachCount().maxByOrNull { it.value }?.key?.let { k -> books.firstNotNullOfOrNull { b -> b.series.firstOrNull { it.name.trim().lowercase() == k }?.name?.trim() } } }
         val topTag = remember(books) { books.flatMap { b -> b.tags.map { it.removePrefix(SpoilerMark) } }.groupingBy { it.lowercase() }.eachCount().maxByOrNull { it.value }?.key }
+        val seriesBooks = remember(books, topSeries) { topSeries?.lowercase()?.let { k -> books.filter { b -> b.series.any { it.name.trim().lowercase() == k } }.sortedBy { b -> b.series.firstOrNull { it.name.trim().lowercase() == k }?.number ?: 0.0 }.map { it.id } }.orEmpty() }
+        val tagBooks = remember(books, topTag) { topTag?.let { k -> books.filter { b -> b.tags.any { it.removePrefix(SpoilerMark).lowercase() == k } }.map { it.id } }.orEmpty() }
         LibraryViewSheet(
             prefs,
             onDuplicates = { controls.duplicates = true },
@@ -612,6 +614,8 @@ fun LibraryScreen(
             tags = tagTotal,
             seriesName = topSeries,
             tagName = topTag,
+            seriesBooks = seriesBooks,
+            tagBooks = tagBooks,
             onSeries = { viewSeries = true },
             onTags = { viewTags = true },
             pages = {
