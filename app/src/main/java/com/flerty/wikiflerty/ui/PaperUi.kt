@@ -448,7 +448,6 @@ fun PaperMain(book: Book, onEdit: () -> Unit) {
         }
     }
 
-    SettingsNavRow(AppIcons.Pencil, tr("Изменить книгу"), tr("Название, автор, страницы, обложка"), onClick = onEdit)
 
     form?.let { f ->
         SessionSheet(book, f, onSaved = { reached ->

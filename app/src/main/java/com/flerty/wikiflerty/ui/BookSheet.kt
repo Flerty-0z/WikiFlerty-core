@@ -413,10 +413,8 @@ private fun BookActionPanel(book: Book, onEdit: () -> Unit, onLookup: () -> Unit
             ) { Icon(icon, label, tint = AppColors.Text, modifier = Modifier.size(20.dp)) }
         }
         Cell(AppIcons.Pencil, tr("Изменить книгу"), FeedbackSound.Edit, first = true, onClick = onEdit)
-        if (!book.paper) {
-            Cell(AppIcons.Search, tr("Найти сведения"), FeedbackSound.Search, onClick = onLookup)
-            Cell(AppIcons.Info, tr("Сведения о книге"), FeedbackSound.Open, onClick = onDetails)
-        }
+        Cell(AppIcons.Search, tr("Найти сведения"), FeedbackSound.Search, onClick = onLookup)
+        Cell(AppIcons.Info, tr("Сведения о книге"), FeedbackSound.Open, onClick = onDetails)
         Box(Modifier.width(1.dp).fillMaxHeight().background(line))
         FavoriteButton(book.favorite, Modifier.weight(1f).fillMaxHeight(), androidx.compose.ui.graphics.RectangleShape, onFavorite)
         if (!book.paper) Cell(AppIcons.Share, tr("Поделиться файлом"), FeedbackSound.Share) { shareBookFile(context, app, book) }
@@ -773,7 +771,7 @@ private fun ColumnScope.BookMainContent(
         RateRow(book, onRate)
         CommunityRating(book)
         BookAboutCard(app, book, onOpenBook)
-        SettingsNavRow(AppIcons.Chart, tr("Статистика книги"), tr("Время по дням, вклад в цели")) { onStats() }
+        BookStatsRow(app, book, onStats)
         DeleteRow(tr("Удалить книгу"), onDelete)
         return
     }
