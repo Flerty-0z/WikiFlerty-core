@@ -61,7 +61,8 @@ jobs:
             echo "== proc tcp states"; ss -tanp | grep wfserver | awk "{print \$1}" | sort | uniq -c
             echo "== peer ports nonestab"; ss -tanp | grep wfserver | grep -v ESTAB | awk "{n=split(\$5,a,\":\"); print \$1, \"local\", substr(\$4, length(\$4)-3), \"peerport\", a[n]}" | sort | uniq -c | sort -rn | head -20
             echo "== estab by local/peer port"; ss -tanp state established | grep wfserver | awk "{n=split(\$4,a,\":\"); m=split(\$5,b,\":\"); print \"local\", a[n], \"peer\", (b[m]==443?\"443\":\"client\")}" | sort | uniq -c
-            echo "== goroutines"; curl -s --max-time 5 http://127.0.0.1:6060/debug/pprof/goroutine?debug=1 | head -3
+            echo "== goroutines"; curl -s --max-time 5 "http://127.0.0.1:6060/debug/pprof/goroutine?debug=1" | head -400
+            echo "== metrics"; cat /tmp/systemd-private-*wikiflerty*/tmp/wikiflerty-metrics.json 2>/dev/null | head -400
             echo "== sysctl"; sysctl net.core.somaxconn net.ipv4.tcp_max_syn_backlog net.netfilter.nf_conntrack_max net.netfilter.nf_conntrack_count net.ipv4.tcp_syncookies 2>/dev/null
             echo "== firewall"; (ufw status 2>/dev/null | head -20); (nft list ruleset 2>/dev/null | grep -cE "drop|reject"); (iptables -S 2>/dev/null | head -30); (systemctl is-active fail2ban 2>/dev/null)
             echo "== listen"; ss -ltnp | sed -E "s/[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/x.x.x.x/g"
