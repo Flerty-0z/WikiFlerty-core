@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.sp
 import com.flerty.wikiflerty.tr
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 
 object ShelfEditor {
     const val LIMIT = 6
@@ -400,8 +402,8 @@ private fun PropCarousel(decor: Decor, n: Int, stage: Int, placed: Map<Int, Int>
             .height(130.dp)
             .pointerInput(n) {
                 val slop = viewConfiguration.touchSlop
-                androidx.compose.foundation.gestures.awaitEachGesture {
-                    val down = androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false)
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
                     scope.launch { pos.stop() }
                     val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
                     tracker.addPosition(down.uptimeMillis, down.position)
@@ -419,7 +421,7 @@ private fun PropCarousel(decor: Decor, n: Int, stage: Int, placed: Map<Int, Int>
                                 settle(kotlin.math.round(cur - v / step * 0.18f))
                             } else {
                                 val dx = down.position.x - mid
-                                if (kotlin.math.abs(dx) > itemW.toPx() / 2f) settle(kotlin.math.round(pos.value) + (dx / step).let { if (it > 0) kotlin.math.ceil(it - 0.45f) else kotlin.math.floor(it + 0.45f) })
+                                if (kotlin.math.abs(dx) > itemW.toPx() / 2f) settle(kotlin.math.round(pos.value) + kotlin.math.sign(dx) * kotlin.math.max(1f, kotlin.math.round(kotlin.math.abs(dx) / step)))
                             }
                             break
                         }
