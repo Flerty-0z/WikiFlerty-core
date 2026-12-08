@@ -3126,5 +3126,8 @@
   "Цель месяца, кто в сети, комнаты плитками": "Monthly goal, who's online, rooms as tiles",
   "Карточка книги → «Теги». Облако и фильтр — «Вид и сортировка» → «Свои полки». Значок полки ставит тег в шкаф": "Book card → «Tags». Cloud and filter — «View & sorting» → «Your shelves». The shelf icon puts a tag in the bookcase",
   "Свои полки": "Your shelves",
-  "Чип серии в карточке книги открывает все части. Все серии — «Вид и сортировка» → «Свои полки»": "The series chip in the book card opens all parts. All series — «View & sorting» → «Your shelves»"
+  "Чип серии в карточке книги открывает все части. Все серии — «Вид и сортировка» → «Свои полки»": "The series chip in the book card opens all parts. All series — «View & sorting» → «Your shelves»",
+  "Серии и теги теперь в «Вид и сортировка»": "Series and tags now live in «View & sorting»",
+  "Статусы": "Statuses",
+  "Каждый статус — веер обложек, нажатие открывает книги": "Each status is a fan of covers, tap to open the books"
 }

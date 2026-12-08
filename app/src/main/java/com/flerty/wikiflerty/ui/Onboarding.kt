@@ -121,9 +121,11 @@ const val NewsRelease = 889
 val WhatsNewItems = listOf(
     NewsItem(tr("Аккаунт"), AppIcons.Person, tr("«Аккаунт» в нижней панели"), tr("Вместо «Итогов»: облачная полка, итоги и достижения в одном месте"), NewsTarget.Stats),
     NewsItem(tr("Аккаунт"), AppIcons.Pencil, tr("Отображаемое имя"), tr("В чате, клубах и отзывах видно имя, вход по логину — по вашим просьбам")),
+    NewsItem(tr("Аккаунт"), AppIcons.Chart, tr("Статусы"), tr("Каждый статус — веер обложек, нажатие открывает книги"), NewsTarget.Stats),
     NewsItem(tr("Аккаунт"), AppIcons.Eye, tr("«Как меня видят»"), tr("Все окна итогов в профиле, любое можно скрыть")),
     NewsItem(tr("Сообщество"), AppIcons.Chat, tr("Новая «Площадь»"), tr("Цель месяца, кто в сети, комнаты плитками"), NewsTarget.Community),
     NewsItem(tr("Библиотека"), AppIcons.Shelf, tr("Новые живые предметы"), tr("По 4 новых в каждом шаблоне, со звуками, радуются твоему чтению"), NewsTarget.LibraryView),
+    NewsItem(tr("Библиотека"), AppIcons.Series, tr("Свои полки"), tr("Серии и теги теперь в «Вид и сортировка»"), NewsTarget.LibraryView),
     NewsItem(tr("Библиотека"), AppIcons.Star, tr("Избранные впереди"), tr("В сетке и списке избранные первыми, прочитанные в конце")),
     NewsItem(tr("Чтение"), AppIcons.Headphones, tr("Новый плеер аудиокниг"), tr("Книга как полка из корешков глав, скорость, сон и главы рядом")),
     NewsItem(tr("Чтение"), AppIcons.Margins, tr("Поля сверху и снизу"), tr("Плюс яркость свайпом слева и листание физическими кнопками")),
