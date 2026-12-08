@@ -11,6 +11,7 @@ object LongParagraphs {
         var out: StringBuilder? = null
         var copied = 0
         var i = 0
+        val closer = Closer(html)
         while (true) {
             val open = nextP(html, i)
             if (open < 0) break
@@ -20,7 +21,7 @@ object LongParagraphs {
                 i = gt + 1
                 continue
             }
-            val close = indexOfIgnoreCase(html, "</p>", gt)
+            val close = closer.after(gt)
             if (close < 0) break
             if (close - gt - 1 > LIMIT) {
                 val parts = cut(html, gt + 1, close)
@@ -52,13 +53,18 @@ object LongParagraphs {
         }
     }
 
-    private fun indexOfIgnoreCase(s: String, needle: String, from: Int): Int {
-        val a = s.indexOf(needle, from)
-        val b = s.indexOf(needle.uppercase(), from)
-        return when {
-            a < 0 -> b
-            b < 0 -> a
-            else -> minOf(a, b)
+    private class Closer(private val s: String) {
+        private var lower = -2
+        private var upper = -2
+
+        fun after(from: Int): Int {
+            if (lower != -1 && lower < from) lower = s.indexOf("</p>", from)
+            if (upper != -1 && upper < from) upper = s.indexOf("</P>", from)
+            return when {
+                lower < 0 -> upper
+                upper < 0 -> lower
+                else -> minOf(lower, upper)
+            }
         }
     }
 
