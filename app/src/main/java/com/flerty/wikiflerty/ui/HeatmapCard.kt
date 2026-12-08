@@ -93,7 +93,30 @@ fun YearHeatmapCard(days: Map<String, Map<String, DayEntry>>, perDay: Map<LocalD
     val freezes = LocalStatsView.current?.freezes ?: ownFreezes
     val frozen = remember(freezes) { com.flerty.wikiflerty.data.StreakFreezeStore.days(freezes) }
 
-    TabbedFrame(tr("Год чтения"), icon = AppIcons.Calendar, inset = false, trailing = {
+    TabbedFrame(tr("Год чтения"), icon = AppIcons.Calendar, inset = false) {
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+
+        AnimatedContent(
+            targetState = year,
+            transitionSpec = {
+                fadeIn(Motion.fade(260)).togetherWith(fadeOut(Motion.fade(160))) using
+                    androidx.compose.animation.SizeTransform(clip = false) { _, _ -> Motion.tween(320) }
+            },
+            label = "year",
+        ) { y ->
+            YearGrid(y, perDay, frozen, selected) { selected = it }
+        }
+
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                if (frozen.any { it.year == year }) {
+                    Icon(AppIcons.Snow, tr("Заморозка"), tint = IceColor, modifier = Modifier.padding(end = 4.dp).size(13.dp))
+                }
+                Icon(AppIcons.Forward, tr("Меньше"), tint = AppColors.Faint, modifier = Modifier.padding(end = 2.dp).size(13.dp).rotate(90f))
+                (0..4).forEach { Box(Modifier.size(10.dp).clip(appCorner(3)).background(cellColor(it))) }
+                Icon(AppIcons.Forward, tr("Больше"), tint = AppColors.Faint, modifier = Modifier.padding(start = 2.dp).size(13.dp).rotate(-90f))
+            }
+
             Row(
                 Modifier.clip(CircleShape).border(1.dp, AppColors.Line, CircleShape).padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -110,27 +133,6 @@ fun YearHeatmapCard(days: Map<String, Map<String, DayEntry>>, perDay: Map<LocalD
                     contentAlignment = Alignment.Center,
                 ) { Icon(AppIcons.Back, tr("Следующий год"), tint = if (next != null) AppColors.Text else AppColors.Line, modifier = Modifier.size(14.dp).rotate(180f)) }
             }
-    }) {
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-
-        AnimatedContent(
-            targetState = year,
-            transitionSpec = {
-                fadeIn(Motion.fade(260)).togetherWith(fadeOut(Motion.fade(160))) using
-                    androidx.compose.animation.SizeTransform(clip = false) { _, _ -> Motion.tween(320) }
-            },
-            label = "year",
-        ) { y ->
-            YearGrid(y, perDay, frozen, selected) { selected = it }
-        }
-
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally)) {
-            if (frozen.any { it.year == year }) {
-                Icon(AppIcons.Snow, tr("Заморозка"), tint = IceColor, modifier = Modifier.padding(end = 4.dp).size(13.dp))
-            }
-            Icon(AppIcons.Forward, tr("Меньше"), tint = AppColors.Faint, modifier = Modifier.padding(end = 2.dp).size(13.dp).rotate(90f))
-            (0..4).forEach { Box(Modifier.size(10.dp).clip(appCorner(3)).background(cellColor(it))) }
-            Icon(AppIcons.Forward, tr("Больше"), tint = AppColors.Faint, modifier = Modifier.padding(start = 2.dp).size(13.dp).rotate(-90f))
         }
 
         DayDetail(selected, days, perDay, books, frozen)

@@ -92,7 +92,9 @@ object Tips {
     private fun prefs(context: Context) = context.getSharedPreferences("tips", Context.MODE_PRIVATE)
 
     fun tourDone(context: Context) = prefs(context).getBoolean("tour", false)
-    fun markTour(context: Context) = prefs(context).edit().putBoolean("tour", true).apply()
+    fun markTour(context: Context) = prefs(context).edit().putBoolean("tour", true).remove("tour_resume").apply()
+    fun tourResume(context: Context) = prefs(context).getInt("tour_resume", -1)
+    fun markResume(context: Context, page: Int) = prefs(context).edit().putInt("tour_resume", page).commit()
 
     fun readerCoachDone(context: Context) = prefs(context).getBoolean("reader_coach", false)
     fun markReaderCoach(context: Context) = prefs(context).edit().putBoolean("reader_coach", true).apply()
@@ -126,6 +128,7 @@ val WhatsNewItems = listOf(
 fun OnboardingHost(libraryEmpty: Boolean, onAddBook: () -> Unit, onTarget: (NewsItem) -> Unit) {
     val context = LocalContext.current
     var tour by remember { mutableStateOf(false) }
+    var tourStart by remember { mutableStateOf(0) }
     var news by remember { mutableStateOf<List<NewsItem>>(emptyList()) }
     var inkAsk by remember { mutableStateOf(false) }
     var welcome by remember { mutableStateOf(false) }
@@ -133,7 +136,12 @@ fun OnboardingHost(libraryEmpty: Boolean, onAddBook: () -> Unit, onTarget: (News
     LaunchedEffect(Unit) {
         val code = Tips.versionCode(context)
         val seen = Tips.seenVersion(context)
+        val resume = Tips.tourResume(context)
         when {
+            !Tips.tourDone(context) && resume >= 0 -> {
+                tourStart = resume
+                tour = true
+            }
             !Tips.tourDone(context) && libraryEmpty && seen < 0 -> tour = true
             Tips.seenRelease(context) < NewsRelease -> news = WhatsNewItems
         }
@@ -157,6 +165,7 @@ fun OnboardingHost(libraryEmpty: Boolean, onAddBook: () -> Unit, onTarget: (News
     }
     if (tour) {
         WelcomeTour(
+            start = tourStart,
             onDone = { add ->
                 Tips.markTour(context)
                 tour = false
@@ -232,9 +241,23 @@ fun WhatsNewSheet(items: List<NewsItem>, onDismiss: () -> Unit, onTarget: (NewsI
 }
 
 @Composable
-fun WelcomeTour(onDone: (Boolean) -> Unit) {
-    val pager = rememberPagerState { 5 }
+fun WelcomeTour(start: Int = 0, onDone: (Boolean) -> Unit) {
+    val pages = TourTexts.size
+    val last = pages - 1
+    val pager = rememberPagerState(initialPage = start.coerceIn(0, last)) { pages }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var lang by remember { mutableStateOf(com.flerty.wikiflerty.Lang.code) }
+    fun applyLang() {
+        if (lang == com.flerty.wikiflerty.Lang.code) return
+        Tips.markResume(context, 1)
+        com.flerty.wikiflerty.Lang.set(context, lang)
+        val restart = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        if (restart != null) context.startActivity(restart)
+        Runtime.getRuntime().exit(0)
+    }
+    LaunchedEffect(pager.settledPage) { if (pager.settledPage > 0) applyLang() }
     Dialog({ onDone(false) }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnBackPress = false)) {
         KeepHostBars()
         ThemeSwapHost { Box(Modifier.fillMaxSize().background(AppColors.Background)) {
@@ -243,21 +266,23 @@ fun WelcomeTour(onDone: (Boolean) -> Unit) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        repeat(5) { i ->
+                        repeat(pages) { i ->
                             val active = i == pager.currentPage
                             val color by animateColorAsState(if (i <= pager.currentPage) AppColors.Accent else AppColors.Text.copy(alpha = 0.2f), Motion.tween(260), label = "dot")
                             val width by androidx.compose.animation.core.animateDpAsState(if (active) 22.dp else 8.dp, Motion.tween(260), label = "dotw")
                             Box(Modifier.width(width).height(8.dp).clip(CircleShape).background(color))
                         }
                     }
-                    AnimatedVisibility(pager.currentPage < 4, enter = fadeIn(Motion.fade(200)), exit = fadeOut(Motion.fade(160))) {
-                        Text(
-                            tr("Пропустить"),
-                            color = AppColors.Muted,
-                            fontSize = 14.sp,
-                            modifier = Modifier.liveClick(appCorner(10), sound = FeedbackSound.Close) { onDone(false) }.padding(horizontal = 10.dp, vertical = 6.dp),
-                        )
-                    }
+                    val skipAlpha by androidx.compose.animation.core.animateFloatAsState(if (pager.currentPage < last) 1f else 0f, Motion.fade(200), label = "skip")
+                    Text(
+                        tr("Пропустить"),
+                        color = AppColors.Muted,
+                        fontSize = 14.sp,
+                        modifier = Modifier
+                            .graphicsLayer { alpha = skipAlpha }
+                            .then(if (pager.currentPage < last) Modifier.liveClick(appCorner(10), sound = FeedbackSound.Close) { onDone(false) } else Modifier)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
                 }
                 HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
                     val visible = pager.currentPage == page
@@ -269,10 +294,11 @@ fun WelcomeTour(onDone: (Boolean) -> Unit) {
                         Box(Modifier.fillMaxWidth().height(300.dp), contentAlignment = Alignment.Center) {
                             if (visible) {
                                 when (page) {
-                                    0 -> KitPicker()
-                                    1 -> ShelfScene()
-                                    2 -> TapScene()
-                                    3 -> SelectScene()
+                                    0 -> LanguageScene(lang) { lang = it }
+                                    1 -> KitPicker()
+                                    2 -> ShelfScene()
+                                    3 -> TapScene()
+                                    4 -> SelectScene()
                                     else -> PowerScene()
                                 }
                             }
@@ -284,15 +310,21 @@ fun WelcomeTour(onDone: (Boolean) -> Unit) {
                         Text(text, color = AppColors.Muted, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 380.dp))
                     }
                 }
-                Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp)) {
-                    AnimatedContent(pager.currentPage == 4, transitionSpec = { fadeIn(Motion.fade(220)) togetherWith fadeOut(Motion.fade(140)) }, label = "tour-btn") { last ->
-                        if (last) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp).height(98.dp), contentAlignment = Alignment.BottomCenter) {
+                    AnimatedContent(
+                        pager.currentPage == last,
+                        transitionSpec = { (fadeIn(Motion.fade(220)) togetherWith fadeOut(Motion.fade(140))).using(androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.snap() }) },
+                        contentAlignment = Alignment.BottomCenter,
+                        label = "tour-btn",
+                    ) { end ->
+                        if (end) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 AppButton(tr("Добавить первую книгу"), primary = true, modifier = Modifier.fillMaxWidth()) { onDone(true) }
                                 AppButton(tr("Начать"), primary = false, modifier = Modifier.fillMaxWidth()) { onDone(false) }
                             }
                         } else {
                             AppButton(tr("Далее"), primary = true, modifier = Modifier.fillMaxWidth()) {
+                                if (pager.currentPage == 0) applyLang()
                                 scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
                             }
                         }
@@ -304,12 +336,21 @@ fun WelcomeTour(onDone: (Boolean) -> Unit) {
 }
 
 private val TourTexts = listOf(
+    "Язык · Language" to tr("Сменить можно в любой момент в Настройках."),
     tr("Добро пожаловать") to tr("Выбери, как будет выглядеть твоя библиотека. Поменять можно в любой момент в Кастомизации."),
     tr("Живые полки") to tr("Предметы на полках растут, когда ты читаешь каждый день, и радуются каждой прочитанной книге."),
     tr("Как читать") to tr("Края экрана листают страницы, центр открывает меню: главы, заметки, шрифт и всё остальное."),
     tr("Зажми слово") to tr("Появится меню: заметка, маркер, перевод, толкование, персонаж и ИИ. Порядок кнопок настраивается."),
     tr("И ещё много всего") to tr("Чтение вслух офлайн-голосами, ИИ-пересказ, синхронизация без регистрации, итоги года. Все подсказки — в Настройки → Подсказки."),
 )
+
+@Composable
+private fun LanguageScene(code: String, onPick: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        LanguageCard("ru", "Русский", "Russian", listOf("Моя полка", "Читать дальше", "Сегодня 12 мин"), code == "ru", Modifier.weight(1f).scrollReveal()) { onPick("ru") }
+        LanguageCard("en", "English", "Английский", listOf("My shelf", "Keep reading", "Today 12 min"), code == "en", Modifier.weight(1f).scrollReveal()) { onPick("en") }
+    }
+}
 
 @Composable
 private fun KitPicker() {

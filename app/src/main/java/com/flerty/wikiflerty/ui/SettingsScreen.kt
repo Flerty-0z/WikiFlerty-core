@@ -1058,7 +1058,7 @@ private fun LanguageSheet(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun LanguageCard(code: String, name: String, other: String, sample: List<String>, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun LanguageCard(code: String, name: String, other: String, sample: List<String>, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = appCorner(20)
     val glyph by androidx.compose.animation.animateColorAsState(if (on) AppColors.Accent else AppColors.Muted, Motion.fade(220), label = "lang-glyph-$code")
     val edge by androidx.compose.animation.animateColorAsState(if (on) AppColors.Accent else AppColors.PanelBorder, Motion.fade(220), label = "lang-edge-$code")
