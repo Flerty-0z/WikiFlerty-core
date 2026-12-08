@@ -1,0 +1,104 @@
+{
+ "title": "Обзор декабрь 3",
+ "note": "Промо",
+ "lenient": true,
+ "blocks": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Сообщество",
+   "timeout": 5000,
+   "after": 3500,
+   "mark": "square"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.38,
+   "ms": 800,
+   "after": 1800,
+   "mark": "square2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.38,
+   "x2": 0.5,
+   "y2": 0.8,
+   "ms": 800,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Общий",
+   "timeout": 5000,
+   "after": 3000,
+   "mark": "chat"
+  },
+  {
+   "do": "swipe",
+   "x": 0.62,
+   "y": 0.81,
+   "x2": 0.2,
+   "y2": 0.81,
+   "after": 2200,
+   "mark": "chat_reply",
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Кто дочитал «Дракулу»?",
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "chat_jump",
+   "optional": true
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Идеи для WikiFlerty",
+   "scroll": 3,
+   "timeout": 4000,
+   "after": 3000,
+   "mark": "ideas",
+   "optional": true
+  },
+  {
+   "do": "pause",
+   "ms": 1500,
+   "mark": "end"
+  }
+ ]
+}
