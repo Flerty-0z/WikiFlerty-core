@@ -96,21 +96,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
     val penTrigger = rememberCelebration(firstId, enabled = firstId != null) { Celebrations.claim(it, "first-note") }
     val pen = celebrationRun(penTrigger, 2400, 300, FeedbackSound.FxNote)
     if (notes.isEmpty()) {
-        Column(
-            modifier.padding(32.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(tr("Заметок пока нет"), color = AppColors.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-            Text(
-                tr("Выдели текст в книге → «Заметка» или «Маркер»."),
-                color = AppColors.Muted,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 10.dp),
-            )
-        }
+        EmptyState(tr("Заметок пока нет"), tr("Выдели текст в книге → «Заметка» или «Маркер»."), modifier) { QuillScene() }
         return
     }
 

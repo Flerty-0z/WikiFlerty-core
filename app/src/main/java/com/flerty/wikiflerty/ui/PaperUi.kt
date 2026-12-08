@@ -177,20 +177,16 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
                 else android.widget.Toast.makeText(context, tr("Сначала укажи название"), android.widget.Toast.LENGTH_SHORT).show()
             },
         ) {
-            Box(
-                Modifier
-                    .size(width = 84.dp, height = 126.dp)
-                    .clip(appCorner(10))
-                    .background(Brush.linearGradient(listOf(AppColors.Accent.copy(alpha = 0.35f), AppColors.Accent.copy(alpha = 0.12f))))
-                    .border(1.dp, AppColors.PanelBorder, appCorner(10)),
-                contentAlignment = Alignment.Center,
-            ) {
+            Book3D(84.dp, 126.dp) {
+                Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(AppColors.Accent.copy(alpha = 0.35f), AppColors.Accent.copy(alpha = 0.12f)))), contentAlignment = Alignment.Center) {
+                    if (preview == null && !(book != null && book.coverFileName != null && !removeCover)) Icon(AppIcons.Book, null, tint = AppColors.Accent, modifier = Modifier.size(30.dp))
+                }
                 val img = preview
                 val hasFile = book != null && book.coverFileName != null && !removeCover
                 when {
                     img != null -> androidx.compose.foundation.Image(img, null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSizeCompat())
                     hasFile -> SmallCover(app.library.coverFile(book!!), Modifier.matchParentSizeCompat())
-                    else -> Icon(AppIcons.Book, null, tint = AppColors.Accent, modifier = Modifier.size(30.dp))
+                    else -> {}
                 }
                 CoverRemoveButton(img != null || hasFile, Modifier.align(Alignment.TopEnd)) {
                     if (cover != null) cover = null else removeCover = true

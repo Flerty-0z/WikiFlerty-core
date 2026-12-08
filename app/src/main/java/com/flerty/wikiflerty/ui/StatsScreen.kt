@@ -407,9 +407,7 @@ fun statsWindows(view: StatsView?, onAchievements: () -> Unit): List<Pair<String
             AchievementsButton(Achievements.all.count { it.id in unlocked }, Achievements.all.size, unlocked, onAchievements)
         })
         if (shows(StatsView.TOP) && top.isNotEmpty()) add("top" to @Composable {
-            SettingsGroup(tr("Итоги времени")) {
-                top.forEach { (book, stats) -> TopBookRow(app, book, stats) }
-            }
+            SettingsGroup(tr("Итоги времени")) { TopTime(app, top) }
         })
     }
 }
@@ -494,6 +492,49 @@ private fun RatingsCard(books: List<Book>, yearStart: Long) {
                 Text(tr("Лучшая книга года"), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
                 BookTag(best.id, best.title) { RatingBadge(best.rating ?: 0f, Modifier.padding(end = 4.dp)) }
             }
+        }
+    }
+}
+
+@Composable
+private fun TopTime(app: App, top: List<Pair<Book, BookStats>>) {
+    val (lead, leadStats) = top.first()
+    val accent = AppColors.Accent
+    val track = AppColors.Line
+    val ring = remember { androidx.compose.animation.core.Animatable(if (Motion.enabled) 0f else lead.progress.toFloat()) }
+    androidx.compose.runtime.LaunchedEffect(lead.id) { ring.animateTo(lead.progress.toFloat().coerceIn(0f, 1f), Motion.tween(1100, 250)) }
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            Modifier.fillMaxWidth().fieldSurface(appCorner(18)).padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            SmallCover(app.library.coverFile(lead), Modifier.size(width = 64.dp, height = 96.dp), title = lead.title, author = lead.author)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(tr("№1 по времени").uppercase(), color = accent, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, maxLines = 1)
+                Text(lead.title, color = AppColors.Text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(StatsCalc.duration(leadStats.ms), color = AppColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            }
+            Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    val w = 4.dp.toPx()
+                    val inset = w / 2f
+                    val sz = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
+                    drawArc(track, 0f, 360f, false, androidx.compose.ui.geometry.Offset(inset, inset), sz, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+                    drawArc(accent, -90f, 360f * ring.value.coerceAtLeast(0.01f), false, androidx.compose.ui.geometry.Offset(inset, inset), sz, style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                }
+                Text("${(lead.progress * 100).toInt()}%", color = AppColors.Muted, fontSize = 10.5.sp, maxLines = 1)
+            }
+        }
+        val rest = top.drop(1).take(4)
+        if (rest.isNotEmpty()) Row(Modifier.fillMaxWidth()) {
+            rest.forEach { (book, stats) ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SmallCover(app.library.coverFile(book), Modifier.size(width = 44.dp, height = 66.dp), title = book.title, author = book.author)
+                    Text(StatsCalc.duration(stats.ms), color = AppColors.Muted, fontSize = 11.sp, maxLines = 1, softWrap = false)
+                }
+            }
+            repeat(4 - rest.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
@@ -754,19 +795,15 @@ private fun StatusCard(books: List<Book>) {
     )
     val own = LocalStatsView.current == null
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.flerty.wikiflerty.App
-    Column(
-        Modifier.fillMaxWidth().fieldSurface(appCorner(20)).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    Row(
+        Modifier.fillMaxWidth().fieldSurface(appCorner(20)).padding(horizontal = 8.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        parts.chunked(2).forEachIndexed { row, pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pair.forEachIndexed { col, part ->
-                    val list = remember(books, part.status) { books.filter { it.status == part.status }.sortedByDescending { it.lastReadAt ?: 0L } }
-                    StatusFanTile(part, list, own, row * 2 + col, Modifier.weight(1f)) {
-                        app.libraryPrefs.update { it.copy(filter = part.status.id) }
-                        SettingsNav.library = true
-                    }
-                }
+        parts.forEachIndexed { i, part ->
+            val n = remember(books, part.status) { books.count { it.status == part.status } }
+            StatusStack(part, n, i, own, Modifier.weight(1f)) {
+                app.libraryPrefs.update { it.copy(filter = part.status.id) }
+                SettingsNav.library = true
             }
         }
     }
@@ -775,48 +812,46 @@ private fun StatusCard(books: List<Book>) {
 private class StatusPart(val status: ReadStatus, val title: String, val color: Color)
 
 @Composable
-private fun StatusFanTile(part: StatusPart, books: List<Book>, own: Boolean, index: Int, modifier: Modifier, onClick: () -> Unit) {
-    val shape = appCorner(16)
-    val n = books.size
-    val run = celebrationRun(1, 700, 120 + index * 90, null)
-    val open = if (Motion.enabled) androidx.compose.animation.core.FastOutSlowInEasing.transform(run.value.coerceIn(0f, 1f)) else 1f
-    Row(
+private fun StatusStack(part: StatusPart, n: Int, index: Int, own: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val plates = n.coerceAtMost(12)
+    val grow = remember { androidx.compose.animation.core.Animatable(if (Motion.enabled) 0f else 1f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (grow.value < 1f) {
+            kotlinx.coroutines.delay(Motion.ms(150 + index * 120).toLong())
+            grow.animateTo(1f, androidx.compose.animation.core.tween(Motion.ms(300 + plates * 70).coerceAtLeast(1), easing = androidx.compose.animation.core.LinearEasing))
+        }
+    }
+    val color = part.color
+    val dash = AppColors.PanelBorder
+    val shape = appCorner(14)
+    Column(
         modifier
-            .then(if (own && n > 0) Modifier.liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.97f, onClick = onClick) else Modifier)
-            .fieldSurface(shape)
-            .padding(horizontal = 10.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .then(if (own && n > 0) Modifier.liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.96f, onClick = onClick) else Modifier)
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Box(Modifier.size(width = 66.dp, height = 52.dp), contentAlignment = Alignment.CenterStart) {
-            if (n == 0) {
-                val dash = AppColors.PanelBorder
-                Canvas(Modifier.size(width = 30.dp, height = 44.dp)) {
-                    drawRoundRect(dash, cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()), style = Stroke(1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6f, 5f))))
-                }
-            } else {
-                val shown = books.take(4)
-                val k = shown.size
-                shown.asReversed().forEachIndexed { r, b ->
-                    val i = k - 1 - r
-                    val mid = (k - 1) / 2f
-                    Box(
-                        Modifier
-                            .offset(x = (i * 11).dp * open)
-                            .graphicsLayer {
-                                rotationZ = (i - mid) * 7f * open
-                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
-                            },
-                    ) {
-                        if (own) BookCover(b.id, 30.dp)
-                        else Box(Modifier.size(width = 30.dp, height = 45.dp).clip(appCorner(6)).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(part.color, part.color.copy(alpha = 0.35f)))).border(1.dp, AppColors.PanelBorder, appCorner(6)))
-                    }
-                }
+        RollingText("$n") { Text(it, color = if (n > 0) color else AppColors.Faint, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+        Canvas(Modifier.fillMaxWidth().height(112.dp)) {
+            val ph = 7.dp.toPx()
+            val gap = 2.dp.toPx()
+            if (plates == 0) {
+                val w = size.width * 0.72f
+                drawRoundRect(dash, Offset((size.width - w) / 2f, size.height - ph - 2.dp.toPx()), Size(w, ph), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()), style = Stroke(1.2.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5f, 4f))))
+                return@Canvas
+            }
+            val shown = grow.value * plates
+            for (k in 0 until plates) {
+                val f = (shown - k).coerceIn(0f, 1f)
+                if (f <= 0f) break
+                val w = size.width * (0.86f - (k * 37 % 3) * 0.07f)
+                val x = (size.width - w) / 2f + (if (k % 2 == 0) -1f else 1f) * 2.dp.toPx()
+                val y = size.height - (k + 1) * (ph + gap) - (1f - f) * 40.dp.toPx()
+                drawRoundRect(color.copy(alpha = f), Offset(x, y), Size(w, ph), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
+                drawRoundRect(Color.Black.copy(alpha = 0.18f * f), Offset(x, y + ph - 2.dp.toPx()), Size(w, 2.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
             }
         }
-        Column(Modifier.weight(1f)) {
-            RollingText("$n") { Text(it, color = if (n > 0) part.color else AppColors.Faint, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-            Text(part.title, color = if (n > 0) AppColors.Text else AppColors.Faint, fontSize = 12.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        }
+        MiniPlank(Modifier.fillMaxWidth(0.92f), height = 5.dp)
+        Text(part.title, color = if (n > 0) AppColors.Text else AppColors.Muted, fontSize = 11.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }

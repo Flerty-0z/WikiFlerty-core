@@ -71,12 +71,7 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
     AppSheet(onDismiss, title = tr("Изменить книгу")) {
         val close = sheetClose(onDismiss)
         CoverFrame(onGallery = { pick.launch("image/*") }, onCamera = camera, onSearch = { searching = true }) {
-            Box(
-                Modifier
-                    .size(width = 84.dp, height = 126.dp)
-                    .clip(appCorner(10))
-                    .border(1.dp, AppColors.PanelBorder, appCorner(10)),
-            ) {
+            Book3D(84.dp, 126.dp) {
                 val img = preview
                 val target: Any = img ?: if (hasFile && !removeCover) "file" else "generated"
                 androidx.compose.animation.Crossfade(target, animationSpec = Motion.fade(220), label = "edit-cover") { t ->

@@ -3130,5 +3130,7 @@
   "Серии и теги теперь в «Вид и сортировка»": "Series and tags now live in «View & sorting»",
   "Статусы": "Statuses",
   "Каждый статус — веер обложек, нажатие открывает книги": "Each status is a fan of covers, tap to open the books",
-  "Итоги времени": "Time totals"
+  "Итоги времени": "Time totals",
+  "осталось": "left",
+  "№1 по времени": "#1 by time"
 }

@@ -48,6 +48,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -498,13 +499,13 @@ fun BookSheet(
                 }
             }
         }
-        Row(Modifier.zIndex(if (rateRun.value < 1f) 2f else 0f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.zIndex(if (rateRun.value < 1f) 2f else 0f), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             val halo = aura?.firstOrNull()
-            Box(
-                Modifier
-                    .size(width = 84.dp, height = 126.dp)
-                    .then(if (halo != null) Modifier.shadow(20.dp, appCorner(8), clip = false, ambientColor = halo, spotColor = halo) else Modifier)
-,
+            Book3D(
+                84.dp,
+                126.dp,
+                Modifier.then(if (halo != null) Modifier.shadow(20.dp, appCorner(8), clip = false, ambientColor = halo, spotColor = halo) else Modifier),
+                spine = halo ?: AppColors.Accent,
             ) {
                 SmallCover(coverFile, Modifier.matchParentSize(), title = book.title, author = book.author)
                 Box(
@@ -554,7 +555,13 @@ fun BookSheet(
                     }
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier
+                    .border(1.dp, AppColors.PanelBorder, appCorner(24))
+                    .background(Color.Black.copy(alpha = 0.12f), appCorner(24))
+                    .padding(5.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 RoundButton(AppIcons.Close, tr("Закрыть"), AppColors.Muted, FeedbackSound.Close, close)
                 FavoriteButton(book.favorite) { scope.launch { app.library.setFavorite(book.id, !book.favorite) } }
                 if (!book.paper) {
@@ -847,17 +854,79 @@ private fun BookStatsRow(app: App, book: Book, onStats: () -> Unit) {
         speed != null && book.positions > 0 -> tr("осталось ≈ {0}", StatsCalc.duration(((1.0 - book.progress).coerceAtLeast(0.0) * book.positions / speed * 3_600_000).toLong()))
         else -> ""
     }
-    val subtitle = if (stats.ms <= 0L) tr("Время, скорость, остаток") else listOfNotNull(tr("прочитано {0}%", percent), speed?.let { tr("{0} стр/ч", it.toInt()) }).joinToString(" · ")
-    TrackNavRow(AppIcons.Chart, tr("Статистика книги"), subtitle, onStats) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            ProgressTrack(book.progress.toFloat(), ticks = true)
-            if (stats.ms > 0L || left.isNotBlank()) {
-                Row(Modifier.fillMaxWidth()) {
-                    Text(if (stats.ms > 0L) StatsCalc.duration(stats.ms) else "", color = AppColors.Faint, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                    Text(left, color = AppColors.Faint, fontSize = 11.sp, maxLines = 1)
+    val leftTime = when {
+        book.status == ReadStatus.Finished -> tr("прочитана")
+        speed != null && book.positions > 0 -> "≈ " + StatsCalc.duration(((1.0 - book.progress).coerceAtLeast(0.0) * book.positions / speed * 3_600_000).toLong())
+        else -> "—"
+    }
+    TrackNavRow(AppIcons.Chart, tr("Статистика книги"), if (stats.ms <= 0L && left.isBlank()) tr("Время, скорость, остаток") else "", onStats) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            Hourglass(book.progress.toFloat(), book.status != ReadStatus.Finished && book.progress < 1.0, Modifier.padding(start = 6.dp).size(width = 52.dp, height = 78.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(tr("прочитано"), color = AppColors.Faint, fontSize = 11.sp, maxLines = 1)
+                Text(listOfNotNull("$percent%", if (stats.ms > 0L) StatsCalc.duration(stats.ms) else null).joinToString(" · "), color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                Spacer(Modifier.height(4.dp))
+                Text(tr("осталось"), color = AppColors.Faint, fontSize = 11.sp, maxLines = 1)
+                Text(leftTime, color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                if (speed != null) Text(tr("{0} стр/ч", speed.toInt()), color = AppColors.Muted, fontSize = 11.5.sp, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Hourglass(progress: Float, running: Boolean, modifier: Modifier) {
+    val accent = AppColors.Accent
+    val glass = AppColors.Muted
+    val frame = AppColors.Text
+    val fill = remember { androidx.compose.animation.core.Animatable(if (Motion.enabled) 0f else progress) }
+    LaunchedEffect(progress) { fill.animateTo(progress.coerceIn(0f, 1f), Motion.tween(1200, 200)) }
+    val loop = androidx.compose.animation.core.rememberInfiniteTransition(label = "sand")
+    val drip by loop.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing)), label = "sand-drip")
+    androidx.compose.foundation.Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val cap = 4.dp.toPx()
+        val mid = h / 2f
+        val neck = 3.dp.toPx()
+        val top = cap * 1.6f
+        val bot = h - cap * 1.6f
+        val left = w * 0.14f
+        val right = w * 0.86f
+        val outline = androidx.compose.ui.graphics.Path().apply {
+            moveTo(left, top)
+            cubicTo(left, mid - h * 0.12f, w / 2f - neck, mid - h * 0.06f, w / 2f - neck, mid)
+            cubicTo(w / 2f - neck, mid + h * 0.06f, left, mid + h * 0.12f, left, bot)
+            lineTo(right, bot)
+            cubicTo(right, mid + h * 0.12f, w / 2f + neck, mid + h * 0.06f, w / 2f + neck, mid)
+            cubicTo(w / 2f + neck, mid - h * 0.06f, right, mid - h * 0.12f, right, top)
+            close()
+        }
+        val f = fill.value.coerceIn(0f, 1f)
+        androidx.compose.ui.graphics.drawscope.clipPath(outline) {
+            val topLevel = top + (mid - top) * (0.15f + 0.85f * f)
+            drawRect(accent.copy(alpha = 0.55f), androidx.compose.ui.geometry.Offset(0f, topLevel), androidx.compose.ui.geometry.Size(w, mid - topLevel))
+            val pile = (bot - mid) * (0.1f + 0.85f * f)
+            val pileTop = bot - pile
+            val heap = androidx.compose.ui.graphics.Path().apply {
+                moveTo(0f, bot)
+                lineTo(0f, pileTop + pile * 0.35f)
+                quadraticTo(w / 2f, pileTop - pile * 0.2f, w, pileTop + pile * 0.35f)
+                lineTo(w, bot)
+                close()
+            }
+            drawPath(heap, accent)
+            if (running && Motion.enabled) {
+                for (k in 0 until 3) {
+                    val t = (drip + k / 3f) % 1f
+                    val y = mid + (pileTop - mid) * t
+                    drawCircle(accent, 1.4.dp.toPx(), androidx.compose.ui.geometry.Offset(w / 2f, y))
                 }
             }
         }
+        drawPath(outline, glass, style = androidx.compose.ui.graphics.drawscope.Stroke(1.6.dp.toPx()))
+        drawLine(frame, androidx.compose.ui.geometry.Offset(0f, cap), androidx.compose.ui.geometry.Offset(w, cap), cap, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(frame, androidx.compose.ui.geometry.Offset(0f, h - cap), androidx.compose.ui.geometry.Offset(w, h - cap), cap, androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 

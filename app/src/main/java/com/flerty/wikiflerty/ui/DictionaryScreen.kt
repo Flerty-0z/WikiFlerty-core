@@ -84,21 +84,7 @@ fun DictionaryScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier)
 
 @Composable
 private fun DictionaryEmpty(modifier: Modifier) {
-    Column(
-        modifier.padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(tr("Словарь пуст"), color = AppColors.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        Text(
-            tr("Выдели слово в книге → ✦ → «В словарь» под ответом."),
-            color = AppColors.Muted,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 10.dp),
-        )
-    }
+    EmptyState(tr("Словарь пуст"), tr("Выдели слово в книге → ✦ → «В словарь» под ответом."), modifier) { MagnifierScene() }
 }
 
 @Composable

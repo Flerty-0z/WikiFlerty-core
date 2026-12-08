@@ -1671,20 +1671,12 @@ private fun ContinueCard(book: Book, coverFile: File?, todayMs: Long, goalMinute
 
 @Composable
 private fun EmptyLibrary(onAddBook: () -> Unit, onScan: () -> Unit, modifier: Modifier) {
-    Column(
-        modifier = modifier.padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(tr("Здесь будут твои книги"), color = AppColors.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            tr("Добавь книгу из памяти телефона: EPUB, FB2, MOBI, DOCX, PDF, комиксы и другие форматы."),
-            color = AppColors.Muted,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
-            textAlign = TextAlign.Center,
-        )
+    EmptyState(
+        tr("Здесь будут твои книги"),
+        tr("Добавь книгу из памяти телефона: EPUB, FB2, MOBI, DOCX, PDF, комиксы и другие форматы."),
+        modifier,
+        scene = { StackScene() },
+        extra = {
         Spacer(Modifier.height(24.dp))
         val shape = appCorner(24)
         Box(
@@ -1702,7 +1694,8 @@ private fun EmptyLibrary(onAddBook: () -> Unit, onScan: () -> Unit, modifier: Mo
             Icon(AppIcons.FolderSearch, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
             Text(tr("Найти на телефоне"), color = AppColors.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
-    }
+        },
+    )
 }
 
 @Composable
