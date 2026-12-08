@@ -1,0 +1,315 @@
+{
+ "title": "Новые предметы",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1000
+  },
+  {
+   "do": "kit",
+   "text": "library",
+   "ms": 2500,
+   "mark": "kit_library"
+  },
+  {
+   "do": "pause",
+   "ms": 3000,
+   "mark": "shelf_library"
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Расстановка",
+   "desc": true,
+   "scroll": 3,
+   "timeout": 3000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "pause",
+   "ms": 12500,
+   "mark": "tray_library"
+  },
+  {
+   "do": "tap",
+   "text": "Готово",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "kit",
+   "text": "zen",
+   "ms": 2500,
+   "mark": "kit_zen"
+  },
+  {
+   "do": "pause",
+   "ms": 3000,
+   "mark": "shelf_zen"
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Расстановка",
+   "desc": true,
+   "scroll": 3,
+   "timeout": 3000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "pause",
+   "ms": 12500,
+   "mark": "tray_zen"
+  },
+  {
+   "do": "tap",
+   "text": "Готово",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "kit",
+   "text": "comic",
+   "ms": 2500,
+   "mark": "kit_comic"
+  },
+  {
+   "do": "pause",
+   "ms": 3000,
+   "mark": "shelf_comic"
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Расстановка",
+   "desc": true,
+   "scroll": 3,
+   "timeout": 3000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "pause",
+   "ms": 12500,
+   "mark": "tray_comic"
+  },
+  {
+   "do": "tap",
+   "text": "Готово",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "kit",
+   "text": "news",
+   "ms": 2500,
+   "mark": "kit_news"
+  },
+  {
+   "do": "pause",
+   "ms": 3000,
+   "mark": "shelf_news"
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Расстановка",
+   "desc": true,
+   "scroll": 3,
+   "timeout": 3000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "pause",
+   "ms": 12500,
+   "mark": "tray_news"
+  },
+  {
+   "do": "tap",
+   "text": "Готово",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "kit",
+   "text": "sea",
+   "ms": 2500,
+   "mark": "kit_sea"
+  },
+  {
+   "do": "pause",
+   "ms": 3000,
+   "mark": "shelf_sea"
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Расстановка",
+   "desc": true,
+   "scroll": 3,
+   "timeout": 3000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "pause",
+   "ms": 12500,
+   "mark": "tray_sea"
+  },
+  {
+   "do": "tap",
+   "text": "Готово",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "kit",
+   "text": "clay",
+   "ms": 2500,
+   "mark": "kit_clay"
+  },
+  {
+   "do": "pause",
+   "ms": 3000,
+   "mark": "shelf_clay"
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Расстановка",
+   "desc": true,
+   "scroll": 3,
+   "timeout": 3000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "pause",
+   "ms": 12500,
+   "mark": "tray_clay"
+  },
+  {
+   "do": "tap",
+   "text": "Готово",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "kit",
+   "text": "newyear",
+   "ms": 2500,
+   "mark": "kit_newyear"
+  },
+  {
+   "do": "pause",
+   "ms": 3000,
+   "mark": "shelf_newyear"
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Расстановка",
+   "desc": true,
+   "scroll": 3,
+   "timeout": 3000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "pause",
+   "ms": 12500,
+   "mark": "tray_newyear"
+  },
+  {
+   "do": "tap",
+   "text": "Готово",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "pause",
+   "ms": 1000,
+   "mark": "end"
+  }
+ ]
+}

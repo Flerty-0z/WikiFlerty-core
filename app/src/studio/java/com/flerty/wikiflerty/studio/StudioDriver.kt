@@ -158,6 +158,16 @@ class StudioDriver : AccessibilityService() {
                 delay(step.ms)
                 true
             }
+            "kit" -> {
+                val kit = com.flerty.wikiflerty.ui.Kit.entries.firstOrNull { it.id == step.text }
+                if (kit != null) {
+                    val app = applicationContext as com.flerty.wikiflerty.App
+                    val light = step.json.optBoolean("light", false)
+                    withContext(Dispatchers.Main) { app.style.update { kit.applyTo(it.copy(mode = (if (light) com.flerty.wikiflerty.ui.ThemeMode.Light else com.flerty.wikiflerty.ui.ThemeMode.Dark).id), light) } }
+                    delay(step.ms.takeIf { it > 0 } ?: 1500)
+                }
+                kit != null
+            }
             "open" -> openBook(step.text.orEmpty())
             "wait" -> find(step) != null
             "gone" -> {
