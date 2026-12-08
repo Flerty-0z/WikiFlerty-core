@@ -115,13 +115,19 @@ enum class NewsTarget { None, Stats, Custom, Library, LibraryView, Guide, Ai, Co
 
 class NewsItem(val group: String, val icon: ImageVector, val title: String, val text: String, val target: NewsTarget = NewsTarget.None, val query: String = "")
 
-const val NewsRelease = 821
+const val NewsRelease = 889
 
 val WhatsNewItems = listOf(
-    NewsItem(tr("Библиотека"), AppIcons.Gesture, tr("Расстановка предметов"), tr("Вид и сортировка → «Расстановка»: тащи предметы с запасной полки на свои, до 6 на полку, есть шаги назад — по вашим просьбам"), NewsTarget.LibraryView),
-    NewsItem(tr("Библиотека"), AppIcons.Download, tr("Перенос из ReadEra"), tr("Понимает копии новых версий ReadEra, а коллекции переезжают как полки")),
-    NewsItem(tr("Чтение"), AppIcons.Rewind, tr("«Ранее в книге» в панели"), tr("Кнопку можно поставить в нижнюю панель читалки: Опции → Панель → ИИ в панели")),
-    NewsItem(tr("Исправления"), AppIcons.Sparkle, tr("Фикс багов"), tr("Исправлены ошибки в разных разделах приложения")),
+    NewsItem(tr("Аккаунт"), AppIcons.Person, tr("«Аккаунт» в нижней панели"), tr("Вместо «Итогов»: облачная полка, итоги и достижения в одном месте"), NewsTarget.Stats),
+    NewsItem(tr("Аккаунт"), AppIcons.Pencil, tr("Отображаемое имя"), tr("В чате, клубах и отзывах видно имя, вход по логину — по вашим просьбам")),
+    NewsItem(tr("Аккаунт"), AppIcons.Eye, tr("«Как меня видят»"), tr("Все окна итогов в профиле, любое можно скрыть")),
+    NewsItem(tr("Сообщество"), AppIcons.Chat, tr("Новая «Площадь»"), tr("Цель месяца, кто в сети, комнаты плитками"), NewsTarget.Community),
+    NewsItem(tr("Библиотека"), AppIcons.Shelf, tr("Новые живые предметы"), tr("По 4 новых в каждом шаблоне, со звуками, радуются твоему чтению"), NewsTarget.LibraryView),
+    NewsItem(tr("Библиотека"), AppIcons.Star, tr("Избранные впереди"), tr("В сетке и списке избранные первыми, прочитанные в конце")),
+    NewsItem(tr("Чтение"), AppIcons.Headphones, tr("Новый плеер аудиокниг"), tr("Книга как полка из корешков глав, скорость, сон и главы рядом")),
+    NewsItem(tr("Чтение"), AppIcons.Margins, tr("Поля сверху и снизу"), tr("Плюс яркость свайпом слева и листание физическими кнопками")),
+    NewsItem(tr("Оформление"), AppIcons.Sparkle, tr("Праздничные эффекты"), tr("Цель дня, серия дней, медаль и другие моменты со своим звуком")),
+    NewsItem(tr("Исправления"), AppIcons.Check, tr("Фикс багов"), tr("Исправлены ошибки в разных разделах приложения")),
 )
 
 @Composable
@@ -209,6 +215,7 @@ fun WhatsNewSheet(items: List<NewsItem>, onDismiss: () -> Unit, onTarget: (NewsI
                 tr("Библиотека") -> AppIcons.Shelf
                 tr("Чтение") -> AppIcons.Book
                 tr("Оформление") -> AppIcons.Palette
+                tr("Аккаунт") -> AppIcons.Person
                 tr("Облако") -> AppIcons.Cloud
                 tr("Сообщество") -> AppIcons.Chat
                 else -> AppIcons.Sparkle
