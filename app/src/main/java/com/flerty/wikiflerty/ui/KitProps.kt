@@ -43,8 +43,8 @@ val PropWidth = 60.dp
 private val PropHeight = 76.dp
 
 fun propCount(decor: Decor): Int = when (decor) {
-    Decor.Library, Decor.Zen, Decor.Comic, Decor.News, Decor.Clay -> 3
-    Decor.Sea, Decor.Frost -> 4
+    Decor.Library, Decor.Zen, Decor.Comic, Decor.News, Decor.Clay -> 7
+    Decor.Sea, Decor.Frost -> 8
     Decor.None -> 0
 }
 
@@ -89,39 +89,67 @@ fun ShelfProp(decor: Decor, index: Int, modifier: Modifier = Modifier) {
                 Decor.Library -> when (kind) {
                     0 -> candle(t, d, w, h, life.today)
                     1 -> hourglass(t, d, w, h, stage)
-                    else -> inkwell(t, d, w, h, stage)
+                    2 -> inkwell(t, d, w, h, stage)
+                    3 -> globe(t, d, w, h, life.today)
+                    4 -> pendulumClock(t, d, w, h, stage)
+                    5 -> scrolls(t, d, w, h, stage)
+                    else -> bankerLamp(t, d, w, h, life.today, life.evening)
                 }
                 Decor.Zen -> when (kind) {
                     0 -> bonsai(t, d, w, h, stage, sad)
                     1 -> stoneLantern(t, d, w, h, life.today)
-                    else -> teaCup(t, d, w, h, light, stage)
+                    2 -> teaCup(t, d, w, h, light, stage)
+                    3 -> manekiNeko(t, d, w, h, life.today)
+                    4 -> sakuraVase(t, d, w, h, stage)
+                    5 -> windChime(t, d, w, h, stage)
+                    else -> rockGarden(t, d, w, h, life.today)
                 }
                 Decor.Comic -> when (kind) {
                     0 -> mascot(t, d, w, h, stage, life.today)
                     1 -> magazines(d, w, h, text, stage)
-                    else -> bomb(t, d, w, h, life.today, life.evening)
+                    2 -> bomb(t, d, w, h, life.today, life.evening)
+                    3 -> rocket(t, d, w, h, life.today)
+                    4 -> capeHanger(t, d, w, h, stage)
+                    5 -> bamSign(t, d, w, h, stage, text)
+                    else -> robot(t, d, w, h, life.today)
                 }
                 Decor.News -> when (kind) {
                     0 -> coffee(t, d, w, h, light, life.today)
                     1 -> glasses(t, d, w, h, light, stage)
-                    else -> paper(d, w, h, light, stage)
+                    2 -> paper(d, w, h, light, stage)
+                    3 -> typewriter(t, d, w, h, light, stage)
+                    4 -> radio(t, d, w, h, light, life.today, accent)
+                    5 -> alarmClock(t, d, w, h, light, stage, accent)
+                    else -> croissant(t, d, w, h, light, life.today)
                 }
                 Decor.Sea -> when (kind) {
                     0 -> shell(t, d, w, h, stage)
                     1 -> starfish(t, d, w, h, life.today)
                     2 -> chest(t, d, w, h, stage)
-                    else -> coral(t, d, w, h, stage)
+                    3 -> coral(t, d, w, h, stage)
+                    4 -> jellyfish(t, d, w, h, stage)
+                    5 -> shipBottle(t, d, w, h, stage, accent)
+                    6 -> anglerfish(t, d, w, h, life.today)
+                    else -> octopus(t, d, w, h, life.today)
                 }
                 Decor.Clay -> when (kind) {
                     0 -> snail(t, d, w, h, life.today)
                     1 -> mushroom(d, w, h, stage)
-                    else -> cactus(t, d, w, h, stage, sad)
+                    2 -> cactus(t, d, w, h, stage, sad)
+                    3 -> clayCat(t, d, w, h, life.today)
+                    4 -> clayRainbow(t, d, w, h, stage)
+                    5 -> cupcake(t, d, w, h, stage, life.today)
+                    else -> clayFrog(t, d, w, h, life.today)
                 }
                 Decor.Frost -> when (kind) {
                     0 -> xmasTree(t, d, w, h, stage, sad)
                     1 -> snowman(t, d, w, h, life.today, accent)
                     2 -> gifts(d, w, h, stage)
-                    else -> cocoa(t, d, w, h, life.today)
+                    3 -> cocoa(t, d, w, h, life.today)
+                    4 -> reindeer(t, d, w, h, stage, accent)
+                    5 -> snowGlobe(t, d, w, h, stage)
+                    6 -> gingerbread(t, d, w, h, stage)
+                    else -> candleLantern(t, d, w, h, life.today)
                 }
                 Decor.None -> Unit
             }
@@ -139,13 +167,13 @@ fun ShelfProp(decor: Decor, index: Int, modifier: Modifier = Modifier) {
 internal fun propRoleOf(decor: Decor, kind: Int): PropRole = propRole(decor, kind)
 
 private fun propRole(decor: Decor, kind: Int): PropRole = when (decor) {
-    Decor.Library -> listOf(PropRole.Today, PropRole.Streak, PropRole.Books)[kind.coerceIn(0, 2)]
-    Decor.Zen -> listOf(PropRole.Streak, PropRole.Today, PropRole.Books)[kind.coerceIn(0, 2)]
-    Decor.Comic -> listOf(PropRole.Streak, PropRole.Books, PropRole.Today)[kind.coerceIn(0, 2)]
-    Decor.News -> listOf(PropRole.Today, PropRole.Streak, PropRole.Books)[kind.coerceIn(0, 2)]
-    Decor.Sea -> listOf(PropRole.Streak, PropRole.Today, PropRole.Books, PropRole.Streak)[kind.coerceIn(0, 3)]
-    Decor.Clay -> listOf(PropRole.Today, PropRole.Books, PropRole.Streak)[kind.coerceIn(0, 2)]
-    Decor.Frost -> listOf(PropRole.Streak, PropRole.Today, PropRole.Books, PropRole.Today)[kind.coerceIn(0, 3)]
+    Decor.Library -> listOf(PropRole.Today, PropRole.Streak, PropRole.Books, PropRole.Today, PropRole.Streak, PropRole.Books, PropRole.Today)[kind.coerceIn(0, 6)]
+    Decor.Zen -> listOf(PropRole.Streak, PropRole.Today, PropRole.Books, PropRole.Today, PropRole.Streak, PropRole.Books, PropRole.Today)[kind.coerceIn(0, 6)]
+    Decor.Comic -> listOf(PropRole.Streak, PropRole.Books, PropRole.Today, PropRole.Today, PropRole.Streak, PropRole.Books, PropRole.Today)[kind.coerceIn(0, 6)]
+    Decor.News -> listOf(PropRole.Today, PropRole.Streak, PropRole.Books, PropRole.Books, PropRole.Today, PropRole.Streak, PropRole.Today)[kind.coerceIn(0, 6)]
+    Decor.Sea -> listOf(PropRole.Streak, PropRole.Today, PropRole.Books, PropRole.Streak, PropRole.Books, PropRole.Streak, PropRole.Today, PropRole.Today)[kind.coerceIn(0, 7)]
+    Decor.Clay -> listOf(PropRole.Today, PropRole.Books, PropRole.Streak, PropRole.Today, PropRole.Streak, PropRole.Books, PropRole.Today)[kind.coerceIn(0, 6)]
+    Decor.Frost -> listOf(PropRole.Streak, PropRole.Today, PropRole.Books, PropRole.Today, PropRole.Streak, PropRole.Streak, PropRole.Books, PropRole.Today)[kind.coerceIn(0, 7)]
     Decor.None -> PropRole.Today
 }
 
@@ -155,7 +183,7 @@ private fun DrawScope.growGlow(g: Float, d: Float, w: Float, h: Float, accent: C
     glowAt(Color.White, 0.35f * a * (1f - g), Offset(w / 2, h - 30 * d), 20 * d)
 }
 
-private fun DrawScope.sparkle(c: Offset, r: Float, color: Color) {
+internal fun DrawScope.sparkle(c: Offset, r: Float, color: Color) {
     val p = scratchPath().apply {
         moveTo(c.x, c.y - r)
         quadraticTo(c.x, c.y, c.x + r, c.y)
@@ -179,7 +207,7 @@ private fun DrawScope.growSparks(g: Float, d: Float, w: Float, h: Float, accent:
     }
 }
 
-private fun DrawScope.snowflake(c: Offset, r: Float, color: Color) {
+internal fun DrawScope.snowflake(c: Offset, r: Float, color: Color) {
     for (k in 0 until 3) {
         val a = PI.toFloat() * k / 3f
         drawLine(color, Offset(c.x - cos(a) * r, c.y - sin(a) * r), Offset(c.x + cos(a) * r, c.y + sin(a) * r), 0.9f * density, cap = StrokeCap.Round)
@@ -196,12 +224,12 @@ private fun DrawScope.frostDecor(t: Float, d: Float, w: Float, h: Float) {
     drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0x33BFE8FF)), startY = h - 14 * d, endY = h), Offset(0f, h - 14 * d), Size(w, 14 * d))
 }
 
-private fun DrawScope.glowAt(color: Color, alpha: Float, c: Offset, r: Float) {
+internal fun DrawScope.glowAt(color: Color, alpha: Float, c: Offset, r: Float) {
     if (alpha <= 0f || r <= 0f) return
     softGlow(color, alpha, c, r, toBlack = true)
 }
 
-private fun DrawScope.smoke(t: Float, d: Float, x: Float, y: Float, color: Color) {
+internal fun DrawScope.smoke(t: Float, d: Float, x: Float, y: Float, color: Color) {
     if (!Motion.enabled) {
         drawLine(color.copy(alpha = 0.4f), Offset(x, y), Offset(x + 2 * d, y - 10 * d), 1.2f * d, cap = StrokeCap.Round)
         return
@@ -214,7 +242,7 @@ private fun DrawScope.smoke(t: Float, d: Float, x: Float, y: Float, color: Color
     drawPath(p, color.copy(alpha = (1f - phase) * 0.55f), style = Stroke(1.6f * d, cap = StrokeCap.Round))
 }
 
-private fun DrawScope.sleepZ(t: Float, d: Float, x: Float, y: Float, color: Color) {
+internal fun DrawScope.sleepZ(t: Float, d: Float, x: Float, y: Float, color: Color) {
     for (k in 0 until 2) {
         val phase = if (Motion.enabled) ((t * 0.45f + k * 0.5f) % 1f) else k * 0.5f
         val s = (3f + k * 1.2f) * d
@@ -393,7 +421,7 @@ private fun DrawScope.stoneLantern(t: Float, d: Float, w: Float, h: Float, lit: 
     drawOval(Color(0xFF7D9A52).copy(alpha = 0.7f), Offset(x + 6 * d, y + 45 * d), Size(7 * d, 3 * d))
 }
 
-private fun DrawScope.steam(t: Float, d: Float, x: Float, y: Float, color: Color) {
+internal fun DrawScope.steam(t: Float, d: Float, x: Float, y: Float, color: Color) {
     if (!Motion.enabled) return
     for (k in 0 until 2) {
         val phase = (t * 0.6f + k * 0.5f) % 1f
@@ -770,14 +798,14 @@ private fun DrawScope.coral(t: Float, d: Float, w: Float, h: Float, stage: Int) 
     drawOval(Color(0xFFE85A78), Offset(x + 4 * d, h - 4 * d), Size(20 * d, 4 * d))
 }
 
-private val Shine = listOf(Color.White.copy(alpha = 0.6f), Color.Transparent, Color.Black.copy(alpha = 0.12f))
+internal val Shine = listOf(Color.White.copy(alpha = 0.6f), Color.Transparent, Color.Black.copy(alpha = 0.12f))
 
-private fun DrawScope.clayBlob(color: Color, tl: Offset, sz: Size) {
+internal fun DrawScope.clayBlob(color: Color, tl: Offset, sz: Size) {
     drawOval(color, tl, sz)
     drawOval(Brush.linearGradient(Shine, start = tl, end = Offset(tl.x + sz.width, tl.y + sz.height)), tl, sz)
 }
 
-private fun DrawScope.clayEyes(t: Float, d: Float, l: Offset, r: Offset, sleepy: Boolean = false) {
+internal fun DrawScope.clayEyes(t: Float, d: Float, l: Offset, r: Offset, sleepy: Boolean = false) {
     val ink = Color(0xFF3B2F5C)
     val blink = Motion.enabled && (t % 5f) > 4.85f
     for (e in listOf(l, r)) {
@@ -866,7 +894,7 @@ private fun DrawScope.mushroom(d: Float, w: Float, h: Float, stage: Int) {
     }
 }
 
-private fun DrawScope.flower(c: Offset, r: Float, petal: Color) {
+internal fun DrawScope.flower(c: Offset, r: Float, petal: Color) {
     for (k in 0 until 5) {
         val a = PI.toFloat() * 2 * k / 5
         drawCircle(petal, r, Offset(c.x + cos(a) * r, c.y + sin(a) * r))

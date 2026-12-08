@@ -111,13 +111,13 @@ object ShelfEditor {
 
 
 fun propName(decor: Decor, kind: Int): String = when (decor) {
-    Decor.Library -> listOf(tr("Свеча"), tr("Часы"), tr("Чернила"))
-    Decor.Zen -> listOf(tr("Бонсай"), tr("Фонарь"), tr("Чай"))
-    Decor.Comic -> listOf(tr("Маскот"), tr("Журналы"), tr("Бомба"))
-    Decor.News -> listOf(tr("Кофе"), tr("Очки"), tr("Газета"))
-    Decor.Sea -> listOf(tr("Ракушка"), tr("Звезда"), tr("Сундук"), tr("Коралл"))
-    Decor.Clay -> listOf(tr("Улитка"), tr("Грибы"), tr("Кактус"))
-    Decor.Frost -> listOf(tr("Ёлка"), tr("Снеговик"), tr("Подарки"), tr("Какао"))
+    Decor.Library -> listOf(tr("Свеча"), tr("Часы"), tr("Чернила"), tr("Глобус"), tr("Маятник"), tr("Свитки"), tr("Лампа"))
+    Decor.Zen -> listOf(tr("Бонсай"), tr("Фонарь"), tr("Чай"), tr("Манэки-нэко"), tr("Сакура"), tr("Фурин"), tr("Сад камней"))
+    Decor.Comic -> listOf(tr("Маскот"), tr("Журналы"), tr("Бомба"), tr("Ракета"), tr("Плащ"), tr("БАМ!"), tr("Робот"))
+    Decor.News -> listOf(tr("Кофе"), tr("Очки"), tr("Газета"), tr("Машинка"), tr("Радио"), tr("Будильник"), tr("Круассан"))
+    Decor.Sea -> listOf(tr("Ракушка"), tr("Звезда"), tr("Сундук"), tr("Коралл"), tr("Медуза"), tr("Кораблик"), tr("Удильщик"), tr("Осьминог"))
+    Decor.Clay -> listOf(tr("Улитка"), tr("Грибы"), tr("Кактус"), tr("Котик"), tr("Радуга"), tr("Кекс"), tr("Лягушка"))
+    Decor.Frost -> listOf(tr("Ёлка"), tr("Снеговик"), tr("Подарки"), tr("Какао"), tr("Олень"), tr("Снежный шар"), tr("Пряник"), tr("Фонарь"))
     Decor.None -> emptyList()
 }.getOrElse(kind) { "" }
 
@@ -228,17 +228,22 @@ fun ShelfTray(decor: Decor, life: ShelfLife, placed: Map<Int, Int>, modifier: Mo
             }
             .padding(top = 8.dp, bottom = 8.dp),
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom) {
-            repeat(n) { kind -> TrayItem(decor, kind, stage, Modifier.weight(1f), onGrab) }
-        }
-        Box(Modifier.offset(y = (-2).dp)) { Plank(label, over, null) }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)) {
-            repeat(n) { kind ->
-                val count = placed[kind] ?: 0
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Text(propName(decor, kind), color = AppColors.Text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (count > 0) Text(" ×$count", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        val rows = (0 until n).chunked(4)
+        rows.forEachIndexed { r, kinds ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom) {
+                kinds.forEach { kind -> TrayItem(decor, kind, stage, Modifier.weight(1f), onGrab) }
+                repeat(4 - kinds.size) { Box(Modifier.weight(1f)) }
+            }
+            Box(Modifier.offset(y = (-2).dp)) { Plank(if (r == rows.lastIndex) label else null, over, null) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)) {
+                kinds.forEach { kind ->
+                    val count = placed[kind] ?: 0
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Text(propName(decor, kind), color = AppColors.Text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        if (count > 0) Text(" ×$count", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    }
                 }
+                repeat(4 - kinds.size) { Box(Modifier.weight(1f)) }
             }
         }
     }
