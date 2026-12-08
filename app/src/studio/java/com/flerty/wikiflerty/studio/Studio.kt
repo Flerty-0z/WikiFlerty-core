@@ -147,7 +147,9 @@ object Studio {
         if (scene == "ttsjump" || scene == "memsoak") (app as App).readerSettings.update { it.copy(ttsEngine = com.flerty.wikiflerty.tts.NeuralVoices.SILENT) }
         if (scene == "community" || scene == "profilestats") communityDemo(app as App)
         if (scene == "family" || scene == "profilestats" || scene == "spots" || scene == "effects") familyDemo(app as App)
-        if (scene == "effects") (app as App).getSharedPreferences("celebrations", 0).edit().putLong("medal-flash", 1L).putLong("cloud-limit-flerty", 1L).putLong("support-until-flerty", 1L).putStringSet("family-flerty", setOf("flerty", "mama_reads")).apply()
+        val club = scene == "clubjoin" || scene == "clubread" || scene == "promo"
+        val clubScene = if (scene == "promo") "clubread" else scene
+        if (scene == "effects" || scene == "promo") (app as App).getSharedPreferences("celebrations", 0).edit().putLong("medal-flash", 1L).putLong("cloud-limit-flerty", 1L).putLong("support-until-flerty", 1L).putStringSet("family-flerty", setOf("flerty", "mama_reads")).apply()
         val memory = scope.launch {
             val rt = Runtime.getRuntime()
             val began = SystemClock.uptimeMillis()
@@ -163,7 +165,8 @@ object Studio {
                 val prepared = prepare(app)
                 log("prepared books=${prepared.first} files=${prepared.second}")
                 com.flerty.wikiflerty.ui.clubSearchTrace = { log("CLUBSEARCH $it") }
-                if (scene == "clubjoin" || scene == "clubread") withContext(Dispatchers.IO) { ClubJoin.setup(app as App, scene, ::log) }
+                if (scene == "promo") withContext(Dispatchers.IO) { promoDemo(app as App) }
+                if (club) withContext(Dispatchers.IO) { ClubJoin.setup(app as App, clubScene, ::log) }
                 val scenario = scenario(app, scene) ?: error("no scenario $scene")
                 var driver = StudioDriver.instance
                 val end = SystemClock.uptimeMillis() + 20_000
@@ -194,7 +197,7 @@ object Studio {
                     if (driver.screen.isNotEmpty()) File(dir, "screen.txt").writeText(driver.screen)
                     log("result ok=$ok $message")
                     memory.cancel()
-                    if (scene == "clubjoin" || scene == "clubread") kotlinx.coroutines.runBlocking(Dispatchers.IO) { ClubJoin.cleanup(app as App, ::log) }
+                    if (club) kotlinx.coroutines.runBlocking(Dispatchers.IO) { ClubJoin.cleanup(app as App, ::log) }
                     if (scene == "memsoak") {
                         runCatching {
                             Runtime.getRuntime().gc()
@@ -222,6 +225,36 @@ object Studio {
         val raw = cached ?: runCatching { context.assets.open("studio/scenarios/$id.json").bufferedReader().readText() }.getOrNull() ?: return null
         return Scenario.parse(id, raw)
     }
+}
+
+private suspend fun promoDemo(app: App) {
+    val books = app.library.books.value
+    fun book(title: String) = books.firstOrNull { it.title.contains(title, true) }
+    val done = listOf("Отцы и дети", "Муму", "Вий", "Гранатовый браслет", "Белая гвардия", "Дама с собачкой").mapNotNull { book(it) }
+    val now = listOf("Капитанская дочка", "Герой нашего времени").mapNotNull { book(it) }
+    val later = books.filter { b -> done.none { it.id == b.id } && now.none { it.id == b.id } }.take(4)
+    done.forEachIndexed { i, b -> app.library.setRating(b.id, if (i % 3 == 0) 4.5f else 5f, "") }
+    now.forEach { app.library.setStatus(it.id, com.flerty.wikiflerty.data.ReadStatus.Reading) }
+    later.forEach { app.library.setStatus(it.id, com.flerty.wikiflerty.data.ReadStatus.Planned) }
+    val pool = (done + now).ifEmpty { books }
+    if (pool.isEmpty()) return
+    val today = java.time.LocalDate.now()
+    val rnd = java.util.Random(11)
+    val days = JSONObject()
+    var d = today
+    var i = 0
+    while (d.year == today.year) {
+        val streak = i < 12
+        if (streak || rnd.nextFloat() < 0.55f) {
+            val b = pool[(i / 23) % pool.size]
+            val minutes = 12 + rnd.nextInt(if (d.dayOfWeek.value >= 6) 70 else 40)
+            days.put(d.toString(), JSONObject().put(b.statsKey, JSONObject().put("ms", minutes * 60_000L).put("pages", minutes / 2 + rnd.nextInt(6))))
+        }
+        d = d.minusDays(1)
+        i++
+    }
+    app.stats.merge(days)
+    app.stats.save()
 }
 
 private fun familyDemo(app: App) {
