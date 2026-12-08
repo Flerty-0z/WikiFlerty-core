@@ -147,9 +147,10 @@ object Studio {
         if (scene == "ttsjump" || scene == "memsoak") (app as App).readerSettings.update { it.copy(ttsEngine = com.flerty.wikiflerty.tts.NeuralVoices.SILENT) }
         if (scene == "community" || scene == "profilestats") communityDemo(app as App)
         if (scene == "family" || scene == "profilestats" || scene == "spots" || scene == "effects") familyDemo(app as App)
-        val club = scene == "clubjoin" || scene == "clubread" || scene == "promo"
-        val clubScene = if (scene == "promo") "clubread" else scene
-        if (scene == "effects" || scene == "promo") (app as App).getSharedPreferences("celebrations", 0).edit().putLong("medal-flash", 1L).putLong("cloud-limit-flerty", 1L).putLong("support-until-flerty", 1L).putStringSet("family-flerty", setOf("flerty", "mama_reads")).apply()
+        val promo = scene.startsWith("promo")
+        val club = scene == "clubjoin" || scene == "clubread" || promo
+        val clubScene = if (promo) "clubread" else scene
+        if (scene == "effects" || promo) (app as App).getSharedPreferences("celebrations", 0).edit().putLong("medal-flash", 1L).putLong("cloud-limit-flerty", 1L).putLong("support-until-flerty", 1L).putStringSet("family-flerty", setOf("flerty", "mama_reads")).apply()
         val memory = scope.launch {
             val rt = Runtime.getRuntime()
             val began = SystemClock.uptimeMillis()
@@ -165,7 +166,7 @@ object Studio {
                 val prepared = prepare(app)
                 log("prepared books=${prepared.first} files=${prepared.second}")
                 com.flerty.wikiflerty.ui.clubSearchTrace = { log("CLUBSEARCH $it") }
-                if (scene == "promo") withContext(Dispatchers.IO) { promoDemo(app as App) }
+                if (promo) withContext(Dispatchers.IO) { promoDemo(app as App) }
                 if (club) withContext(Dispatchers.IO) { ClubJoin.setup(app as App, clubScene, ::log) }
                 val scenario = scenario(app, scene) ?: error("no scenario $scene")
                 var driver = StudioDriver.instance
@@ -325,7 +326,7 @@ private object ClubJoin {
 
     suspend fun setup(app: App, scene: String, log: (String) -> Unit) {
         runCatching {
-            if (app.opds.catalogs.value.none { it.url == com.flerty.wikiflerty.data.OpdsStore.suggested.first().url }) app.opds.add(com.flerty.wikiflerty.data.OpdsStore.suggested.first())
+            com.flerty.wikiflerty.data.OpdsStore.suggested.firstOrNull()?.let { c -> if (app.opds.catalogs.value.none { it.url == c.url }) app.opds.add(c) }
             val tag = java.lang.Long.toString(System.currentTimeMillis() % 1_000_000L, 36)
             guest = "studio_g$tag"
             app.account.register(guest, PASS).getOrThrow()

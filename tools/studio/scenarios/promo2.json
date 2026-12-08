@@ -1,0 +1,312 @@
+{
+ "title": "Обзор декабрь 2",
+ "note": "Промо",
+ "lenient": true,
+ "blocks": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "зовёт читать вместе",
+   "timeout": 20000,
+   "after": 2200,
+   "mark": "club_invite"
+  },
+  {
+   "do": "tap",
+   "text": "Принять",
+   "timeout": 5000,
+   "after": 3000,
+   "mark": "club_accept"
+  },
+  {
+   "do": "wait",
+   "text": "Лента клуба",
+   "timeout": 8000,
+   "after": 2500,
+   "mark": "club_sheet"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.38,
+   "ms": 700,
+   "after": 1400,
+   "mark": "club_feed",
+   "optional": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.38,
+   "ms": 700,
+   "after": 1400,
+   "mark": "club_feed2",
+   "optional": true
+  },
+  {
+   "do": "backIf",
+   "text": "Лента клуба",
+   "timeout": 1500
+  },
+  {
+   "do": "backIf",
+   "text": "Читать вместе",
+   "timeout": 1500
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 3000,
+   "optional": true,
+   "after": 1200
+  },
+  {
+   "do": "tapAt",
+   "x": 0.93,
+   "y": 0.55,
+   "after": 2500,
+   "mark": "club_text"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.67,
+   "y": 0.476,
+   "after": 3000,
+   "mark": "club_note",
+   "optional": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.38,
+   "ms": 700,
+   "after": 1400,
+   "mark": "club_note2",
+   "optional": true
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Аккаунт",
+   "exact": true,
+   "timeout": 5000,
+   "after": 2500,
+   "mark": "acc"
+  },
+  {
+   "do": "tap",
+   "text": "Твой год в книгах",
+   "timeout": 6000,
+   "after": 3600,
+   "mark": "year"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.55,
+   "after": 3300,
+   "mark": "year1",
+   "optional": true
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.55,
+   "after": 3300,
+   "mark": "year2",
+   "optional": true
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.55,
+   "after": 3300,
+   "mark": "year3",
+   "optional": true
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.55,
+   "after": 3300,
+   "mark": "year4",
+   "optional": true
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.55,
+   "after": 3300,
+   "mark": "year5",
+   "optional": true
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.55,
+   "after": 3300,
+   "mark": "year6",
+   "optional": true
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.55,
+   "after": 3300,
+   "mark": "year7",
+   "optional": true
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 3000,
+   "optional": true,
+   "after": 1000
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "timeout": 4000,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Двуязычное",
+   "scroll": 3,
+   "timeout": 4000,
+   "after": 1800,
+   "mark": "dual"
+  },
+  {
+   "do": "tap",
+   "text": "Русский",
+   "timeout": 3000,
+   "after": 1500,
+   "optional": true,
+   "mark": "dual_lang"
+  },
+  {
+   "do": "tap",
+   "text": "Английский|English",
+   "timeout": 3000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Двуязычное чтение",
+   "timeout": 3000,
+   "after": 2500,
+   "mark": "dual_on"
+  },
+  {
+   "do": "back",
+   "after": 1000
+  },
+  {
+   "do": "backIf",
+   "text": "Опции",
+   "timeout": 1500
+  },
+  {
+   "do": "backIf",
+   "text": "Главы",
+   "timeout": 1500
+  },
+  {
+   "do": "pause",
+   "ms": 6000,
+   "mark": "dual_text"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.55,
+   "after": 5000,
+   "mark": "dual_text2"
+  },
+  {
+   "do": "pause",
+   "ms": 1500,
+   "mark": "end"
+  }
+ ]
+}
