@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -156,8 +157,19 @@ internal fun BookmarkList(bookmarks: List<Bookmark>, actions: BookmarkActions, m
         }
         return
     }
+    var query by remember { mutableStateOf("") }
+    val shown = remember(bookmarks, query) {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) bookmarks else bookmarks.filter { b -> b.label.lowercase().contains(q) || b.snippet.lowercase().contains(q) || (b.chapter ?: "").lowercase().contains(q) }
+    }
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(bookmarks, key = { it.id }) { mark ->
+        if (bookmarks.size > 8) item(key = "mark-search") {
+            com.flerty.wikiflerty.ui.SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = tr("Найти закладку"))
+        }
+        if (shown.isEmpty()) item(key = "mark-none") {
+            Text(tr("Ничего не нашлось"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
+        }
+        items(shown, key = { it.id }) { mark ->
             Reveal {
                 BookmarkRow(
                     bookmark = mark,

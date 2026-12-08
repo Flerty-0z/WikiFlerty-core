@@ -155,6 +155,11 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
             is ScanStage.Found -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val formats = remember(found.size) { found.groupingBy { formatLabel(it.name) }.eachCount() }
                 val shown = found.filter { formatLabel(it.name) in kinds }
+                var query by remember { mutableStateOf("") }
+                val visible = remember(shown, query) {
+                    val q = query.trim().lowercase()
+                    if (q.isEmpty()) shown else shown.filter { it.name.lowercase().contains(q) || it.folder.lowercase().contains(q) }
+                }
                 LaunchedEffect(kinds) {
                     checked.clear()
                     checked.addAll(shown.filter { !it.known }.map { it.uri })
@@ -212,7 +217,9 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
                             if (shown.isEmpty()) {
                                 Text(tr("Нет файлов выбранного вида"), color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 8.dp))
                             } else {
-                                Ribbon(shown, key = { it.uri.toString() }, preview = 6, maxHeight = 380.dp, spacing = 6.dp) { _, book ->
+                                if (shown.size > 8) SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = tr("Название файла"))
+                                if (visible.isEmpty()) Text(tr("Ничего не нашлось"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
+                                Ribbon(visible, key = { it.uri.toString() }, preview = 6, maxHeight = 380.dp, spacing = 6.dp) { _, book ->
                                     FoundRow(book, book.uri in checked) {
                                         if (book.uri in checked) checked.remove(book.uri) else checked.add(book.uri)
                                     }

@@ -18,6 +18,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
@@ -141,21 +143,29 @@ fun BookPickerSheet(
     onSelect: (String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var query by remember { mutableStateOf("") }
+    val shown = remember(choices, query) {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) choices else choices.filter { (it.title ?: "").lowercase().contains(q) }
+    }
     AppSheet(onDismiss = onDismiss, title = title) {
         val close = sheetClose(onDismiss)
         androidx.compose.foundation.lazy.LazyColumn(
             Modifier.heightIn(max = sheetHeight()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item(key = "all") {
+            if (choices.size > 8) item(key = "search") {
+                SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = tr("Название книги"))
+            }
+            if (query.isBlank()) item(key = "all") {
                 BookChoiceRow(selectedId == null, total, { CoverStack(choices.map { it.id }, 28.dp) }, tr("Все книги")) {
                     onSelect(null)
                     close()
                 }
             }
-            items(choices.size, key = { choices[it].id }) { i ->
+            items(shown.size, key = { shown[it].id }) { i ->
                 Reveal {
-                    val c = choices[i]
+                    val c = shown[i]
                     BookChoiceRow(selectedId == c.id, c.count, { BookCover(c.id, 34.dp) }, bookTitle(c.id, c.title)) {
                         onSelect(c.id)
                         close()

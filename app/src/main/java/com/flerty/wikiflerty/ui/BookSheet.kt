@@ -1389,9 +1389,9 @@ internal fun BookPickList(
         val q = query.trim().lowercase()
         if (q.isEmpty()) sorted else sorted.filter { it.title.lowercase().contains(q) || it.author.lowercase().contains(q) }
     }
-    if (books.size > 8) SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = tr("Название или автор"))
     SettingsGroup("$title · ${selected.size}/${books.size}") {
         Column(Modifier.padding(vertical = 6.dp)) {
+            if (books.size > 8) SearchField(query, { query = it }, Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp), placeholder = tr("Название или автор"))
             if (shown.isEmpty()) {
                 Text(if (books.isEmpty()) empty else tr("Ничего не нашлось"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
             }

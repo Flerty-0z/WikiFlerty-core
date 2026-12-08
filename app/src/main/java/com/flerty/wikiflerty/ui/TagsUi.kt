@@ -166,6 +166,7 @@ fun TagCloudSheet(active: List<String>, onApply: (List<String>) -> Unit, onDismi
         }
     }
     var editing by remember { mutableStateOf(focus) }
+    var tagQuery by remember { mutableStateOf("") }
     var rename by remember { mutableStateOf<String?>(null) }
     var delete by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(counts) {
@@ -182,8 +183,14 @@ fun TagCloudSheet(active: List<String>, onApply: (List<String>) -> Unit, onDismi
             EmptyNote(AppIcons.Hash, tr("Тегов пока нет"), tr("Добавь их в карточке книги"))
         } else {
             TabbedFrame(tr("Облако"), icon = AppIcons.Hash, trailing = { CountBadge(counts.size) }) {
+                if (counts.size > 12) SearchField(tagQuery, { tagQuery = it }, Modifier.fillMaxWidth().padding(top = 10.dp), placeholder = tr("Найти тег"))
+                val cloud = remember(counts, tagQuery, chosen) {
+                    val q = tagQuery.trim().removePrefix("#").lowercase()
+                    if (q.isEmpty()) counts else counts.filter { t -> t.name.lowercase().contains(q) || chosen.any { it.equals(t.name, true) } }
+                }
+                if (cloud.isEmpty()) Text(tr("Ничего не нашлось"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
                 ChipsFold(Modifier.padding(vertical = 10.dp), spacing = 7.dp) {
-                    counts.forEach { t ->
+                    cloud.forEach { t ->
                         val selected = chosen.any { it.equals(t.name, true) }
                         val edit = editing.equals(t.name, true)
                         CloudChip(
@@ -484,9 +491,16 @@ fun SeriesListSheet(onOpenBook: ((Book) -> Unit)?, onRead: ((Book) -> Unit)? = n
     val books by app.library.books.collectAsStateWithLifecycle()
     val list = remember(books) { seriesList(books) }
     var open by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
+    val shown = remember(list, query) {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) list else list.filter { s -> s.name.lowercase().contains(q) || s.books.any { it.title.lowercase().contains(q) || it.author.lowercase().contains(q) } }
+    }
     AppSheet(onDismiss, title = tr("Серии")) {
         if (list.isEmpty()) EmptyNote(AppIcons.Series, tr("Серий пока нет"), tr("Укажи серию в карточке книги"))
-        list.chunked(2).forEach { pair ->
+        if (list.size > 6) SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = tr("Серия, книга или автор"))
+        if (list.isNotEmpty() && shown.isEmpty()) Text(tr("Ничего не нашлось"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
+        shown.chunked(2).forEach { pair ->
             Row(Modifier.fillMaxWidth().sheetReveal(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { s -> SeriesTile(s, Modifier.weight(1f)) { open = s.name } }
                 if (pair.size == 1) Box(Modifier.weight(1f))

@@ -302,8 +302,19 @@ fun BookNotesList(
         }
         return
     }
+    var query by remember { mutableStateOf("") }
+    val shown = remember(notes, query) {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) notes else notes.filter { n -> n.text.lowercase().contains(q) || n.note.lowercase().contains(q) || (n.chapter ?: "").lowercase().contains(q) }
+    }
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(notes, key = { it.id }) { note ->
+        if (notes.size > 8) item(key = "note-search") {
+            com.flerty.wikiflerty.ui.SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = tr("Найти заметку"))
+        }
+        if (shown.isEmpty()) item(key = "note-none") {
+            Text(tr("Ничего не нашлось"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
+        }
+        items(shown, key = { it.id }) { note ->
             Reveal {
                 NoteCard(note, onOpen = { onOpen(note) }, onEdit = { onEdit(note) })
             }

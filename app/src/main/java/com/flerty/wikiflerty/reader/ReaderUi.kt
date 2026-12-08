@@ -2268,9 +2268,16 @@ private fun FontList(
                 .onFailure { e -> android.widget.Toast.makeText(context, e.message?.takeIf { m -> m.any { it in 'а'..'я' } } ?: tr("Не удалось добавить шрифт"), android.widget.Toast.LENGTH_SHORT).show() }
         }
     }
-    val ordered = remember(fonts) { fonts.filter { it.own } + fonts.filterNot { it.own } }
+    var query by remember { mutableStateOf("") }
+    val ordered = remember(fonts, query) {
+        val q = query.trim().lowercase()
+        (fonts.filter { it.own } + fonts.filterNot { it.own }).filter { q.isEmpty() || it.title.lowercase().contains(q) }
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (fonts.size > 8) item(key = "font-search") {
+                com.flerty.wikiflerty.ui.SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = tr("Найти шрифт"))
+            }
             item(key = "add-font") {
                 val shape = appCorner(14)
                 Row(
@@ -2882,8 +2889,19 @@ private fun TocList(toc: List<TocItem>, onSelect: (TocItem) -> Unit, modifier: M
             else -> byTitle
         }
     }
+    var query by remember { mutableStateOf("") }
+    val shown = remember(toc, query) {
+        val q = query.trim().lowercase()
+        toc.withIndex().filter { q.isEmpty() || it.value.title.lowercase().contains(q) }
+    }
     val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (current - 1).coerceAtLeast(0))
     LazyColumn(modifier, state = list) {
+        if (toc.size > 12) item(key = "toc-search") {
+            com.flerty.wikiflerty.ui.SearchField(query, { query = it }, Modifier.fillMaxWidth().padding(bottom = 10.dp), placeholder = tr("Найти главу"))
+        }
+        if (toc.isNotEmpty() && shown.isEmpty()) item(key = "toc-none") {
+            Text(tr("Ничего не нашлось"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
+        }
         item(key = "toc-tools") {
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TocTool(if (actions.busy) tr("Ищу главы…") else tr("Найти главы"), AppIcons.Search, actions.busy, Modifier.weight(1f)) { if (!actions.busy) actions.onFind() }
@@ -2895,9 +2913,11 @@ private fun TocList(toc: List<TocItem>, onSelect: (TocItem) -> Unit, modifier: M
                 Text(tr("В этой книге нет оглавления"), color = AppColors.Muted, fontSize = 15.sp, modifier = Modifier.padding(vertical = 12.dp))
             }
         }
-        itemsIndexed(toc, key = { i, it -> it.id ?: ("b$i") }) { index, item ->
+        itemsIndexed(shown, key = { _, e -> e.value.id ?: ("b${e.index}") }) { pos, entry ->
+            val index = entry.index
+            val item = entry.value
             Column(Modifier.animateItem(fadeInSpec = Motion.fade(220), placementSpec = Motion.tween(280), fadeOutSpec = Motion.fade(160))) {
-            if (index > 0) com.flerty.wikiflerty.ui.ListDivider()
+            if (pos > 0) com.flerty.wikiflerty.ui.ListDivider()
             val rowKey = item.id ?: "b$index"
             val open = opened == rowKey
             Reveal {

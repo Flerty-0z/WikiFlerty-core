@@ -97,11 +97,20 @@ class PeopleActions(
 @Composable
 internal fun PeopleList(people: List<BookCharacter>, focus: String?, onAdd: () -> Unit, onEdit: (BookCharacter) -> Unit, modifier: Modifier = Modifier, onFlag: () -> Unit = {}) {
     val list = rememberLazyListState()
+    var query by remember { mutableStateOf("") }
+    val searchable = people.size > 8
+    val shown = remember(people, query) {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) people else people.filter { p -> p.name.lowercase().contains(q) || p.role.lowercase().contains(q) || p.note.lowercase().contains(q) }
+    }
     LaunchedEffect(focus, people.size) {
-        val index = people.indexOfFirst { it.id == focus }
-        if (index >= 0) list.animateScrollToItem(index + 1)
+        val index = shown.indexOfFirst { it.id == focus }
+        if (index >= 0) list.animateScrollToItem(index + if (searchable) 2 else 1)
     }
     LazyColumn(modifier, state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (searchable) item(key = "search") {
+            com.flerty.wikiflerty.ui.SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = tr("Найти персонажа"))
+        }
         item(key = "add") {
             val shape = appCorner(16)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -142,7 +151,10 @@ internal fun PeopleList(people: List<BookCharacter>, focus: String?, onAdd: () -
                 }
             }
         }
-        items(people, key = { it.id }) { person ->
+        if (people.isNotEmpty() && shown.isEmpty()) item(key = "none") {
+            Text(tr("Ничего не нашлось"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
+        }
+        items(shown, key = { it.id }) { person ->
             Reveal { PersonCard(person, person.id == focus) { onEdit(person) } }
         }
     }

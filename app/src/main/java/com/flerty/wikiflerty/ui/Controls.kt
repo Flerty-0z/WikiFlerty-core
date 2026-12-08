@@ -564,7 +564,9 @@ fun PickerSheet(
         ) {
             SheetHeader(title, close)
             Spacer(Modifier.height(12.dp))
+            Column(Modifier.weight(1f, fill = false).fillMaxWidth().fieldSurface(appCorner(18)).padding(horizontal = 14.dp, vertical = 6.dp)) {
             if (searchable) {
+                Spacer(Modifier.height(6.dp))
                 BasicTextField(
                     value = query,
                     onValueChange = { query = it },
@@ -586,9 +588,8 @@ fun PickerSheet(
                         }
                     },
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
             }
-            Column(Modifier.weight(1f, fill = false).fillMaxWidth().fieldSurface(appCorner(18)).padding(horizontal = 14.dp, vertical = 6.dp)) {
                 LazyColumn(state = listState) {
                     itemsIndexed(shown, key = { _, it -> it.id }) { index, option ->
                         Column {
