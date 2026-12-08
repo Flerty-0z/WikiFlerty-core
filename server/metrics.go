@@ -170,6 +170,12 @@ func (m *Metrics) record(key, ip string, code int, d time.Duration, bytes int64)
 	if code == 429 && key != "other" {
 		m.limited[slot%6]++
 	}
+	if m.cur.ips == nil {
+		m.cur.ips = map[string]struct{}{}
+	}
+	if m.cur.Paths == nil {
+		m.cur.Paths = map[string]*metricStat{}
+	}
 	m.cur.ips[ip] = struct{}{}
 	m.cur.Bytes += bytes
 	for _, set := range []map[string]*metricStat{m.cur.Paths, m.total} {

@@ -9,6 +9,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	_ "net/http/pprof"
 	"os"
 	"os/signal"
 	"regexp"
@@ -988,6 +989,13 @@ func main() {
 	}
 	app.chat = NewChat(s3, app.notify)
 	go app.chat.Run()
+	go watchLock("chat", &app.chat.mu, 2*time.Minute, app.notify)
+	if app.st != nil {
+		go watchLock("store", &app.st.mu, 3*time.Minute, app.notify)
+	}
+	go func() {
+		log.Println("debug:", http.ListenAndServe("127.0.0.1:6060", nil))
+	}()
 	go func() {
 		sig := make(chan os.Signal, 1)
 		signal.Notify(sig, syscall.SIGTERM, os.Interrupt)
@@ -1067,5 +1075,29 @@ func tlsConfig() *tls.Config {
 			}
 			return nil, fmt.Errorf("no certificate")
 		},
+	}
+}
+
+func watchLock(name string, mu *sync.Mutex, limit time.Duration, alert func(string)) {
+	var since time.Time
+	for range time.Tick(10 * time.Second) {
+		if mu.TryLock() {
+			mu.Unlock()
+			since = time.Time{}
+			continue
+		}
+		if since.IsZero() {
+			since = time.Now()
+			continue
+		}
+		if time.Since(since) < limit {
+			continue
+		}
+		log.Printf("%s lock held for %s, restarting", name, time.Since(since).Round(time.Second))
+		if alert != nil {
+			alert("Сервер завис (" + name + "), перезапускаюсь")
+			time.Sleep(5 * time.Second)
+		}
+		os.Exit(1)
 	}
 }

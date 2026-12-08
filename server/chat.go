@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"runtime/debug"
 	"sort"
 	"strings"
 	"sync"
@@ -867,9 +868,7 @@ func (a *App) chatRoute(w http.ResponseWriter, r *http.Request, ip string) {
 	if op == "profile" {
 		c.warmStats(strings.ToLower(strings.TrimSpace(b.Login)))
 	}
-	c.mu.Lock()
-	out, e := c.handle(op, &b, login, viewer, time.Now())
-	c.mu.Unlock()
+	out, e := c.guarded(op, func() (any, *apiError) { return c.handle(op, &b, login, viewer, time.Now()) })
 	if e != nil {
 		reply(w, e.status, map[string]string{"error": e.code, "message": e.text})
 		return
@@ -2060,4 +2059,16 @@ func (c *Chat) ideaOp(b *chatReq, login string, now time.Time) (any, *apiError) 
 	}
 	c.mark("ideas")
 	return c.ideaList(login), nil
+}
+
+func (c *Chat) guarded(op string, f func() (any, *apiError)) (out any, e *apiError) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("chat %s panic: %v\n%s", op, r, debug.Stack())
+			out, e = nil, fail(500, "server", "Сервер не смог выполнить запрос, попробуй ещё раз")
+		}
+	}()
+	return f()
 }

@@ -61,6 +61,7 @@ func (m *smtpMailer) Send(to, subject, body string) error {
 		conn.SetDeadline(time.Now().Add(30 * time.Second))
 		c, err := smtp.NewClient(conn, m.host)
 		if err != nil {
+			conn.Close()
 			return err
 		}
 		defer c.Close()

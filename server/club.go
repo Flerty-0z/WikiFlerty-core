@@ -77,6 +77,9 @@ func (c *Chat) clubOf(id, login string) (*Club, *apiError) {
 	if cl == nil {
 		return nil, fail(404, "club", "Клуб не найден")
 	}
+	if cl.Pos == nil {
+		cl.Pos = map[string]ClubPos{}
+	}
 	if !contains(cl.Members, login) {
 		return nil, fail(403, "club", "Ты не в этом клубе")
 	}

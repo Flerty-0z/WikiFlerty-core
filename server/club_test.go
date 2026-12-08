@@ -187,3 +187,28 @@ func TestClubFreeLimit(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+
+func TestClubProgressAfterReload(t *testing.T) {
+	c := &Chat{clubs: map[string]*Club{"x": {ID: "x", Owner: "a", Members: []string{"a"}}}}
+	cl, e := c.clubOf("x", "a")
+	if e != nil || cl.Pos == nil {
+		t.Fatalf("pos not ready: %v", e)
+	}
+	cl.Pos["a"] = ClubPos{P: 0.5}
+}
+
+func TestGuardedReleasesLock(t *testing.T) {
+	c := &Chat{}
+	_, e := c.guarded("x", func() (any, *apiError) {
+		var m map[string]int
+		m["a"] = 1
+		return nil, nil
+	})
+	if e == nil || e.status != 500 {
+		t.Fatalf("panic not turned into error")
+	}
+	if !c.mu.TryLock() {
+		t.Fatalf("lock still held")
+	}
+	c.mu.Unlock()
+}
