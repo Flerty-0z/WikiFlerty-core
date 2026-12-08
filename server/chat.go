@@ -253,35 +253,36 @@ func (a *App) chatWait(w http.ResponseWriter, r *http.Request, b *chatReq, login
 	c := a.chat
 	deadline := time.Now().Add(chatPollWait)
 	for {
-		c.mu.Lock()
-		uv, gv := c.uver[login], c.gver
-		if login == "" {
-			uv = 0
-		}
-		if uv != b.U || gv != b.G {
-			c.mu.Unlock()
-			reply(w, 200, map[string]any{"u": uv, "g": gv})
-			return
-		}
-		var mine chan struct{}
-		if login != "" {
-			mine = c.uwake[login]
-			if mine == nil {
-				mine = make(chan struct{})
-				c.uwake[login] = mine
+		var res map[string]any
+		var mine, all chan struct{}
+		func() {
+			c.mu.Lock()
+			defer c.mu.Unlock()
+			uv, gv := c.uver[login], c.gver
+			if login == "" {
+				uv = 0
 			}
-		}
-		all := c.gwake
-		c.mu.Unlock()
-		left := time.Until(deadline)
-		if left <= 0 {
-			reply(w, 200, map[string]any{"u": uv, "g": gv})
+			if uv != b.U || gv != b.G || time.Until(deadline) <= 0 {
+				res = map[string]any{"u": uv, "g": gv}
+				return
+			}
+			if login != "" {
+				mine = c.uwake[login]
+				if mine == nil {
+					mine = make(chan struct{})
+					c.uwake[login] = mine
+				}
+			}
+			all = c.gwake
+		}()
+		if res != nil {
+			reply(w, 200, res)
 			return
 		}
 		select {
 		case <-mine:
 		case <-all:
-		case <-time.After(left):
+		case <-time.After(time.Until(deadline)):
 		case <-r.Context().Done():
 			return
 		}
@@ -496,7 +497,16 @@ func (c *Chat) Run() {
 }
 
 func (c *Chat) Flush() {
-	c.mu.Lock()
+	if !c.mu.TryLock() {
+		deadline := time.Now().Add(5 * time.Second)
+		for !c.mu.TryLock() {
+			if time.Now().After(deadline) {
+				log.Println("chat flush skipped: lock busy")
+				return
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+	}
 	puts := map[string][]byte{}
 	for id, st := range c.rooms {
 		if st.dirty {
@@ -892,44 +902,46 @@ func (a *App) chatPoll(w http.ResponseWriter, r *http.Request, b *chatReq, viewe
 	c := a.chat
 	deadline := time.Now().Add(chatPollWait)
 	for {
-		c.mu.Lock()
-		if !c.roomOK(b.Room) {
-			c.mu.Unlock()
-			reply(w, 404, map[string]string{"error": "room", "message": "Такой комнаты нет"})
-			return
-		}
-		st := c.room(b.Room)
-		st.seen[viewer] = time.Now()
-		if !c.cfg.On {
-			c.mu.Unlock()
-			reply(w, 200, map[string]any{"off": true, "ver": c.ver})
-			return
-		}
-		if st.ver > b.After || b.After <= 0 {
-			msgs := c.since(st, b.After, b.limit())
-			_, per := c.online(time.Now())
-			res := map[string]any{"msgs": msgs, "ver": st.ver, "online": per[b.Room], "slow": c.cfg.Slow}
-			if isBook(b.Room) {
-				res["locked"] = locked(st, b.Upto)
-			}
-			c.mu.Unlock()
-			reply(w, 200, res)
-			return
-		}
-		wake := st.wake
-		c.mu.Unlock()
-		left := time.Until(deadline)
-		if left <= 0 {
+		code := 0
+		var res any
+		var wake chan struct{}
+		func() {
 			c.mu.Lock()
-			_, per := c.online(time.Now())
-			res := map[string]any{"msgs": []*ChatMsg{}, "ver": b.After, "online": per[b.Room], "slow": c.cfg.Slow}
-			c.mu.Unlock()
-			reply(w, 200, res)
+			defer c.mu.Unlock()
+			if !c.roomOK(b.Room) {
+				code, res = 404, map[string]string{"error": "room", "message": "Такой комнаты нет"}
+				return
+			}
+			st := c.room(b.Room)
+			st.seen[viewer] = time.Now()
+			if !c.cfg.On {
+				code, res = 200, map[string]any{"off": true, "ver": c.ver}
+				return
+			}
+			if st.ver > b.After || b.After <= 0 {
+				msgs := c.since(st, b.After, b.limit())
+				_, per := c.online(time.Now())
+				out := map[string]any{"msgs": msgs, "ver": st.ver, "online": per[b.Room], "slow": c.cfg.Slow}
+				if isBook(b.Room) {
+					out["locked"] = locked(st, b.Upto)
+				}
+				code, res = 200, out
+				return
+			}
+			if time.Until(deadline) <= 0 {
+				_, per := c.online(time.Now())
+				code, res = 200, map[string]any{"msgs": []*ChatMsg{}, "ver": b.After, "online": per[b.Room], "slow": c.cfg.Slow}
+				return
+			}
+			wake = st.wake
+		}()
+		if code != 0 {
+			reply(w, code, res)
 			return
 		}
 		select {
 		case <-wake:
-		case <-time.After(left):
+		case <-time.After(time.Until(deadline)):
 		case <-r.Context().Done():
 			return
 		}
