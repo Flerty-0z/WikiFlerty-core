@@ -20,7 +20,7 @@ permissions:
 jobs:
   backup:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       KEY: ${{ secrets.SELECTEL_S3_ACCESS }}
       SECRET: ${{ secrets.SELECTEL_S3_SECRET }}
@@ -52,15 +52,17 @@ jobs:
             [ -n "$token" ] || break
           done
           grep -v -E '^(books/|notify/|health/|tmp/)' keys.txt > take.txt || true
-          miss=0
-          echo "всего ключей: $(wc -l < keys.txt), в копию: $(wc -l < take.txt)"
-          while IFS= read -r k; do
-            [ -n "$k" ] || continue
+          export KEY SECRET base
+          fetch() {
+            k="$1"
             mkdir -p "dump/$(dirname "$k")"
             enc=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$k")
-            s3 -o "dump/$k" "$base/$enc" || { rm -f "dump/$k"; miss=$((miss+1)); }
-          done < take.txt
-          echo "пропущено: ${miss:-0}"
+            curl -sS --fail --retry 3 --max-time 120 --aws-sigv4 "aws:amz:ru-3:s3" --user "$KEY:$SECRET" -H "x-amz-content-sha256: UNSIGNED-PAYLOAD" -o "dump/$k" "$base/$enc" || { rm -f "dump/$k"; echo "$k" >> missed.txt; }
+          }
+          export -f fetch
+          : > missed.txt
+          tr '\n' '\0' < take.txt | xargs -0 -P 16 -I{} bash -c 'fetch "$1"' _ {}
+          echo "пропущено: $(wc -l < missed.txt)"
           day=$(date -u +%F)
           tar -czf "server-$day.tar.gz" -C dump .
           openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "server-$day.tar.gz" -out "server-$day.tar.gz.enc" -pass env:PASS
