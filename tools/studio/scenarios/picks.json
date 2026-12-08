@@ -1,0 +1,213 @@
+{
+ "title": "Выбранные макеты",
+ "note": "Проверка",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500,
+   "mark": "lib"
+  },
+  {
+   "do": "tap",
+   "text": "Капитанская дочка",
+   "timeout": 4000,
+   "after": 2200,
+   "mark": "card",
+   "desc": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 650,
+   "after": 1300,
+   "mark": "cardscroll"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Капитанская дочка",
+   "timeout": 4000,
+   "after": 1800,
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Изменить книгу",
+   "timeout": 4000,
+   "after": 2000,
+   "mark": "edit",
+   "desc": true
+  },
+  {
+   "do": "back",
+   "after": 1000
+  },
+  {
+   "do": "back",
+   "after": 1000
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Заметки",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "notes"
+  },
+  {
+   "do": "tap",
+   "text": "Словарь",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "dict"
+  },
+  {
+   "do": "tap",
+   "text": "Аккаунт",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2000,
+   "mark": "acc"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 650,
+   "after": 1300
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 650,
+   "after": 1000
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 650,
+   "after": 1500,
+   "mark": "acc1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 650,
+   "after": 1500,
+   "mark": "acc2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 650,
+   "after": 1500,
+   "mark": "acc3"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 650,
+   "after": 1500,
+   "mark": "acc4"
+  },
+  {
+   "do": "tap",
+   "text": "Твой год в книгах",
+   "timeout": 4000,
+   "after": 3000,
+   "mark": "y0",
+   "optional": true
+  },
+  {
+   "do": "tapAt",
+   "x": 0.8,
+   "y": 0.5,
+   "after": 3000,
+   "mark": "y1"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.8,
+   "y": 0.5,
+   "after": 3000,
+   "mark": "y2"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.8,
+   "y": 0.5,
+   "after": 3000,
+   "mark": "y3"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.8,
+   "y": 0.5,
+   "after": 3000,
+   "mark": "y4"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.8,
+   "y": 0.5,
+   "after": 3000,
+   "mark": "y5"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.8,
+   "y": 0.5,
+   "after": 3000,
+   "mark": "y6"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.8,
+   "y": 0.5,
+   "after": 3000,
+   "mark": "y7"
+  }
+ ]
+}
