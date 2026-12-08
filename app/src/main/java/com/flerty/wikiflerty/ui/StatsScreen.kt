@@ -407,7 +407,7 @@ fun statsWindows(view: StatsView?, onAchievements: () -> Unit): List<Pair<String
             AchievementsButton(Achievements.all.count { it.id in unlocked }, Achievements.all.size, unlocked, onAchievements)
         })
         if (shows(StatsView.TOP) && top.isNotEmpty()) add("top" to @Composable {
-            SettingsGroup(tr("Больше всего времени")) {
+            SettingsGroup(tr("Итоги времени")) {
                 top.forEach { (book, stats) -> TopBookRow(app, book, stats) }
             }
         })

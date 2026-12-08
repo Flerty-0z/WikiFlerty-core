@@ -468,7 +468,7 @@ fun TtsOptions(
     }
 
     StepSlider(
-        label = tr("Насыщенность выделения"),
+        label = tr("Насыщенность"),
         icon = AppIcons.Palette,
         value = settings.ttsStrength,
         range = 0.1..0.9,

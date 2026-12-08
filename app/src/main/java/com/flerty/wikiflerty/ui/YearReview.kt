@@ -342,6 +342,7 @@ private fun Rise(delayMs: Int, content: @Composable () -> Unit) {
     Box(Modifier.graphicsLayer {
         alpha = a.value
         translationY = (1f - a.value) * 40.dp.toPx()
+        compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
     }) { content() }
 }
 
@@ -352,7 +353,16 @@ private fun Label(text: String) = Text(text.uppercase(), color = AppColors.Accen
 private fun Big(value: Int, suffix: String = "") {
     val shown = animatedCount(value)
     val feedback = LocalFeedback.current
-    LaunchedEffect(Unit) { if (value > 1) feedback?.play(FeedbackSound.YearCount) }
+    val n = value.coerceIn(0, 14)
+    val played = remember { intArrayOf(0) }
+    LaunchedEffect(shown) {
+        if (n == 0 || value <= 0) return@LaunchedEffect
+        val step = (shown.toLong() * n / value).toInt()
+        if (step > played[0]) {
+            played[0] = step
+            feedback?.play(FeedbackSound.Tick, rate = 0.85f + 0.6f * step / n)
+        }
+    }
     Text("$shown$suffix", color = AppColors.Text, fontSize = 76.sp, lineHeight = 80.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, maxLines = 1)
 }
 
@@ -413,10 +423,8 @@ private fun BooksPage(data: YearData) {
             shown.forEachIndexed { i, b ->
                 val center = (shown.size - 1) / 2f
                 val off = (i - center)
-                Rise(500 + i * 140) {
-                    Box(Modifier.offset(x = (off * 46).dp).graphicsLayer { rotationZ = off * 7f; translationY = (kotlin.math.abs(off) * 8).dp.toPx() }) {
-                        BookCover(b.id, 92.dp, title = b.title)
-                    }
+                Box(Modifier.offset(x = (off * 46).dp).graphicsLayer { rotationZ = off * 7f; translationY = (kotlin.math.abs(off) * 8).dp.toPx() }) {
+                    Rise(500 + i * 140) { BookCover(b.id, 92.dp, title = b.title) }
                 }
             }
         }

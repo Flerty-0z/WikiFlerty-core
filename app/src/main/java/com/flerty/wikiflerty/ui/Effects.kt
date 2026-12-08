@@ -374,19 +374,31 @@ fun androidx.compose.foundation.lazy.LazyListScope.revealItem(key: Any, content:
 fun RevealOnView(content: @Composable () -> Unit) {
     var seen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(!Motion.enabled) }
     var gen by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    var lock by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val away = remember { booleanArrayOf(false) }
+    val last = remember { intArrayOf(0) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
     if (seen) {
+        androidx.compose.runtime.LaunchedEffect(gen) {
+            if (gen == 0) return@LaunchedEffect
+            kotlinx.coroutines.delay(1400)
+            lock = 0
+        }
         androidx.compose.foundation.layout.Box(
-            Modifier.onGloballyPositioned { c ->
-                if (!c.isAttached || !Motion.enabled) return@onGloballyPositioned
-                val b = c.boundsInWindow()
-                val visible = b.height > 0.5f && b.width > 0.5f
-                if (!visible) away[0] = true
-                else if (away[0]) {
-                    away[0] = false
-                    gen++
-                }
-            },
+            Modifier
+                .then(if (lock > 0) Modifier.height(with(density) { lock.toDp() }) else Modifier)
+                .onGloballyPositioned { c ->
+                    if (!c.isAttached || !Motion.enabled) return@onGloballyPositioned
+                    if (lock == 0) last[0] = c.size.height
+                    val b = c.boundsInWindow()
+                    val visible = b.height > 0.5f && b.width > 0.5f
+                    if (!visible) away[0] = true
+                    else if (away[0]) {
+                        away[0] = false
+                        lock = last[0]
+                        gen++
+                    }
+                },
         ) {
             androidx.compose.runtime.key(gen) { Reveal(content) }
         }

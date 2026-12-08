@@ -53,7 +53,7 @@ class StatsView(
             THEMES to tr("Серии и темы"),
             TILES to tr("Итоги чтения"),
             ACHV to tr("Достижения"),
-            TOP to tr("Больше всего времени"),
+            TOP to tr("Итоги времени"),
         )
 
         private const val MAX_DAYS = 1100

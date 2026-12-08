@@ -156,7 +156,6 @@ private fun CatalogList() {
                 }
             }
         }
-        HintNote(tr("OPDS — открытый формат каталогов книг. Адрес даёт библиотека, сайт с книгами или твой сервер Calibre. Книги скачиваются прямо на полку."), AppIcons.Info)
     }
     if (adding) CatalogSheet(null, onDismiss = { adding = false })
     editing?.let { c -> CatalogSheet(c, onDismiss = { editing = null }, onRemove = { editing = null; removing = c }) }
