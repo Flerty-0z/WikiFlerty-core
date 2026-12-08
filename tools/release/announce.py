@@ -143,7 +143,7 @@ def keyboard(links=None):
     return {
         "inline_keyboard": [
             [{"text": "Скачать x32", "url": f"https://wikiflerty.ru/download/x32?v={version}"}, {"text": "Скачать x64", "url": f"https://wikiflerty.ru/download/x64?v={version}"}],
-            [{"text": "Открыть на GitHub", "url": url, "style": "danger"}],
+            [{"text": "Открыть wikiflerty.ru", "url": "https://wikiflerty.ru", "style": "primary"}],
         ]
     }
 

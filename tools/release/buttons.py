@@ -36,7 +36,7 @@ def button(text, link, style, icon):
 
 markup = {"inline_keyboard": [
     [button("Скачать x32", f"{apk}-x32.apk", None, ids[0]), button("Скачать x64", f"{apk}-x64.apk", None, ids[0])],
-    [button("Открыть на GitHub", url, "danger", ids[1])],
+    [button("Открыть wikiflerty.ru", "https://wikiflerty.ru", "primary", None)],
 ]}
 r = call("editMessageReplyMarkup", {"chat_id": target, "message_id": message_id, "reply_markup": json.dumps(markup, ensure_ascii=False)})
 print("edit", r.get("ok"), r.get("description", ""), json.dumps(r.get("result", {}).get("reply_markup", {}), ensure_ascii=False)[:400])

@@ -918,7 +918,18 @@ private fun BookStatsContent(app: App, book: Book, onBack: () -> Unit) {
 }
 
 @Composable
-fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismiss: () -> Unit) {
+fun LibraryViewSheet(
+    prefs: LibraryPrefs,
+    onDuplicates: () -> Unit = {},
+    series: Int = 0,
+    tags: Int = 0,
+    seriesName: String? = null,
+    tagName: String? = null,
+    onSeries: () -> Unit = {},
+    onTags: () -> Unit = {},
+    pages: @Composable () -> Unit = {},
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
     val app = context.applicationContext as App
     val books by app.library.books.collectAsStateWithLifecycle()
@@ -926,6 +937,7 @@ fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismi
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Duplicates.count(context, books) }
     }
     AppSheet(onDismiss, title = tr("Вид и сортировка")) {
+        pages()
         val close = sheetClose(onDismiss)
         TabbedFrame(tr("Сортировка"), icon = AppIcons.Sort) {
             Column(Modifier.padding(vertical = 10.dp)) {
@@ -1044,10 +1056,39 @@ fun LibraryViewSheet(prefs: LibraryPrefs, onDuplicates: () -> Unit = {}, onDismi
                 }
             }
         }
+        if (series > 0 || tags > 0) {
+            TabbedFrame(tr("Свои полки"), icon = AppIcons.Shelf) {
+                Row(Modifier.fillMaxWidth().padding(12.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (series > 0) OwnShelfTile(tr("Серии"), AppIcons.Series, series, seriesName, 0, Modifier.weight(1f), onSeries)
+                    if (tags > 0) OwnShelfTile(tr("Теги"), AppIcons.Hash, tags, tagName?.let { "#$it" }, 5, Modifier.weight(1f), onTags)
+                }
+            }
+        }
         SettingsNavRow(AppIcons.Copy, tr("Дубликаты"), if (dups > 0) tr("Повторов: {0} — можно объединить", dups) else tr("Повторов не нашлось")) {
             onDuplicates()
             close()
         }
+    }
+}
+
+@Composable
+private fun OwnShelfTile(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, count: Int, name: String?, seed: Int, modifier: Modifier, onClick: () -> Unit) {
+    val shape = appCorner(16)
+    Column(
+        modifier
+            .fillMaxHeight()
+            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.97f, onClick = onClick)
+            .fieldSurface(shape)
+            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        CloudShelf(0.86f, height = 46.dp, free = "", seed = seed, stagger = 35)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+            Text(title, color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+            CountBadge(count, AppColors.Muted, AppColors.Line)
+        }
+        if (name != null) Text(name, color = AppColors.Faint, fontSize = 12.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 

@@ -127,6 +127,12 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
         if (section != Section.Community) CommunityNav.roomsY = 0
         if (section != Section.Settings && section != Section.Community && section != Section.About) SettingsNav.scrolls.clear()
     }
+    androidx.compose.runtime.LaunchedEffect(SettingsNav.library) {
+        if (SettingsNav.library) {
+            section = Section.Library
+            SettingsNav.library = false
+        }
+    }
     androidx.compose.runtime.LaunchedEffect(SettingsNav.community) {
         if (SettingsNav.community) {
             CommunityNav.room = null

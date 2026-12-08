@@ -358,6 +358,8 @@ fun LibraryScreen(
     var showRandom by remember { mutableStateOf(false) }
     var showTags by remember { mutableStateOf(false) }
     var showSeries by remember { mutableStateOf(false) }
+    var viewTags by remember { mutableStateOf(false) }
+    var viewSeries by remember { mutableStateOf(false) }
     var seriesPlank by remember { mutableStateOf<String?>(null) }
     var tagEdit by remember { mutableStateOf<String?>(null) }
     var tagPlank by remember { mutableStateOf<String?>(null) }
@@ -600,7 +602,37 @@ fun LibraryScreen(
     }
 
     if (controls.scanFolder) FolderScanSheet(onDismiss = { controls.scanFolder = false }, onImport = viewModel::importAll)
-    if (controls.showViewSheet) LibraryViewSheet(prefs, onDuplicates = { controls.duplicates = true }, onDismiss = { controls.showViewSheet = false })
+    if (controls.showViewSheet) {
+        val topSeries = remember(books) { books.flatMap { b -> b.series.map { it.name.trim() } }.filter { it.isNotEmpty() }.groupingBy { it.lowercase() }.eachCount().maxByOrNull { it.value }?.key?.let { k -> books.firstNotNullOfOrNull { b -> b.series.firstOrNull { it.name.trim().lowercase() == k }?.name?.trim() } } }
+        val topTag = remember(books) { books.flatMap { b -> b.tags.map { it.removePrefix(SpoilerMark) } }.groupingBy { it.lowercase() }.eachCount().maxByOrNull { it.value }?.key }
+        LibraryViewSheet(
+            prefs,
+            onDuplicates = { controls.duplicates = true },
+            series = seriesTotal,
+            tags = tagTotal,
+            seriesName = topSeries,
+            tagName = topTag,
+            onSeries = { viewSeries = true },
+            onTags = { viewTags = true },
+            pages = {
+                if (viewTags) {
+                    TagCloudSheet(
+                        active = tagFilterNames(prefs.filter),
+                        onApply = { names -> app.libraryPrefs.update { it.copy(filter = if (names.isEmpty()) "all" else tagFilterId(names)) } },
+                        onDismiss = { viewTags = false },
+                    )
+                }
+                if (viewSeries) SeriesListSheet(onOpenBook = { menuBookId = it.id }, onRead = { viewModel.open(it) }) { viewSeries = false }
+            },
+            onDismiss = { controls.showViewSheet = false },
+        )
+    }
+    LaunchedEffect(controls.showViewSheet) {
+        if (!controls.showViewSheet) {
+            viewTags = false
+            viewSeries = false
+        }
+    }
     if (controls.duplicates) DuplicatesSheet(onDismiss = { controls.duplicates = false })
 
     val groupPages: @Composable () -> Unit = {
@@ -1003,12 +1035,6 @@ private fun LibraryFilterSheet(
                     onSelect(f.id)
                     close()
                 }
-            }
-        }
-        if (tags > 0 || series > 0) {
-            Row(Modifier.fillMaxWidth().sheetReveal(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (series > 0) GroupTile(tr("Серии"), AppIcons.Series, series, false, Modifier.weight(1f), onSeries)
-                if (tags > 0) GroupTile(tr("Теги"), AppIcons.Hash, tags, tagsActive, Modifier.weight(1f), onTags)
             }
         }
         val shelves = filters.filter { it.isPlank }
