@@ -373,8 +373,23 @@ fun androidx.compose.foundation.lazy.LazyListScope.revealItem(key: Any, content:
 @Composable
 fun RevealOnView(content: @Composable () -> Unit) {
     var seen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(!Motion.enabled) }
+    var gen by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val away = remember { booleanArrayOf(false) }
     if (seen) {
-        Reveal(content)
+        androidx.compose.foundation.layout.Box(
+            Modifier.onGloballyPositioned { c ->
+                if (!c.isAttached || !Motion.enabled) return@onGloballyPositioned
+                val b = c.boundsInWindow()
+                val visible = b.height > 0.5f && b.width > 0.5f
+                if (!visible) away[0] = true
+                else if (away[0]) {
+                    away[0] = false
+                    gen++
+                }
+            },
+        ) {
+            androidx.compose.runtime.key(gen) { Reveal(content) }
+        }
     } else {
         androidx.compose.foundation.layout.Box(
             Modifier

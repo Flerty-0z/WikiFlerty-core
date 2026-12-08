@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.flerty.wikiflerty.tr
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 object ShelfEditor {
     const val LIMIT = 6
@@ -233,25 +234,7 @@ fun ShelfTray(decor: Decor, life: ShelfLife, placed: Map<Int, Int>, modifier: Mo
                 Box(Modifier.fillMaxWidth().height(80.dp))
                 Box(Modifier.offset(y = (-2).dp)) { Plank(label, over, null) }
             }
-            val list = androidx.compose.foundation.lazy.rememberLazyListState()
-            androidx.compose.foundation.lazy.LazyRow(
-                state = list,
-                flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(list),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
-                modifier = Modifier.fillMaxWidth().fadeEdgesH({ list.canScrollBackward }, { list.canScrollForward }),
-            ) {
-                items(n, key = { it }) { kind ->
-                    val count = placed[kind] ?: 0
-                    Column(Modifier.width(86.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        TrayItem(decor, kind, stage, Modifier.fillMaxWidth().height(80.dp), onGrab)
-                        Box(Modifier.height(24.dp))
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                            Text(propName(decor, kind), color = AppColors.Text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                            if (count > 0) Text(" ×$count", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                        }
-                    }
-                }
-            }
+            PropCarousel(decor, n, stage, placed, onGrab)
         }
     }
 }
@@ -386,5 +369,111 @@ suspend fun runWiggle() {
     while (true) {
         ShelfEditor.wiggle.snapTo(0f)
         ShelfEditor.wiggle.animateTo((2 * Math.PI).toFloat(), tween(1400, easing = LinearEasing))
+    }
+}
+
+@Composable
+private fun PropCarousel(decor: Decor, n: Int, stage: Int, placed: Map<Int, Int>, onGrab: (Int, Offset, Offset) -> Unit) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val feedback = LocalFeedback.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    val accent = AppColors.Accent
+    val pos = remember(decor) { androidx.compose.animation.core.Animatable(0f) }
+    val step = with(density) { 96.dp.toPx() }
+    val itemW = 86.dp
+    var lastTick by remember(decor) { mutableIntStateOf(0) }
+    val tick = kotlin.math.round(pos.value).toInt().coerceIn(0, (n - 1).coerceAtLeast(0))
+    if (tick != lastTick) {
+        lastTick = tick
+        androidx.compose.runtime.SideEffect {
+            feedback?.prop(decor, tick, place = false)
+            view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        }
+    }
+    fun settle(target: Float) {
+        scope.launch { pos.animateTo(target.coerceIn(0f, (n - 1).coerceAtLeast(0).toFloat()), androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 300f)) }
+    }
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .height(130.dp)
+            .pointerInput(n) {
+                val slop = viewConfiguration.touchSlop
+                androidx.compose.foundation.gestures.awaitEachGesture {
+                    val down = androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false)
+                    scope.launch { pos.stop() }
+                    val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+                    tracker.addPosition(down.uptimeMillis, down.position)
+                    val mid = size.width / 2f
+                    var dragging = false
+                    var travel = 0f
+                    var cur = pos.value
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!dragging && change.isConsumed) break
+                        if (!change.pressed) {
+                            if (dragging) {
+                                val v = tracker.calculateVelocity().x
+                                settle(kotlin.math.round(cur - v / step * 0.18f))
+                            } else {
+                                val dx = down.position.x - mid
+                                if (kotlin.math.abs(dx) > itemW.toPx() / 2f) settle(kotlin.math.round(pos.value) + (dx / step).let { if (it > 0) kotlin.math.ceil(it - 0.45f) else kotlin.math.floor(it + 0.45f) })
+                            }
+                            break
+                        }
+                        tracker.addPosition(change.uptimeMillis, change.position)
+                        val delta = change.position.x - change.previousPosition.x
+                        travel += delta
+                        if (!dragging && kotlin.math.abs(travel) > slop) {
+                            dragging = true
+                            cur = pos.value
+                        }
+                        if (dragging) {
+                            change.consume()
+                            cur = (cur - delta / step).coerceIn(-0.35f, (n - 1) + 0.35f)
+                            scope.launch { pos.snapTo(cur) }
+                        }
+                    }
+                }
+            },
+    ) {
+        (0 until n).sortedByDescending { kotlin.math.abs(it - pos.value) }.forEach { kind ->
+            androidx.compose.runtime.key(kind) {
+                val count = placed[kind] ?: 0
+                Column(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .width(itemW)
+                        .graphicsLayer {
+                            val d = kind - pos.value
+                            val k = kotlin.math.min(1f, kotlin.math.abs(d))
+                            translationX = d * step
+                            alpha = (1f - 0.45f * k) * (1f - (kotlin.math.abs(d) - 2.2f).coerceIn(0f, 1f))
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    TrayItem(
+                        decor,
+                        kind,
+                        stage,
+                        Modifier.fillMaxWidth().height(80.dp).graphicsLayer {
+                            val k = kotlin.math.min(1f, kotlin.math.abs(kind - pos.value))
+                            val sc = 1f - 0.22f * k
+                            scaleX = sc
+                            scaleY = sc
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+                        },
+                        onGrab,
+                    )
+                    Box(Modifier.height(24.dp))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Text(propName(decor, kind), color = AppColors.Text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        if (count > 0) Text(" ×$count", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    }
+                }
+            }
+        }
     }
 }

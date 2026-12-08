@@ -483,7 +483,6 @@ fun BookSheet(
         lastRating = r
     }
     val rateRun = celebrationRun(rateTrigger, 1500, 300, FeedbackSound.FxRate)
-    val coverAt = remember { arrayOf(androidx.compose.ui.geometry.Offset.Zero) }
     val pendingOpen = remember { arrayOfNulls<Book>(1) }
     AppSheet({
         onDismiss()
@@ -504,29 +503,10 @@ fun BookSheet(
             Box(
                 Modifier
                     .size(width = 84.dp, height = 126.dp)
-                    .then(Modifier.onGloballyPositioned { coverAt[0] = it.positionInRoot() })
                     .then(if (halo != null) Modifier.shadow(20.dp, appCorner(8), clip = false, ambientColor = halo, spotColor = halo) else Modifier)
-                    .glowFrame({ phase(rateRun.value, 0.42f, 0.55f) - phase(rateRun.value, 0.8f, 1f) }, CelebrateGold, 8.dp)
-                    .starsToCover({ rateRun.value }, { RateSpot.at.let { if (it == androidx.compose.ui.geometry.Offset.Unspecified) it else it - coverAt[0] } }),
+,
             ) {
                 SmallCover(coverFile, Modifier.matchParentSize(), title = book.title, author = book.author)
-                val badge = rateRun.value
-                if (badge > 0.45f && badge < 1f) {
-                    val k = phase(badge, 0.45f, 0.6f)
-                    Box(
-                        Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(4.dp)
-                            .graphicsLayer {
-                                val s = 0.4f + 0.6f * k + 0.18f * kotlin.math.sin(k * Math.PI.toFloat())
-                                scaleX = s
-                                scaleY = s
-                                alpha = 1f - phase(badge, 0.88f, 1f)
-                            }
-                            .background(CelebrateGold, RoundedCornerShape(10.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                    ) { Text("★ " + ratingText(book.rating ?: 0f), color = Color(0xFF2A1E0A), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-                }
                 Box(
                     Modifier
                         .align(Alignment.BottomEnd)
@@ -543,8 +523,34 @@ fun BookSheet(
                 if (book.author.isNotBlank()) Text(book.author, color = AppColors.Muted, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 book.rating?.takeIf { it > 0f }?.let { r ->
                     Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        StarRating(r, 14.dp, gap = 2.dp)
-                        Text(ratingText(r), color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        val starsAt = remember { arrayOf(androidx.compose.ui.geometry.Offset.Zero) }
+                        StarRating(
+                            r,
+                            14.dp,
+                            gap = 2.dp,
+                            modifier = Modifier
+                                .onGloballyPositioned { starsAt[0] = it.positionInRoot() }
+                                .graphicsLayer {
+                                    val v = rateRun.value
+                                    val pop = if (v < 1f) phase(v, 0.45f, 0.62f) - phase(v, 0.62f, 0.85f) else 0f
+                                    scaleX = 1f + 0.25f * pop
+                                    scaleY = 1f + 0.25f * pop
+                                }
+                                .glowFrame({ phase(rateRun.value, 0.45f, 0.6f) - phase(rateRun.value, 0.8f, 1f) }, CelebrateGold, 6.dp)
+                                .starsToCover({ rateRun.value }, { RateSpot.at.let { if (it == androidx.compose.ui.geometry.Offset.Unspecified) it else it - starsAt[0] } }, perStar = true),
+                        )
+                        Text(
+                            ratingText(r),
+                            color = AppColors.Accent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.graphicsLayer {
+                                val v = rateRun.value
+                                val pop = if (v < 1f) phase(v, 0.6f, 0.75f) - phase(v, 0.75f, 0.95f) else 0f
+                                scaleX = 1f + 0.4f * pop
+                                scaleY = 1f + 0.4f * pop
+                            },
+                        )
                     }
                 }
             }

@@ -308,7 +308,7 @@ fun Modifier.greenFill(progress: () -> Float, corner: Dp): Modifier = drawWithCo
     }
 }
 
-fun Modifier.starsToCover(progress: () -> Float, from: () -> Offset, color: Color = CelebrateGold): Modifier = drawWithContent {
+fun Modifier.starsToCover(progress: () -> Float, from: () -> Offset, color: Color = CelebrateGold, perStar: Boolean = false): Modifier = drawWithContent {
     drawContent()
     val p = progress()
     if (p <= 0f || p >= 1f) return@drawWithContent
@@ -320,11 +320,25 @@ fun Modifier.starsToCover(progress: () -> Float, from: () -> Offset, color: Colo
             if (q <= 0f || q >= 1f) continue
             val k = easeInOut(q)
             val start = Offset(f.x + (i - 2) * 21.dp.toPx(), f.y)
-            val pos = Offset(start.x + (end.x - start.x) * k, start.y + (end.y - start.y) * k - sin(PI.toFloat() * k) * 70.dp.toPx())
-            drawStar(pos, 9.dp.toPx() * (1f - 0.35f * k), color, k * 4f)
+            val target = if (perStar) Offset(size.width * (i + 0.5f) / 5f, size.height / 2f) else end
+            val pos = Offset(start.x + (target.x - start.x) * k, start.y + (target.y - start.y) * k - sin(PI.toFloat() * k) * 70.dp.toPx())
+            drawStar(pos, 9.dp.toPx() * (1f - (if (perStar) 0.25f else 0.35f) * k), color, k * 4f)
         }
     }
     val land = phase(p, 0.5f, 0.85f)
+    if (perStar) {
+        for (i in 0 until 5) {
+            val l = phase(p, 0.42f + i * 0.05f, 0.75f + i * 0.05f)
+            if (l <= 0f || l >= 1f) continue
+            val c = Offset(size.width * (i + 0.5f) / 5f, size.height / 2f)
+            for (k in 0 until 4) {
+                val a = k * PI.toFloat() / 2f + i
+                val d = size.height * (0.5f + 1.1f * easeOut(l))
+                drawStar(Offset(c.x + cos(a) * d, c.y + sin(a) * d), 3.dp.toPx() * (1f - l * 0.6f), (if (k % 2 == 0) Color.White else color).copy(alpha = 1f - l), l * 3f)
+            }
+        }
+        return@drawWithContent
+    }
     if (land > 0f && land < 1f) {
         for (i in 0 until 10) {
             val a = i * PI.toFloat() / 5f + hash(i, 5)

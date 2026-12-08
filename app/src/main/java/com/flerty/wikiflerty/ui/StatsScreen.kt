@@ -187,8 +187,27 @@ fun StatsScreen(modifier: Modifier = Modifier) {
     ) { page ->
         when (page) {
             1 -> AchievementsPage(modifier) { achievements = 0 }
-            else -> StatsMain(modifier, mainList) { achievements = 1 }
+            2 -> StatsAccountPage(modifier) { achievements = 0 }
+            else -> androidx.compose.runtime.CompositionLocalProvider(LocalOpenAccount provides { achievements = 2 }) { StatsMain(modifier, mainList) { achievements = 1 } }
         }
+    }
+}
+
+val LocalOpenAccount = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
+
+@Composable
+private fun StatsAccountPage(modifier: Modifier, onBack: () -> Unit) {
+    androidx.activity.compose.BackHandler(onBack = onBack)
+    val keep = androidx.compose.foundation.rememberScrollState()
+    Column(
+        modifier
+            .fillMaxSize()
+            .revealScroll(keep = keep)
+            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        PageBar(tr("Аккаунт"), onBack)
+        AccountContent()
     }
 }
 
@@ -401,11 +420,12 @@ private fun AccountCard() {
     val account by app.account.state.collectAsStateWithLifecycle()
     val login = account.login
     val shape = appCorner(20)
+    val openAccount = LocalOpenAccount.current
     androidx.compose.runtime.LaunchedEffect(login) { if (login != null) app.account.refresh() }
     Column(
         Modifier
             .fillMaxWidth()
-            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f) { SettingsNav.account = true }
+            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f) { openAccount?.invoke() ?: run { SettingsNav.account = true } }
             .fieldSurface(shape)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
