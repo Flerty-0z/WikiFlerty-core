@@ -105,6 +105,7 @@ class YearData(
     val words: Int,
     val notes: Int,
     val peer: String? = null,
+    val readDates: Set<LocalDate> = emptySet(),
 ) {
     val hours: Int get() = (ms / 3_600_000).toInt()
     val minutes: Int get() = ((ms / 60_000) % 60).toInt()
@@ -172,6 +173,7 @@ class YearData(
                 words = words,
                 notes = notes.size,
                 peer = view?.owner?.let { com.flerty.wikiflerty.sync.Names.of(it) },
+                readDates = read.toSet(),
             )
         }
     }
@@ -371,11 +373,33 @@ private fun Caption(text: String, size: Int = 17) = Text(text, color = AppColors
 
 @Composable
 private fun IntroPage(data: YearData) {
+    val covers = remember(data) { (data.finished.takeLast(3).ifEmpty { listOfNotNull(data.topBook) }) }
+    val open = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(Motion.ms(250).toLong())
+        open.animateTo(1f, tween(Motion.ms(900).coerceAtLeast(1), easing = FastOutSlowInEasing))
+    }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Rise(0) { Caption(data.peer ?: tr("Твой"), 22) }
-        Rise(200) {
-            val y = animatedCount(data.year)
-            Text("$y", color = AppColors.Accent, fontSize = 104.sp, lineHeight = 108.sp, fontWeight = FontWeight.Black)
+        Box(Modifier.fillMaxWidth().height(230.dp), contentAlignment = Alignment.Center) {
+            val n = covers.size
+            covers.forEachIndexed { i, b ->
+                val off = i - (n - 1) / 2f
+                Box(
+                    Modifier.graphicsLayer {
+                        val o = open.value
+                        translationX = off * 62.dp.toPx() * o
+                        translationY = kotlin.math.abs(off) * 14.dp.toPx() * o
+                        rotationZ = off * 12f * o
+                        alpha = 0.85f * o
+                    },
+                ) { BookCover(b.id, 104.dp, title = b.title) }
+            }
+            if (n > 0) Box(Modifier.matchParentSize().background(Brush.radialGradient(listOf(AppColors.Background.copy(alpha = 0.15f), AppColors.Background.copy(alpha = 0.92f)))))
+            Rise(200) {
+                val y = animatedCount(data.year)
+                Text("$y", color = AppColors.Accent, fontSize = 96.sp, lineHeight = 100.sp, fontWeight = FontWeight.Black)
+            }
         }
         val emptyText = remember(data.year) {
             val now = java.time.LocalDate.now()
@@ -393,38 +417,110 @@ private fun IntroPage(data: YearData) {
 
 @Composable
 private fun TimePage(data: YearData) {
+    val total = data.daysInYear.coerceIn(1, 366)
+    val lit = remember(data) { data.readDates.filter { it.year == data.year }.map { it.dayOfYear - 1 }.toSet() }
+    val sweep = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(Motion.ms(450).toLong())
+        sweep.animateTo(1f, tween(Motion.ms(1400).coerceAtLeast(1), easing = LinearEasing))
+    }
+    val accent = AppColors.Accent
+    val off = AppColors.Text.copy(alpha = 0.1f)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Rise(0) { Label(if (data.peer != null) tr("Время чтения") else tr("Ты читал")) }
-        Rise(150) { Big(data.hours, tr(" ч")) }
-        Rise(300) { Caption(tr("и ещё {0} мин · {1} стр.", data.minutes, data.pages)) }
-        Rise(700) {
-            val films = (data.ms / (2 * 3_600_000L)).toInt()
-            Caption(
-                when {
-                    data.hours >= 48 -> tr("Это {0} {1} без перерыва", data.hours / 24, StatsCalc.plural(data.hours / 24, tr("сутки"), tr("суток"), tr("суток")))
-                    films >= 2 -> tr("Это как {0} {1} подряд", films, StatsCalc.plural(films, tr("фильм"), tr("фильма"), tr("фильмов")))
-                    else -> tr("Каждая минута — в копилку")
-                },
-                15,
-            )
+        Rise(0) { Label(tr("Дни чтения")) }
+        Rise(150) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Big(data.readingDays)
+                Text(" " + tr("из {0}", total), color = AppColors.Muted, fontSize = 24.sp, modifier = Modifier.padding(bottom = 14.dp))
+            }
         }
-        Rise(950) { Caption(tr("Читал {0} из {1}", StatsCalc.days(data.readingDays), data.daysInYear), 15) }
+        Rise(300) {
+            val cols = 21
+            val rows = (total + cols - 1) / cols
+            Canvas(Modifier.width(300.dp).height((rows * 300f / cols).dp)) {
+                val cell = size.width / cols
+                val gap = cell * 0.22f
+                val shown = sweep.value * total
+                for (i in 0 until total) {
+                    val x = (i % cols) * cell
+                    val y = (i / cols) * cell
+                    val on = i in lit && i < shown
+                    drawRoundRect(if (on) accent else off, Offset(x + gap / 2f, y + gap / 2f), Size(cell - gap, cell - gap), CornerRadius(cell * 0.22f))
+                }
+            }
+        }
+        Rise(600) { Caption(tr("{0} ч {1} мин · {2} стр.", data.hours, data.minutes, data.pages), 15) }
     }
 }
 
 @Composable
 private fun BooksPage(data: YearData) {
+    val shown = data.finished.takeLast(5)
+    val open = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(Motion.ms(300).toLong())
+        open.animateTo(1f, tween(Motion.ms(800).coerceAtLeast(1), easing = FastOutSlowInEasing))
+    }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Rise(0) { Label(tr("Прочитано")) }
-        Rise(150) { Big(data.finished.size) }
-        Rise(250) { Caption(StatsCalc.plural(data.finished.size, tr("книга"), tr("книги"), tr("книг")), 18) }
-        val shown = data.finished.takeLast(5)
-        Box(Modifier.height(170.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(250.dp), contentAlignment = Alignment.Center) {
+            val n = shown.size
             shown.forEachIndexed { i, b ->
-                val center = (shown.size - 1) / 2f
-                val off = (i - center)
-                Box(Modifier.offset(x = (off * 46).dp).graphicsLayer { rotationZ = off * 7f; translationY = (kotlin.math.abs(off) * 8).dp.toPx() }) {
-                    Rise(500 + i * 140) { BookCover(b.id, 92.dp, title = b.title) }
+                val off = i - (n - 1) / 2f
+                Box(
+                    Modifier.graphicsLayer {
+                        val o = open.value
+                        translationX = off * 54.dp.toPx() * o
+                        translationY = kotlin.math.abs(off) * 14.dp.toPx() * o
+                        rotationZ = off * 13f * o
+                        alpha = o.coerceAtLeast(if (i == n - 1) 1f else 0f)
+                    },
+                ) { BookCover(b.id, 118.dp, title = b.title) }
+            }
+            Rise(700) {
+                Box(Modifier.offset(x = 92.dp, y = (-92).dp).size(62.dp).clip(androidx.compose.foundation.shape.CircleShape).background(AppColors.Accent), contentAlignment = Alignment.Center) {
+                    Text("${animatedCount(data.finished.size)}", color = AppColors.OnAccent, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                }
+            }
+        }
+        Rise(500) { Caption(tr("{0} за год", StatsCalc.plural(data.finished.size, tr("книга"), tr("книги"), tr("книг"))), 18) }
+    }
+}
+
+@Composable
+private fun MonthsPage(data: YearData) {
+    val top = remember(data) { data.months.indices.filter { data.months[it] > 0 }.sortedByDescending { data.months[it] }.take(3) }
+    val grow = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(Motion.ms(300).toLong())
+        grow.animateTo(1f, tween(Motion.ms(1000).coerceAtLeast(1), easing = FastOutSlowInEasing))
+    }
+    val order = listOf(1, 0, 2)
+    val heights = listOf(170, 120, 80)
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Rise(0) { Label(tr("Лучшие месяцы")) }
+        Rise(150) { Text(MonthNames[data.bestMonth], color = AppColors.Text, fontSize = 40.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center) }
+        Row(Modifier.padding(top = 18.dp).height(250.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
+            order.forEach { place ->
+                val m = top.getOrNull(place)
+                val first = place == 0
+                Column(Modifier.width(96.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Rise(500 + place * 150) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(m?.let { MonthNames[it] } ?: "—", color = if (first) AppColors.Text else AppColors.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                            if (m != null) Text(StatsCalc.duration(data.months[m]), color = AppColors.Faint, fontSize = 11.sp, maxLines = 1, softWrap = false)
+                        }
+                    }
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height((heights[place] * grow.value).dp.coerceAtLeast(1.dp))
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+                            .background(if (first) AppColors.Accent.copy(alpha = 0.28f) else AppColors.Text.copy(alpha = 0.08f)),
+                        contentAlignment = Alignment.TopCenter,
+                    ) {
+                        Text("${place + 1}", color = if (first) AppColors.Accent else AppColors.Muted, fontSize = 30.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp).graphicsLayer { alpha = grow.value })
+                    }
                 }
             }
         }
@@ -432,62 +528,66 @@ private fun BooksPage(data: YearData) {
 }
 
 @Composable
-private fun MonthsPage(data: YearData) {
-    val best = data.bestMonth
-    val max = data.months.maxOrNull()?.coerceAtLeast(1L) ?: 1L
-    val grow = remember { Animatable(0f) }
+private fun StreakPage(data: YearData) {
+    val target = (data.bestStreak / 30f).coerceIn(0.18f, 1f)
+    val fill = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        delay(Motion.ms(300).toLong())
-        grow.animateTo(1f, tween(Motion.ms(1300).coerceAtLeast(1), easing = FastOutSlowInEasing))
+        delay(Motion.ms(350).toLong())
+        fill.animateTo(target, tween(Motion.ms(1300).coerceAtLeast(1), easing = FastOutSlowInEasing))
     }
     val accent = AppColors.Accent
-    val line = AppColors.Text.copy(alpha = 0.18f)
-    val faint = AppColors.Faint
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Rise(0) { Label(tr("Самый книжный месяц")) }
-        Rise(150) { Text(MonthNames[best], color = AppColors.Text, fontSize = 46.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center) }
-        Rise(250) { Caption(StatsCalc.duration(data.months[best])) }
-        Canvas(Modifier.fillMaxWidth().height(180.dp).padding(top = 8.dp)) {
-            val n = 12
-            val gap = 6.dp.toPx()
-            val bw = (size.width - gap * (n - 1)) / n
-            val label = 18.dp.toPx()
-            val area = size.height - label
-            for (i in 0 until n) {
-                val stagger = ((grow.value * 1.4f) - i * 0.033f).coerceIn(0f, 1f)
-                val hgt = (data.months[i].toFloat() / max) * area * stagger
-                val x = i * (bw + gap)
-                drawRoundRect(line, Offset(x, 0f), Size(bw, area), CornerRadius(bw / 3))
-                if (hgt > 0f) drawRoundRect(if (i == best) accent else accent.copy(alpha = 0.45f), Offset(x, area - hgt), Size(bw, hgt), CornerRadius(bw / 3))
+    val warm = Color(0xFFF0A06A)
+    val tube = AppColors.Text.copy(alpha = 0.08f)
+    val tick = AppColors.Text.copy(alpha = 0.22f)
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Rise(0) { Label(tr("Лучшая серия")) }
+        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+            Rise(120) {
+                Canvas(Modifier.size(width = 54.dp, height = 260.dp)) {
+                    val w = size.width
+                    val h = size.height
+                    val r = w / 2f
+                    drawRoundRect(tube, Offset.Zero, size, CornerRadius(r))
+                    val fh = h * fill.value
+                    drawRoundRect(Brush.verticalGradient(listOf(warm, accent), startY = h - fh, endY = h), Offset(0f, h - fh), Size(w, fh), CornerRadius(r))
+                    for (k in 1 until 10) {
+                        val y = h * k / 10f
+                        drawLine(tick, Offset(0f, y), Offset(w * 0.3f, y), 1.5.dp.toPx())
+                    }
+                }
+            }
+            Column {
+                Rise(250) { Big(data.bestStreak) }
+                Rise(350) { Caption(StatsCalc.plural(data.bestStreak, tr("день подряд"), tr("дня подряд"), tr("дней подряд")), 18) }
+                Spacer(Modifier.height(14.dp))
+                Rise(700) { Caption(tr("любимый день — {0}", Weekdays[data.weekday]), 14) }
             }
         }
-        Row(Modifier.fillMaxWidth().offset(y = (-14).dp)) {
-            MonthLetters.forEachIndexed { i, l ->
-                Text(l, color = if (i == best) accent else faint, fontSize = 11.sp, fontWeight = if (i == best) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun StreakPage(data: YearData) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Rise(0) { Icon(AppIcons.Fire, null, tint = AppColors.Accent, modifier = Modifier.size(54.dp)) }
-        Rise(120) { Label(tr("Лучшая серия")) }
-        Rise(250) { Big(data.bestStreak) }
-        Rise(350) { Caption(StatsCalc.plural(data.bestStreak, tr("день подряд"), tr("дня подряд"), tr("дней подряд")), 18) }
-        Spacer(Modifier.height(18.dp))
-        Rise(750) { Label(tr("Любимый день")) }
-        Rise(900) { Text(Weekdays[data.weekday], color = AppColors.Text, fontSize = 30.sp, fontWeight = FontWeight.Bold) }
     }
 }
 
 @Composable
 private fun TopBookPage(data: YearData) {
     val book = data.topBook ?: return
+    val accent = AppColors.Accent
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Rise(0) { Label(tr("Книга года")) }
-        Rise(200) { BookCover(book.id, 140.dp, title = book.title) }
+        Rise(200) {
+            Box(contentAlignment = Alignment.Center) {
+                Box(Modifier.size(260.dp).background(Brush.radialGradient(listOf(accent.copy(alpha = 0.4f), Color.Transparent))))
+                BookCover(book.id, 150.dp, title = book.title)
+                Rise(650) {
+                    Box(
+                        Modifier
+                            .offset(x = 70.dp, y = (-100).dp)
+                            .graphicsLayer { rotationZ = 8f }
+                            .clip(appCorner(8))
+                            .background(accent)
+                            .padding(horizontal = 9.dp, vertical = 4.dp),
+                    ) { Text("№1", color = AppColors.OnAccent, fontSize = 14.sp, fontWeight = FontWeight.Black) }
+                }
+            }
+        }
         Rise(450) { Text(book.title, color = AppColors.Text, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis) }
         Rise(600) { Caption(tr("{0} вместе", StatsCalc.duration(data.topBookMs)), 15) }
         if (data.author != null) {
@@ -572,29 +672,29 @@ private fun SummaryCard(data: YearData) {
             }
             val cells = listOf(
                 Triple(AppIcons.Book, "${data.finished.size}", StatsCalc.plural(data.finished.size, tr("книга"), tr("книги"), tr("книг"))),
-                Triple(AppIcons.Clock, tr("{0} ч", data.hours), tr("чтения")),
+                Triple(AppIcons.Clock, if (data.minutes > 0) tr("{0} ч {1}", data.hours, data.minutes) else tr("{0} ч", data.hours), tr("чтения")),
                 Triple(AppIcons.Pages, "${data.pages}", tr("страниц")),
                 Triple(AppIcons.Fire, "${data.bestStreak}", tr("дней подряд")),
             )
             cells.chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { (icon, value, label) ->
-                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(22.dp))
-                            Column {
-                                Text(value, color = AppColors.Text, fontSize = 22.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Column(Modifier.weight(1f).fieldSurface(appCorner(14)).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(15.dp))
                                 Text(label, color = AppColors.Faint, fontSize = 11.sp, maxLines = 1)
                             }
+                            Text(value, color = AppColors.Text, fontSize = 22.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
                 }
             }
             val covers = data.finished.takeLast(6)
             if (covers.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { covers.forEach { BookCover(it.id, 40.dp, title = it.title) } }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { covers.forEach { BookCover(it.id, 44.dp, title = it.title) } }
             }
             if (data.topBook != null) {
-                Text(tr("Книга года: {0}", data.topBook.title), color = AppColors.Text, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(tr("Книга года · {0}", data.topBook.title), color = AppColors.Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Text("WikiFlerty", color = AppColors.Faint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
         }
