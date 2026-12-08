@@ -23,55 +23,6 @@
   },
   {
    "do": "tap",
-   "text": "Капитанская дочка",
-   "timeout": 4000,
-   "after": 2200,
-   "mark": "card",
-   "desc": true
-  },
-  {
-   "do": "swipe",
-   "x": 0.5,
-   "y": 0.78,
-   "x2": 0.5,
-   "y2": 0.4,
-   "ms": 650,
-   "after": 1300,
-   "mark": "cardscroll"
-  },
-  {
-   "do": "back",
-   "after": 1200
-  },
-  {
-   "do": "tap",
-   "text": "Капитанская дочка",
-   "timeout": 4000,
-   "after": 1800,
-   "desc": true
-  },
-  {
-   "do": "tap",
-   "text": "Изменить книгу",
-   "timeout": 4000,
-   "after": 2000,
-   "mark": "edit",
-   "desc": true
-  },
-  {
-   "do": "back",
-   "after": 1000
-  },
-  {
-   "do": "back",
-   "after": 1000
-  },
-  {
-   "do": "back",
-   "after": 1200
-  },
-  {
-   "do": "tap",
    "text": "Заметки",
    "exact": true,
    "timeout": 4000,
