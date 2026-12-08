@@ -1239,7 +1239,7 @@ private fun SyncShelf(fill: Float, pulse: Boolean) {
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
             repeat(total) { i ->
-                val h = 0.5f + 0.5f * kotlin.math.abs(kotlin.math.sin(i * 1.9f))
+                val h = syncSpineHeight(i)
                 val on = ((shown * total) - i).coerceIn(0f, 1f)
                 val lift = if (pulse) (1f - kotlin.math.abs(wave * total - i) / 3f).coerceIn(0f, 1f) else 0f
                 Box(

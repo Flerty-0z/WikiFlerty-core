@@ -1631,7 +1631,7 @@ private fun ProfileSheet(login: String, canMention: Boolean, onDismiss: () -> Un
                 val view = profile.stats
                 if (view.shows(StatsView.READING) && profile.reading.isNotBlank()) ReadingNow(profile)
                 androidx.compose.runtime.CompositionLocalProvider(LocalStatsView provides view, LocalRevealViewport provides null) {
-                    statsWindows(view) { medals = true }.forEach { (key, content) -> androidx.compose.runtime.key(key) { Reveal(content) } }
+                    statsWindows(view) { medals = true }.forEach { (key, content) -> androidx.compose.runtime.key(key) { RevealOnView(content) } }
                 }
                 val hidden = StatsView.windows.filter { it.first in profile.hide }
                 val line = AppColors.PanelBorder
@@ -2118,9 +2118,7 @@ private fun DayQuoteCard(q: Community.DayQuote) {
     }
 }
 
-private val ShelfSpines = listOf(0xFF7A3E44, 0xFF3F5A7A, 0xFF6B5A32, 0xFF2F5A46, 0xFF5A3F6E, 0xFF8A5A3A, 0xFF4E7A7A).map { Color(it) }
 private val ShelfMonths = listOf(tr("января"), tr("февраля"), tr("марта"), tr("апреля"), tr("мая"), tr("июня"), tr("июля"), tr("августа"), tr("сентября"), tr("октября"), tr("ноября"), tr("декабря"))
-private val ShelfHeights = listOf(0.80f, 0.92f, 0.76f, 0.88f, 1f, 0.84f)
 
 private fun pagesText(n: Int) = com.flerty.wikiflerty.Lang.digits(n.toLong())
 
@@ -2134,6 +2132,7 @@ private fun GoalCard(g: Community.Goal) {
     val month = remember(g.month) { runCatching { ShelfMonths[java.time.YearMonth.parse(g.month).monthValue - 1] }.getOrDefault(tr("месяца")) }
     val count = 25
     val line = AppColors.Line
+    val spines = spinePalette()
     val shape = appCorner(20)
     Column(
         Modifier.fillMaxWidth().scrollReveal().clip(shape).background(AppColors.Panel).border(1.dp, AppColors.PanelBorder, shape).padding(16.dp),
@@ -2154,25 +2153,19 @@ private fun GoalCard(g: Community.Goal) {
             val radius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx())
             val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx()))
             for (i in 0 until count) {
-                val h = size.height * ShelfHeights[i % ShelfHeights.size]
+                val h = size.height * syncSpineHeight(i)
                 val x = pad + i * (w + gap)
                 val k = (filled - i).coerceIn(0f, 1f)
                 drawRoundRect(line, androidx.compose.ui.geometry.Offset(x, size.height - h), androidx.compose.ui.geometry.Size(w, h), radius, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx(), pathEffect = dash), alpha = 1f - k)
                 if (k > 0f) {
                     val hh = h * (0.6f + 0.4f * k)
                     val top = size.height - hh
-                    drawRoundRect(ShelfSpines[i % ShelfSpines.size], androidx.compose.ui.geometry.Offset(x, top), androidx.compose.ui.geometry.Size(w, hh), radius, alpha = k)
-                    drawRoundRect(Color.Black.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset(x, top), androidx.compose.ui.geometry.Size(w, hh), radius, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()), alpha = k)
-                    drawRect(Color.White.copy(alpha = 0.10f * k), androidx.compose.ui.geometry.Offset(x + w * 0.2f, top + hh * 0.18f), androidx.compose.ui.geometry.Size(w * 0.6f, 1.5.dp.toPx()))
+                    drawRoundRect(spines[i % spines.size], androidx.compose.ui.geometry.Offset(x, top), androidx.compose.ui.geometry.Size(w, hh), androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()), alpha = k)
+                    drawRect(spines[i % spines.size], androidx.compose.ui.geometry.Offset(x, size.height - minOf(hh, 3.dp.toPx())), androidx.compose.ui.geometry.Size(w, minOf(hh, 3.dp.toPx())), alpha = k)
                 }
             }
         }
-        Box(
-            Modifier.fillMaxWidth().height(9.dp)
-                .drawBehind { drawRoundRect(Color.Black.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset(0f, 4.dp.toPx()), size, androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())) }
-                .clip(appCorner(4))
-                .background(Brush.verticalGradient(listOf(Color(0xFF6B4A28), Color(0xFF3D2A17)))),
-        )
+        MiniPlank(height = 8.dp)
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 androidx.compose.ui.text.buildAnnotatedString {

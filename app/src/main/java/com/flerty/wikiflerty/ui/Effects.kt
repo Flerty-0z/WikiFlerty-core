@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.dp
@@ -370,6 +371,25 @@ fun androidx.compose.foundation.lazy.LazyListScope.revealItem(key: Any, content:
 }
 
 @Composable
+fun RevealOnView(content: @Composable () -> Unit) {
+    var seen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(!Motion.enabled) }
+    if (seen) {
+        Reveal(content)
+    } else {
+        androidx.compose.foundation.layout.Box(
+            Modifier
+                .fillMaxWidth()
+                .height(160.dp)
+                .onGloballyPositioned { c ->
+                    if (!c.isAttached) return@onGloballyPositioned
+                    val b = c.boundsInWindow()
+                    if (b.height > 0.5f && b.width > 0.5f) seen = true
+                },
+        )
+    }
+}
+
+@Composable
 fun Reveal(content: @Composable () -> Unit) {
     androidx.compose.foundation.layout.Box(Modifier.scrollReveal()) {
         androidx.compose.runtime.CompositionLocalProvider(LocalInReveal provides true) { content() }
@@ -636,4 +656,17 @@ fun animatedShare(target: Float, delayMs: Int = 0, durationMs: Int = 650): Float
     LaunchedEffect(Unit) { shown = true }
     val v by androidx.compose.animation.core.animateFloatAsState(if (shown) target else 0f, Motion.tween(durationMs, delayMs), label = "share")
     return v
+}
+
+fun Modifier.fadeEdgesH(canStart: () -> Boolean, canEnd: () -> Boolean, edge: androidx.compose.ui.unit.Dp = 28.dp): Modifier = composed {
+    val a by androidx.compose.animation.core.animateFloatAsState(if (canStart()) 1f else 0f, tween(220), label = "fade-start")
+    val b by androidx.compose.animation.core.animateFloatAsState(if (canEnd()) 1f else 0f, tween(220), label = "fade-end")
+    this
+        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val e = edge.toPx()
+            if (a > 0f) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Black.copy(alpha = 1f - a), 1f to Color.Black, startX = 0f, endX = e), size = Size(e, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+            if (b > 0f) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Black, 1f to Color.Black.copy(alpha = 1f - b), startX = size.width - e, endX = size.width), topLeft = Offset(size.width - e, 0f), size = Size(e, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+        }
 }

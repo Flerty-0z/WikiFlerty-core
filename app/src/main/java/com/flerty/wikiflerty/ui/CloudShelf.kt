@@ -45,8 +45,10 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val SpineWidths = listOf(13, 16, 11, 15, 18, 12, 15, 10, 14, 17, 12, 16)
-private val SpineHeights = listOf(0.8f, 0.94f, 0.72f, 0.86f, 1f, 0.78f, 0.9f, 0.68f, 0.84f, 0.96f, 0.74f, 0.88f)
+private val SpineWidths = List(12) { 14 }
+private val SpineHeights = List(18) { syncSpineHeight(it) }
+
+fun syncSpineHeight(i: Int): Float = 0.5f + 0.5f * kotlin.math.abs(kotlin.math.sin(i * 1.9f))
 
 @Composable
 internal fun spinePalette(): List<Color> {
@@ -92,8 +94,6 @@ private fun Spine(index: Int, width: Dp, height: Dp, color: Color, delayMs: Long
             }
             .background(color, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp, bottomStart = 1.dp, bottomEnd = 1.dp)),
     ) {
-        Box(Modifier.fillMaxWidth().padding(top = height * 0.16f).height(2.dp).background(Color.Black.copy(alpha = 0.16f)))
-        if (index % 3 == 0) Box(Modifier.fillMaxWidth().padding(top = height * 0.7f).height(2.dp).background(Color.Black.copy(alpha = 0.12f)))
     }
 }
 
@@ -113,7 +113,7 @@ fun CloudShelf(
     val animate = Motion.enabled && animated
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val total = maxWidth
-        val gap = 3.dp
+        val gap = 4.dp
         val target = total * fraction.coerceIn(0f, 1f)
         val widths = ArrayList<Dp>()
         var used = 0.dp

@@ -400,7 +400,7 @@ private fun ShelfScene() {
                 Box(Modifier.size(58.dp, 88.dp).clip(appCorner(5))) { GeneratedCover(tr("Сказки на ночь"), "", Modifier.fillMaxSize()) }
                 ShelfProp(decor, 2, Modifier.graphicsLayer { val s = 1f + 0.15f * kotlin.math.sin(Math.PI.toFloat() * grow.value); scaleX = s; scaleY = s; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) })
             }
-            Box(Modifier.width(300.dp).height(14.dp).clip(appCorner(4)).background(Brush.verticalGradient(listOf(Color(0xFFA8743F), Color(0xFF6B4322)))))
+            MiniPlank(Modifier.width(300.dp), height = 14.dp)
         }
     }
 }

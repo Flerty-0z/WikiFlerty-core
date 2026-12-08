@@ -228,22 +228,29 @@ fun ShelfTray(decor: Decor, life: ShelfLife, placed: Map<Int, Int>, modifier: Mo
             }
             .padding(top = 8.dp, bottom = 8.dp),
     ) {
-        val rows = (0 until n).chunked(4)
-        rows.forEachIndexed { r, kinds ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom) {
-                kinds.forEach { kind -> TrayItem(decor, kind, stage, Modifier.weight(1f), onGrab) }
-                repeat(4 - kinds.size) { Box(Modifier.weight(1f)) }
+        Box(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth()) {
+                Box(Modifier.fillMaxWidth().height(80.dp))
+                Box(Modifier.offset(y = (-2).dp)) { Plank(label, over, null) }
             }
-            Box(Modifier.offset(y = (-2).dp)) { Plank(if (r == rows.lastIndex) label else null, over, null) }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)) {
-                kinds.forEach { kind ->
+            val list = androidx.compose.foundation.lazy.rememberLazyListState()
+            androidx.compose.foundation.lazy.LazyRow(
+                state = list,
+                flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(list),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
+                modifier = Modifier.fillMaxWidth().fadeEdgesH({ list.canScrollBackward }, { list.canScrollForward }),
+            ) {
+                items(n, key = { it }) { kind ->
                     val count = placed[kind] ?: 0
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        Text(propName(decor, kind), color = AppColors.Text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        if (count > 0) Text(" ×$count", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Column(Modifier.width(86.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        TrayItem(decor, kind, stage, Modifier.fillMaxWidth().height(80.dp), onGrab)
+                        Box(Modifier.height(24.dp))
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Text(propName(decor, kind), color = AppColors.Text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            if (count > 0) Text(" ×$count", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        }
                     }
                 }
-                repeat(4 - kinds.size) { Box(Modifier.weight(1f)) }
             }
         }
     }
