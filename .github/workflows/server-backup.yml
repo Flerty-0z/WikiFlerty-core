@@ -26,6 +26,7 @@ jobs:
       SECRET: ${{ secrets.SELECTEL_S3_SECRET }}
       PASS: ${{ secrets.BACKUP_KEY }}
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
       OPEN: ${{ github.event.inputs.open }}
     steps:
       - name: Copy

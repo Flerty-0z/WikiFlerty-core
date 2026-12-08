@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.drawText
@@ -154,10 +155,10 @@ fun MagnifierScene() {
             val lx = cx + step * (i + 1)
             val near = (1f - kotlin.math.abs(lensX - lx) / (step * 1.2f)).coerceIn(0f, 1f)
             val q = ch == "?"
-            val scale = 1f + near * (if (q) 0.7f else 0.25f)
+            val zoom = 1f + near * (if (q) 0.7f else 0.25f)
             val layout = measurer.measure(ch, style.copy(color = if (q) androidx.compose.ui.graphics.lerp(Ink.copy(alpha = 0.6f), accent, near) else Ink))
             translate(lx - layout.size.width / 2f, cy + cardH / 2f - layout.size.height / 2f) {
-                androidx.compose.ui.graphics.drawscope.scale(scale, Offset(layout.size.width / 2f, layout.size.height / 2f)) {
+                scale(zoom, Offset(layout.size.width / 2f, layout.size.height / 2f)) {
                     drawText(layout)
                 }
             }

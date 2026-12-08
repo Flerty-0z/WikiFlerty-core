@@ -49,6 +49,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -903,7 +904,7 @@ private fun Hourglass(progress: Float, running: Boolean, modifier: Modifier) {
             close()
         }
         val f = fill.value.coerceIn(0f, 1f)
-        androidx.compose.ui.graphics.drawscope.clipPath(outline) {
+        clipPath(outline) {
             val topLevel = top + (mid - top) * (0.15f + 0.85f * f)
             drawRect(accent.copy(alpha = 0.55f), androidx.compose.ui.geometry.Offset(0f, topLevel), androidx.compose.ui.geometry.Size(w, mid - topLevel))
             val pile = (bot - mid) * (0.1f + 0.85f * f)
