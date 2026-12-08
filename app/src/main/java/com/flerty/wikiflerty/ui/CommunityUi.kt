@@ -25,9 +25,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -456,44 +459,17 @@ private fun RoomsPage(state: Community.State, login: String?) {
         }
         SprintCard(state.sprint, login != null)
         state.quote?.let { DayQuoteCard(it) }
-        state.goal?.let { GoalCard(it) }
-        state.rooms.forEach { room ->
-            val unread = room.last != null && room.last.login != login && room.last.id > (seen[room.id] ?: 0L)
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .scrollReveal()
-                    .liveClick(appCorner(18), sound = FeedbackSound.Open, pressedScale = 0.98f) {
-                        CommunityNav.roomTitle = room.title
-                        CommunityNav.room = room.id
-                    }
-                    .fieldSurface(appCorner(18))
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Tile(roomIcon(room.icon), 42.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(room.title, color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        if (room.online > 0) OnlineDot(room.online)
-                    }
-                    val last = room.last
-                    Text(
-                        if (last == null) AnnotatedString(tr("Пока пусто")) else buildAnnotatedString {
-                            withStyle(SpanStyle(color = AppColors.Text)) { append(last.login + ": ") }
-                            append(last.text)
-                        },
-                        color = AppColors.Muted,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+        state.goal?.let { g ->
+            val authors = remember(state.rooms) { state.rooms.mapNotNull { it.last }.sortedByDescending { it.at }.map { it.login }.distinct().take(6) }
+            GoalCard(g, state.online, authors)
+        }
+        state.rooms.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { room ->
+                    val unread = room.last != null && room.last.login != login && room.last.id > (seen[room.id] ?: 0L)
+                    RoomTile(room, unread, Modifier.weight(1f).fillMaxHeight())
                 }
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    room.last?.let { Text(chatAgo(it.at), color = AppColors.Faint, fontSize = 11.sp, maxLines = 1) }
-                    if (unread) Box(Modifier.size(9.dp).background(AppColors.Accent, CircleShape))
-                }
+                if (pair.size == 1) Box(Modifier.weight(1f))
             }
         }
         if (state.me.login == null) GuestCard() else {
@@ -1634,23 +1610,7 @@ private fun ProfileSheet(login: String, canMention: Boolean, onDismiss: () -> Un
                     statsWindows(view) { medals = true }.forEach { (key, content) -> androidx.compose.runtime.key(key) { RevealOnView(content) } }
                 }
                 val hidden = StatsView.windows.filter { it.first in profile.hide }
-                val line = AppColors.PanelBorder
-                if (hidden.isNotEmpty()) {
-                    Row(
-                        Modifier.fillMaxWidth().drawBehind {
-                            val w = 1.dp.toPx()
-                            drawRoundRect(line, androidx.compose.ui.geometry.Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(size.width - w, size.height - w), androidx.compose.ui.geometry.CornerRadius(16.dp.toPx() * AppStyle.corners), style = androidx.compose.ui.graphics.drawscope.Stroke(w, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))))
-                        }.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Icon(AppIcons.Lock, null, tint = AppColors.Muted, modifier = Modifier.size(18.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(tr("Скрыто читателем"), color = AppColors.Text, fontSize = 13.sp, maxLines = 1)
-                            Text(hidden.joinToString(" · ") { it.second }, color = AppColors.Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
+                if (hidden.isNotEmpty()) RevealOnView { HiddenWindows(hidden.map { it.first }) }
                 if (medals) AppSheet({ medals = false }, title = tr("Достижения")) {
                     androidx.compose.runtime.CompositionLocalProvider(LocalStatsView provides view) { AchievementsPage(embedded = true) { medals = false } }
                 }
@@ -2123,7 +2083,7 @@ private val ShelfMonths = listOf(tr("января"), tr("февраля"), tr("�
 private fun pagesText(n: Int) = com.flerty.wikiflerty.Lang.digits(n.toLong())
 
 @Composable
-private fun GoalCard(g: Community.Goal) {
+private fun GoalCard(g: Community.Goal, online: Int = 0, authors: List<String> = emptyList()) {
     val app = LocalContext.current.applicationContext as App
     val fraction = (g.total.toFloat() / g.target.coerceAtLeast(1)).coerceIn(0f, 1f)
     var shown by remember { mutableStateOf(false) }
@@ -2135,17 +2095,25 @@ private fun GoalCard(g: Community.Goal) {
     val spines = spinePalette()
     val shape = appCorner(20)
     Column(
-        Modifier.fillMaxWidth().scrollReveal().clip(shape).background(AppColors.Panel).border(1.dp, AppColors.PanelBorder, shape).padding(16.dp),
+        Modifier.fillMaxWidth().scrollReveal().clip(shape).background(Brush.linearGradient(listOf(AppColors.AccentSoft, AppColors.Panel, AppColors.Panel))).border(1.dp, AppColors.PanelBorder, shape).padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Tile(AppIcons.Book, 40.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(tr("Полка {0}", month), color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(tr("Собираем вместе"), color = AppColors.Muted, fontSize = 12.sp, maxLines = 1)
+            if (authors.isNotEmpty()) {
+                Row {
+                    authors.forEachIndexed { i, a ->
+                        LetterAvatar(a, 30.dp, Modifier.offset(x = (-8 * i).dp).zIndex((authors.size - i).toFloat()))
+                    }
+                }
+            } else Tile(AppIcons.Book, 40.dp)
+            Column(Modifier.weight(1f).offset(x = if (authors.isNotEmpty()) (-8 * (authors.size - 1)).dp else 0.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (online > 0) Box(Modifier.size(7.dp).background(AppColors.Good, CircleShape))
+                    Text(if (online > 0) tr("Сейчас в сети · {0}", online) else tr("Полка {0}", month), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+                Text(tr("{0} читателей собирают полку {1}", g.readers, month), color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text("${(fraction * 100).toInt()}%", color = AppColors.Accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
-        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(top = 16.dp).height(56.dp)) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(top = 14.dp).height(56.dp)) {
             val pad = 4.dp.toPx()
             val gap = 3.dp.toPx()
             val w = (size.width - pad * 2 - gap * (count - 1)) / count
@@ -2179,7 +2147,7 @@ private fun GoalCard(g: Community.Goal) {
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
-            Text(tr("читателей: {0}", g.readers), color = AppColors.Muted, fontSize = 12.sp, maxLines = 1)
+            Text("${(fraction * 100).toInt()}%", color = AppColors.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
         LaunchedEffect(Unit) { app.community.reportPages() }
     }
@@ -2641,6 +2609,152 @@ private fun IdeaSheet(onDismiss: () -> Unit, onSend: (String, String) -> Unit) {
         )
         AppButton(tr("Отправить"), primary = title.trim().length >= 4, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Tap) {
             if (title.trim().length >= 4) onSend(title.trim(), text.trim())
+        }
+    }
+}
+
+private val WindowIcons: Map<String, androidx.compose.ui.graphics.vector.ImageVector>
+    get() = mapOf(
+        StatsView.READING to AppIcons.Book,
+        StatsView.YEAR to AppIcons.Play,
+        StatsView.GOALS to AppIcons.Target,
+        StatsView.STREAK to AppIcons.Fire,
+        StatsView.MINUTES to AppIcons.Chart,
+        StatsView.HEATMAP to AppIcons.Calendar,
+        StatsView.STATUS to AppIcons.Shelf,
+        StatsView.RATINGS to AppIcons.StarFilled,
+        StatsView.THEMES to AppIcons.Series,
+        StatsView.TILES to AppIcons.Graph,
+        StatsView.ACHV to AppIcons.Trophy,
+        StatsView.TOP to AppIcons.Clock,
+    )
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun HiddenWindows(keys: List<String>) {
+    val total = StatsView.windows.size
+    val n = keys.size
+    val accent = AppColors.Accent
+    val good = AppColors.Good
+    val dim = AppColors.Line
+    val gold = Color(0xFFF2C14E)
+    val shape = appCorner(20)
+    val loop = androidx.compose.animation.core.rememberInfiniteTransition(label = "hidden")
+    val sweep by loop.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(4200, easing = androidx.compose.animation.core.LinearEasing)), label = "hidden-sweep")
+    val breathe by loop.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1800), androidx.compose.animation.core.RepeatMode.Reverse), label = "hidden-breathe")
+    Column(
+        Modifier.fillMaxWidth().fieldSurface(shape).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tile(AppIcons.Lock, 40.dp)
+            Column(Modifier.weight(1f)) {
+                Text(tr("Скрыто читателем"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(tr("Окна закрыты матовым стеклом"), color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text(
+                tr("{0} из {1}", n, total),
+                color = accent,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                modifier = Modifier.clip(CircleShape).background(AppColors.AccentSoft).border(1.dp, accent.copy(alpha = 0.3f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
+        Box(
+            Modifier.fillMaxWidth().height(170.dp).clip(appCorner(16)).background(AppColors.Field).border(1.dp, AppColors.PanelBorder, appCorner(16)),
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.foundation.Canvas(
+                Modifier.matchParentSize().then(if (Motion.enabled) Modifier.blur(12.dp) else Modifier),
+            ) {
+                val pad = 14.dp.toPx()
+                val bw = 14.dp.toPx()
+                val heights = listOf(0.35f, 0.8f, 0.25f, 0.55f, 0.9f, 0.45f, 0.7f)
+                heights.forEachIndexed { i, hh ->
+                    val h = size.height * 0.45f * hh
+                    drawRoundRect(accent.copy(alpha = 0.8f), androidx.compose.ui.geometry.Offset(pad + i * (bw + 6.dp.toPx()), pad + size.height * 0.45f - h), androidx.compose.ui.geometry.Size(bw, h), androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
+                }
+                val cell = 9.dp.toPx()
+                val gx = size.width * 0.5f
+                for (r in 0 until 5) for (c in 0 until 14) {
+                    val v = ((r * 7 + c * 3) % 5)
+                    drawRoundRect(if (v > 2) accent.copy(alpha = 0.35f + v * 0.12f) else dim, androidx.compose.ui.geometry.Offset(gx + c * (cell + 3.dp.toPx()), pad + r * (cell + 3.dp.toPx())), androidx.compose.ui.geometry.Size(cell, cell), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
+                }
+                val ring = size.height * 0.36f
+                val rc = androidx.compose.ui.geometry.Offset(pad + ring / 2 + 6.dp.toPx(), size.height - pad - ring / 2)
+                val st = androidx.compose.ui.graphics.drawscope.Stroke(ring * 0.24f)
+                drawArc(accent, -90f, 150f, false, androidx.compose.ui.geometry.Offset(rc.x - ring / 2, rc.y - ring / 2), androidx.compose.ui.geometry.Size(ring, ring), style = st)
+                drawArc(gold, 60f, 110f, false, androidx.compose.ui.geometry.Offset(rc.x - ring / 2, rc.y - ring / 2), androidx.compose.ui.geometry.Size(ring, ring), style = st)
+                drawArc(good, 170f, 100f, false, androidx.compose.ui.geometry.Offset(rc.x - ring / 2, rc.y - ring / 2), androidx.compose.ui.geometry.Size(ring, ring), style = st)
+                listOf(0.85f, 0.6f, 0.72f).forEachIndexed { i, w ->
+                    val x0 = rc.x + ring
+                    drawRoundRect(dim, androidx.compose.ui.geometry.Offset(x0, size.height * 0.62f + i * 14.dp.toPx()), androidx.compose.ui.geometry.Size((size.width - x0 - pad) * w, 8.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
+                }
+            }
+            Box(
+                Modifier.matchParentSize().drawBehind {
+                    drawRect(AppColors.Panel.copy(alpha = 0.42f))
+                    if (Motion.enabled) {
+                        val x = -size.width * 0.3f + sweep * size.width * 1.6f
+                        drawRect(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.08f), Color.Transparent), start = androidx.compose.ui.geometry.Offset(x - 60.dp.toPx(), 0f), end = androidx.compose.ui.geometry.Offset(x + 60.dp.toPx(), size.height)))
+                    }
+                },
+            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    Modifier
+                        .size(50.dp)
+                        .drawBehind { softGlow(accent, 0.25f + 0.2f * breathe, androidx.compose.ui.geometry.Offset(size.width / 2, size.height / 2), size.width * 1.1f, toBlack = true) }
+                        .clip(appCorner(14))
+                        .background(AppColors.AccentSoft)
+                        .border(1.dp, accent.copy(alpha = 0.35f), appCorner(14)),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(AppIcons.Lock, null, tint = accent, modifier = Modifier.size(22.dp)) }
+                Text("$n " + com.flerty.wikiflerty.Lang.plural(n, tr("окно скрыто"), tr("окна скрыты"), tr("окон скрыто")), color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            keys.forEach { k ->
+                Box(
+                    Modifier.size(30.dp).clip(appCorner(9)).background(AppColors.Field).border(1.dp, AppColors.PanelBorder, appCorner(9)),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(WindowIcons[k] ?: AppIcons.Lock, StatsView.windows.firstOrNull { it.first == k }?.second, tint = AppColors.Muted, modifier = Modifier.size(15.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoomTile(room: Community.Room, unread: Boolean, modifier: Modifier) {
+    val shape = appCorner(18)
+    Column(
+        modifier
+            .scrollReveal()
+            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.97f) {
+                CommunityNav.roomTitle = room.title
+                CommunityNav.room = room.id
+            }
+            .fieldSurface(shape)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            Tile(roomIcon(room.icon), 38.dp)
+            Spacer(Modifier.weight(1f))
+            Pop(unread) { Box(Modifier.size(10.dp).background(AppColors.Accent, CircleShape)) }
+        }
+        Spacer(Modifier.weight(1f))
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(room.title, color = AppColors.Text, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (room.online > 0) {
+                    Box(Modifier.size(6.dp).background(AppColors.Good, CircleShape))
+                    Text(tr("{0} в сети", room.online), color = AppColors.Muted, fontSize = 11.5.sp, maxLines = 1)
+                    if (room.last != null) Text("·", color = AppColors.Faint, fontSize = 11.5.sp)
+                }
+                Text(room.last?.let { chatAgo(it.at) } ?: tr("пусто"), color = AppColors.Faint, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

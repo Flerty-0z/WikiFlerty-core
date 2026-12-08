@@ -3097,5 +3097,13 @@
 "Свитки": "Scrolls",
 "Снежный шар": "Snow globe",
 "Удильщик": "Anglerfish",
-"Фурин": "Wind chime"
+"Фурин": "Wind chime",
+"{0} в сети": "{0} online",
+"{0} читателей собирают полку {1}": "{0} readers are filling the {1} shelf",
+"Окна закрыты матовым стеклом": "Windows behind frosted glass",
+"Сейчас в сети · {0}": "Online now · {0}",
+"окна скрыты": "windows hidden",
+"окно скрыто": "window hidden",
+"окон скрыто": "windows hidden",
+"пусто": "empty"
 }
