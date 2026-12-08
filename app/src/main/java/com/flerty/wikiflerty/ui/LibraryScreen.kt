@@ -226,33 +226,6 @@ class LibraryControls {
     var scanFolder by mutableStateOf(false)
     var duplicates by mutableStateOf(false)
     var searchOpen by mutableStateOf(false)
-    var openSettings by mutableStateOf(false)
-    var empty by mutableStateOf(false)
-}
-
-@Composable
-private fun LibraryToolPanel(controls: LibraryControls, modifier: Modifier, onRandom: () -> Unit) {
-    val shape = appCorner(18)
-    val line = AppColors.PanelBorder
-    Row(modifier.height(48.dp).fieldSurface(shape).clip(shape)) {
-        val cells = listOf(
-            Triple(AppIcons.Sort, tr("Вид и сортировка"), FeedbackSound.Sheet) to { controls.showViewSheet = true },
-            Triple(if (controls.searchOpen) AppIcons.Close else AppIcons.Search, tr("Поиск"), FeedbackSound.Search) to { controls.searchOpen = !controls.searchOpen },
-            Triple(AppIcons.Options, tr("Настройки"), FeedbackSound.Nav) to { controls.openSettings = true },
-            Triple(AppIcons.Dice, tr("Случайная книга"), FeedbackSound.Dice) to onRandom,
-        )
-        cells.forEachIndexed { i, (cell, action) ->
-            if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(line))
-            Box(
-                Modifier.weight(1f).fillMaxHeight().liveClick(androidx.compose.ui.graphics.RectangleShape, sound = cell.third, pressedScale = 0.9f, onClick = action),
-                contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.animation.Crossfade(cell.first, animationSpec = Motion.fade(180), label = "tool-$i") { icon ->
-                    Icon(icon, cell.second, tint = AppColors.Text, modifier = Modifier.size(20.dp))
-                }
-            }
-        }
-    }
 }
 
 @Composable
@@ -283,7 +256,6 @@ fun LibraryScreen(
     var menuBookId by rememberSaveable { mutableStateOf<String?>(null) }
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
 
-    androidx.compose.runtime.SideEffect { controls.empty = books.isEmpty() }
     if (books.isEmpty()) {
         val audioBooks by app.audiobooks.books.collectAsStateWithLifecycle()
         if (audioBooks.isNotEmpty()) {
@@ -404,14 +376,6 @@ fun LibraryScreen(
     Column(modifier) {
         Fold({ 1f - ShelfEditor.p }, fromBottom = true, keepAlive = true) {
         Column {
-            LibraryToolPanel(
-                controls,
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
-                onRandom = {
-                    showRandom = true
-                    app.achievements.event("random")
-                },
-            )
             androidx.compose.animation.AnimatedVisibility(visible = controls.searchOpen || query.isNotEmpty()) {
                 SearchField(query, { query = it }, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp))
             }
@@ -423,6 +387,16 @@ fun LibraryScreen(
                 Box(Modifier.weight(1f)) {
                     FilterButton(active, coversFor[active.id].orEmpty(), counts[active.id] ?: 0) { showFilterSheet = true }
                 }
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .liveClick(CircleShape, sound = FeedbackSound.Dice) {
+                            showRandom = true
+                            app.achievements.event("random")
+                        }
+                        .fieldSurface(CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(AppIcons.Dice, tr("Случайная книга"), tint = AppColors.Text, modifier = Modifier.size(21.dp)) }
             }
             val audioState by app.audio.state.collectAsStateWithLifecycle()
             val listening = audioState.bookId != null

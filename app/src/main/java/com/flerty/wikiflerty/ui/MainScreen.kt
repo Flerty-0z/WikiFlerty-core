@@ -145,12 +145,6 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
     val busy by libraryViewModel.busy.collectAsStateWithLifecycle()
     val libraryBooks by libraryViewModel.books.collectAsStateWithLifecycle()
     val libraryControls = remember { LibraryControls() }
-    androidx.compose.runtime.LaunchedEffect(libraryControls.openSettings) {
-        if (libraryControls.openSettings) {
-            section = Section.Settings
-            libraryControls.openSettings = false
-        }
-    }
     val app = context.applicationContext as com.flerty.wikiflerty.App
     androidx.compose.runtime.LaunchedEffect(Unit) {
         app.library.books.collectLatest { list ->
@@ -279,7 +273,11 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                                 else -> null
                             },
                         ) {
-                            if (section == Section.Library && libraryControls.empty) {
+                            if (section == Section.Library) {
+                                HeaderButton(AppIcons.Sort, tr("Вид и сортировка")) { libraryControls.showViewSheet = true }
+                                HeaderButton(if (libraryControls.searchOpen) AppIcons.Close else AppIcons.Search, tr("Поиск")) {
+                                    libraryControls.searchOpen = !libraryControls.searchOpen
+                                }
                                 HeaderButton(AppIcons.Options, tr("Настройки")) { section = Section.Settings }
                             }
                             if (section == Section.Settings) ReadingNow()
