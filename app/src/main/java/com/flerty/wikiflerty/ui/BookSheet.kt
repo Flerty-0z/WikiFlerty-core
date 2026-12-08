@@ -1058,7 +1058,7 @@ fun LibraryViewSheet(
         }
         if (series > 0 || tags > 0) {
             TabbedFrame(tr("Свои полки"), icon = AppIcons.Shelf) {
-                Row(Modifier.fillMaxWidth().padding(12.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (series > 0) OwnShelfTile(tr("Серии"), AppIcons.Series, series, seriesName, 0, Modifier.weight(1f), onSeries)
                     if (tags > 0) OwnShelfTile(tr("Теги"), AppIcons.Hash, tags, tagName?.let { "#$it" }, 5, Modifier.weight(1f), onTags)
                 }
@@ -1076,7 +1076,6 @@ private fun OwnShelfTile(title: String, icon: androidx.compose.ui.graphics.vecto
     val shape = appCorner(16)
     Column(
         modifier
-            .fillMaxHeight()
             .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.97f, onClick = onClick)
             .fieldSurface(shape)
             .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
@@ -1088,7 +1087,7 @@ private fun OwnShelfTile(title: String, icon: androidx.compose.ui.graphics.vecto
             Text(title, color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
             CountBadge(count, AppColors.Muted, AppColors.Line)
         }
-        if (name != null) Text(name, color = AppColors.Faint, fontSize = 12.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(name ?: " ", color = AppColors.Faint, fontSize = 12.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 

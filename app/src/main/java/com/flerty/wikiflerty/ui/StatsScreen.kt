@@ -759,7 +759,7 @@ private fun StatusCard(books: List<Book>) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         parts.chunked(2).forEachIndexed { row, pair ->
-            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEachIndexed { col, part ->
                     val list = remember(books, part.status) { books.filter { it.status == part.status }.sortedByDescending { it.lastReadAt ?: 0L } }
                     StatusFanTile(part, list, own, row * 2 + col, Modifier.weight(1f)) {
@@ -782,7 +782,6 @@ private fun StatusFanTile(part: StatusPart, books: List<Book>, own: Boolean, ind
     val open = if (Motion.enabled) androidx.compose.animation.core.FastOutSlowInEasing.transform(run.value.coerceIn(0f, 1f)) else 1f
     Row(
         modifier
-            .fillMaxHeight()
             .then(if (own && n > 0) Modifier.liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.97f, onClick = onClick) else Modifier)
             .fieldSurface(shape)
             .padding(horizontal = 10.dp, vertical = 10.dp),
