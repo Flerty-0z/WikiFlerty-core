@@ -615,7 +615,7 @@ private fun RoomPage(roomId: String, state: Community.State, askRules: () -> Uni
             val p = prev
             if (p == null || !sameDay(p.at, m.at)) out.add(ChatRow.Day(dayLabel(m.at), "d" + m.id))
             if (book && m.chTitle.isNotBlank() && (p == null || p.chTitle != m.chTitle)) out.add(ChatRow.Chapter(m.chTitle, "c" + m.id))
-            val first = p == null || p.login != m.login || m.at - p.at > 5 * 60_000 || !sameDay(p.at, m.at) || m.kind.isNotEmpty() || p.kind.isNotEmpty()
+            val first = p == null || p.login != m.login || m.at - p.at > 5 * 60_000 || !sameDay(p.at, m.at) || (m.kind.isNotEmpty() && m.kind != "pending") || (p.kind.isNotEmpty() && p.kind != "pending")
             out.add(ChatRow.Item(m, first))
             prev = m
         }
@@ -1106,7 +1106,12 @@ private fun MessageItem(
                             Text(m.reading, color = AppColors.Faint, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp))
                         }
                         if (m.edited) Text(tr("изм."), color = AppColors.Faint, fontSize = 10.sp)
-                        Text(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(m.at)), color = AppColors.Faint, fontSize = 10.sp)
+                        if (m.kind == "pending") {
+                            Icon(AppIcons.Clock, null, tint = AppColors.Faint, modifier = Modifier.size(11.dp))
+                            Text(tr("отправится позже"), color = AppColors.Faint, fontSize = 10.sp, maxLines = 1)
+                        } else {
+                            Text(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(m.at)), color = AppColors.Faint, fontSize = 10.sp)
+                        }
                     }
                 }
                 if (m.reacts.isNotEmpty()) ReactRow(m, me, onReact)

@@ -3148,5 +3148,8 @@
 "Найти персонажа": "Find a character",
 "Найти тег": "Find a tag",
 "Найти шрифт": "Find a font",
-"Серия, книга или автор": "Series, book or author"
+"Серия, книга или автор": "Series, book or author",
+"Нет интернета. Данные сохранятся и отправятся, когда связь появится": "No internet. Your data will be kept and sent once you are back online",
+"Сервер сейчас не отвечает. Попробуй чуть позже — данные не потеряются": "The server is not responding right now. Try again a bit later — nothing will be lost",
+"отправится позже": "will be sent later"
 }

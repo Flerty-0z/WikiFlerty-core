@@ -202,6 +202,7 @@ class Community(private val app: App) {
                     u = nu
                     g = ng
                     fails = 0
+                    flushOutbox()
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
                     fails++
@@ -305,7 +306,7 @@ class Community(private val app: App) {
             return
         }
         val cached = roomCache["$roomId:$upto"]?.takeIf { it.msgs.isNotEmpty() && !it.off }
-        _room.value = cached?.copy(error = null) ?: RoomView(room = roomId, upto = upto)
+        _room.value = (cached?.copy(error = null) ?: RoomView(room = roomId, upto = upto)).let { v -> v.copy(msgs = merge(v.msgs, queued(roomId))) }
         pollJob = scope.launch {
             var ver = 0L
             var fails = 0
@@ -389,7 +390,86 @@ class Community(private val app: App) {
             if (book != null) body.put("book", JSONObject().put("title", book.title).put("author", book.author).put("tint", book.tint))
             if (chapter != null) body.put("ch", chapter.first).put("chTitle", chapter.second)
             if (thread != null) body.put("title", thread.first).put("author", thread.second)
-            parseMsg(account.chat("send", body).getJSONObject("msg")).also { put(it); markSeen(room, it.id) }
+            try {
+                parseMsg(account.chat("send", body).getJSONObject("msg")).also { put(it); markSeen(room, it.id) }
+            } catch (e: Account.ServerError) {
+                if (e.code != "network") throw e
+                enqueue(room, body, reply, quote, book, chapter)
+            }
+        }
+    }
+
+    private val outLock = Any()
+    private var outJob: Job? = null
+
+    private fun outbox(): JSONArray = runCatching { JSONArray(prefs.getString("outbox", "[]")) }.getOrElse { JSONArray() }
+
+    private fun saveOutbox(a: JSONArray) {
+        prefs.edit().putString("outbox", a.toString()).apply()
+    }
+
+    private fun queued(room: String): List<Msg> = synchronized(outLock) {
+        val a = outbox()
+        (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optJSONObject("msg") }.map(::parseMsg).filter { it.room == room }
+    }
+
+    private fun enqueue(room: String, body: JSONObject, reply: Long?, quote: Quote?, book: BookRef?, chapter: Pair<Int, String>?): Msg {
+        val now = System.currentTimeMillis()
+        val local = JSONObject().put("id", now * 1000 + 999).put("room", room).put("login", account.state.value.login.orEmpty())
+            .put("text", body.optString("text")).put("at", now).put("kind", "pending")
+        reply?.let { id -> _room.value.msgs.firstOrNull { it.id == id } }?.let { local.put("reply", JSONObject().put("id", it.id).put("login", it.login).put("text", it.text.take(80))) }
+        if (quote != null) local.put("quote", JSONObject().put("text", quote.text).put("book", quote.book).put("author", quote.author).put("chapter", quote.chapter))
+        if (book != null) local.put("book", JSONObject().put("title", book.title).put("author", book.author).put("tint", book.tint))
+        if (chapter != null) local.put("ch", chapter.first).put("chTitle", chapter.second)
+        synchronized(outLock) {
+            val a = outbox()
+            a.put(JSONObject().put("body", body).put("msg", local))
+            saveOutbox(a)
+        }
+        val m = parseMsg(local)
+        put(m)
+        flushOutbox()
+        return m
+    }
+
+    fun flushOutbox() {
+        if (outJob?.isActive == true) return
+        outJob = scope.launch {
+            var wait = 10_000L
+            while (true) {
+                val first = synchronized(outLock) { outbox().optJSONObject(0) } ?: break
+                val body = first.optJSONObject("body") ?: JSONObject()
+                val local = first.optJSONObject("msg")?.optLong("id") ?: 0L
+                val room = first.optJSONObject("msg")?.optString("room").orEmpty()
+                val sent = try {
+                    val send = base()
+                    body.keys().forEach { k -> if (k != "viewer") send.put(k, body.get(k)) }
+                    parseMsg(account.chat("send", send).getJSONObject("msg"))
+                } catch (e: Account.ServerError) {
+                    if (e.code == "network") {
+                        delay(wait)
+                        wait = minOf(wait * 2, 120_000L)
+                        continue
+                    }
+                    null
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    null
+                }
+                synchronized(outLock) {
+                    val a = outbox()
+                    val rest = JSONArray()
+                    for (i in 0 until a.length()) a.optJSONObject(i)?.takeIf { it.optJSONObject("msg")?.optLong("id") != local }?.let { rest.put(it) }
+                    saveOutbox(rest)
+                }
+                val cur = _room.value
+                if (cur.room == room) _room.value = cur.copy(msgs = cur.msgs.filterNot { it.id == local })
+                if (sent != null) {
+                    put(sent)
+                    markSeen(room, sent.id)
+                }
+                wait = 10_000L
+            }
         }
     }
 

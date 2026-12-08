@@ -250,7 +250,7 @@ class CloudSync(private val app: App) {
 
     private fun describe(e: Throwable): String = when (e) {
         is WrongCode, is UnknownCode, is Removed -> e.message.orEmpty()
-        is IOException -> tr("Нет связи с сервером. Попробую позже")
+        is IOException -> app.account.unreachable()
         else -> tr("Не получилось синхронизировать")
     }
 

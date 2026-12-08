@@ -160,6 +160,7 @@ class Account(private val app: App) {
     @OptIn(FlowPreview::class)
     fun start() {
         if (!available) return
+        watchNetwork()
         app.appScope.launch {
             app.sync.store.state.map { s -> s.foreignBooks.map { it.fingerprint }.toSet() }
                 .distinctUntilChanged()
@@ -203,6 +204,45 @@ class Account(private val app: App) {
     }
 
     @Volatile private var domainDownAt = 0L
+    @Volatile private var downUntil = 0L
+    @Volatile private var downCount = 0
+    private val _reachable = MutableStateFlow(true)
+    val reachable: StateFlow<Boolean> = _reachable.asStateFlow()
+
+    fun online(): Boolean = runCatching {
+        val cm = app.getSystemService(ConnectivityManager::class.java) ?: return true
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
+        caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }.getOrDefault(true)
+
+    fun unreachable(): String = if (online()) tr("Сервер сейчас не отвечает. Попробуй чуть позже — данные не потеряются") else tr("Нет интернета. Данные сохранятся и отправятся, когда связь появится")
+
+    private fun markDown() {
+        downCount = (downCount + 1).coerceAtMost(6)
+        downUntil = System.currentTimeMillis() + minOf(60_000L, 10_000L shl (downCount - 1))
+        _reachable.value = false
+    }
+
+    private fun markUp() {
+        if (downCount != 0 || downUntil != 0L) {
+            downCount = 0
+            downUntil = 0L
+        }
+        if (!_reachable.value) _reachable.value = true
+    }
+
+    private fun watchNetwork() {
+        runCatching {
+            val cm = app.getSystemService(ConnectivityManager::class.java) ?: return
+            cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: android.net.Network) {
+                    downUntil = 0L
+                    downCount = 0
+                    poke(1_500)
+                }
+            })
+        }
+    }
 
     private fun open(path: String, viaDomain: Boolean, auth: Boolean, method: String = "POST", prepare: ((HttpsURLConnection) -> Unit)? = null, bearer: String? = null): HttpsURLConnection {
         val c = if (viaDomain) {
@@ -226,6 +266,18 @@ class Account(private val app: App) {
     }
 
     private fun connect(path: String, auth: Boolean, method: String = "POST", bearer: String? = null, prepare: ((HttpsURLConnection) -> Unit)? = null): HttpsURLConnection {
+        if (System.currentTimeMillis() < downUntil) throw IOException("server down")
+        val c = try {
+            reach(path, auth, method, bearer, prepare)
+        } catch (e: IOException) {
+            markDown()
+            throw e
+        }
+        markUp()
+        return c
+    }
+
+    private fun reach(path: String, auth: Boolean, method: String, bearer: String?, prepare: ((HttpsURLConnection) -> Unit)?): HttpsURLConnection {
         val tryDomain = System.currentTimeMillis() - domainDownAt > 10 * 60_000L
         if (tryDomain) {
             val c = open(path, viaDomain = true, auth = auth, method = method, prepare = prepare, bearer = bearer)
@@ -301,7 +353,7 @@ class Account(private val app: App) {
                 it.readTimeout = timeout
             }
         } catch (e: IOException) {
-            throw ServerError("network", tr("Нет связи с облаком. Проверь интернет"))
+            throw ServerError("network", unreachable())
         }
         try {
             c.outputStream.use { it.write(body.toString().toByteArray()) }
@@ -317,7 +369,8 @@ class Account(private val app: App) {
         } catch (e: ServerError) {
             throw e
         } catch (e: IOException) {
-            throw ServerError("network", tr("Нет связи с облаком. Проверь интернет"))
+            if (e is java.net.SocketTimeoutException) markDown()
+            throw ServerError("network", unreachable())
         } finally {
             c.disconnect()
         }
@@ -381,7 +434,7 @@ class Account(private val app: App) {
                     it.readTimeout = 120_000
                 }
             } catch (e: IOException) {
-                throw ServerError("network", tr("Нет связи с облаком. Проверь интернет"))
+                throw ServerError("network", unreachable())
             }
             try {
                 c.outputStream.use { it.write(packed) }
@@ -407,7 +460,7 @@ class Account(private val app: App) {
             val c = try {
                 connect("backup/get?day=$day", auth = true, method = "GET") { it.readTimeout = 120_000 }
             } catch (e: IOException) {
-                throw ServerError("network", tr("Нет связи с облаком. Проверь интернет"))
+                throw ServerError("network", unreachable())
             }
             val bytes = try {
                 if (c.responseCode !in 200..299) throw relayError(c, tr("Не получилось скачать копию"))
