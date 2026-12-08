@@ -42,6 +42,25 @@ jobs:
           keys=$(s3 "$base/?list-type=2&prefix=notify/&max-keys=1000" | grep -o '<Key>[^<]*' | sed 's/<Key>//' | sort | tail -200)
           for k in $keys; do echo "=== $k" >> out/notify.txt; s3 "$base/$k" >> out/notify.txt || true; echo >> out/notify.txt; done
           ssh root@"$HOST" 'h=$(grep ^SMTP_HOST= /opt/wikiflerty/env | cut -d= -f2); echo "host set: $([ -n "$h" ] && echo yes)"; for p in 465 587; do echo "port $p:"; timeout 12 bash -c "echo QUIT | openssl s_client -connect $h:$p -quiet -crlf $( [ $p = 587 ] && echo -starttls smtp ) 2>&1 | head -3"; done' > out/smtp.txt 2>&1 || true
+          ssh root@"$HOST" 'set +e
+            echo "== uptime"; uptime; cat /proc/loadavg
+            echo "== mem"; free -m
+            echo "== disk"; df -h / /opt 2>/dev/null
+            echo "== service"; systemctl show wikiflerty -p NRestarts -p ActiveEnterTimestamp -p ExecMainStartTimestamp -p MemoryCurrent -p TasksCurrent
+            echo "== starts 10d"; journalctl -u wikiflerty --since "-10d" --no-pager -o short-iso | grep -E "listening|panic|fatal|Started|Stopped|killed|oom" | tail -80
+            echo "== oom"; dmesg -T 2>/dev/null | grep -iE "oom|killed process|out of memory" | tail -20
+            echo "== kernel net"; dmesg -T 2>/dev/null | grep -iE "syn flood|conntrack|dropping|table full" | tail -20
+            echo "== tls errors per hour 7d"; journalctl -u wikiflerty --since "-7d" --no-pager -o short-iso | grep -i "TLS handshake error" | cut -c1-13 | sort | uniq -c | tail -170
+            echo "== tls error kinds"; journalctl -u wikiflerty --since "-2d" --no-pager | grep -i "TLS handshake error" | sed -E "s/.*from [0-9a-f.:\[\]]+: //" | sort | uniq -c | sort -rn | head -15
+            echo "== requests"; journalctl -u wikiflerty --since "-7d" --no-pager -o short-iso | grep -iE "metrics|rps|slow" | tail -40
+            echo "== sockets"; ss -s; echo "synrecv $(ss -tn state syn-recv | wc -l) estab $(ss -tn state established | wc -l) timewait $(ss -tn state time-wait | wc -l)"
+            echo "== limits"; pid=$(systemctl show wikiflerty -p MainPID --value); grep -i "open files" /proc/$pid/limits; echo "fds $(ls /proc/$pid/fd | wc -l)"; echo "threads $(ls /proc/$pid/task | wc -l)"
+            echo "== sysctl"; sysctl net.core.somaxconn net.ipv4.tcp_max_syn_backlog net.netfilter.nf_conntrack_max net.netfilter.nf_conntrack_count net.ipv4.tcp_syncookies 2>/dev/null
+            echo "== firewall"; (ufw status 2>/dev/null | head -20); (nft list ruleset 2>/dev/null | grep -cE "drop|reject"); (iptables -S 2>/dev/null | head -30); (systemctl is-active fail2ban 2>/dev/null)
+            echo "== listen"; ss -ltnp | sed -E "s/[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/x.x.x.x/g"
+            echo "== self check"; for h in wikiflerty.ru sync.wikiflerty.ru; do curl -s -o /dev/null -w "$h %{http_code} %{time_connect} %{time_appconnect} %{time_total}\n" --max-time 15 https://$h/ ; done
+          ' > out/health.txt 2>&1 || true
+          for h in wikiflerty.ru sync.wikiflerty.ru; do for i in 1 2 3; do curl -s -o /dev/null -w "runner $h %{http_code} connect=%{time_connect} tls=%{time_appconnect} total=%{time_total}\n" --max-time 20 https://$h/ >> out/health.txt 2>&1 || echo "runner $h failed" >> out/health.txt; done; done
           tar -cf got.tar out
           echo "${{ inputs.key }}" | base64 -d > pub.pem
           openssl rand -out k.bin 32
