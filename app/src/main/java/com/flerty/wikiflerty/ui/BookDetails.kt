@@ -351,10 +351,10 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
                         onOverflow = { if (it) long = true },
                     )
             }
-            Column {
+            if (long) Column {
                 ListDivider()
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (long) {
+                    run {
                         Row(
                             Modifier.liveClick(appCorner(8), sound = if (expanded) FeedbackSound.Collapse else FeedbackSound.Expand) {
                                 expanded = !expanded
@@ -376,11 +376,6 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
                             val turn by androidx.compose.animation.core.animateFloatAsState(if (expanded) -90f else 90f, Motion.tween(320), label = "about-turn")
                             Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.padding(start = 4.dp).size(14.dp).graphicsLayer { rotationZ = turn })
                         }
-                    }
-                    Box(Modifier.weight(1f))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        HeaderAction(AppIcons.Search, tr("Найти сведения")) { lookup = true }
-                        HeaderAction(AppIcons.Pencil, tr("Изменить")) { editing = true }
                     }
                 }
                 ListDivider()

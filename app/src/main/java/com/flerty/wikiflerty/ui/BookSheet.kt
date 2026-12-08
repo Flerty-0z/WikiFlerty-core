@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -397,7 +398,33 @@ private fun RoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, d
 val StarYellow: Color get() = if (EInk.on) Color.Black else Color(0xFFFFC94D)
 
 @Composable
-private fun FavoriteButton(on: Boolean, onClick: () -> Unit) {
+private fun BookActionPanel(book: Book, onEdit: () -> Unit, onLookup: () -> Unit, onDetails: () -> Unit, onFavorite: () -> Unit) {
+    val app = LocalContext.current.applicationContext as App
+    val context = LocalContext.current
+    val shape = appCorner(18)
+    val line = AppColors.PanelBorder
+    Row(Modifier.fillMaxWidth().sheetReveal().height(50.dp).fieldSurface(shape).clip(shape)) {
+        @Composable
+        fun Cell(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, sound: FeedbackSound, first: Boolean = false, onClick: () -> Unit) {
+            if (!first) Box(Modifier.width(1.dp).fillMaxHeight().background(line))
+            Box(
+                Modifier.weight(1f).fillMaxHeight().liveClick(androidx.compose.ui.graphics.RectangleShape, sound = sound, pressedScale = 0.9f, onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, label, tint = AppColors.Text, modifier = Modifier.size(20.dp)) }
+        }
+        Cell(AppIcons.Pencil, tr("Изменить книгу"), FeedbackSound.Edit, first = true, onClick = onEdit)
+        if (!book.paper) {
+            Cell(AppIcons.Search, tr("Найти сведения"), FeedbackSound.Search, onClick = onLookup)
+            Cell(AppIcons.Info, tr("Сведения о книге"), FeedbackSound.Open, onClick = onDetails)
+        }
+        Box(Modifier.width(1.dp).fillMaxHeight().background(line))
+        FavoriteButton(book.favorite, Modifier.weight(1f).fillMaxHeight(), androidx.compose.ui.graphics.RectangleShape, onFavorite)
+        if (!book.paper) Cell(AppIcons.Share, tr("Поделиться файлом"), FeedbackSound.Share) { shareBookFile(context, app, book) }
+    }
+}
+
+@Composable
+private fun FavoriteButton(on: Boolean, modifier: Modifier = Modifier.size(40.dp), shape: androidx.compose.ui.graphics.Shape = CircleShape, onClick: () -> Unit) {
     val feedback = LocalFeedback.current
     val view = androidx.compose.ui.platform.LocalView.current
     var burst by remember { androidx.compose.runtime.mutableIntStateOf(0) }
@@ -418,10 +445,9 @@ private fun FavoriteButton(on: Boolean, onClick: () -> Unit) {
     }
     val tint by androidx.compose.animation.animateColorAsState(if (on) StarYellow else AppColors.Muted, Motion.fade(220), label = "fav")
     Box(
-        Modifier
-            .size(40.dp)
+        modifier
             .sparkBurst(burst, listOf(StarYellow, AppColors.Accent, Color.White), count = 14, reach = 0.9f)
-            .liveClick(CircleShape, sound = if (on) FeedbackSound.Uncheck else FeedbackSound.Star) {
+            .liveClick(shape, sound = if (on) FeedbackSound.Uncheck else FeedbackSound.Star) {
                 onClick()
             },
         contentAlignment = Alignment.Center,
@@ -473,6 +499,8 @@ fun BookSheet(
     var rating by remember { mutableStateOf(false) }
     var editPaper by remember { mutableStateOf(false) }
     var editInfo by remember { mutableStateOf(false) }
+    var lookup by remember { mutableStateOf(false) }
+    var details by remember { mutableStateOf(false) }
     val inPages = book.paper || app.libraryPrefs.prefs.value.progressInPages
     val aura by rememberCoverAura(coverFile, app.libraryPrefs.prefs.value.aura && !EInk.on)
 
@@ -509,16 +537,6 @@ fun BookSheet(
                 spine = halo ?: AppColors.Accent,
             ) {
                 SmallCover(coverFile, Modifier.matchParentSize(), title = book.title, author = book.author)
-                Box(
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(5.dp)
-                        .size(28.dp)
-                        .liveClick(CircleShape, sound = FeedbackSound.Edit, pressedScale = 0.85f) { if (book.paper) editPaper = true else editInfo = true }
-                        .background(Color(0xD9100D0B))
-                        .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.Pencil, tr("Изменить книгу"), tint = Color.White, modifier = Modifier.size(14.dp)) }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(book.title, color = AppColors.Text, fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -556,21 +574,16 @@ fun BookSheet(
                     }
                 }
             }
-            Column(
-                Modifier
-                    .border(1.dp, AppColors.PanelBorder, appCorner(24))
-                    .background(Color.Black.copy(alpha = 0.12f), appCorner(24))
-                    .padding(5.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                RoundButton(AppIcons.Close, tr("Закрыть"), AppColors.Muted, FeedbackSound.Close, close)
-                FavoriteButton(book.favorite) { scope.launch { app.library.setFavorite(book.id, !book.favorite) } }
-                if (!book.paper) {
-                    val context = LocalContext.current
-                    RoundButton(AppIcons.Share, tr("Поделиться файлом"), AppColors.Muted, FeedbackSound.Share) { shareBookFile(context, app, book) }
-                }
-            }
+            Box(Modifier.align(Alignment.Top)) { RoundButton(AppIcons.Close, tr("Закрыть"), AppColors.Muted, FeedbackSound.Close, close) }
         }
+
+        BookActionPanel(
+            book = book,
+            onEdit = { if (book.paper) editPaper = true else editInfo = true },
+            onLookup = { lookup = true },
+            onDetails = { details = true },
+            onFavorite = { scope.launch { app.library.setFavorite(book.id, !book.favorite) } },
+        )
 
         var statusOpen by remember(book.id) { mutableStateOf(false) }
         Column(Modifier.sheetReveal()) {
@@ -614,6 +627,8 @@ fun BookSheet(
         if (rating) RatingSheet(book.id, celebrate = false) { rating = false }
         if (editPaper) PaperBookSheet(book) { editPaper = false }
         if (editInfo) BookEditSheet(book) { editInfo = false }
+        if (lookup) BookLookupSheet(book) { lookup = false }
+        if (details) BookDetailsSheet(book) { details = false }
         if (confirmDelete) {
             ConfirmSheet(
                 title = tr("Удалить книгу?"),
