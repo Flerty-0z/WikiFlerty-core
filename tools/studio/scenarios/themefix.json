@@ -68,14 +68,8 @@
   },
   {
    "do": "pause",
-   "ms": 2000,
+   "ms": 1500,
    "mark": "road_page"
-  },
-  {
-   "do": "tapAt",
-   "x": 0.5,
-   "y": 0.5,
-   "after": 1500
   },
   {
    "do": "tap",
