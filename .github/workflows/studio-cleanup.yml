@@ -1,0 +1,25 @@
+name: Studio cleanup
+
+on:
+  workflow_dispatch:
+    inputs:
+      login:
+        description: "Тестовый логин studio_*"
+        required: true
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete test account
+        env:
+          LOGIN: ${{ inputs.login }}
+        run: |
+          case "$LOGIN" in studio_*) ;; *) echo "::error::only studio_ accounts"; exit 1;; esac
+          body=$(jq -nc --arg l "$LOGIN" --arg p "studio-pass-1" '{login:$l,password:$p}')
+          res=$(curl -sS --max-time 30 -H "Content-Type: application/json" -d "$body" https://sync.wikiflerty.ru/v1/login)
+          token=$(echo "$res" | jq -r '.token // empty')
+          if [ -z "$token" ]; then echo "login: $(echo "$res" | jq -r '.error // "failed"')"; exit 1; fi
+          echo "::add-mask::$token"
+          out=$(curl -sS --max-time 30 -H "Content-Type: application/json" -H "Authorization: Bearer $token" -d "$(jq -nc --arg p "studio-pass-1" '{password:$p}')" https://sync.wikiflerty.ru/v1/delete)
+          echo "delete: $(echo "$out" | jq -r 'if .ok then "ok" else (.error // "failed") end')"
