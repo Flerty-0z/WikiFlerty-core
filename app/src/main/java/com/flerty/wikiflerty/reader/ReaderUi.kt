@@ -2495,7 +2495,11 @@ private fun ThemeOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSet
         }
     }
     SwitchRow(tr("Ночная тема по расписанию"), settings.autoNight, icon = AppIcons.Moon) { v -> onSettingsChange { it.copy(autoNight = v) } }
-    com.flerty.wikiflerty.ui.Appear(settings.autoNight, spacing = 12.dp) {
+    val nightFeedback = LocalFeedback.current
+    val nightView = LocalView.current
+    val nightAlpha by androidx.compose.animation.core.animateFloatAsState(if (settings.autoNight) 1f else 0.38f, Motion.tween(260), label = "night-rows")
+    Box(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().graphicsLayer { alpha = nightAlpha }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val times = (0 until 48).map { it * 30 }.map { m -> PickerOption(m.toString(), "%02d:%02d".format(m / 60, m % 60)) }
         PickerRow(
             label = tr("Ночная тема"),
@@ -2519,6 +2523,13 @@ private fun ThemeOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSet
             selectedId = (settings.nightTo / 30 * 30).toString(),
             searchable = false,
         ) { id -> onSettingsChange { it.copy(nightTo = id.toInt()) } }
+    }
+    if (!settings.autoNight) Box(Modifier.matchParentSize().pointerInput(Unit) {
+        detectTapGestures {
+            nightFeedback?.play(FeedbackSound.On, nightView)
+            onSettingsChange { it.copy(autoNight = true) }
+        }
+    })
     }
 }
 
