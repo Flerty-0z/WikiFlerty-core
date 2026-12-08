@@ -1,0 +1,123 @@
+{
+ "title": "Обзор: клуб",
+ "note": "Промо",
+ "lenient": true,
+ "blocks": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "зовёт читать вместе",
+   "timeout": 30000,
+   "after": 2200,
+   "mark": "club_invite"
+  },
+  {
+   "do": "tap",
+   "text": "Принять",
+   "timeout": 5000,
+   "after": 3000,
+   "mark": "club_accept"
+  },
+  {
+   "do": "wait",
+   "text": "Лента клуба",
+   "timeout": 8000,
+   "after": 2500,
+   "mark": "club_sheet"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.38,
+   "ms": 700,
+   "after": 1400,
+   "mark": "club_feed",
+   "optional": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.38,
+   "ms": 700,
+   "after": 1400,
+   "mark": "club_feed2",
+   "optional": true
+  },
+  {
+   "do": "backIf",
+   "text": "Лента клуба",
+   "timeout": 1500
+  },
+  {
+   "do": "backIf",
+   "text": "Читать вместе",
+   "timeout": 1500
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 3000,
+   "optional": true,
+   "after": 1200
+  },
+  {
+   "do": "tapAt",
+   "x": 0.93,
+   "y": 0.55,
+   "after": 2500,
+   "mark": "club_text"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.67,
+   "y": 0.476,
+   "after": 3000,
+   "mark": "club_note",
+   "optional": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.38,
+   "ms": 700,
+   "after": 1400,
+   "mark": "club_note2",
+   "optional": true
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "pause",
+   "ms": 1500,
+   "mark": "end"
+  }
+ ]
+}

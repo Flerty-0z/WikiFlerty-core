@@ -148,7 +148,7 @@ object Studio {
         if (scene == "community" || scene == "profilestats" || scene == "promo3") communityDemo(app as App)
         if (scene == "family" || scene == "profilestats" || scene == "spots" || scene == "effects") familyDemo(app as App)
         val promo = scene.startsWith("promo")
-        val club = scene == "clubjoin" || scene == "clubread" || scene == "promo" || scene == "promo2"
+        val club = scene == "clubjoin" || scene == "clubread" || scene == "promo" || scene == "promo2" || scene == "promo4"
         val clubScene = if (promo) "clubread" else scene
         if (scene == "effects" || promo) (app as App).getSharedPreferences("celebrations", 0).edit().putLong("medal-flash", 1L).putLong("cloud-limit-flerty", 1L).putLong("support-until-flerty", 1L).putStringSet("family-flerty", setOf("flerty", "mama_reads")).apply()
         val memory = scope.launch {
