@@ -77,7 +77,7 @@ internal fun DrawScope.globe(t: Float, d: Float, w: Float, h: Float, spin: Boole
     }
     if (spin && live()) {
         val g = ((t * 0.5f) % 1f)
-        if (g < 0.25f) sparkle(Offset(c.x + r * 0.45f, c.y - r * 0.55f), 3.2f * d * sin(g / 0.25f * PI.toFloat()), Color.White)
+        if (g < 0.25f) propSparkle(Offset(c.x + r * 0.45f, c.y - r * 0.55f), 3.2f * d * sin(g / 0.25f * PI.toFloat()), Color.White)
     }
 }
 
@@ -163,7 +163,7 @@ internal fun DrawScope.scrolls(t: Float, d: Float, w: Float, h: Float, stage: In
         drawPath(sheet, edge, style = Stroke(0.7f * d))
         for (k in 0..3) drawLine(Color(0xFF7A6040).copy(alpha = 0.6f), Offset(cx + 13 * d + sway * k / 4f, y + 7 * d + k * 3 * d), Offset(cx + 20 * d + sway * k / 4f, y + 7 * d + k * 3 * d), 0.7f * d)
     }
-    if (stage >= 5) sparkle(Offset(cx - 14 * d, h - 9 * d - (n - 1) * 8.5f * d - 6 * d), 3 * d * (0.6f + 0.4f * sin(t * 2.3f)), Color(0xFFFFE6A0))
+    if (stage >= 5) propSparkle(Offset(cx - 14 * d, h - 9 * d - (n - 1) * 8.5f * d - 6 * d), 3 * d * (0.6f + 0.4f * sin(t * 2.3f)), Color(0xFFFFE6A0))
 }
 
 internal fun DrawScope.bankerLamp(t: Float, d: Float, w: Float, h: Float, lit: Boolean, evening: Boolean) {
@@ -450,7 +450,7 @@ internal fun DrawScope.capeHanger(t: Float, d: Float, w: Float, h: Float, stage:
         val a = -PI.toFloat() / 2f + (k - (stage - 1) / 2f) * 0.55f
         val p = Offset(emblem.x + cos(a) * 26 * d, emblem.y - 6 * d + sin(a) * 20 * d)
         val tw = if (live()) 0.8f + 0.2f * sin(t * 3f + k) else 1f
-        sparkle(p, 3.2f * d * tw, Color(0xFFFFCC00))
+        propSparkle(p, 3.2f * d * tw, Color(0xFFFFCC00))
     }
 }
 
@@ -671,7 +671,7 @@ internal fun DrawScope.alarmClock(t: Float, d: Float, w: Float, h: Float, light:
         val r = (17 + k * 4) * d
         drawArc(Color(0xFF3A3A3A).copy(alpha = if (light) 0.6f else 0.4f).let { if (!light) Color.White.copy(alpha = 0.5f) else it }, if (s < 0) 200f else -20f, 40f, false, Offset(c.x - r, c.y - 6 * d - r), Size(r * 2, r * 2), style = Stroke(1.1f * d, cap = StrokeCap.Round))
     }
-    if (stage >= 5) sparkle(Offset(c.x + 15 * d, c.y - 20 * d), 3 * d * (0.6f + 0.4f * sin(t * 2.2f)), Color(0xFFFFE6A0))
+    if (stage >= 5) propSparkle(Offset(c.x + 15 * d, c.y - 20 * d), 3 * d * (0.6f + 0.4f * sin(t * 2.2f)), Color(0xFFFFE6A0))
 }
 
 internal fun DrawScope.croissant(t: Float, d: Float, w: Float, h: Float, light: Boolean, fresh: Boolean) {
@@ -926,7 +926,7 @@ internal fun DrawScope.clayRainbow(t: Float, d: Float, w: Float, h: Float, stage
     }
     if (stage >= 5 && live()) for (k in 0..2) {
         val p = (t * 0.6f + k / 3f) % 1f
-        sparkle(Offset(cx - 18 * d + k * 18 * d, base - 28 * d - p * 6 * d), 2.6f * d * sin(p * PI.toFloat()), Color.White)
+        propSparkle(Offset(cx - 18 * d + k * 18 * d, base - 28 * d - p * 6 * d), 2.6f * d * sin(p * PI.toFloat()), Color.White)
     }
 }
 

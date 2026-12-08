@@ -183,7 +183,7 @@ private fun DrawScope.growGlow(g: Float, d: Float, w: Float, h: Float, accent: C
     glowAt(Color.White, 0.35f * a * (1f - g), Offset(w / 2, h - 30 * d), 20 * d)
 }
 
-internal fun DrawScope.sparkle(c: Offset, r: Float, color: Color) {
+internal fun DrawScope.propSparkle(c: Offset, r: Float, color: Color) {
     val p = scratchPath().apply {
         moveTo(c.x, c.y - r)
         quadraticTo(c.x, c.y, c.x + r, c.y)
@@ -203,7 +203,7 @@ private fun DrawScope.growSparks(g: Float, d: Float, w: Float, h: Float, accent:
         val dist = (10 + 36 * g + (k % 3) * 6) * d
         val p = Offset(c.x + cos(a) * dist, c.y + sin(a) * dist * 0.85f - 10 * d * g)
         val r = (if (k % 2 == 0) 4.2f else 2.8f) * d * (0.5f + fade)
-        sparkle(p, r, (if (k % 3 == 0) Color.White else accent).copy(alpha = fade))
+        propSparkle(p, r, (if (k % 3 == 0) Color.White else accent).copy(alpha = fade))
     }
 }
 
@@ -322,7 +322,7 @@ private fun DrawScope.hourglass(t: Float, d: Float, w: Float, h: Float, stage: I
     drawPath(bottom, sand)
     if (Motion.enabled && topFill > 0.05f) drawLine(sand, Offset(cx, y + 21 * d), Offset(cx, y + 40 * d - hh), 1 * d)
     drawPath(glass, Color(0xFFD8B46A), style = Stroke(1 * d))
-    if (stage >= 5) sparkle(Offset(x + 24 * d, y + 6 * d), (2.5f + 1.5f * sin(t * 3f).coerceAtLeast(0f)) * d, Color.White.copy(alpha = 0.9f))
+    if (stage >= 5) propSparkle(Offset(x + 24 * d, y + 6 * d), (2.5f + 1.5f * sin(t * 3f).coerceAtLeast(0f)) * d, Color.White.copy(alpha = 0.9f))
 }
 
 private fun DrawScope.quill(x: Float, y: Float, d: Float, color: Color, rib: Color) {
@@ -361,7 +361,7 @@ private fun DrawScope.inkwell(t: Float, d: Float, w: Float, h: Float, stage: Int
         drawOval(Color(0xFFD9CBAA), Offset(x + 40 * d, h - 7 * d), Size(4 * d, 7 * d))
         drawCircle(Color(0xFFB03030), 2.4f * d, Offset(x + 34 * d, h - 3.5f * d))
     }
-    if (gold) sparkle(Offset(x + 42 * d, y - 44 * d), (2f + 1.5f * sin(t * 2.6f).coerceAtLeast(0f)) * d, Color.White)
+    if (gold) propSparkle(Offset(x + 42 * d, y - 44 * d), (2f + 1.5f * sin(t * 2.6f).coerceAtLeast(0f)) * d, Color.White)
 }
 
 private fun DrawScope.bonsai(t: Float, d: Float, w: Float, h: Float, stage: Int, sad: Boolean) {
@@ -534,7 +534,7 @@ private fun DrawScope.mascot(t: Float, d: Float, w: Float, h: Float, stage: Int,
             drawPath(crown, Color(0xFFFFCC00))
             drawPath(crown, ink, style = Stroke(1.6f * d))
             drawCircle(Color(0xFFFF3B3B), 1.8f * d, Offset(x + 20 * d, y + 5 * d))
-            if (stage >= 5) sparkle(Offset(x + 34 * d, y - 2 * d), (2.5f + 1.5f * sin(t * 3.3f).coerceAtLeast(0f)) * d, Color.White)
+            if (stage >= 5) propSparkle(Offset(x + 34 * d, y - 2 * d), (2.5f + 1.5f * sin(t * 3.3f).coerceAtLeast(0f)) * d, Color.White)
         } else {
             val horn = scratchPath().apply { moveTo(x + 18 * d, y + 9 * d); lineTo(x + 17 * d, y); lineTo(x + 24 * d, y + 7 * d); close() }
             drawPath(horn, Color(0xFFFF3B3B))
@@ -980,7 +980,7 @@ private fun DrawScope.xmasTree(t: Float, d: Float, w: Float, h: Float, stage: In
         val star = Offset(cx, h - 56 * d)
         val gold = if (sad) Color(0xFFB8AE8A) else Color(0xFFFFD166)
         if (stage >= 4 && !sad) glowAt(gold, 0.5f, star, 13 * d)
-        sparkle(star, 6 * d, gold)
+        propSparkle(star, 6 * d, gold)
         drawCircle(Color.White.copy(alpha = 0.85f), 1.2f * d, star)
     } else {
         drawOval(Color.White.copy(alpha = 0.95f), Offset(cx - 3.5f * d, h - 56 * d), Size(7 * d, 5 * d))
@@ -1073,8 +1073,8 @@ private fun DrawScope.gifts(d: Float, w: Float, h: Float, stage: Int) {
     if (stage >= 3) giftBox(cx - 15 * d, h - 35 * d, 14 * d, 11 * d, d, Color(0xFF3F7FC2), Color(0xFFFBFDFF))
     if (stage >= 4) giftBox(cx + 6 * d, h - 27 * d, 11 * d, 9 * d, d, gold, Color(0xFFD9434A))
     if (stage >= 5) {
-        sparkle(Offset(cx + 2 * d, h - 42 * d), 4 * d, gold)
-        sparkle(Offset(cx + 16 * d, h - 36 * d), 2.6f * d, Color.White)
+        propSparkle(Offset(cx + 2 * d, h - 42 * d), 4 * d, gold)
+        propSparkle(Offset(cx + 16 * d, h - 36 * d), 2.6f * d, Color.White)
     }
 }
 
