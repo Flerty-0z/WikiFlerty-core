@@ -1187,19 +1187,19 @@ private fun CoverFan(covers: List<String>) {
         else -> listOf(-1f, 1f, 0f)
     }
     val order = if (ids.size == 3) listOf(ids[0], ids[2], ids[1]) else ids
-    Box(Modifier.fillMaxWidth().height(70.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) {
         order.forEachIndexed { k, id ->
             val side = slots[k]
             androidx.compose.runtime.key(id ?: "none") {
             BookCover(
                 id,
-                38.dp,
+                44.dp,
                 Modifier
                     .graphicsLayer {
                         val t = spread.value
-                        translationX = side * 22.dp.toPx() * t
+                        translationX = side * 27.dp.toPx() * t
                         translationY = kotlin.math.abs(side) * 4.dp.toPx() * t
-                        rotationZ = side * 11f * t
+                        rotationZ = side * 12f * t
                         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
                     },
             )
