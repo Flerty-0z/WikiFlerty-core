@@ -1,6 +1,7 @@
 package com.flerty.wikiflerty.system
 
 import android.net.ConnectivityManager
+import android.util.Log
 import android.net.Network
 import android.net.NetworkCapabilities
 import com.flerty.wikiflerty.App
@@ -46,12 +47,16 @@ object Links {
             })
         }
         scope.launch {
-            app.account.reachable.collect { reach -> if (!reach) verify() }
+            app.account.reachable.collect { reach ->
+                Log.i("WFLinks", "reachable=$reach")
+                if (!reach) verify()
+            }
         }
         if (!_server.value && app.account.available) verify()
     }
 
     private fun changed() {
+        Log.i("WFLinks", "network changed net=${network()}")
         _internet.value = network()
         verify()
     }
@@ -69,7 +74,10 @@ object Links {
     private suspend fun check(): Boolean {
         if (!app.account.available) return false
         repeat(2) { attempt ->
-            if (network() && app.account.ping()) return true
+            val net = network()
+            val ok = net && app.account.ping()
+            Log.i("WFLinks", "check attempt=$attempt net=$net ping=$ok")
+            if (ok) return true
             if (attempt == 0) delay(3_000)
         }
         return false
@@ -77,7 +85,10 @@ object Links {
 
     private fun settle(up: Boolean) {
         _internet.value = network()
-        if (_server.value != up) _server.value = up
+        if (_server.value != up) {
+            Log.i("WFLinks", "server ${if (up) "up" else "down"}")
+            _server.value = up
+        }
     }
 
     private fun probe() {

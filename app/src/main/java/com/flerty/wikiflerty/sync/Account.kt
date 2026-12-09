@@ -224,12 +224,13 @@ class Account(private val app: App) {
             val code = c.responseCode
             c.disconnect()
             code in 200..499
-        }.getOrDefault(false)
+        }.onFailure { android.util.Log.i("WFLinks", "ping failed: $it") }.getOrDefault(false)
         if (ok) markUp() else markDown()
         ok
     }
 
     private fun markDown() {
+        android.util.Log.i("WFLinks", "markDown", Throwable())
         downCount = (downCount + 1).coerceAtMost(6)
         downUntil = System.currentTimeMillis() + minOf(60_000L, 10_000L shl (downCount - 1))
         _reachable.value = false
