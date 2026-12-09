@@ -134,10 +134,8 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
         }
     }
     val linkServer = serverUp()
-    val linkNet = netUp()
-    androidx.compose.runtime.LaunchedEffect(linkServer, linkNet) {
+    androidx.compose.runtime.LaunchedEffect(linkServer) {
         if (!linkServer && section == Section.Community) section = Section.Settings
-        if (!linkNet && section == Section.Catalogs) section = Section.Library
     }
     androidx.compose.runtime.LaunchedEffect(SettingsNav.community) {
         if (SettingsNav.community) {
@@ -779,13 +777,7 @@ private fun AddFan(open: Boolean, onClose: () -> Unit, onFile: () -> Unit, onSca
 
 @Composable
 private fun AccountItem(on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val app = LocalContext.current.applicationContext as com.flerty.wikiflerty.App
-    val account by app.account.state.collectAsStateWithLifecycle()
-    val version by AccountAvatar.version.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val photo = remember(version) { AccountAvatar.file(context).exists() }
     val color = if (on) AppColors.Accent else AppColors.Faint
-    val login = account.login
     Column(
         modifier
             .fillMaxHeight()
@@ -793,13 +785,8 @@ private fun AccountItem(on: Boolean, modifier: Modifier, onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
-        val ring = Modifier.border(1.5.dp, if (on) AppColors.Accent else Color.Transparent, appCorner(9)).padding(2.dp)
-        when {
-            login != null && photo -> Box(ring) { AccountAvatarBox(22.dp) }
-            login != null -> LetterAvatar(login, 22.dp, ring)
-            else -> Icon(AppIcons.Person, null, tint = color, modifier = Modifier.size(22.dp))
-        }
-        Text(tr("Аккаунт"), color = color, fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        Icon(AppIcons.Chart, null, tint = color, modifier = Modifier.size(22.dp))
+        Text(tr("Итоги"), color = color, fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
     }
 }
 
@@ -833,13 +820,12 @@ private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -
         data class Spine(val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val from: Color, val to: Color, val ink: Color, val height: Int, val tilt: Float, val action: () -> Unit)
         val accent = AppColors.Accent
         val panel = AppColors.Panel
-        val net = netUp()
-        val spines = listOfNotNull(
+        val spines = listOf(
             Spine(AppIcons.Book, tr("Файл"), AppColors.AccentLight, accent, AppColors.OnAccent, 168, -2.5f, onFile),
             Spine(AppIcons.FolderSearch, tr("Скан"), accent.copy(alpha = 0.34f).compositeOver(panel), accent.copy(alpha = 0.2f).compositeOver(panel), AppColors.Text, 148, 0f, onScan),
             Spine(AppIcons.Pages, tr("Бумажная"), accent.copy(alpha = 0.62f).compositeOver(panel), accent.copy(alpha = 0.44f).compositeOver(panel), AppColors.Text, 160, 1.2f, onPaper),
             Spine(AppIcons.Headphones, tr("Аудио"), accent.copy(alpha = 0.48f).compositeOver(panel), accent.copy(alpha = 0.3f).compositeOver(panel), AppColors.Text, 154, 0f, onAudio),
-            if (net) Spine(AppIcons.Globe, tr("Каталоги"), accent.copy(alpha = 0.4f).compositeOver(panel), accent.copy(alpha = 0.24f).compositeOver(panel), AppColors.Text, 164, 2.5f, onCatalog) else null,
+            Spine(AppIcons.Globe, tr("Каталоги"), accent.copy(alpha = 0.4f).compositeOver(panel), accent.copy(alpha = 0.24f).compositeOver(panel), AppColors.Text, 164, 2.5f, onCatalog),
         )
         Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(
@@ -936,7 +922,7 @@ private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -
 
 private fun sectionTitle(section: Section): String = when (section) {
     Section.Library -> tr("Моя полка")
-    Section.Stats -> if (AppStyle.bottomNav) tr("Аккаунт") else tr("Итоги")
+    Section.Stats -> tr("Итоги")
     Section.Community -> CommunityNav.title
     Section.Catalogs -> OpdsNav.title
     else -> section.title

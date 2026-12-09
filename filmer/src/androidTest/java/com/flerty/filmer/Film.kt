@@ -89,8 +89,23 @@ class Film {
         while (SystemClock.uptimeMillis() < deadline) {
             done = sh("cat $appDir/done").trim().takeUnless { it.contains("No such file") }.orEmpty()
             if (done.isNotEmpty()) break
-            SystemClock.sleep(1000)
+            when (sh("cat $appDir/net").trim()) {
+                "off" -> {
+                    sh("cmd connectivity airplane-mode enable")
+                    sh("svc wifi disable")
+                    sh("svc data disable")
+                    sh("rm $appDir/net")
+                    log("net off")
+                }
+                "on" -> {
+                    net()
+                    sh("rm $appDir/net")
+                    log("net on")
+                }
+            }
+            SystemClock.sleep(300)
         }
+        net()
         SystemClock.sleep(1500)
         stopRecording()
 
@@ -115,6 +130,12 @@ class Film {
 
         assertTrue("Съёмка не закончилась", done.isNotEmpty())
         assertTrue("Сценарий: $done", done == "ok")
+    }
+
+    private fun net() {
+        sh("cmd connectivity airplane-mode disable")
+        sh("svc wifi enable")
+        sh("svc data enable")
     }
 
     private fun demo() {

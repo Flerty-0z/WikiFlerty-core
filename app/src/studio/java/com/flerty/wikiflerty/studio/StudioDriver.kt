@@ -158,6 +158,14 @@ class StudioDriver : AccessibilityService() {
                 delay(step.ms)
                 true
             }
+            "net" -> {
+                val f = java.io.File(java.io.File(getExternalFilesDir(null), "wf").apply { mkdirs() }, "net")
+                f.writeText(if (step.text == "off") "off" else "on")
+                val end = SystemClock.uptimeMillis() + 15_000
+                while (f.exists() && SystemClock.uptimeMillis() < end) delay(200)
+                delay(step.ms.takeIf { it > 0 } ?: 1500)
+                !f.exists()
+            }
             "kit" -> {
                 val kit = com.flerty.wikiflerty.ui.Kit.entries.firstOrNull { it.id == step.text }
                 if (kit != null) {

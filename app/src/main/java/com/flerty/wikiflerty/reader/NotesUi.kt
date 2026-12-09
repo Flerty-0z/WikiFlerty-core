@@ -221,11 +221,7 @@ private fun SelectionAction(button: SelectionButton, markerColor: Long, actions:
         SelectionButton.Listen -> actions.onSelectionListen
         SelectionButton.Chat -> actions.onSelectionChat
     }
-    val up = when (button) {
-        SelectionButton.Translate, SelectionButton.Ai -> com.flerty.wikiflerty.ui.netUp()
-        SelectionButton.Chat -> com.flerty.wikiflerty.ui.serverUp()
-        else -> true
-    }
+    val up = if (button == SelectionButton.Chat) com.flerty.wikiflerty.ui.serverUp() else true
     com.flerty.wikiflerty.ui.GateRow(up) { MenuAction(
         button.title,
         highlighted = button == SelectionButton.Ai || (button == SelectionButton.Marker && colorsOpen),
