@@ -311,7 +311,7 @@ fun CommunityShowcase(onOpen: () -> Unit) {
 }
 
 @Composable
-fun CommunityScreen(modifier: Modifier = Modifier) {
+fun CommunityScreen(modifier: Modifier = Modifier, onExit: () -> Unit = {}) {
     val app = LocalContext.current.applicationContext as App
     val community = app.community
     val state by community.state.collectAsStateWithLifecycle()
@@ -352,6 +352,10 @@ fun CommunityScreen(modifier: Modifier = Modifier) {
         CommunityNav.room != null -> "room:" + CommunityNav.room
         else -> "rooms"
     }
+    Column(modifier) {
+    Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp)) {
+        PageBar(CommunityNav.title, { if (!CommunityNav.back()) onExit() }, icon = AppIcons.Chat)
+    }
     AnimatedContent(
         targetState = target,
         transitionSpec = {
@@ -361,7 +365,7 @@ fun CommunityScreen(modifier: Modifier = Modifier) {
                 .togetherWith(slideOutHorizontally(Motion.tween(220)) { -dir * it / 5 } + fadeOut(Motion.fade(160)))
         },
         label = "community",
-        modifier = modifier,
+        modifier = Modifier.weight(1f).fillMaxWidth(),
     ) { page ->
         when {
             page == "mod" -> ModPage()
@@ -370,6 +374,7 @@ fun CommunityScreen(modifier: Modifier = Modifier) {
             page.startsWith("room:") -> RoomPage(page.removePrefix("room:"), state) { rules = true }
             else -> RoomsPage(state, account.login)
         }
+    }
     }
 }
 

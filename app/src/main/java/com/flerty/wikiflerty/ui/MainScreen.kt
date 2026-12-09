@@ -297,7 +297,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                     }
                 },
                 bottomBar = {
-                    if (bottomNav && section != Section.Community) {
+                    if (bottomNav && !(section == Section.Community && CommunityNav.room != null)) {
                         BottomNav(section, false, onSelect = { section = it }, onAdd = { addMenu = true })
                     }
                 },
@@ -336,8 +336,8 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                             Section.Dictionary -> DictionaryScreen(libraryViewModel, modifier)
                             Section.Stats -> StatsScreen(modifier)
                             Section.Settings -> SettingsScreen(modifier, onAbout = if (bottomNav) { { section = Section.About } } else null)
-                            Section.About -> AboutScreen(modifier)
-                            Section.Community -> CommunityScreen(modifier)
+                            Section.About -> AboutScreen(modifier) { section = Section.Settings }
+                            Section.Community -> CommunityScreen(modifier) { section = Section.Settings }
                             Section.Catalogs -> CatalogsScreen(modifier) { book -> libraryViewModel.open(book) }
                             Section.Library -> Unit
                         }
@@ -923,7 +923,7 @@ private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -
 private fun sectionTitle(section: Section): String = when (section) {
     Section.Library -> tr("Моя полка")
     Section.Stats -> tr("Итоги")
-    Section.Community -> CommunityNav.title
+    Section.Community, Section.About -> tr("Настройки")
     Section.Catalogs -> OpdsNav.title
     else -> section.title
 }

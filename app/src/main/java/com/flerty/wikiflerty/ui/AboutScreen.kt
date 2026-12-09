@@ -59,7 +59,7 @@ private val Good get() = AppColors.Good
 private val Bad get() = AppColors.Bad
 
 @Composable
-fun AboutScreen(modifier: Modifier = Modifier) {
+fun AboutScreen(modifier: Modifier = Modifier, onExit: (() -> Unit)? = null) {
     val context = LocalContext.current
     val app = context.applicationContext as App
     val version = remember {
@@ -75,6 +75,7 @@ fun AboutScreen(modifier: Modifier = Modifier) {
             .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        onExit?.let { PageBar(tr("О приложении"), it, icon = AppIcons.Info) }
         Row(
             Modifier
                 .fillMaxWidth()
