@@ -362,7 +362,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .onSizeChanged { navPx = it.height }
-                        .graphicsLayer { translationY = shift * size.height },
+                        .graphicsLayer { translationY = shift * (size.height + 56.dp.toPx()) },
                 ) {
                     BottomNav(section, false, onSelect = { section = it }, onAdd = { addMenu = true })
                 }
