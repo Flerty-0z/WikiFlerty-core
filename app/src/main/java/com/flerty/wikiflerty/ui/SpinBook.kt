@@ -225,9 +225,9 @@ fun SpinBook(
             ).map { rot(it.x, it.y, it.z) }
             val p = c.map { proj(it) }
 
-            val floor = cy + hh + d * 1.6f
-            val spread = (abs(cos(ay)) * w + abs(sin(ay)) * d) * 0.75f + 10.dp.toPx()
-            drawOval(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent), Offset(cx, floor), spread), Offset(cx - spread, floor - spread * 0.18f), Size(spread * 2, spread * 0.36f))
+            val floor = cy + hh + d * 0.9f
+            val spread = (abs(cos(ay)) * w + abs(sin(ay)) * d) * 0.55f + 8.dp.toPx()
+            drawOval(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.38f), Color.Transparent), Offset(cx, floor), spread), Offset(cx - spread, floor - spread * 0.18f), Size(spread * 2, spread * 0.36f))
 
             val img = cover
             data class Face(val idx: IntArray, val bmp: Bitmap?, val normal: Vec)
