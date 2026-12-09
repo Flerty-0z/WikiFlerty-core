@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 
 import androidx.compose.ui.graphics.RectangleShape
 
@@ -113,6 +114,7 @@ enum class Section(val title: String, val icon: ImageVector) {
 
 @Composable
 fun MainScreen(libraryViewModel: LibraryViewModel) {
+    var navPx by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var section by rememberSaveable { mutableStateOf(Section.Library) }
@@ -261,6 +263,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
             AppBackground()
             val hasBackground = hasAppBackground
             ShelfEditor.Drive()
+            val navInset = with(androidx.compose.ui.platform.LocalDensity.current) { navPx.toDp() }
             Scaffold(
                 containerColor = if (hasBackground) Color.Transparent else AppColors.Background,
                 topBar = {
@@ -297,16 +300,8 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                     }
                 },
                 bottomBar = {
-                    if (bottomNav) {
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = !(section == Section.Community && CommunityNav.room != null),
-                            enter = androidx.compose.animation.expandVertically(Motion.tween(320), expandFrom = Alignment.Top) +
-                                androidx.compose.animation.slideInVertically(Motion.tween(320)) { it / 2 } +
-                                androidx.compose.animation.fadeIn(Motion.tween(260)),
-                            exit = androidx.compose.animation.shrinkVertically(Motion.tween(300), shrinkTowards = Alignment.Top) +
-                                androidx.compose.animation.slideOutVertically(Motion.tween(300)) { it / 2 } +
-                                androidx.compose.animation.fadeOut(Motion.tween(220)),
-                        ) {
+                    if (bottomNav && section != Section.Community) {
+                        Box(Modifier.onSizeChanged { navPx = it.height }) {
                             BottomNav(section, false, onSelect = { section = it }, onAdd = { addMenu = true })
                         }
                     }
@@ -347,12 +342,32 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                             Section.Stats -> StatsScreen(modifier)
                             Section.Settings -> SettingsScreen(modifier, onAbout = if (bottomNav) { { section = Section.About } } else null)
                             Section.About -> AboutScreen(modifier) { section = Section.Settings }
-                            Section.Community -> CommunityScreen(modifier) { section = Section.Settings }
+                            Section.Community -> CommunityScreen(modifier, bottomInset = if (bottomNav) navInset else 0.dp) { section = Section.Settings }
                             Section.Catalogs -> CatalogsScreen(modifier) { book -> libraryViewModel.open(book) }
                             Section.Library -> Unit
                         }
                     }
                 }
+                }
+            }
+            if (bottomNav && section == Section.Community) {
+                val hidden = CommunityNav.room != null
+                val shift by androidx.compose.animation.core.animateFloatAsState(
+                    if (hidden) 1f else 0f,
+                    Motion.tween(360, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                    label = "communityNav",
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .onSizeChanged { navPx = it.height }
+                        .graphicsLayer {
+                            translationY = shift * size.height
+                            alpha = 1f - shift * 0.5f
+                        },
+                ) {
+                    BottomNav(section, false, onSelect = { section = it }, onAdd = { addMenu = true })
                 }
             }
             if (addMenu) AddBookSheet(

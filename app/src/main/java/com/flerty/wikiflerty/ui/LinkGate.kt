@@ -1,6 +1,9 @@
 package com.flerty.wikiflerty.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -30,8 +33,8 @@ fun NetGate(content: @Composable () -> Unit) = Gate(netUp(), content)
 fun Gate(up: Boolean, content: @Composable () -> Unit) {
     AnimatedVisibility(
         visible = up,
-        enter = expandVertically(Motion.tween(380), expandFrom = Alignment.Top) + fadeIn(Motion.tween(320, 180)),
-        exit = fadeOut(Motion.tween(260)) + shrinkVertically(Motion.tween(380, 180), shrinkTowards = Alignment.Top),
+        enter = expandVertically(Motion.tween(460, easing = FastOutSlowInEasing), expandFrom = Alignment.Top) + fadeIn(Motion.tween(420, 40, easing = LinearOutSlowInEasing)),
+        exit = shrinkVertically(Motion.tween(460, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top) + fadeOut(Motion.tween(320, easing = FastOutLinearInEasing)),
     ) { Column { content() } }
 }
 
@@ -39,7 +42,7 @@ fun Gate(up: Boolean, content: @Composable () -> Unit) {
 fun GateRow(up: Boolean, content: @Composable () -> Unit) {
     AnimatedVisibility(
         visible = up,
-        enter = expandHorizontally(Motion.tween(320)) + fadeIn(Motion.tween(260, 140)),
-        exit = fadeOut(Motion.tween(220)) + shrinkHorizontally(Motion.tween(300, 160)),
+        enter = expandHorizontally(Motion.tween(400, easing = FastOutSlowInEasing)) + fadeIn(Motion.tween(360, 40)),
+        exit = shrinkHorizontally(Motion.tween(400, easing = FastOutSlowInEasing)) + fadeOut(Motion.tween(280)),
     ) { Row(verticalAlignment = Alignment.CenterVertically) { content() } }
 }

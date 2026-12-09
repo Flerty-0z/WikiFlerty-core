@@ -311,7 +311,7 @@ fun CommunityShowcase(onOpen: () -> Unit) {
 }
 
 @Composable
-fun CommunityScreen(modifier: Modifier = Modifier, onExit: () -> Unit = {}) {
+fun CommunityScreen(modifier: Modifier = Modifier, bottomInset: androidx.compose.ui.unit.Dp = 0.dp, onExit: () -> Unit = {}) {
     val app = LocalContext.current.applicationContext as App
     val community = app.community
     val state by community.state.collectAsStateWithLifecycle()
@@ -356,25 +356,43 @@ fun CommunityScreen(modifier: Modifier = Modifier, onExit: () -> Unit = {}) {
     Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp)) {
         PageBar(CommunityNav.title, { if (!CommunityNav.back()) onExit() }, icon = AppIcons.Chat)
     }
-    AnimatedContent(
-        targetState = target,
-        transitionSpec = {
-            val deeper = targetState != "rooms"
-            val dir = if (deeper) 1 else -1
-            (slideInHorizontally(Motion.tween(260)) { dir * it / 5 } + fadeIn(Motion.fade(220)))
-                .togetherWith(slideOutHorizontally(Motion.tween(220)) { -dir * it / 5 } + fadeOut(Motion.fade(160)))
-        },
-        label = "community",
-        modifier = Modifier.weight(1f).fillMaxWidth(),
-    ) { page ->
-        when {
-            page == "mod" -> ModPage()
-            page == "sprint" -> SprintPage(state)
-            page == "ideas" -> IdeasPage(state) { rules = true }
-            page.startsWith("room:") -> RoomPage(page.removePrefix("room:"), state) { rules = true }
-            else -> RoomsPage(state, account.login)
+    val onRooms = target == "rooms"
+    val roomsShown by androidx.compose.animation.core.animateFloatAsState(if (onRooms) 1f else 0f, Motion.tween(260), label = "rooms")
+    Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(bottom = bottomInset)
+                .graphicsLayer {
+                    alpha = roomsShown
+                    translationX = -(1f - roomsShown) * size.width / 5f
+                },
+        ) { RoomsPage(state, account.login) }
+        AnimatedContent(
+            targetState = if (onRooms) "" else target,
+            transitionSpec = {
+                val dir = if (targetState.isEmpty()) -1 else 1
+                (slideInHorizontally(Motion.tween(260)) { dir * it / 5 } + fadeIn(Motion.fade(220)))
+                    .togetherWith(slideOutHorizontally(Motion.tween(220)) { -dir * it / 5 } + fadeOut(Motion.fade(160)))
+            },
+            label = "community",
+            modifier = Modifier.fillMaxSize(),
+        ) { page ->
+            when {
+                page.isEmpty() -> Box(Modifier.fillMaxSize())
+                page == "mod" -> Box(Modifier.fillMaxSize().padding(bottom = bottomInset).then(CoverRooms)) { ModPage() }
+                page == "sprint" -> Box(Modifier.fillMaxSize().padding(bottom = bottomInset).then(CoverRooms)) { SprintPage(state) }
+                page == "ideas" -> Box(Modifier.fillMaxSize().then(CoverRooms)) { IdeasPage(state) { rules = true } }
+                else -> Box(Modifier.fillMaxSize().then(CoverRooms)) { RoomPage(page.removePrefix("room:"), state) { rules = true } }
+            }
         }
     }
+    }
+}
+
+private val CoverRooms = Modifier.pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Final)
     }
 }
 
