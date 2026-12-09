@@ -133,6 +133,12 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
             SettingsNav.library = false
         }
     }
+    val linkServer = serverUp()
+    val linkNet = netUp()
+    androidx.compose.runtime.LaunchedEffect(linkServer, linkNet) {
+        if (!linkServer && section == Section.Community) section = Section.Settings
+        if (!linkNet && section == Section.Catalogs) section = Section.Library
+    }
     androidx.compose.runtime.LaunchedEffect(SettingsNav.community) {
         if (SettingsNav.community) {
             CommunityNav.room = null
@@ -280,7 +286,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                                 }
                                 HeaderButton(AppIcons.Options, tr("Настройки")) { section = Section.Settings }
                             }
-                            if (section == Section.Settings) ReadingNow()
+                            if (section == Section.Settings) GateRow(serverUp()) { ReadingNow() }
                             if (section == Section.Community) {
                                 CommunitySearchButton()
                                 CommunityOnline()
@@ -827,12 +833,13 @@ private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -
         data class Spine(val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val from: Color, val to: Color, val ink: Color, val height: Int, val tilt: Float, val action: () -> Unit)
         val accent = AppColors.Accent
         val panel = AppColors.Panel
-        val spines = listOf(
+        val net = netUp()
+        val spines = listOfNotNull(
             Spine(AppIcons.Book, tr("Файл"), AppColors.AccentLight, accent, AppColors.OnAccent, 168, -2.5f, onFile),
             Spine(AppIcons.FolderSearch, tr("Скан"), accent.copy(alpha = 0.34f).compositeOver(panel), accent.copy(alpha = 0.2f).compositeOver(panel), AppColors.Text, 148, 0f, onScan),
             Spine(AppIcons.Pages, tr("Бумажная"), accent.copy(alpha = 0.62f).compositeOver(panel), accent.copy(alpha = 0.44f).compositeOver(panel), AppColors.Text, 160, 1.2f, onPaper),
             Spine(AppIcons.Headphones, tr("Аудио"), accent.copy(alpha = 0.48f).compositeOver(panel), accent.copy(alpha = 0.3f).compositeOver(panel), AppColors.Text, 154, 0f, onAudio),
-            Spine(AppIcons.Globe, tr("Каталоги"), accent.copy(alpha = 0.4f).compositeOver(panel), accent.copy(alpha = 0.24f).compositeOver(panel), AppColors.Text, 164, 2.5f, onCatalog),
+            if (net) Spine(AppIcons.Globe, tr("Каталоги"), accent.copy(alpha = 0.4f).compositeOver(panel), accent.copy(alpha = 0.24f).compositeOver(panel), AppColors.Text, 164, 2.5f, onCatalog) else null,
         )
         Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(

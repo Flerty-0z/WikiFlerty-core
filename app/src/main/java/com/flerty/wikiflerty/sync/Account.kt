@@ -217,6 +217,18 @@ class Account(private val app: App) {
 
     fun unreachable(): String = if (online()) tr("Сервер сейчас не отвечает. Попробуй чуть позже — данные не потеряются") else tr("Нет интернета. Данные сохранятся и отправятся, когда связь появится")
 
+    suspend fun ping(): Boolean = withContext(Dispatchers.IO) {
+        if (!available) return@withContext false
+        val ok = runCatching {
+            val c = reach("ping", false, "GET", null, null)
+            val code = c.responseCode
+            c.disconnect()
+            code in 200..499
+        }.getOrDefault(false)
+        if (ok) markUp() else markDown()
+        ok
+    }
+
     private fun markDown() {
         downCount = (downCount + 1).coerceAtMost(6)
         downUntil = System.currentTimeMillis() + minOf(60_000L, 10_000L shl (downCount - 1))

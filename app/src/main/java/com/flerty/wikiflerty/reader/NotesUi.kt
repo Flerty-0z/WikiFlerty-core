@@ -221,7 +221,12 @@ private fun SelectionAction(button: SelectionButton, markerColor: Long, actions:
         SelectionButton.Listen -> actions.onSelectionListen
         SelectionButton.Chat -> actions.onSelectionChat
     }
-    MenuAction(
+    val up = when (button) {
+        SelectionButton.Translate, SelectionButton.Ai -> com.flerty.wikiflerty.ui.netUp()
+        SelectionButton.Chat -> com.flerty.wikiflerty.ui.serverUp()
+        else -> true
+    }
+    com.flerty.wikiflerty.ui.GateRow(up) { MenuAction(
         button.title,
         highlighted = button == SelectionButton.Ai || (button == SelectionButton.Marker && colorsOpen),
         sound = when (button) {
@@ -231,7 +236,7 @@ private fun SelectionAction(button: SelectionButton, markerColor: Long, actions:
             else -> FeedbackSound.Open
         },
         onClick = click,
-    ) { SelectionIcon(button, markerColor, if (button == SelectionButton.Ai) accentContent else AppColors.Text) }
+    ) { SelectionIcon(button, markerColor, if (button == SelectionButton.Ai) accentContent else AppColors.Text) } }
 }
 
 @Composable

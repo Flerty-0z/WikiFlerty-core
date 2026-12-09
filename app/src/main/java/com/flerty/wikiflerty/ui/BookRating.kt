@@ -324,7 +324,7 @@ fun RatingSheet(bookId: String, celebrate: Boolean, onOpenNext: ((Book) -> Unit)
                 }
             },
         )
-        if (account.login != null && app.account.available) {
+        if (account.login != null && app.account.available) ServerGate {
             Appear(review.isNotBlank()) {
                 Column(Modifier.fillMaxWidth().fieldSurface(appCorner(16)).padding(horizontal = 4.dp, vertical = 2.dp)) {
                     SettingSwitch(tr("Опубликовать в WikiFlerty"), publish, hint = tr("Отзыв увидят все читатели этой книги"), icon = AppIcons.People) { publish = it }

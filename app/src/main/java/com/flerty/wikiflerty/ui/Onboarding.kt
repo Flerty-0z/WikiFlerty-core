@@ -176,7 +176,7 @@ fun OnboardingHost(libraryEmpty: Boolean, onAddBook: () -> Unit, onTarget: (News
                 Tips.markTour(context)
                 tour = false
                 val app = context.applicationContext as App
-                if (app.account.available && !app.account.state.value.signedIn) {
+                if (app.account.available && com.flerty.wikiflerty.system.Links.server.value && !app.account.state.value.signedIn) {
                     addAfter = add
                     welcome = true
                 } else if (add) onAddBook()

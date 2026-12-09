@@ -102,7 +102,7 @@ fun BackupContent() {
         }
     }
 
-    CloudBackupGroup()
+    ServerGate { CloudBackupGroup() }
 
     OtherReadersGroup()
 

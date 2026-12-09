@@ -207,7 +207,7 @@ private fun StatsAccountPage(modifier: Modifier, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         PageBar(tr("Аккаунт"), onBack)
-        AccountContent()
+        ServerGate { AccountContent() }
     }
 }
 
@@ -351,7 +351,7 @@ fun statsWindows(view: StatsView?, onAchievements: () -> Unit): List<Pair<String
     val shelfIds = remember(books, yearStart) { books.filter { it.status == ReadStatus.Finished && (it.finishedAt ?: 0) >= yearStart }.sortedBy { it.finishedAt ?: 0 }.map { it.id } }
 
     return buildList {
-        if (view == null && AppStyle.bottomNav) add("account" to @Composable { AccountCard() })
+        if (view == null && AppStyle.bottomNav) add("account" to @Composable { ServerGate { AccountCard() } })
         if (perDay.values.none { it.ms > 0 } && view == null) {
             add("empty" to @Composable {
                 Text(

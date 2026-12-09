@@ -259,7 +259,7 @@ fun AudioImportHost() {
                     close()
                     runCatching { files.launch(arrayOf("audio/*")) }
                 }
-                if (app.account.available && app.account.state.collectAsStateWithLifecycle().value.login != null) {
+                if (app.account.available && app.account.state.collectAsStateWithLifecycle().value.login != null) ServerGate {
                     LaunchedEffect(Unit) { app.audioCloud.refresh() }
                     val remote by app.audioCloud.remote.collectAsStateWithLifecycle()
                     val books by app.audiobooks.books.collectAsStateWithLifecycle()
@@ -472,7 +472,7 @@ private fun AudioMain(book: Audiobook, open: (AudioPanel) -> Unit) {
                     val added = app.audio.toggleMark()
                     android.widget.Toast.makeText(app, if (added) tr("Закладка на ") + audioTime(app.audio.positionNow()) else tr("Закладка убрана"), android.widget.Toast.LENGTH_SHORT).show()
                 }
-                if (app.account.available) {
+                if (app.account.available) ServerGate {
                     val remote by app.audioCloud.remote.collectAsStateWithLifecycle()
                     val inCloud = remote.any { it.id == book.id }
                     LabelTool(AppIcons.Cloud, tr("Облако"), Modifier.weight(1f), active = inCloud) { open(AudioPanel.Cloud) }

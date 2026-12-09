@@ -418,7 +418,7 @@ fun LibraryScreen(
                     ContinueStrip(b, viewModel.coverFile(b), prefs.progressInPages, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { open(b) }
                 }
             }
-            if (app.account.available) ClubInvites { b -> menuBookId = b.id }
+            if (app.account.available) ServerGate { ClubInvites { b -> menuBookId = b.id } }
             val lastSequel = remember { arrayOfNulls<Pair<Book, com.flerty.wikiflerty.data.BookSeries>>(1) }
             if (sequel != null) lastSequel[0] = sequel
             androidx.compose.animation.AnimatedVisibility(

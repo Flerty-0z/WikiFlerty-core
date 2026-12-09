@@ -150,7 +150,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, onAbout: (() -> Unit)? = null)
                     SettingsPage.Ink -> InkContent()
                     SettingsPage.Sound -> SoundContent()
                     SettingsPage.Backup -> BackupContent()
-                    SettingsPage.Sync -> AccountContent()
+                    SettingsPage.Sync -> ServerGate { AccountContent() }
                     SettingsPage.Guide -> GuideContent { tour = true }
                 }
             }
@@ -163,10 +163,11 @@ private fun SettingsHome(onAbout: (() -> Unit)?, onOpen: (SettingsPage) -> Unit)
     val studioContext = LocalContext.current
     val accountState by (studioContext.applicationContext as App).account.state.collectAsStateWithLifecycle()
     val accountLogin = accountState.login
+    val server = serverUp()
     var languageSheet by remember { mutableStateOf(false) }
     val rows = listOfNotNull<Triple<androidx.compose.ui.graphics.vector.ImageVector, Pair<String, String>, () -> Unit>>(
         if (com.flerty.wikiflerty.BuildConfig.BUILD_TYPE == "studio") Triple(AppIcons.Video, tr("Сценарий") to tr("Съёмка роликов")) { studioContext?.let { c -> runCatching { c.startActivity(android.content.Intent().setClassName(c, "com.flerty.wikiflerty.studio.StudioActivity")) } } } else null,
-        Triple(AppIcons.Person, tr("Аккаунт") to (accountLogin ?: tr("Вход, синхронизация и книги в облаке"))) { onOpen(SettingsPage.Sync) },
+        if (server) Triple(AppIcons.Person, tr("Аккаунт") to (accountLogin ?: tr("Вход, синхронизация и книги в облаке"))) { onOpen(SettingsPage.Sync) } else null,
         Triple(AppIcons.Sparkle, tr("ИИ-помощник") to tr("Ключи, модели, перевод")) { onOpen(SettingsPage.Ai) },
         Triple(AppIcons.Theme, tr("Кастомизация") to tr("Цвета, форма, фон")) { onOpen(SettingsPage.Custom) },
         Triple(AppIcons.Globe, tr("Язык") to languageLabel(com.flerty.wikiflerty.Lang.choice)) { languageSheet = true },
@@ -184,7 +185,7 @@ private fun SettingsHome(onAbout: (() -> Unit)?, onOpen: (SettingsPage) -> Unit)
         if (idle) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 NewsShowcase { SettingsNav.news = true }
-                CommunityShowcase { SettingsNav.community = true }
+                ServerGate { CommunityShowcase { SettingsNav.community = true } }
                 Column(Modifier.fillMaxWidth().scrollReveal().fieldSurface(appCorner(20))) {
                     rows.forEachIndexed { i, (icon, text, action) ->
                         if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(AppColors.PanelBorder))

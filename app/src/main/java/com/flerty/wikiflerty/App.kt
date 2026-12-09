@@ -138,6 +138,7 @@ class App : Application() {
         val marks = early.async { com.flerty.wikiflerty.data.BookmarksRepository(this@App) }
         val people = early.async { com.flerty.wikiflerty.data.CharactersRepository(this@App) }
         val syncJob = early.async { SyncManager(this@App) }
+        early.launch { com.flerty.wikiflerty.system.Links.start(this@App) }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: android.app.Activity) = account.screenShown()
             override fun onActivityStopped(activity: android.app.Activity) = account.screenHidden()
