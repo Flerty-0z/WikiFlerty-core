@@ -141,7 +141,7 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
         val close = sheetClose(onDismiss)
         when (val s = stage) {
             ScanStage.Pick -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                HintNote(tr("Выбери папку — например, «Download» или «Books». Найдём EPUB, FB2, TXT и PDF во всех вложенных папках."), AppIcons.FolderSearch)
+                HintNote(tr("Выбери папку — например, «Download» или «Books». Найдём книги всех доступных форматов во всех вложенных папках."), AppIcons.FolderSearch)
                 AppButton(tr("Выбрать папку"), primary = true, modifier = Modifier.fillMaxWidth()) { launcher.launch(null) }
             }
             ScanStage.Scanning -> Row(

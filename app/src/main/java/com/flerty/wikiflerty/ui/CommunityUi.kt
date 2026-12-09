@@ -402,7 +402,7 @@ private fun RoomsPage(state: Community.State, login: String?) {
             return@Column
         }
         if (state.error != null && state.rooms.isEmpty()) {
-            HintNote(state.error, AppIcons.Alert)
+            Box(Modifier.fillMaxWidth().padding(top = 60.dp), contentAlignment = Alignment.Center) { KitSpinner(Modifier.size(28.dp)) }
             return@Column
         }
         if (!state.on) {
@@ -756,14 +756,6 @@ private fun RoomPage(roomId: String, state: Community.State, askRules: () -> Uni
             }
             ReturnButton(backStack.isNotEmpty(), Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 14.dp)) {
                 if (backStack.isNotEmpty()) jumpTo = backStack.removeAt(backStack.lastIndex)
-            }
-            if (view.error != null && view.loaded) {
-                Text(
-                    tr("Связь прервалась, переподключаюсь…"),
-                    color = AppColors.Muted,
-                    fontSize = 12.sp,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp).fieldSurface(CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
-                )
             }
         }
         Composer(

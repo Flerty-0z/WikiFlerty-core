@@ -10,7 +10,6 @@ import uuid
 
 chat_file, version, notes_file = sys.argv[1], sys.argv[2], sys.argv[3]
 apk_dir = sys.argv[4] if len(sys.argv) > 4 else ""
-repo = "Flerty-0z/WikiFlerty"
 token = os.environ["TELEGRAM_BOT_TOKEN"]
 api = f"https://api.telegram.org/bot{token}/"
 
@@ -83,8 +82,6 @@ for chunk in [p.strip() for p in raw_notes.split("\n\n") if p.strip()]:
                 sections.append(("", []))
             sections[-1][1].append(row)
 items = [i for _, rows in sections for i in rows]
-url = f"https://github.com/{repo}/releases/tag/v{version}"
-apk = f"https://github.com/{repo}/releases/download/v{version}/WikiFlerty-{version}"
 
 
 def animated():

@@ -6,7 +6,6 @@ import urllib.parse
 import urllib.request
 
 target, message_id, version = sys.argv[1], sys.argv[2], sys.argv[3]
-repo = "Flerty-0z/WikiFlerty"
 api = f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/"
 
 
@@ -21,8 +20,7 @@ def call(method, params=None):
 
 me = call("getMe")["result"]["username"]
 ids = [s["custom_emoji_id"] for s in call("getStickerSet", {"name": f"wikiflerty_icons_by_{me}"}).get("result", {}).get("stickers", [])] or [None, None]
-url = f"https://github.com/{repo}/releases/tag/v{version}"
-apk = f"https://github.com/{repo}/releases/download/v{version}/WikiFlerty-{version}"
+url = "https://wikiflerty.ru/download"
 
 
 def button(text, link, style, icon):
@@ -35,7 +33,7 @@ def button(text, link, style, icon):
 
 
 markup = {"inline_keyboard": [
-    [button("Скачать x32", f"{apk}-x32.apk", None, ids[0]), button("Скачать x64", f"{apk}-x64.apk", None, ids[0])],
+    [button("Скачать x32", f"https://wikiflerty.ru/download/x32?v={version}", None, ids[0]), button("Скачать x64", f"https://wikiflerty.ru/download/x64?v={version}", None, ids[0])],
     [button("Открыть wikiflerty.ru", "https://wikiflerty.ru", "primary", None)],
 ]}
 r = call("editMessageReplyMarkup", {"chat_id": target, "message_id": message_id, "reply_markup": json.dumps(markup, ensure_ascii=False)})

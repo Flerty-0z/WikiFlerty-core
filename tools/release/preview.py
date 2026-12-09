@@ -14,8 +14,7 @@ apk_dir = sys.argv[3]
 token = os.environ["TELEGRAM_BOT_TOKEN"]
 api = f"https://api.telegram.org/bot{token}/"
 here = os.path.dirname(os.path.abspath(__file__))
-repo = "Flerty-0z/WikiFlerty"
-release = f"https://github.com/{repo}/releases/tag/v{version}"
+release = "https://wikiflerty.ru/download"
 
 
 def call(method, params=None, files=None):
@@ -88,9 +87,9 @@ def plain(htm):
 
 
 def buttons():
-    apk = f"https://github.com/{repo}/releases/download/v{version}/WikiFlerty-{version}"
+    apk = f"https://wikiflerty.ru/download/apk-{version}"
     return json.dumps({"inline_keyboard": [
-        [{"text": "Скачать x32", "url": f"{apk}-x32.apk"}, {"text": "Скачать x64", "url": f"{apk}-x64.apk"}],
+        [{"text": "Скачать x32", "url": f"https://wikiflerty.ru/download/x32?v={version}"}, {"text": "Скачать x64", "url": f"https://wikiflerty.ru/download/x64?v={version}"}],
         [{"text": "Открыть на GitHub", "url": release, "style": "danger"}],
     ]}, ensure_ascii=False)
 

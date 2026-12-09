@@ -172,6 +172,8 @@ fun StatsScreen(modifier: Modifier = Modifier) {
     var achievements by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val app = LocalContext.current.applicationContext as App
     val mainList = androidx.compose.foundation.lazy.rememberLazyListState()
+    val statsServer = serverUp()
+    androidx.compose.runtime.LaunchedEffect(statsServer) { if (!statsServer && achievements == 2) achievements = 0 }
     androidx.compose.animation.AnimatedContent(
         targetState = achievements,
         transitionSpec = {

@@ -30,10 +30,10 @@ jobs:
           gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$kid" > kit.zip
           unzip -oq kit.zip chat.txt -d tg
           mkdir -p apk
-          if gh api "repos/Flerty-0z/WikiFlerty/releases/tags/v${{ inputs.version }}" >/dev/null 2>&1; then
-            for id in $(gh api "repos/Flerty-0z/WikiFlerty/releases/tags/v${{ inputs.version }}" -q '.assets[] | select(.name | endswith(".apk")) | .id'); do
-              name=$(gh api "repos/Flerty-0z/WikiFlerty/releases/assets/$id" -q .name)
-              gh api -H "Accept: application/octet-stream" "repos/Flerty-0z/WikiFlerty/releases/assets/$id" > "apk/$name"
+          if gh api "repos/$REPO/releases/tags/v${{ inputs.version }}" >/dev/null 2>&1; then
+            for id in $(gh api "repos/$REPO/releases/tags/v${{ inputs.version }}" -q '.assets[] | select(.name | endswith(".apk")) | .id'); do
+              name=$(gh api "repos/$REPO/releases/assets/$id" -q .name)
+              gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$id" > "apk/$name"
             done
           fi
           ls -la apk

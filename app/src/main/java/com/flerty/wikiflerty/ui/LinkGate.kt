@@ -30,8 +30,8 @@ fun NetGate(content: @Composable () -> Unit) = Gate(netUp(), content)
 fun Gate(up: Boolean, content: @Composable () -> Unit) {
     AnimatedVisibility(
         visible = up,
-        enter = fadeIn(Motion.fade(420)) + expandVertically(Motion.tween(420)),
-        exit = fadeOut(Motion.fade(320)) + shrinkVertically(Motion.tween(380)),
+        enter = expandVertically(Motion.tween(380), expandFrom = Alignment.Top) + fadeIn(Motion.tween(320, 180)),
+        exit = fadeOut(Motion.tween(260)) + shrinkVertically(Motion.tween(380, 180), shrinkTowards = Alignment.Top),
     ) { Column { content() } }
 }
 
@@ -39,7 +39,7 @@ fun Gate(up: Boolean, content: @Composable () -> Unit) {
 fun GateRow(up: Boolean, content: @Composable () -> Unit) {
     AnimatedVisibility(
         visible = up,
-        enter = fadeIn(Motion.fade(320)) + expandHorizontally(Motion.tween(320)),
-        exit = fadeOut(Motion.fade(240)) + shrinkHorizontally(Motion.tween(280)),
+        enter = expandHorizontally(Motion.tween(320)) + fadeIn(Motion.tween(260, 140)),
+        exit = fadeOut(Motion.tween(220)) + shrinkHorizontally(Motion.tween(300, 160)),
     ) { Row(verticalAlignment = Alignment.CenterVertically) { content() } }
 }

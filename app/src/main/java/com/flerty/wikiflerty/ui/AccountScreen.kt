@@ -411,7 +411,7 @@ private fun SignedIn(account: Account, state: Account.State) {
             }
             if (state.books.isEmpty()) {
                 Text(
-                    if (state.uploadBooks) tr("Книги загрузятся сами, когда будет связь") else tr("Пока пусто"),
+                    tr("Пока пусто"),
                     color = AppColors.Faint,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),

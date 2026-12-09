@@ -152,17 +152,19 @@ jobs:
         run: |
           if [ -n "$PUBLIC" ]; then
             N="$PUBLIC"
-            export GH_TOKEN="$PUB_TOKEN"
-            P=Flerty-0z/WikiFlerty
-            if gh release view "v0.1.$N" --repo "$P" >/dev/null 2>&1; then
-              gh release delete "v0.1.$N" --cleanup-tag -y --repo "$P"
+            if gh release view "v0.1.$N" >/dev/null 2>&1; then
+              gh release delete "v0.1.$N" --cleanup-tag -y
               sleep 3
             fi
             gh release create "v0.1.$N" "out/WikiFlerty-0.1.$N-x64.apk" "out/WikiFlerty-0.1.$N-x32.apk" \
-              --repo "$P" \
               --title "WikiFlerty 0.1.$N" \
               --notes "" \
-              --latest
+              --latest \
+              --target "${{ github.sha }}"
+            if [ -n "$PUB_TOKEN" ]; then
+              GH_TOKEN="$PUB_TOKEN" gh release delete "v0.1.$N" --cleanup-tag -y --repo Flerty-0z/WikiFlerty >/dev/null 2>&1 || true
+              GH_TOKEN="$PUB_TOKEN" gh release create "v0.1.$N" --repo Flerty-0z/WikiFlerty --title "WikiFlerty 0.1.$N" --notes "" --latest || echo "bridge skipped"
+            fi
           else
             N="${{ github.run_number }}"
             gh release create "v0.1.$N" "out/WikiFlerty-0.1.$N-x64.apk" "out/WikiFlerty-0.1.$N-x32.apk" \

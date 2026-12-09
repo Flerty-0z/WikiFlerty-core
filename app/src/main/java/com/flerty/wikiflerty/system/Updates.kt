@@ -81,20 +81,14 @@ class Updates(private val context: Context) {
         val connection = (URL(LATEST).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 20_000
-            setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("User-Agent", "WikiFlerty")
         }
         try {
             if (connection.responseCode !in 200..299) throw IllegalStateException("HTTP ${connection.responseCode}")
             val json = JSONObject(connection.inputStream.bufferedReader().readText())
-            val tag = json.optString("tag_name")
-            val code = tag.substringAfterLast('.').toIntOrNull() ?: return@withContext null
-            UpdateInfo(
-                version = tag.removePrefix("v"),
-                code = code,
-                notes = (if (json.isNull("body")) "" else json.optString("body")).trim().takeUnless { it.equals("null", ignoreCase = true) }.orEmpty(),
-                pageUrl = json.optString("html_url"),
-            )
+            val version = json.optString("version").removePrefix("v")
+            val code = version.substringAfterLast('.').toIntOrNull() ?: return@withContext null
+            UpdateInfo(version = version, code = code, notes = "", pageUrl = PAGE)
         } finally {
             connection.disconnect()
         }
@@ -108,6 +102,7 @@ class Updates(private val context: Context) {
             val abi = if (android.os.Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()) "x64" else "x32"
             return "https://wikiflerty.ru/download/$abi?v=$version"
         }
-        private const val LATEST = "https://api.github.com/repos/Flerty-0z/WikiFlerty/releases/latest"
+        private const val LATEST = "https://wikiflerty.ru/download/info"
+        private const val PAGE = "https://wikiflerty.ru/download"
     }
 }

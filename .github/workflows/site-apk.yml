@@ -22,9 +22,9 @@ jobs:
           V: ${{ inputs.version }}
         run: |
           mkdir -p out
-          for id in $(gh api "repos/Flerty-0z/WikiFlerty/releases/tags/v$V" -q '.assets[] | select(.name | endswith(".apk")) | .id'); do
-            name=$(gh api "repos/Flerty-0z/WikiFlerty/releases/assets/$id" -q .name)
-            gh api -H "Accept: application/octet-stream" "repos/Flerty-0z/WikiFlerty/releases/assets/$id" > "out/$name"
+          for id in $(gh api "repos/${{ github.repository }}/releases/tags/v$V" -q '.assets[] | select(.name | endswith(".apk")) | .id'); do
+            name=$(gh api "repos/${{ github.repository }}/releases/assets/$id" -q .name)
+            gh api -H "Accept: application/octet-stream" "repos/${{ github.repository }}/releases/assets/$id" > "out/$name"
           done
           ls -la out
           bash tools/release/site_apk.sh "$V" out

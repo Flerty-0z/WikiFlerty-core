@@ -12,7 +12,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 object Links {
@@ -23,69 +22,82 @@ object Links {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var started = false
-    private var lossJob: Job? = null
+    private var verifyJob: Job? = null
     private var probeJob: Job? = null
+    private var cm: ConnectivityManager? = null
+    private lateinit var app: App
 
     fun start(app: App) {
         if (started) return
         started = true
-        val cm = app.getSystemService(ConnectivityManager::class.java)
-        _internet.value = validated(cm)
+        this.app = app
+        cm = app.getSystemService(ConnectivityManager::class.java)
+        _internet.value = network()
         _server.value = _internet.value && app.account.available
         runCatching {
             cm?.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) = changed()
+                override fun onLost(network: Network) = changed()
                 override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                    _internet.value = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                }
-
-                override fun onLost(network: Network) {
-                    scope.launch {
-                        delay(1_500)
-                        _internet.value = validated(cm)
-                    }
+                    val had = _internet.value
+                    _internet.value = network()
+                    if (had != _internet.value) changed()
                 }
             })
         }
         scope.launch {
-            combine(_internet, app.account.reachable) { net, reach -> net to reach }.collect { (net, reach) ->
-                when {
-                    !app.account.available -> settle(false)
-                    !net -> settle(false)
-                    reach -> settle(true)
-                    else -> {
-                        if (lossJob?.isActive != true) lossJob = scope.launch {
-                            delay(6_000)
-                            if (!app.account.reachable.value) settle(false)
-                        }
-                    }
-                }
-                if (net && app.account.available && (!reach || !_server.value)) probe(app)
-            }
+            app.account.reachable.collect { reach -> if (!reach) verify() }
+        }
+        if (!_server.value && app.account.available) verify()
+    }
+
+    private fun changed() {
+        _internet.value = network()
+        verify()
+    }
+
+    private fun verify() {
+        if (verifyJob?.isActive == true) return
+        verifyJob = scope.launch {
+            delay(2_500)
+            val up = check()
+            settle(up)
+            if (!up) probe()
         }
     }
 
-    private fun settle(up: Boolean) {
-        if (up) lossJob?.cancel()
-        _server.value = up
+    private suspend fun check(): Boolean {
+        if (!app.account.available) return false
+        repeat(2) { attempt ->
+            if (network() && app.account.ping()) return true
+            if (attempt == 0) delay(3_000)
+        }
+        return false
     }
 
-    private fun probe(app: App) {
+    private fun settle(up: Boolean) {
+        _internet.value = network()
+        if (_server.value != up) _server.value = up
+    }
+
+    private fun probe() {
         if (probeJob?.isActive == true) return
         probeJob = scope.launch {
             var wait = 4_000L
-            while (_internet.value && !(_server.value && app.account.reachable.value)) {
-                if (app.account.ping()) {
+            while (!_server.value) {
+                delay(wait)
+                if (network() && app.account.ping()) {
                     settle(true)
                     break
                 }
-                delay(wait)
                 wait = (wait * 2).coerceAtMost(60_000L)
             }
         }
     }
 
-    private fun validated(cm: ConnectivityManager?): Boolean = runCatching {
-        val caps = cm?.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return true
-        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    private fun network(): Boolean = runCatching {
+        val m = cm ?: return true
+        val caps = m.getNetworkCapabilities(m.activeNetwork ?: return false) ?: return false
+        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }.getOrDefault(true)
 }

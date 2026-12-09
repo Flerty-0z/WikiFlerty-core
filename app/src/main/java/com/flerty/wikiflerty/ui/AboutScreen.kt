@@ -330,7 +330,7 @@ fun shareText(context: Context, text: String, subject: String) {
     }
 }
 
-const val PRIVACY_URL = "https://github.com/Flerty-0z/WikiFlerty/blob/main/PRIVACY.md"
+const val PRIVACY_URL = "https://wikiflerty.ru/privacy"
 
 const val DONATE_URL = "https://www.donationalerts.com/r/f1erty0z"
 

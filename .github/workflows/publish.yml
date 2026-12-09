@@ -16,7 +16,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          LAST=$(gh api "repos/Flerty-0z/WikiFlerty/releases/latest" -q .tag_name)
+          LAST=$(gh api "repos/$REPO/releases/latest" -q .tag_name)
           NEXT=$(( ${LAST##*.} + 1 ))
           gh workflow run build.yml --repo "$REPO" --ref main -f public="$NEXT"
           echo "Собирается v0.1.$NEXT для всех"
