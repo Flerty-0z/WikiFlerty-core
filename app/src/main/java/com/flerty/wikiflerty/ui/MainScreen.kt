@@ -914,13 +914,13 @@ private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -
             )
             AutoImportRow(Modifier.padding(top = 14.dp))
             Text(
-                "EPUB · FB2 · MOBI · AZW3 · DOCX · RTF · TXT · PDF · CBZ",
+                "EPUB·FB2·MOBI·AZW3·DOCX·ODT·RTF·TXT·HTML·MHT·MD·PDF·CBZ·CBR",
                 color = AppColors.Faint,
                 letterSpacing = 0.5.sp,
                 maxLines = 1,
                 softWrap = false,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 11.sp, stepSize = 0.25.sp),
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 11.sp, stepSize = 0.25.sp),
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
             )
         }
