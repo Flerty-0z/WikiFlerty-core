@@ -120,6 +120,15 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Lang.init(this)
+        com.flerty.wikiflerty.reader.Translator.backup = { text, language ->
+            val s = ai.settings.value
+            val provider = s.activeProvider
+            if (provider == null) null else {
+                val out = StringBuilder()
+                ai.chat(provider, s.modelFor(provider), "Translate the user's text into $language. Reply with the translation only, keep line breaks.", listOf(com.flerty.wikiflerty.ai.ChatMessage(true, text))).collect { out.append(it) }
+                out.toString()
+            }
+        }
         crashLog.install()
         readium = ReadiumServices(this)
         val early = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)

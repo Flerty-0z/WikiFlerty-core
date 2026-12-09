@@ -3,6 +3,8 @@ package com.flerty.wikiflerty.ai
 import com.flerty.wikiflerty.tr
 import android.content.Context
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -153,6 +155,21 @@ class AiManager(context: Context) {
 
     fun chat(provider: AiProvider, model: String, system: String, messages: List<ChatMessage>): Flow<String> {
         val key = vault.get(provider) ?: throw AiException(tr("Нет ключа для {0}", provider.title))
-        return AiClient.streamChat(provider, key, model, system, messages)
+        return flow {
+            var started = false
+            try {
+                AiClient.streamChat(provider, key, model, system, messages).collect { piece ->
+                    started = true
+                    emit(piece)
+                }
+            } catch (e: AiModelGoneException) {
+                if (started) throw e
+                val fresh = runCatching { AiClient.listModels(provider, key) }.getOrNull()?.takeIf { it.isNotEmpty() } ?: throw e
+                if (fresh.any { it.id == model }) throw e
+                remember(provider, fresh)
+                val next = store.settings.value.models[provider.id]?.takeIf { it != model } ?: fresh.firstOrNull { it.id != model }?.id ?: throw e
+                emitAll(AiClient.streamChat(provider, key, next, system, messages))
+            }
+        }
     }
 }

@@ -60,6 +60,8 @@ data class TranslationResult(
 data class TranslateLanguage(val code: String, val title: String)
 
 object Translator {
+    @Volatile var backup: (suspend (String, String) -> String?)? = null
+
     val languages = listOf(
         TranslateLanguage("ru", tr("Русский")),
         TranslateLanguage("en", tr("Английский")),
@@ -90,7 +92,10 @@ object Translator {
     suspend fun translate(text: String, target: String): TranslationResult = withContext(Dispatchers.IO) {
         val clean = text.replace(Regex("[ \\t]+"), " ").trim().take(5000)
         val pieces = split(clean)
-        val parts = pieces.map { request(it, target, dictionary = pieces.size == 1 && clean.length <= 60) }
+        val parts = runCatching { pieces.map { request(it, target, dictionary = pieces.size == 1 && clean.length <= 60) } }.getOrElse { e ->
+            val alt = backup?.let { b -> runCatching { b(clean, title(target)) }.getOrNull() }?.trim()?.takeIf { it.isNotEmpty() } ?: throw e
+            return@withContext TranslationResult(text = alt, source = "", variants = emptyList(), definitions = emptyList(), original = clean)
+        }
         TranslationResult(
             text = parts.joinToString(" ") { it.text }.trim(),
             source = parts.firstOrNull()?.source.orEmpty(),

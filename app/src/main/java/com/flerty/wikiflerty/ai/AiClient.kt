@@ -100,6 +100,8 @@ data class ChatMessage(val fromUser: Boolean, val text: String)
 
 open class AiException(message: String) : Exception(message)
 
+class AiModelGoneException(message: String) : AiException(message)
+
 class AiBusyException : AiException(
     tr("Модель сейчас перегружена — так бывает у новых и популярных моделей. Повтори чуть позже или выбери другую модель."),
 )
@@ -376,7 +378,9 @@ object AiClient {
             in 500..599 -> tr("Сервер нейросети сейчас недоступен")
             else -> tr("Ошибка {0}", code)
         }
-        throw AiException(if (detail.isNotBlank()) "$hint: $detail" else hint)
+        val text = if (detail.isNotBlank()) "$hint: $detail" else hint
+        if (code == 404 || Regex("(?i)model[^.]{0,40}(not found|does not exist|deprecated|decommissioned|no longer)").containsMatchIn(detail)) throw AiModelGoneException(text)
+        throw AiException(text)
     }
 
     private fun JSONArray?.objects(): List<JSONObject> =
