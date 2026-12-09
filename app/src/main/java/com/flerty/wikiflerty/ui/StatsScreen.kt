@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -431,7 +432,7 @@ private fun AccountCard() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            AccountAvatarBox(52.dp)
+            if (login != null) AccountAvatarBox(52.dp) else DevicesArt()
             Column(Modifier.weight(1f)) {
                 Text(
                     login?.let { com.flerty.wikiflerty.sync.Names.of(it) } ?: tr("Войти в аккаунт"),
@@ -442,7 +443,7 @@ private fun AccountCard() {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    if (login != null) "@$login · " + tr("облако") else tr("Синхронизация, сообщество и облако"),
+                    if (login != null) "@$login · " + tr("облако") else tr("Читай на любом устройстве"),
                     color = AppColors.Muted,
                     fontSize = 12.5.sp,
                     maxLines = 1,
@@ -855,5 +856,34 @@ private fun StatusStack(part: StatusPart, n: Int, index: Int, own: Boolean, modi
         }
         MiniPlank(Modifier.fillMaxWidth(0.92f), height = 5.dp)
         Text(part.title, color = if (n > 0) AppColors.Text else AppColors.Muted, fontSize = 11.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun DevicesArt() {
+    val accent = AppColors.Accent
+    val line = AppColors.Faint
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        DeviceShape(13.dp, 22.dp, accent)
+        androidx.compose.foundation.Canvas(Modifier.width(18.dp).height(2.dp)) {
+            drawLine(
+                line,
+                start = androidx.compose.ui.geometry.Offset(0f, size.height / 2),
+                end = androidx.compose.ui.geometry.Offset(size.width, size.height / 2),
+                strokeWidth = 1.5.dp.toPx(),
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2.5.dp.toPx(), 2.dp.toPx())),
+            )
+        }
+        DeviceShape(20.dp, 25.dp, accent)
+    }
+}
+
+@Composable
+private fun DeviceShape(w: androidx.compose.ui.unit.Dp, h: androidx.compose.ui.unit.Dp, color: androidx.compose.ui.graphics.Color) {
+    Box(
+        Modifier.width(w).height(h).border(1.8.dp, color, appCorner(4)),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Box(Modifier.padding(bottom = 3.dp).width(4.dp).height(1.8.dp).background(color, CircleShape))
     }
 }

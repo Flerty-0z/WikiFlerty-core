@@ -116,18 +116,15 @@ enum class NewsTarget { None, Stats, Custom, Library, LibraryView, Guide, Ai, Co
 
 class NewsItem(val group: String, val icon: ImageVector, val title: String, val text: String, val target: NewsTarget = NewsTarget.None, val query: String = "")
 
-const val NewsRelease = 935
+const val NewsRelease = 946
 
 val WhatsNewItems = listOf(
-    NewsItem(tr("Библиотека"), AppIcons.Book, tr("Книга-гироскоп"), tr("В «О книге» обложка стала объёмной, её можно крутить пальцем")),
-    NewsItem(tr("Библиотека"), AppIcons.Series, tr("Свои полки"), tr("Между «Сортировкой» и «Видом», обложки веером, счётчик на уголке"), NewsTarget.LibraryView),
-    NewsItem(tr("Библиотека"), AppIcons.Search, tr("Поиск в длинных списках"), tr("Оглавление, закладки, заметки, теги, серии и выбор книг")),
-    NewsItem(tr("Библиотека"), AppIcons.Folder, tr("Формат MHT"), tr("MHT и MHTML открываются как обычные книги — по вашим просьбам")),
-    NewsItem(tr("Аккаунт"), AppIcons.Trophy, tr("Итоги года"), tr("Книги года, дни чтения, пьедестал месяцев и книга года"), NewsTarget.Stats),
-    NewsItem(tr("Сообщество"), AppIcons.Send, tr("Сообщения без связи"), tr("Отправятся сами, когда вернётся интернет"), NewsTarget.Community),
-    NewsItem(tr("Чтение"), AppIcons.Book, tr("Большие книги"), tr("Снова открываются быстро, даже с огромными главами")),
-    NewsItem(tr("Чтение"), AppIcons.Bookmark, tr("Закладки"), tr("Новые теперь сверху")),
-    NewsItem(tr("Исправления"), AppIcons.Check, tr("Фикс багов"), tr("Выделение текста, нижние плашки в читалке и другие исправления")),
+    NewsItem(tr("Библиотека"), AppIcons.People, tr("Читать вместе"), tr("Ты и друзья на одной дорожке чтения, без спойлеров")),
+    NewsItem(tr("Итоги"), AppIcons.Chart, tr("Итоги в нижней панели"), tr("И новый вход в аккаунт: книги на любом устройстве"), NewsTarget.Stats),
+    NewsItem(tr("Связь"), AppIcons.Cloud, tr("Без связи"), tr("Разделы, которым нужен сервер, прячутся и сами возвращаются")),
+    NewsItem(tr("ИИ-помощник"), AppIcons.Sparkle, tr("Модели и перевод"), tr("Помощник сам выберет рабочую модель, перевод — через нейросеть")),
+    NewsItem(tr("Настройки"), AppIcons.Options, tr("Сообщество и «О приложении»"), tr("Открываются как остальные страницы, панель на месте")),
+    NewsItem(tr("Исправления"), AppIcons.Check, tr("Фикс багов"), tr("Все форматы в окне добавления книг и другие исправления")),
 )
 
 @Composable
@@ -218,6 +215,10 @@ fun WhatsNewSheet(items: List<NewsItem>, onDismiss: () -> Unit, onTarget: (NewsI
                 tr("Аккаунт") -> AppIcons.Person
                 tr("Облако") -> AppIcons.Cloud
                 tr("Сообщество") -> AppIcons.Chat
+                tr("Итоги") -> AppIcons.Chart
+                tr("Связь") -> AppIcons.Cloud
+                tr("Настройки") -> AppIcons.Options
+                tr("Исправления") -> AppIcons.Check
                 else -> AppIcons.Sparkle
             }
             TabbedFrame(group, icon = groupIcon, inset = false) {

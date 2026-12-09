@@ -138,14 +138,19 @@ internal fun ClubRow(book: Book) {
                                 Text(com.flerty.wikiflerty.sync.Names.of(m.login).take(1).uppercase(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             }
                         }
-                    },
-                    me = true,
+                    } + listOf(book.progress.toFloat() to @Composable { ClubMeMark() }),
                     fill = AppColors.Accent.copy(alpha = 0.45f),
                 )
             }
         }
     } else {
-        SettingsNavRow(AppIcons.People, tr("Читать вместе"), subtitle, onClick = onOpen)
+        TrackNavRow(AppIcons.People, tr("Читать вместе"), subtitle, onOpen) {
+            ProgressTrack(
+                book.progress.toFloat(),
+                marks = listOf(0.3f, 0.52f, 0.74f, 0.95f).map { it to @Composable { ClubSeat() } } + listOf(book.progress.toFloat() to @Composable { ClubMeMark() }),
+                fill = AppColors.Accent.copy(alpha = 0.45f),
+            )
+        }
     }
     if (open) ClubSheet(book) { open = false }
 }
@@ -640,4 +645,30 @@ fun SupportMark(login: String, size: Dp = 12.dp) {
     val list by app.community.supporters.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { app.community.loadSupporters() }
     if (login in list) Icon(AppIcons.HeartFilled, tr("Поддерживает WikiFlerty"), tint = AppColors.Accent, modifier = Modifier.size(size))
+}
+
+@Composable
+private fun ClubMeMark() {
+    Box(
+        Modifier.size(22.dp).background(AppColors.Accent, CircleShape).border(2.dp, AppColors.Field, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(tr("Я"), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun ClubSeat() {
+    val line = AppColors.Faint
+    val field = AppColors.Field
+    androidx.compose.foundation.Canvas(Modifier.size(14.dp)) {
+        drawCircle(field)
+        drawCircle(
+            line,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = 1.5.dp.toPx(),
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.5.dp.toPx())),
+            ),
+        )
+    }
 }

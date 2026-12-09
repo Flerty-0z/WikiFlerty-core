@@ -3167,5 +3167,18 @@
 "Снова открываются быстро, даже с огромными главами": "Open fast again, even with huge chapters",
 "Сообщения без связи": "Offline messages",
 "Формат MHT": "MHT format",
-"Выбери папку — например, «Download» или «Books». Найдём книги всех доступных форматов во всех вложенных папках.": "Choose a folder — for example “Download” or “Books”. We’ll find books in every supported format in all subfolders."
+"Выбери папку — например, «Download» или «Books». Найдём книги всех доступных форматов во всех вложенных папках.": "Choose a folder — for example “Download” or “Books”. We’ll find books in every supported format in all subfolders.",
+"Я": "Me",
+"Читай на любом устройстве": "Read on any device",
+"Ты и друзья на одной дорожке чтения, без спойлеров": "You and your friends on one reading track, no spoilers",
+"Итоги в нижней панели": "Stats in the bottom bar",
+"И новый вход в аккаунт: книги на любом устройстве": "Plus a new sign-in: your books on any device",
+"Связь": "Connection",
+"Без связи": "Offline",
+"Разделы, которым нужен сервер, прячутся и сами возвращаются": "Sections that need the server hide and come back on their own",
+"Модели и перевод": "Models and translation",
+"Помощник сам выберет рабочую модель, перевод — через нейросеть": "The assistant picks a working model itself, translation goes through your AI",
+"Сообщество и «О приложении»": "Community and “About”",
+"Открываются как остальные страницы, панель на месте": "Open like other pages, the bottom bar stays",
+"Все форматы в окне добавления книг и другие исправления": "All formats on the add-book screen and other fixes"
 }

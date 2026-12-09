@@ -297,8 +297,18 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                     }
                 },
                 bottomBar = {
-                    if (bottomNav && !(section == Section.Community && CommunityNav.room != null)) {
-                        BottomNav(section, false, onSelect = { section = it }, onAdd = { addMenu = true })
+                    if (bottomNav) {
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = !(section == Section.Community && CommunityNav.room != null),
+                            enter = androidx.compose.animation.expandVertically(Motion.tween(320), expandFrom = Alignment.Top) +
+                                androidx.compose.animation.slideInVertically(Motion.tween(320)) { it / 2 } +
+                                androidx.compose.animation.fadeIn(Motion.tween(260)),
+                            exit = androidx.compose.animation.shrinkVertically(Motion.tween(300), shrinkTowards = Alignment.Top) +
+                                androidx.compose.animation.slideOutVertically(Motion.tween(300)) { it / 2 } +
+                                androidx.compose.animation.fadeOut(Motion.tween(220)),
+                        ) {
+                            BottomNav(section, false, onSelect = { section = it }, onAdd = { addMenu = true })
+                        }
                     }
                 },
                 floatingActionButton = {
