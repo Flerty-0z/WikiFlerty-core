@@ -614,7 +614,7 @@ fun BookSheet(
             },
             label = "book-sheet",
         ) { stats ->
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = smoothSpacedBy(12.dp)) {
                 if (stats) {
                     BookStatsContent(app, book, onBack = { showStats = false })
                 } else {

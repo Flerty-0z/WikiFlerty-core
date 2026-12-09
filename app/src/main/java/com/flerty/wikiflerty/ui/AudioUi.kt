@@ -91,7 +91,6 @@ object AudioNav {
     var importing by mutableStateOf(false)
     var busy by mutableStateOf(false)
     var openText by mutableStateOf<String?>(null)
-    var cloud by mutableStateOf(false)
 }
 
 fun audioTime(ms: Long): String {
@@ -250,7 +249,7 @@ fun AudioImportHost() {
     if (AudioNav.importing) {
         AppSheet(onDismiss = { AudioNav.importing = false }, title = tr("Аудиокнига")) {
             val close = sheetClose { AudioNav.importing = false }
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = smoothSpacedBy(10.dp)) {
                 AudioChoice(AppIcons.Folder, tr("Папка"), tr("Все аудиофайлы из папки — по порядку")) {
                     close()
                     runCatching { folder.launch(null) }
@@ -259,22 +258,9 @@ fun AudioImportHost() {
                     close()
                     runCatching { files.launch(arrayOf("audio/*")) }
                 }
-                if (app.account.available && app.account.state.collectAsStateWithLifecycle().value.login != null) ServerGate {
-                    LaunchedEffect(Unit) { app.audioCloud.refresh() }
-                    val remote by app.audioCloud.remote.collectAsStateWithLifecycle()
-                    val books by app.audiobooks.books.collectAsStateWithLifecycle()
-                    val missing = remember(remote, books) { app.audioCloud.missing() }
-                    Unfold(missing.isNotEmpty()) {
-                        AudioChoice(AppIcons.Cloud, tr("Из облака · {0}", missing.size), tr("Аудиокниги, сохранённые с других устройств")) {
-                            close()
-                            AudioNav.cloud = true
-                        }
-                    }
-                }
             }
         }
     }
-    if (AudioNav.cloud) AudioCloudList(onOpen = { b -> done(b) }) { AudioNav.cloud = false }
     if (AudioNav.busy) {
         AppSheet(onDismiss = {}, title = tr("Добавляю аудиокнигу")) {
             Row(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -364,7 +350,7 @@ private fun PlayButton(playing: Boolean, size: Dp, onClick: () -> Unit) {
     }
 }
 
-private enum class AudioPanel { Main, Chapters, Speed, Sleep, Link, Delete, Cloud }
+private enum class AudioPanel { Main, Chapters, Speed, Sleep, Link, Delete }
 
 @Composable
 fun AudioPlayerHost() {
@@ -387,7 +373,6 @@ fun AudioPlayerHost() {
                 AudioPanel.Sleep -> tr("Таймер сна")
                 AudioPanel.Link -> tr("Текст этой книги")
                 AudioPanel.Delete -> tr("Убрать аудиокнигу?")
-                AudioPanel.Cloud -> tr("Аудиокнига в облаке")
                 AudioPanel.Main -> ""
             }
             AppSheet(onDismiss = { panel = AudioPanel.Main }, title = title) {
@@ -398,7 +383,6 @@ fun AudioPlayerHost() {
                     AudioPanel.Sleep -> AudioSleep(back)
                     AudioPanel.Link -> AudioLink(book, back)
                     AudioPanel.Delete -> AudioDelete(book, back)
-                    AudioPanel.Cloud -> AudioCloudPanel(book)
                     AudioPanel.Main -> Unit
                 }
             }
@@ -471,11 +455,6 @@ private fun AudioMain(book: Audiobook, open: (AudioPanel) -> Unit) {
                 LabelTool(AppIcons.Bookmark, if (near) tr("Убрать") else tr("Закладка"), Modifier.weight(1f), active = near, sound = FeedbackSound.Bookmark) {
                     val added = app.audio.toggleMark()
                     android.widget.Toast.makeText(app, if (added) tr("Закладка на ") + audioTime(app.audio.positionNow()) else tr("Закладка убрана"), android.widget.Toast.LENGTH_SHORT).show()
-                }
-                if (app.account.available) ServerGate {
-                    val remote by app.audioCloud.remote.collectAsStateWithLifecycle()
-                    val inCloud = remote.any { it.id == book.id }
-                    LabelTool(AppIcons.Cloud, tr("Облако"), Modifier.weight(1f), active = inCloud) { open(AudioPanel.Cloud) }
                 }
                 LabelTool(AppIcons.Trash, tr("Удалить"), Modifier.weight(1f), sound = FeedbackSound.Trash) { open(AudioPanel.Delete) }
             }
@@ -1455,115 +1434,3 @@ fun AudioListBlock(books: List<com.flerty.wikiflerty.audio.Audiobook>, modifier:
     }
 }
 
-@Composable
-private fun AudioCloudPanel(book: Audiobook) {
-    val context = LocalContext.current
-    val app = context.applicationContext as App
-    val scope = rememberCoroutineScope()
-    val account by app.account.state.collectAsStateWithLifecycle()
-    val remote by app.audioCloud.remote.collectAsStateWithLifecycle()
-    val busy by app.audioCloud.busy.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { app.audioCloud.refresh() }
-    val inCloud = remote.firstOrNull { it.id == book.id }
-    val progress = busy[book.id]
-    fun toast(t: String) = android.widget.Toast.makeText(context, t, android.widget.Toast.LENGTH_LONG).show()
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        androidx.compose.animation.AnimatedContent(
-            when {
-                account.login == null -> 0
-                progress != null -> 1
-                inCloud != null -> 2
-                !account.audioCloud -> 3
-                else -> 4
-            },
-            transitionSpec = { androidx.compose.animation.fadeIn(Motion.tween(220)) togetherWith androidx.compose.animation.fadeOut(Motion.tween(140)) },
-            label = "audio-cloud",
-        ) { stage ->
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                when (stage) {
-                    0 -> HintNote(tr("Войди в аккаунт, чтобы хранить аудиокниги в облаке"), AppIcons.Person)
-                    1 -> {
-                        HintNote(tr("Загружаю файлы в облако — можно закрыть окно, загрузка продолжится"), AppIcons.Cloud)
-                        Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(AppColors.Line)) {
-                            val f by animateFloatAsState(progress ?: 0f, Motion.tween(400), label = "audio-up")
-                            Box(Modifier.fillMaxWidth(f.coerceIn(0.02f, 1f)).fillMaxHeight().background(AppColors.Accent))
-                        }
-                    }
-                    2 -> {
-                        HintNote(tr("Аудиокнига в облаке: файлы и место прослушивания будут на всех твоих устройствах. Занимает {0}.", cloudSize(inCloud?.size ?: 0L)), AppIcons.Check)
-                        DeleteRow(tr("Убрать из облака")) {
-                            scope.launch { app.audioCloud.drop(book.id).onFailure { toast(it.message ?: tr("Не получилось")) } }
-                        }
-                    }
-                    3 -> {
-                        HintNote(tr("Аудиокниги в облаке — с тарифом «Облако+» и выше: файлы и место прослушивания будут на всех твоих устройствах"), AppIcons.Lock)
-                        AppButton(tr("Выбрать тариф"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Sheet) {
-                            AudioNav.player = false
-                            SettingsNav.account = true
-                        }
-                    }
-                    else -> {
-                        val size = remember(book.id) { book.tracks.sumOf { t -> runCatching { context.contentResolver.openAssetFileDescriptor(android.net.Uri.parse(t.uri), "r")?.use { it.length } ?: 0L }.getOrDefault(0L) } }
-                        HintNote(tr("Файлы займут место в облаке ({0} из свободных {1}). Место прослушивания будет общим на всех устройствах.", cloudSize(size), cloudSize((account.limit - account.used).coerceAtLeast(0))), AppIcons.Cloud)
-                        AppButton(tr("Сохранить в облако"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Sync) {
-                            if (account.used + size > account.limit) {
-                                toast(tr("Не хватает места в облаке"))
-                                return@AppButton
-                            }
-                            app.appScope.launch {
-                                app.audioCloud.upload(book).onFailure { e ->
-                                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { toast(e.message ?: tr("Не получилось")) }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AudioCloudList(onOpen: (Audiobook?) -> Unit, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val app = context.applicationContext as App
-    val remote by app.audioCloud.remote.collectAsStateWithLifecycle()
-    val books by app.audiobooks.books.collectAsStateWithLifecycle()
-    val busy by app.audioCloud.busy.collectAsStateWithLifecycle()
-    val missing = remember(remote, books) { app.audioCloud.missing() }
-    AppSheet(onDismiss = onDismiss, title = tr("Из облака")) {
-        val closeSheet = sheetClose(onDismiss)
-        if (missing.isEmpty()) HintNote(tr("Все аудиокниги из облака уже на этом телефоне"), AppIcons.Check)
-        missing.forEachIndexed { i, r ->
-            val shape = appCorner(16)
-            val p = busy[r.id]
-            Row(
-                Modifier.fillMaxWidth().riseIn(r.id, i).liveClick(shape, sound = FeedbackSound.Download, pressedScale = 0.98f, enabled = p == null) {
-                    app.appScope.launch {
-                        val res = app.audioCloud.download(r)
-                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                            res.onSuccess { closeSheet(); onOpen(it) }.onFailure { android.widget.Toast.makeText(context, it.message ?: tr("Не получилось"), android.widget.Toast.LENGTH_LONG).show() }
-                        }
-                    }
-                }.fieldSurface(shape).padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SettingIcon(AppIcons.Headphones)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(r.title, color = AppColors.Text, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(listOf(r.author, cloudSize(r.size), audioTime(r.tracks.sumOf { it.ms })).filter { it.isNotBlank() }.joinToString(" · "), color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Unfold(p != null) {
-                        Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(5.dp).clip(CircleShape).background(AppColors.Line)) {
-                            val f by animateFloatAsState(p ?: 0f, Motion.tween(400), label = "audio-down")
-                            Box(Modifier.fillMaxWidth(f.coerceIn(0.02f, 1f)).fillMaxHeight().background(AppColors.Accent))
-                        }
-                    }
-                }
-                AnimatedContent(p != null, transitionSpec = { fadeIn(Motion.tween(180)) togetherWith fadeOut(Motion.tween(120)) }, label = "audio-dl") { b ->
-                    if (b) KitSpinner(Modifier.size(18.dp)) else Icon(AppIcons.Download, tr("Скачать"), tint = AppColors.Accent, modifier = Modifier.size(19.dp))
-                }
-            }
-        }
-    }
-}

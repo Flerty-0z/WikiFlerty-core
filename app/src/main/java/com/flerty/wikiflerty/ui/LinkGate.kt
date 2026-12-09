@@ -46,3 +46,17 @@ fun GateRow(up: Boolean, content: @Composable () -> Unit) {
         exit = shrinkHorizontally(Motion.tween(400, easing = FastOutSlowInEasing)) + fadeOut(Motion.tween(280)),
     ) { Row(verticalAlignment = Alignment.CenterVertically) { content() } }
 }
+
+fun smoothSpacedBy(space: androidx.compose.ui.unit.Dp): androidx.compose.foundation.layout.Arrangement.Vertical =
+    object : androidx.compose.foundation.layout.Arrangement.Vertical {
+        override val spacing = space
+        override fun androidx.compose.ui.unit.Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+            val gap = space.roundToPx()
+            var y = 0
+            sizes.forEachIndexed { i, size ->
+                if (i > 0) y += minOf(gap, size)
+                outPositions[i] = y
+                y += size
+            }
+        }
+    }

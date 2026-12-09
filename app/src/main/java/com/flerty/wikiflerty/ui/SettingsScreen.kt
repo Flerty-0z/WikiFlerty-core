@@ -140,7 +140,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, onAbout: (() -> Unit)? = null)
                 .fillMaxSize()
                 .revealScroll(keep = keep)
                 .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = smoothSpacedBy(12.dp),
         ) {
             if (current == null) {
                 SettingsHome(onAbout) { page = it }
@@ -186,7 +186,7 @@ private fun SettingsHome(onAbout: (() -> Unit)?, onOpen: (SettingsPage) -> Unit)
     SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = tr("Поиск по настройкам и функциям"))
     androidx.compose.animation.AnimatedContent(q.isEmpty(), transitionSpec = { fadeIn(Motion.fade(200)).togetherWith(fadeOut(Motion.fade(140))) }, label = "settings-search") { idle ->
         if (idle) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = smoothSpacedBy(12.dp)) {
                 NewsShowcase { SettingsNav.news = true }
                 ServerGate { CommunityShowcase { SettingsNav.community = true } }
                 Column(Modifier.fillMaxWidth().scrollReveal().fieldSurface(appCorner(20))) {
@@ -209,7 +209,7 @@ private fun SettingsHome(onAbout: (() -> Unit)?, onOpen: (SettingsPage) -> Unit)
             val pages = rows.filter { row -> (row !== accountRow || server) && (row.second.first + " " + row.second.second).lowercase().contains(q) }
             val found = GuideGroups.flatMap { g -> g.entries.map { g to it } }.filter { (_, e) -> (e.title + " " + e.how + " " + e.keys).lowercase().contains(q) }
             var limit by remember(q) { mutableStateOf(8) }
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = smoothSpacedBy(12.dp)) {
                 if (pages.isNotEmpty()) {
                     Column(Modifier.fillMaxWidth().fieldSurface(appCorner(20))) {
                         pages.forEachIndexed { i, (icon, text, action) ->
@@ -442,7 +442,7 @@ private fun CustomizationContent(header: @Composable () -> Unit) {
         Modifier.fillMaxSize(),
         state = listState,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = smoothSpacedBy(12.dp),
     ) {
     revealItem(key = "header") { header() }
     if (EInk.on) revealItem(key = "ink-note") { HintNote(tr("Включён режим E-Ink — оформление упрощено"), AppIcons.Ereader) }
@@ -746,7 +746,7 @@ private fun StylePreview() {
             .background(AppColors.Background)
             .border(1.dp, AppColors.PanelBorder, appCorner(20))
             .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = smoothSpacedBy(12.dp),
     ) {
         Text(tr("Предпросмотр"), color = AppColors.Muted, fontSize = 12.sp)
         Row(
@@ -1024,7 +1024,7 @@ private fun LanguageSheet(onDismiss: () -> Unit) {
     }
     AppSheet(onDismiss = onDismiss, title = tr("Язык")) {
         val close = sheetClose(onDismiss)
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = smoothSpacedBy(12.dp)) {
             val shape = appCorner(18)
             Row(
                 Modifier

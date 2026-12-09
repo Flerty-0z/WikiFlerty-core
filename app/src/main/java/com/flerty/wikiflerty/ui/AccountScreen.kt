@@ -947,7 +947,6 @@ private fun PlanCompare(state: Account.State, chosen: String, year: Boolean, gif
         Triple(AppIcons.Cloud, tr("Место"), space(current) to space(picked)),
         Triple(AppIcons.People, tr("Свои клубы"), (if (current == "free") "2" else "∞") to (if (picked == "free") "2" else "∞")),
         Triple(AppIcons.Calendar, tr("Копии данных"), copies(current) to copies(picked)),
-        Triple(AppIcons.Headphones, tr("Аудио в облаке"), paid(current) to paid(picked)),
         Triple(AppIcons.HeartFilled, tr("Значок"), paid(current) to paid(picked)),
         Triple(AppIcons.Person, tr("Читателей"), (if (current == "family") "4" else "1") to (if (picked == "family") "4" else "1")),
         Triple(AppIcons.Book, tr("Всё для чтения"), "✓" to "✓"),
