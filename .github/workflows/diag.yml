@@ -47,6 +47,7 @@ jobs:
             echo "== watch"; systemctl is-active wikiflerty-watch.timer; systemctl list-timers wikiflerty-watch.timer --no-pager | head -3; journalctl -t wikiflerty-watch --since "-1d" --no-pager | tail -5
             echo "== mem"; free -m
             echo "== disk"; df -h / /opt 2>/dev/null
+            echo "== upkeep"; systemctl is-active certbot.timer; systemctl list-timers certbot.timer --no-pager | head -2; openssl x509 -in /opt/wikiflerty/le.crt -noout -enddate 2>/dev/null; dpkg -l unattended-upgrades 2>/dev/null | tail -1 | cut -c1-60; cat /etc/apt/apt.conf.d/20auto-upgrades 2>/dev/null; journalctl --disk-usage; du -sh /opt/wikiflerty /var/log 2>/dev/null; free -m | head -2; uptime; cat /etc/os-release | grep PRETTY
             echo "== service"; systemctl show wikiflerty -p NRestarts -p ActiveEnterTimestamp -p ExecMainStartTimestamp -p MemoryCurrent -p TasksCurrent
             echo "== starts 10d"; journalctl -u wikiflerty --since "-10d" --no-pager -o short-iso | grep -E "listening|panic|fatal|Started|Stopped|killed|oom" | tail -80
             echo "== oom"; dmesg -T 2>/dev/null | grep -iE "oom|killed process|out of memory" | tail -20
