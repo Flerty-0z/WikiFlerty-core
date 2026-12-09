@@ -1,0 +1,94 @@
+{
+ "title": "Гироскоп",
+ "note": "Проверка",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Капитанская дочка",
+   "region": [
+    0,
+    0.2,
+    1,
+    0.6
+   ],
+   "timeout": 6000,
+   "after": 3000,
+   "mark": "card"
+  },
+  {
+   "do": "swipe",
+   "x": 0.3,
+   "y": 0.22,
+   "x2": 0.75,
+   "y2": 0.24,
+   "ms": 500,
+   "after": 200,
+   "mark": "spin1"
+  },
+  {
+   "do": "pause",
+   "ms": 2500,
+   "mark": "spin_back"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.15,
+   "x2": 0.52,
+   "y2": 0.32,
+   "ms": 450,
+   "after": 200,
+   "mark": "spin2"
+  },
+  {
+   "do": "pause",
+   "ms": 2500,
+   "mark": "spin_back2"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 5000,
+   "after": 2500,
+   "mark": "view"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.45,
+   "ms": 700,
+   "after": 1800,
+   "mark": "view2"
+  },
+  {
+   "do": "pause",
+   "ms": 1500,
+   "mark": "end"
+  }
+ ]
+}

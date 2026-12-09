@@ -9,6 +9,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -526,21 +527,23 @@ fun BookSheet(
                 }
             }
         }
-        Row(Modifier.zIndex(if (rateRun.value < 1f) 2f else 0f), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.fillMaxWidth().zIndex(if (rateRun.value < 1f) 2f else 0f)) {
             val halo = aura?.firstOrNull()
-            Book3D(
-                84.dp,
-                126.dp,
-                Modifier.then(if (halo != null) Modifier.shadow(20.dp, appCorner(8), clip = false, ambientColor = halo, spotColor = halo) else Modifier),
-                spine = halo ?: AppColors.Accent,
-            ) {
-                SmallCover(coverFile, Modifier.matchParentSize(), title = book.title, author = book.author)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(book.title, color = AppColors.Text, fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                if (book.author.isNotBlank()) Text(book.author, color = AppColors.Muted, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                SpinBook(coverFile, book.title, book.author, halo ?: AppColors.Accent, halo = halo)
+                Text(book.title, color = AppColors.Text, fontSize = 21.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 12.dp))
+                if (book.author.isNotBlank()) {
+                    Box(
+                        Modifier
+                            .padding(vertical = 10.dp)
+                            .fillMaxWidth(0.62f)
+                            .height(1.dp)
+                            .background(Brush.horizontalGradient(listOf(Color.Transparent, AppColors.Accent.copy(alpha = 0.85f), Color.Transparent))),
+                    )
+                    Text(book.author, color = AppColors.Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
                 book.rating?.takeIf { it > 0f }?.let { r ->
-                    Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         val starsAt = remember { arrayOf(androidx.compose.ui.geometry.Offset.Zero) }
                         StarRating(
                             r,
@@ -572,7 +575,7 @@ fun BookSheet(
                     }
                 }
             }
-            Box(Modifier.align(Alignment.Top)) { RoundButton(AppIcons.Close, tr("Закрыть"), AppColors.Muted, FeedbackSound.Close, close) }
+            Box(Modifier.align(Alignment.TopEnd)) { RoundButton(AppIcons.Close, tr("Закрыть"), AppColors.Muted, FeedbackSound.Close, close) }
         }
 
         BookActionPanel(
@@ -1087,6 +1090,14 @@ fun LibraryViewSheet(
                 }
             }
         }
+        if (series > 0 || tags > 0) {
+            TabbedFrame(tr("Свои полки"), icon = AppIcons.Shelf) {
+                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (series > 0) OwnShelfTile(tr("Серии"), AppIcons.Series, series, seriesName, seriesBooks, Modifier.weight(1f), onSeries)
+                    if (tags > 0) OwnShelfTile(tr("Теги"), AppIcons.Hash, tags, tagName?.let { "#$it" }, tagBooks, Modifier.weight(1f), onTags)
+                }
+            }
+        }
         TabbedFrame(tr("Вид"), icon = AppIcons.Grid) {
             Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1141,14 +1152,6 @@ fun LibraryViewSheet(
                 }
             }
         }
-        if (series > 0 || tags > 0) {
-            TabbedFrame(tr("Свои полки"), icon = AppIcons.Shelf) {
-                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (series > 0) OwnShelfTile(tr("Серии"), AppIcons.Series, series, seriesName, seriesBooks, Modifier.weight(1f), onSeries)
-                    if (tags > 0) OwnShelfTile(tr("Теги"), AppIcons.Hash, tags, tagName?.let { "#$it" }, tagBooks, Modifier.weight(1f), onTags)
-                }
-            }
-        }
         SettingsNavRow(AppIcons.Copy, tr("Дубликаты"), if (dups > 0) tr("Повторов: {0} — можно объединить", dups) else tr("Повторов не нашлось")) {
             onDuplicates()
             close()
@@ -1159,20 +1162,38 @@ fun LibraryViewSheet(
 @Composable
 private fun OwnShelfTile(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, count: Int, name: String?, covers: List<String>, modifier: Modifier, onClick: () -> Unit) {
     val shape = appCorner(16)
-    Column(
+    Box(
         modifier
             .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.97f, onClick = onClick)
-            .fieldSurface(shape)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .fieldSurface(shape),
     ) {
-        CoverFan(covers)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-            Text(title, color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
-            CountBadge(count, AppColors.Muted, AppColors.Line, minSize = 22.dp)
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CoverFan(covers)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+                Text(title, color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+            }
+            Text(name ?: " ", color = AppColors.Faint, fontSize = 12.5.sp, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
-        Text(name ?: " ", color = AppColors.Faint, fontSize = 12.5.sp, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        val pop = remember { androidx.compose.animation.core.Animatable(0f) }
+        LaunchedEffect(Unit) {
+            kotlinx.coroutines.delay(260)
+            pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 380f))
+        }
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .padding(8.dp)
+                .graphicsLayer { scaleX = pop.value; scaleY = pop.value; alpha = pop.value.coerceIn(0f, 1f) }
+                .defaultMinSize(minWidth = 18.dp)
+                .height(18.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(AppColors.Accent)
+                .padding(horizontal = 5.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(count.toString(), color = AppColors.OnAccent, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, lineHeight = 11.sp)
+        }
     }
 }
 

@@ -154,7 +154,7 @@ fun OnboardingHost(libraryEmpty: Boolean, onAddBook: () -> Unit, onTarget: (News
             !Tips.tourDone(context) && libraryEmpty && seen < 0 -> tour = true
             Tips.seenRelease(context) < NewsRelease -> news = WhatsNewItems
         }
-        if (!libraryEmpty) Tips.markTour(context)
+        if (!libraryEmpty && !tour) Tips.markTour(context)
         Tips.markVersion(context, code)
         Tips.markRelease(context, NewsRelease)
         if (!EInk.on && !EInk.asked && EInk.likelyDevice()) inkAsk = true
