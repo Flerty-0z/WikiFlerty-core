@@ -1505,6 +1505,7 @@ internal fun shareBookFile(context: android.content.Context, app: App, book: Boo
                 "odt" -> "application/vnd.oasis.opendocument.text"
                 "rtf" -> "application/rtf"
                 "html", "htm" -> "text/html"
+                "mht", "mhtml" -> "multipart/related"
                 "md" -> "text/markdown"
                 "cbz" -> "application/vnd.comicbook+zip"
                 "cbr" -> "application/vnd.comicbook-rar"

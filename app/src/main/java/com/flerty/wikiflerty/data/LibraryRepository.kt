@@ -72,7 +72,7 @@ class LibraryRepository(
                     source.copyTo(file, overwrite = true)
                     source.delete()
                 }
-                BookConverter.Kind.Fb2, BookConverter.Kind.Fb2Zip, BookConverter.Kind.Txt, BookConverter.Kind.Html, BookConverter.Kind.Md,
+                BookConverter.Kind.Fb2, BookConverter.Kind.Fb2Zip, BookConverter.Kind.Txt, BookConverter.Kind.Html, BookConverter.Kind.Mht, BookConverter.Kind.Md,
                 BookConverter.Kind.Docx, BookConverter.Kind.Odt, BookConverter.Kind.Rtf, BookConverter.Kind.Mobi, BookConverter.Kind.Cbz, BookConverter.Kind.Cbr -> {
                     val name = shownName?.substringBeforeLast('.')?.removeSuffix(".fb2")?.replace('_', ' ')?.trim()?.takeIf { it.isNotBlank() } ?: tr("Без названия")
                     if (kind != BookConverter.Kind.Cbz && kind != BookConverter.Kind.Cbr) {

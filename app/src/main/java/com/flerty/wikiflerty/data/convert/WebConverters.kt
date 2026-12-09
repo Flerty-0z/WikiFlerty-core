@@ -29,16 +29,19 @@ object HtmlConverter {
         return (og ?: h1 ?: t)?.replace(Regex("(?i)\\s*[-—|–]\\s*(читать|скачать|онлайн|бесплатно|read online).*$"), "")?.trim()?.takeIf { it.isNotBlank() }
     }
 
-    fun read(file: File, fallbackTitle: String, page: Boolean): RichDoc {
-        val html = decode(file.readBytes())
+    fun read(file: File, fallbackTitle: String, page: Boolean): RichDoc = build(decode(file.readBytes()), fallbackTitle, page, "") { null }
+
+    fun build(source: String, fallbackTitle: String, page: Boolean, extraCss: String, resource: (String) -> ByteArray?): RichDoc {
+        val html = source.replace(Regex("(?i)<!\\[(?:if\\b[^\\]]*|endif)]>"), "")
         val doc = RichDoc(titleOf(html) ?: fallbackTitle)
         Regex("(?is)<meta[^>]+name=[\"']author[\"'][^>]*content=[\"']([^\"']+)").find(html)?.groupValues?.get(1)?.let { doc.authors = listOf(clean(it)) }
         Regex("(?is)<html[^>]*\\blang=[\"']([a-zA-Z-]+)").find(html)?.groupValues?.get(1)?.let { doc.language = it }
-        val styles = Regex("(?is)<style\\b[^>]*>(.*?)</style>").findAll(html).joinToString("\n") { it.groupValues[1] }
+        val styles = extraCss + "\n" + Regex("(?is)<style\\b[^>]*>(.*?)</style>").findAll(html).joinToString("\n") { it.groupValues[1] }
+        val added = HashMap<String, String?>()
         HtmlBlocks.parse(html, doc, HtmlBlocks.css(styles)) { src, _ ->
             if (src.startsWith("data:image", ignoreCase = true) && src.contains(";base64,")) {
                 runCatching { base64(src.substringAfter(";base64,")) }.getOrNull()?.let { doc.addImage(it) }
-            } else null
+            } else added.getOrPut(src) { resource(src)?.let { doc.addImage(it) } }
         }
         if (page) trimPage(doc)
         return doc

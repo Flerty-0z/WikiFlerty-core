@@ -5,13 +5,13 @@ import java.util.zip.ZipFile
 
 object BookConverter {
     enum class Kind(val label: String) {
-        Epub("EPUB"), Fb2("FB2"), Fb2Zip("FB2"), Txt("текстовый файл"), Html("HTML"), Md("Markdown"),
+        Epub("EPUB"), Fb2("FB2"), Fb2Zip("FB2"), Txt("текстовый файл"), Html("HTML"), Mht("MHT"), Md("Markdown"),
         Docx("DOCX"), Odt("ODT"), Rtf("RTF"), Mobi("MOBI/AZW3"), Cbz("CBZ"), Cbr("CBR"), Pdf("PDF"), Unknown("файл")
     }
 
     class Unwrapped(val name: String?, val fbd: ByteArray?)
 
-    private val bookExt = setOf("epub", "fb2", "mobi", "azw3", "azw", "prc", "pdf", "docx", "odt", "rtf", "txt", "html", "htm", "md", "cbz", "cbr", "zip")
+    private val bookExt = setOf("epub", "fb2", "mobi", "azw3", "azw", "prc", "pdf", "docx", "odt", "rtf", "txt", "html", "htm", "mht", "mhtml", "md", "cbz", "cbr", "zip")
     private val sideExt = setOf("fbd", "nfo", "url", "sfv", "md5", "diz")
 
     private fun extOf(name: String) = name.substringAfterLast('/').substringAfterLast('.', "").lowercase()
@@ -92,6 +92,7 @@ object BookConverter {
         val sample = String(head, 0, read, Charsets.ISO_8859_1)
         if (sample.trimStart('﻿', 'ï', '»', '¿', ' ', '\n', '\r', '\t').startsWith("{\\rtf")) return Kind.Rtf
         if (sample.contains("<FictionBook")) return Kind.Fb2
+        if (MhtConverter.looksLikeMht(sample, ext)) return Kind.Mht
         if (HtmlText.looksLikeHtml(sample) || HtmlText.looksLikeHtml(String(head, 0, read, Charsets.UTF_8))) return Kind.Html
         val binary = (0 until read).count { i -> val b = head[i].toInt() and 0xFF; b == 0 || (b < 0x09) || (b in 0x0E..0x1A) }
         val utf16 = read >= 2 && ((head[0] == 0xFF.toByte() && head[1] == 0xFE.toByte()) || (head[0] == 0xFE.toByte() && head[1] == 0xFF.toByte()))
@@ -132,6 +133,7 @@ object BookConverter {
                 if (page && doc.blocks.sumOf { b -> (b as? Block.Para)?.runs?.plain?.length ?: 0 } < 3000) throw NotABookException()
                 finish(apply(doc, hint), target, identifier)
             }
+            Kind.Mht -> finish(apply(MhtConverter.read(source, fallbackTitle), hint), target, identifier)
             Kind.Md -> finish(apply(MarkdownConverter.read(source, fallbackTitle), hint), target, identifier)
             Kind.Docx -> finish(apply(DocxConverter.read(source, fallbackTitle), hint), target, identifier)
             Kind.Odt -> finish(apply(OdtConverter.read(source, fallbackTitle), hint), target, identifier)

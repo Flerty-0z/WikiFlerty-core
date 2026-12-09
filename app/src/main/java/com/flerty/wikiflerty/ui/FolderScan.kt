@@ -45,7 +45,7 @@ import kotlinx.coroutines.withContext
 data class FoundBook(val uri: Uri, val name: String, val folder: String, val size: Long, val known: Boolean)
 
 object BookScanner {
-    private val extensions = listOf(".epub", ".fb2", ".fb2.zip", ".txt", ".pdf", ".mobi", ".azw3", ".azw", ".prc", ".docx", ".odt", ".rtf", ".html", ".htm", ".md", ".cbz", ".cbr")
+    private val extensions = listOf(".epub", ".fb2", ".fb2.zip", ".txt", ".pdf", ".mobi", ".azw3", ".azw", ".prc", ".docx", ".odt", ".rtf", ".html", ".htm", ".mht", ".mhtml", ".md", ".cbz", ".cbr")
     private const val MIN_TXT = 10 * 1024L
     private const val MAX_DEPTH = 8
 
@@ -247,7 +247,7 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
 
 object ScanKinds {
     val books = setOf("EPUB", "FB2", "MOBI", "AZW3", "TXT", "CBZ", "CBR", "HTML", "MD")
-    val docs = setOf("PDF", "DOCX", "RTF", "ODT")
+    val docs = setOf("PDF", "DOCX", "RTF", "ODT", "MHT")
     val presets = listOf("books", "all")
 
     fun of(preset: String): Set<String> = when (preset) {
@@ -339,6 +339,7 @@ private fun formatLabel(name: String): String {
         lower.endsWith(".odt") -> "ODT"
         lower.endsWith(".rtf") -> "RTF"
         lower.endsWith(".html") || lower.endsWith(".htm") -> "HTML"
+        lower.endsWith(".mht") || lower.endsWith(".mhtml") -> "MHT"
         lower.endsWith(".md") -> "MD"
         lower.endsWith(".cbz") -> "CBZ"
         lower.endsWith(".cbr") -> "CBR"

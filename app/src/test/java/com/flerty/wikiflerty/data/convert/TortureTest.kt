@@ -119,4 +119,30 @@ class TortureTest {
             (1..3000).joinToString("") { "<section><title><p>Глава $it</p></title><p>Короткий текст главы $it.</p></section>" } + "</body></FictionBook>"
         run(File(dir, "many.fb2").apply { writeText(text) }, "many.fb2")
     }
+
+    @Test
+    fun wordMht() {
+        val png = java.util.Base64.getMimeEncoder().encodeToString(byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0, -112, 119, 83, -34, 0, 0, 0, 12, 73, 68, 65, 84, 120, -100, 99, -8, -49, -64, 0, 0, 3, 1, 1, 0, -55, -2, -110, -17, 0, 0, 0, 0, 73, 69, 78, 68, -82, 66, 96, -126))
+        val body = (1..3000).joinToString("") { if (it % 300 == 1) "<h1>Глава ${it / 300 + 1}</h1>" else "<p class=MsoNormal>Абзац $it, довольно длинный, чтобы было что читать.<o:p></o:p></p>" } + "<![if !vml]><img src=\"doc.files/image001.png\"><![endif]>"
+        val html = "<html><head><meta charset=windows-1251><title>Книга из Word</title></head><body>$body</body></html>".toByteArray(charset("windows-1251"))
+        val qp = StringBuilder()
+        var col = 0
+        html.forEach { b ->
+            val v = b.toInt() and 0xFF
+            val piece = if (v in 33..126 && v != 61) v.toChar().toString() else "=%02X".format(v)
+            if (col + piece.length > 75) { qp.append("=\r\n"); col = 0 }
+            qp.append(piece)
+            col += piece.length
+        }
+        val mht = "MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary=\"----=_NextPart_01\"\r\n\r\nThis document is a Single File Web Page.\r\n\r\n------=_NextPart_01\r\nContent-Location: file:///C:/doc.htm\r\nContent-Transfer-Encoding: quoted-printable\r\nContent-Type: text/html; charset=\"windows-1251\"\r\n\r\n$qp\r\n\r\n------=_NextPart_01\r\nContent-Location: file:///C:/doc.files/image001.png\r\nContent-Transfer-Encoding: base64\r\nContent-Type: image/png\r\n\r\n$png\r\n\r\n------=_NextPart_01--\r\n"
+        val f = File(dir, "doc.mht").apply { writeBytes(mht.toByteArray(Charsets.ISO_8859_1)) }
+        assertTrue(BookConverter.detect(f, "doc.mht") == BookConverter.Kind.Mht)
+        val out = run(f, "doc.mht")
+        ZipFile(out).use { zip ->
+            val names = zip.entries().asSequence().map { it.name }.toList()
+            assertTrue("mht: image", names.any { it.endsWith(".png") })
+            val text = zip.entries().asSequence().filter { it.name.endsWith(".xhtml") }.joinToString("") { zip.getInputStream(it).readBytes().toString(Charsets.UTF_8) }
+            assertTrue("mht: text", text.contains("Абзац 2, довольно длинный") && !text.contains("[if"))
+        }
+    }
 }
