@@ -34,7 +34,7 @@ object Links {
         this.app = app
         cm = app.getSystemService(ConnectivityManager::class.java)
         _internet.value = network()
-        _server.value = _internet.value && app.account.available
+        _server.value = app.account.available
         runCatching {
             cm?.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) = changed()

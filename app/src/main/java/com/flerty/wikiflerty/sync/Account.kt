@@ -230,7 +230,6 @@ class Account(private val app: App) {
     }
 
     private fun markDown() {
-        android.util.Log.i("WFLinks", "markDown", Throwable())
         downCount = (downCount + 1).coerceAtMost(6)
         downUntil = System.currentTimeMillis() + minOf(60_000L, 10_000L shl (downCount - 1))
         _reachable.value = false
