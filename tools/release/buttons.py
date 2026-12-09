@@ -6,7 +6,7 @@ import urllib.parse
 import urllib.request
 
 target, message_id, version = sys.argv[1], sys.argv[2], sys.argv[3]
-repo = os.environ.get("REPO", "Flerty-0z/WikiFlerty")
+repo = "Flerty-0z/WikiFlerty"
 api = f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/"
 
 

@@ -10,7 +10,7 @@ import uuid
 
 chat_file, version, notes_file = sys.argv[1], sys.argv[2], sys.argv[3]
 apk_dir = sys.argv[4] if len(sys.argv) > 4 else ""
-repo = os.environ.get("REPO", "Flerty-0z/WikiFlerty")
+repo = "Flerty-0z/WikiFlerty"
 token = os.environ["TELEGRAM_BOT_TOKEN"]
 api = f"https://api.telegram.org/bot{token}/"
 

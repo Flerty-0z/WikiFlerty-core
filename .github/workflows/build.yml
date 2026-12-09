@@ -3,6 +3,12 @@ name: Build APK
 on:
   push:
     branches: [main]
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - "gradlew"
   workflow_dispatch:
     inputs:
       public:
@@ -141,19 +147,22 @@ jobs:
         if: ${{ !inputs.store }}
         env:
           GH_TOKEN: ${{ github.token }}
+          PUB_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
           PUBLIC: ${{ inputs.public }}
         run: |
           if [ -n "$PUBLIC" ]; then
             N="$PUBLIC"
-            if gh release view "v0.1.$N" >/dev/null 2>&1; then
-              gh release delete "v0.1.$N" --cleanup-tag -y
+            export GH_TOKEN="$PUB_TOKEN"
+            P=Flerty-0z/WikiFlerty
+            if gh release view "v0.1.$N" --repo "$P" >/dev/null 2>&1; then
+              gh release delete "v0.1.$N" --cleanup-tag -y --repo "$P"
               sleep 3
             fi
             gh release create "v0.1.$N" "out/WikiFlerty-0.1.$N-x64.apk" "out/WikiFlerty-0.1.$N-x32.apk" \
+              --repo "$P" \
               --title "WikiFlerty 0.1.$N" \
               --notes "" \
-              --latest \
-              --target "${{ github.sha }}"
+              --latest
           else
             N="${{ github.run_number }}"
             gh release create "v0.1.$N" "out/WikiFlerty-0.1.$N-x64.apk" "out/WikiFlerty-0.1.$N-x32.apk" \

@@ -14,7 +14,7 @@ apk_dir = sys.argv[3]
 token = os.environ["TELEGRAM_BOT_TOKEN"]
 api = f"https://api.telegram.org/bot{token}/"
 here = os.path.dirname(os.path.abspath(__file__))
-repo = os.environ.get("REPO", "Flerty-0z/WikiFlerty")
+repo = "Flerty-0z/WikiFlerty"
 release = f"https://github.com/{repo}/releases/tag/v{version}"
 
 

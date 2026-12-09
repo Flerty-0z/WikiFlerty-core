@@ -226,7 +226,7 @@ func kickNotify() {
 		kick.Lock()
 		kick.armed = false
 		kick.Unlock()
-		req, _ := http.NewRequest("POST", "https://api.github.com/repos/Flerty-0z/WikiFlerty/actions/workflows/notify.yml/dispatches", strings.NewReader(`{"ref":"main"}`))
+		req, _ := http.NewRequest("POST", "https://api.github.com/repos/Flerty-0z/WikiFlerty-core/actions/workflows/notify.yml/dispatches", strings.NewReader(`{"ref":"main"}`))
 		req.Header.Set("Authorization", "Bearer "+token)
 		req.Header.Set("Accept", "application/vnd.github+json")
 		req.Header.Set("Content-Type", "application/json")
