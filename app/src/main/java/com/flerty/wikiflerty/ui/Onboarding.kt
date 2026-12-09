@@ -116,21 +116,18 @@ enum class NewsTarget { None, Stats, Custom, Library, LibraryView, Guide, Ai, Co
 
 class NewsItem(val group: String, val icon: ImageVector, val title: String, val text: String, val target: NewsTarget = NewsTarget.None, val query: String = "")
 
-const val NewsRelease = 889
+const val NewsRelease = 935
 
 val WhatsNewItems = listOf(
-    NewsItem(tr("Аккаунт"), AppIcons.Person, tr("«Аккаунт» в нижней панели"), tr("Вместо «Итогов»: облачная полка, итоги и достижения в одном месте"), NewsTarget.Stats),
-    NewsItem(tr("Аккаунт"), AppIcons.Pencil, tr("Отображаемое имя"), tr("В чате, клубах и отзывах видно имя, вход по логину — по вашим просьбам")),
-    NewsItem(tr("Аккаунт"), AppIcons.Chart, tr("Статусы"), tr("Каждый статус — веер обложек, нажатие открывает книги"), NewsTarget.Stats),
-    NewsItem(tr("Аккаунт"), AppIcons.Eye, tr("«Как меня видят»"), tr("Все окна итогов в профиле, любое можно скрыть")),
-    NewsItem(tr("Сообщество"), AppIcons.Chat, tr("Новая «Площадь»"), tr("Цель месяца, кто в сети, комнаты плитками"), NewsTarget.Community),
-    NewsItem(tr("Библиотека"), AppIcons.Shelf, tr("Новые живые предметы"), tr("По 4 новых в каждом шаблоне, со звуками, радуются твоему чтению"), NewsTarget.LibraryView),
-    NewsItem(tr("Библиотека"), AppIcons.Series, tr("Свои полки"), tr("Серии и теги теперь в «Вид и сортировка»"), NewsTarget.LibraryView),
-    NewsItem(tr("Библиотека"), AppIcons.Star, tr("Избранные впереди"), tr("В сетке и списке избранные первыми, прочитанные в конце")),
-    NewsItem(tr("Чтение"), AppIcons.Headphones, tr("Новый плеер аудиокниг"), tr("Книга как полка из корешков глав, скорость, сон и главы рядом")),
-    NewsItem(tr("Чтение"), AppIcons.Margins, tr("Поля сверху и снизу"), tr("Плюс яркость свайпом слева и листание физическими кнопками")),
-    NewsItem(tr("Оформление"), AppIcons.Sparkle, tr("Праздничные эффекты"), tr("Цель дня, серия дней, медаль и другие моменты со своим звуком")),
-    NewsItem(tr("Исправления"), AppIcons.Check, tr("Фикс багов"), tr("Исправлены ошибки в разных разделах приложения")),
+    NewsItem(tr("Библиотека"), AppIcons.Book, tr("Книга-гироскоп"), tr("В «О книге» обложка стала объёмной, её можно крутить пальцем")),
+    NewsItem(tr("Библиотека"), AppIcons.Series, tr("Свои полки"), tr("Между «Сортировкой» и «Видом», обложки веером, счётчик на уголке"), NewsTarget.LibraryView),
+    NewsItem(tr("Библиотека"), AppIcons.Search, tr("Поиск в длинных списках"), tr("Оглавление, закладки, заметки, теги, серии и выбор книг")),
+    NewsItem(tr("Библиотека"), AppIcons.Folder, tr("Формат MHT"), tr("MHT и MHTML открываются как обычные книги — по вашим просьбам")),
+    NewsItem(tr("Аккаунт"), AppIcons.Trophy, tr("Итоги года"), tr("Книги года, дни чтения, пьедестал месяцев и книга года"), NewsTarget.Stats),
+    NewsItem(tr("Сообщество"), AppIcons.Send, tr("Сообщения без связи"), tr("Отправятся сами, когда вернётся интернет"), NewsTarget.Community),
+    NewsItem(tr("Чтение"), AppIcons.Book, tr("Большие книги"), tr("Снова открываются быстро, даже с огромными главами")),
+    NewsItem(tr("Чтение"), AppIcons.Bookmark, tr("Закладки"), tr("Новые теперь сверху")),
+    NewsItem(tr("Исправления"), AppIcons.Check, tr("Фикс багов"), tr("Выделение текста, нижние плашки в читалке и другие исправления")),
 )
 
 @Composable

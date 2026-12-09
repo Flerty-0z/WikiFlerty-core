@@ -3152,5 +3152,19 @@
 "Нет интернета. Данные сохранятся и отправятся, когда связь появится": "No internet. Your data will be kept and sent once you are back online",
 "Сервер сейчас не отвечает. Попробуй чуть позже — данные не потеряются": "The server is not responding right now. Try again a bit later — nothing will be lost",
 "отправится позже": "will be sent later",
-"Книги в облаке останутся, но загружать новые сверх {0} не получится. Когда срок закончится, тариф можно будет оформить снова": "Books in the cloud will stay, but you won’t be able to upload new ones beyond {0}. Once the term ends, you can get a plan again"
+"Книги в облаке останутся, но загружать новые сверх {0} не получится. Когда срок закончится, тариф можно будет оформить снова": "Books in the cloud will stay, but you won’t be able to upload new ones beyond {0}. Once the term ends, you can get a plan again",
+"MHT и MHTML открываются как обычные книги — по вашим просьбам": "MHT and MHTML open like regular books — as you asked",
+"Большие книги": "Big books",
+"В «О книге» обложка стала объёмной, её можно крутить пальцем": "In “About book” the cover is now a 3D book you can spin with a finger",
+"Выделение текста, нижние плашки в читалке и другие исправления": "Text selection, reader bottom bars and other fixes",
+"Книга-гироскоп": "Gyroscope book",
+"Книги года, дни чтения, пьедестал месяцев и книга года": "Books of the year, reading days, top months and book of the year",
+"Между «Сортировкой» и «Видом», обложки веером, счётчик на уголке": "Between “Sort” and “View”, covers in a fan, count on the corner",
+"Новые теперь сверху": "Newest now on top",
+"Оглавление, закладки, заметки, теги, серии и выбор книг": "Contents, bookmarks, notes, tags, series and book picker",
+"Отправятся сами, когда вернётся интернет": "They send themselves once you’re back online",
+"Поиск в длинных списках": "Search in long lists",
+"Снова открываются быстро, даже с огромными главами": "Open fast again, even with huge chapters",
+"Сообщения без связи": "Offline messages",
+"Формат MHT": "MHT format"
 }
