@@ -347,8 +347,13 @@ private fun SignedIn(account: Account, state: Account.State) {
             }
         }
         if (state.trial) HintNote(tr("Пробные 7 дней «Облако+»: 5 ГБ для книг. Потом останется 50 МБ — книги в облаке не удалятся, просто новые загрузки встанут на паузу."), AppIcons.Heart)
-        if (state.payOn || state.shopOn) {
-            AppButton(if (state.until > 0 && !state.trial) tr("Продлить полку") else tr("Расширить полку"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Sheet) { buying = true }
+        val paid = state.until > System.currentTimeMillis() && !state.trial
+        androidx.compose.animation.AnimatedVisibility(
+            visible = (state.payOn || state.shopOn) && !paid,
+            enter = androidx.compose.animation.expandVertically(Motion.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing), expandFrom = Alignment.Top) + androidx.compose.animation.fadeIn(Motion.tween(260, 80)) + androidx.compose.animation.scaleIn(Motion.tween(320), initialScale = 0.92f),
+            exit = androidx.compose.animation.shrinkVertically(Motion.tween(300, 80, androidx.compose.animation.core.FastOutSlowInEasing), shrinkTowards = Alignment.Top) + androidx.compose.animation.fadeOut(Motion.fade(200)) + androidx.compose.animation.scaleOut(Motion.tween(260), targetScale = 0.92f),
+        ) {
+            AppButton(tr("Расширить полку"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Sheet) { buying = true }
         }
     }
 
@@ -587,14 +592,13 @@ private fun PlanSheet(account: Account, state: Account.State, onDismiss: () -> U
     var picked by remember { mutableStateOf(if (state.until > 0 && state.plan in setOf("plus2", "family")) state.plan else "plus") }
     var busy by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
-    var year by remember { mutableStateOf(false) }
+    val year = false
     var gift by remember { mutableStateOf(false) }
     var to by remember { mutableStateOf("") }
     AppSheet(onDismiss = onDismiss, title = tr("Больше места"), smoothResize = false) {
         val close = sheetClose(onDismiss)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             PlanCompare(state, picked, year, gift)
-            SettingSegmented(null, listOf(tr("Ежемесячно"), tr("Ежегодно")), if (year) 1 else 0) { year = it == 1 }
             offers.forEach { o ->
                 val shape = appCorner(18)
                 val selected = picked == o.id

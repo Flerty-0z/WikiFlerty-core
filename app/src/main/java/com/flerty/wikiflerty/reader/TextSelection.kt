@@ -1469,15 +1469,18 @@ internal object TextSelection {
           }
           function edgeOf(cb, dir) {
             var w = window.innerWidth, h = window.innerHeight;
-            var y = dir > 0 ? cb.bottom + cb.height * 0.7 : cb.top - cb.height * 0.7;
-            if (y >= h - 1 || y <= 1) return true;
-            var xs = [w * 0.5, w * 0.25, w * 0.75];
-            for (var i = 0; i < xs.length; i++) {
-              var r = document.caretRangeFromPoint ? document.caretRangeFromPoint(xs[i], y) : null;
-              if (!r || !r.startContainer || r.startContainer.nodeType !== 3) continue;
-              var b = rectAt(r.startContainer, r.startOffset);
-              if (!b || !onPage(b) || !b.height) continue;
-              if (dir > 0 ? b.top > cb.top + cb.height * 0.5 : b.bottom < cb.bottom - cb.height * 0.5) return false;
+            var step = Math.max(14, cb.height * 0.5);
+            var xs = [w * 0.5, w * 0.2, w * 0.8];
+            var y = dir > 0 ? cb.bottom + cb.height * 0.5 : cb.top - cb.height * 0.5;
+            for (var n = 0; n < 120 && (dir > 0 ? y < h - 1 : y > 1); n++, y += dir * step) {
+              for (var i = 0; i < xs.length; i++) {
+                var r = document.caretRangeFromPoint ? document.caretRangeFromPoint(xs[i], y) : null;
+                if (!r || !r.startContainer || r.startContainer.nodeType !== 3) continue;
+                if (!/\S/.test(r.startContainer.nodeValue || "")) continue;
+                var b = rectAt(r.startContainer, r.startOffset);
+                if (!b || !onPage(b) || !b.height) continue;
+                if (dir > 0 ? b.top > cb.top + cb.height * 0.5 : b.bottom < cb.bottom - cb.height * 0.5) return false;
+              }
             }
             return true;
           }

@@ -160,7 +160,8 @@ internal fun BookmarkList(bookmarks: List<Bookmark>, actions: BookmarkActions, m
     var query by remember { mutableStateOf("") }
     val shown = remember(bookmarks, query) {
         val q = query.trim().lowercase()
-        if (q.isEmpty()) bookmarks else bookmarks.filter { b -> b.label.lowercase().contains(q) || b.snippet.lowercase().contains(q) || (b.chapter ?: "").lowercase().contains(q) }
+        val fresh = bookmarks.sortedByDescending { it.createdAt }
+        if (q.isEmpty()) fresh else fresh.filter { b -> b.label.lowercase().contains(q) || b.snippet.lowercase().contains(q) || (b.chapter ?: "").lowercase().contains(q) }
     }
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (bookmarks.size > 8) item(key = "mark-search") {

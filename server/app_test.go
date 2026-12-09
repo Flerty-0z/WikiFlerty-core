@@ -286,19 +286,16 @@ func TestPay(t *testing.T) {
 		t.Fatal(me)
 	}
 	u := st.users["payer"]
-	first := u.Until
-	pay("plus")
-	if d := u.Until - first; d < period.Milliseconds()-5000 {
-		t.Fatal("extend", d)
+	if code, out := c.call("/v1/pay/create", map[string]any{"plan": "plus"}); code != 409 {
+		t.Fatal("renew while active", code, out)
 	}
+	if code, _ := c.call("/v1/pay/create", map[string]any{"plan": "plus", "year": true}); code != 400 {
+		t.Fatal("year allowed", code)
+	}
+	u.Until = time.Now().Add(-time.Minute).UnixMilli()
 	pay("plus2")
 	if u.Paid != "plus2" || u.Quota(time.Now()) != 15*gb {
-		t.Fatal("upgrade", u.Paid)
-	}
-	left := u.Until - time.Now().UnixMilli()
-	want := period.Milliseconds() + 2*period.Milliseconds()*79/149
-	if left < want-10000 || left > want+10000 {
-		t.Fatal("carry", left, want)
+		t.Fatal("after expiry", u.Paid)
 	}
 	okReq, _ := http.NewRequest("GET", srv.URL+"/pay/ok?OutSum=149.000000&InvId="+strconv.FormatInt(inv, 10)+"&SignatureValue="+k.sum("149.000000:"+strconv.FormatInt(inv, 10)+":t1"), nil)
 	okReq.Host = "wikiflerty.ru"
@@ -372,7 +369,7 @@ func TestFamilyGiftYear(t *testing.T) {
 		r.Body.Close()
 	}
 	code, out := c.call("/v1/pay/create", map[string]any{"plan": "plus", "year": true})
-	if code != 200 || !strings.Contains(out["url"].(string), "OutSum=790") {
+	if code != 400 {
 		t.Fatal("year price", out)
 	}
 	if code, _ := c.call("/v1/pay/create", map[string]any{"plan": "plus", "to": "nobody_here"}); code != 404 {
@@ -391,10 +388,10 @@ func TestFamilyGiftYear(t *testing.T) {
 	if code, _ := c.call("/v1/family", map[string]any{"op": "add", "login": "kid"}); code != 403 {
 		t.Fatal("family without plan", code)
 	}
-	pay(map[string]any{"plan": "family", "year": true})
+	pay(map[string]any{"plan": "family"})
 	u := st.users["payer"]
-	if left := u.Until - time.Now().UnixMilli(); left < yearPeriod.Milliseconds()-10000 {
-		t.Fatal("year span", left)
+	if left := u.Until - time.Now().UnixMilli(); left < period.Milliseconds()-10000 {
+		t.Fatal("month span", left)
 	}
 	if code, out := c.call("/v1/family", map[string]any{"op": "add", "login": "kid"}); code != 200 {
 		t.Fatal("family add", out)

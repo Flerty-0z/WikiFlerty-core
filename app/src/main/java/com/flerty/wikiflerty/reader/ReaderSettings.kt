@@ -204,7 +204,7 @@ data class ReaderSettings(
             fontSize = fontSize,
             fontWeight = if (bold) 1.5 else null,
             lineHeight = lineHeight,
-            pageMargins = margins,
+            pageMargins = if (scroll) margins else margins.coerceAtLeast(0.3),
             textAlign = if (justify) TextAlign.JUSTIFY else TextAlign.START,
             hyphens = hyphens,
             publisherStyles = false,

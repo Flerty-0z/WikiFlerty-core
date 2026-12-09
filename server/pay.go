@@ -307,9 +307,17 @@ func (a *App) payCreate(r *http.Request, u *User) (any, *apiError) {
 	if !ok {
 		return nil, fail(400, "bad_request", "Неизвестный тариф")
 	}
+	if b.Year {
+		return nil, fail(400, "year", "Оплата на год больше недоступна — обнови приложение и выбери месяц")
+	}
 	to := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(b.To), "@")))
 	if to == u.Login {
 		to = ""
+	}
+	if to == "" {
+		if _, on := u.active(time.Now()); on && !u.Trial {
+			return nil, fail(409, "active", "Тариф ещё действует — оформить новый можно будет, когда он закончится")
+		}
 	}
 	if to != "" {
 		if !loginRe.MatchString(to) {
