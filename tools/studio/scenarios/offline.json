@@ -8,15 +8,16 @@
   {"do": "wait", "text": "Моя полка", "timeout": 10000, "after": 2000},
   {"do": "tap", "text": "Настройки", "desc": true, "timeout": 5000, "after": 3500, "mark": "settings"},
   {"do": "dump", "text": "settings_on"},
-  {"do": "net", "text": "off", "ms": 6000, "mark": "off1"},
+  {"do": "net", "text": "off", "ms": 12000, "mark": "off1"},
   {"do": "dump", "text": "settings_off"},
-  {"do": "net", "text": "on", "ms": 9000, "mark": "on1"},
+  {"do": "net", "text": "on", "ms": 16000, "mark": "on1"},
   {"do": "dump", "text": "settings_back"},
-  {"do": "tap", "text": "Итоги", "desc": true, "timeout": 5000, "after": 3500, "mark": "stats"},
-  {"do": "dump", "text": "stats_on"},
-  {"do": "net", "text": "off", "ms": 6000, "mark": "off2"},
-  {"do": "dump", "text": "stats_off"},
-  {"do": "net", "text": "on", "ms": 9000, "mark": "on2"},
+  {"do": "tap", "text": "Итоги", "exact": true, "timeout": 5000, "after": 3000, "mark": "stats"},
+  {"do": "tap", "text": "Войти в аккаунт", "timeout": 5000, "after": 3000, "mark": "accpage"},
+  {"do": "dump", "text": "account_page"},
+  {"do": "net", "text": "off", "ms": 12000, "mark": "off2"},
+  {"do": "dump", "text": "kicked"},
+  {"do": "net", "text": "on", "ms": 16000, "mark": "on2"},
   {"do": "dump", "text": "stats_back"}
  ]
 }
