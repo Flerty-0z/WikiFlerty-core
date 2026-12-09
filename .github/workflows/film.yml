@@ -195,7 +195,6 @@ jobs:
         if: ${{ inputs.plan != '' && (inputs.reuse || steps.shoot.outcome == 'success') }}
         env:
           GH_TOKEN: ${{ github.token }}
-          S: ${{ toJSON(secrets) }}
           PLAN: ${{ inputs.plan }}
         run: |
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '[.[]|select(.tag_name=="tools")][0].assets[]|select(.name=="t.tgz")|.id'); gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" | tar xz; eval "$(python3 tools/env.py)"; unset S
