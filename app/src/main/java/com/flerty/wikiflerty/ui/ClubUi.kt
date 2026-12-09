@@ -138,7 +138,7 @@ internal fun ClubRow(book: Book) {
                                 Text(com.flerty.wikiflerty.sync.Names.of(m.login).take(1).uppercase(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             }
                         }
-                    } + listOf(book.progress.toFloat() to @Composable { ClubMeMark() }),
+                    } + listOf(book.progress.toFloat().coerceAtLeast(0.035f) to @Composable { ClubMeMark() }),
                     fill = AppColors.Accent.copy(alpha = 0.45f),
                 )
             }
@@ -147,7 +147,7 @@ internal fun ClubRow(book: Book) {
         TrackNavRow(AppIcons.People, tr("Читать вместе"), subtitle, onOpen) {
             ProgressTrack(
                 book.progress.toFloat(),
-                marks = listOf(0.3f, 0.52f, 0.74f, 0.95f).map { it to @Composable { ClubSeat() } } + listOf(book.progress.toFloat() to @Composable { ClubMeMark() }),
+                marks = listOf(0.3f, 0.52f, 0.74f, 0.95f).map { it to @Composable { ClubSeat() } } + listOf(book.progress.toFloat().coerceAtLeast(0.035f) to @Composable { ClubMeMark() }),
                 fill = AppColors.Accent.copy(alpha = 0.45f),
             )
         }
