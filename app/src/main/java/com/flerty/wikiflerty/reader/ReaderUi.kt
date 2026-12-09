@@ -839,49 +839,52 @@ fun ReaderOverlay(
     }
 
     val searchState = search.state
-    AnimatedVisibility(
-        visible = searchState.current >= 0 && searchState.results.isNotEmpty() && state.sheet == null &&
-            state.selection == null && state.footnote == null && !state.panelsVisible && !state.autoActive,
-        enter = fadeIn(Motion.fade(200)) + slideInVertically(Motion.tween(240)) { it / 2 },
-        exit = fadeOut(Motion.fade(160)),
-        modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.systemBars).padding(bottom = 56.dp),
+    val dockBottom = maxOf(
+        56.dp,
+        if (settings.showFlag && state.flagHeight > 0) {
+            maxOf(MiniBottom, with(androidx.compose.ui.platform.LocalDensity.current) { state.flagHeight.toDp() } + 26.dp)
+        } else {
+            MiniBottom
+        },
+    )
+    Column(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsPadding(WindowInsets.systemBars).padding(bottom = dockBottom),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom),
     ) {
-        SearchNavBar(search, onReopen = { state.sheet = ReaderSheet.Search }, modifier = Modifier)
-    }
-
-    AnimatedVisibility(
-        visible = state.returnTo != null && state.sheet == null && state.selection == null && state.footnote == null &&
-            state.translate == null && state.person == null && !state.panelsVisible,
-        enter = fadeIn(Motion.fade(200)) + scaleIn(Motion.tween(260), initialScale = 0.85f),
-        exit = fadeOut(Motion.fade(160)) + scaleOut(Motion.tween(200), targetScale = 0.9f),
-        modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.systemBars).padding(
-            end = 16.dp,
-            bottom = if (settings.showFlag && state.flagHeight > 0) {
-                maxOf(MiniBottom, with(androidx.compose.ui.platform.LocalDensity.current) { state.flagHeight.toDp() } + 26.dp)
-            } else {
-                MiniBottom
-            },
-        ),
-    ) {
-        ReturnPill(onReturn = onReturn, onDismiss = { state.returnTo = null })
-    }
-
-    AnimatedVisibility(
-        visible = state.autoActive && !state.autoCollapsed && state.sheet == null && state.footnote == null && state.selection == null,
-        enter = fadeIn(Motion.fade(200)) + slideInVertically(Motion.tween(240)) { it / 2 },
-        exit = fadeOut(Motion.fade(160)),
-        modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.systemBars).padding(bottom = 56.dp),
-    ) {
-        AutoBar(
-            paused = state.autoPaused,
-            progress = if (settings.scroll) null else state.autoProgress,
-            label = AutoScroll.label(settings.autoSpeed, settings.scroll),
-            onToggle = auto.onToggle,
-            onSlower = { onSettingsChange { it.copy(autoSpeed = (it.autoSpeed - 1).coerceAtLeast(1)) } },
-            onFaster = { onSettingsChange { it.copy(autoSpeed = (it.autoSpeed + 1).coerceAtMost(10)) } },
-            onStop = auto.onStop,
-            onCollapse = { state.autoCollapsed = true },
-        )
+        AnimatedVisibility(
+            visible = state.returnTo != null && state.sheet == null && state.selection == null && state.footnote == null &&
+                state.translate == null && state.person == null && state.word == null && !state.panelsVisible,
+            enter = fadeIn(Motion.fade(200)) + scaleIn(Motion.tween(260), initialScale = 0.85f) + androidx.compose.animation.expandVertically(Motion.tween(240), expandFrom = Alignment.Bottom),
+            exit = fadeOut(Motion.fade(160)) + scaleOut(Motion.tween(200), targetScale = 0.9f) + androidx.compose.animation.shrinkVertically(Motion.tween(220), shrinkTowards = Alignment.Bottom),
+            modifier = Modifier.align(Alignment.End).padding(end = 16.dp),
+        ) {
+            ReturnPill(onReturn = onReturn, onDismiss = { state.returnTo = null })
+        }
+        AnimatedVisibility(
+            visible = searchState.current >= 0 && searchState.results.isNotEmpty() && state.sheet == null &&
+                state.selection == null && state.footnote == null && state.word == null && state.person == null && state.translate == null && !state.panelsVisible && !state.autoActive,
+            enter = fadeIn(Motion.fade(200)) + slideInVertically(Motion.tween(240)) { it / 2 } + androidx.compose.animation.expandVertically(Motion.tween(240), expandFrom = Alignment.Bottom),
+            exit = fadeOut(Motion.fade(160)) + androidx.compose.animation.shrinkVertically(Motion.tween(220), shrinkTowards = Alignment.Bottom),
+        ) {
+            SearchNavBar(search, onReopen = { state.sheet = ReaderSheet.Search }, modifier = Modifier)
+        }
+        AnimatedVisibility(
+            visible = state.autoActive && !state.autoCollapsed && state.sheet == null && state.footnote == null && state.selection == null,
+            enter = fadeIn(Motion.fade(200)) + slideInVertically(Motion.tween(240)) { it / 2 } + androidx.compose.animation.expandVertically(Motion.tween(240), expandFrom = Alignment.Bottom),
+            exit = fadeOut(Motion.fade(160)) + androidx.compose.animation.shrinkVertically(Motion.tween(220), shrinkTowards = Alignment.Bottom),
+        ) {
+            AutoBar(
+                paused = state.autoPaused,
+                progress = if (settings.scroll) null else state.autoProgress,
+                label = AutoScroll.label(settings.autoSpeed, settings.scroll),
+                onToggle = auto.onToggle,
+                onSlower = { onSettingsChange { it.copy(autoSpeed = (it.autoSpeed - 1).coerceAtLeast(1)) } },
+                onFaster = { onSettingsChange { it.copy(autoSpeed = (it.autoSpeed + 1).coerceAtMost(10)) } },
+                onStop = auto.onStop,
+                onCollapse = { state.autoCollapsed = true },
+            )
+        }
     }
 
     AnimatedVisibility(
