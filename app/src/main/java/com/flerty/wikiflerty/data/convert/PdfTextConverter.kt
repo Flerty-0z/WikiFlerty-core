@@ -66,7 +66,7 @@ object PdfTextConverter {
         ready = true
     }
 
-    const val VERSION = 3
+    const val VERSION = 4
 
     private class Stripper : PDFTextStripper() {
         init {
@@ -99,7 +99,7 @@ object PdfTextConverter {
                     if (name.contains("Bold", true) || name.contains("Black", true) || name.contains("Heavy", true)) bold++
                 }
                 val avg = if (n > 0) size / n else 0f
-                output.write(SIZE_START + (avg * 10).toInt() + (if (bold * 2 > list.size) "b" else "") + SIZE_END)
+                output.write(SIZE_START + (avg * 10).toInt() + (if (bold * 2 > list.size) "b" else "") + "@" + list[0].yDirAdj.toInt() + SIZE_END)
             }
             super.writeString(text, textPositions)
         }
@@ -111,7 +111,7 @@ object PdfTextConverter {
     private const val SIZE_START = "\u0004"
     private const val SIZE_END = "\u0005"
 
-    private class Line(val text: String, val size: Float, val bold: Boolean)
+    private class Line(val text: String, val size: Float, val bold: Boolean, val y: Int = Int.MIN_VALUE)
 
     private sealed class Item {
         class Anchor(val page: Int) : Item()
@@ -121,9 +121,10 @@ object PdfTextConverter {
         class Para(val lines: List<String>, val verse: Boolean) : Item()
         class Picture(val page: Int) : Item()
         class Figure(val page: Int, val index: Int) : Item()
+        class Table(val page: Int, val index: Int) : Item()
     }
 
-    private val markerRegex = Regex("\u0004(\\d+)(b?)\u0005")
+    private val markerRegex = Regex("\u0004(\\d+)(b?)(?:@(-?\\d+))?\u0005")
 
     private fun parseLine(raw: String): Line? {
         var weighted = 0f
@@ -140,7 +141,8 @@ object PdfTextConverter {
         }
         val text = raw.replace(markerRegex, "").replace(' ', ' ').trim()
         if (text.isEmpty()) return null
-        return Line(text, if (chars > 0) weighted / chars else 0f, chars > 0 && boldChars * 2 > chars)
+        val y = matches.firstOrNull()?.groupValues?.getOrNull(3)?.toIntOrNull() ?: Int.MIN_VALUE
+        return Line(text, if (chars > 0) weighted / chars else 0f, chars > 0 && boldChars * 2 > chars, y)
     }
 
     private fun parseBlocks(text: String): MutableList<MutableList<Line>> {
@@ -209,7 +211,9 @@ object PdfTextConverter {
 
             val emptyPages = pages.indices.filter { i -> pages[i].sumOf { b -> b.sumOf { it.text.length } } < 12 }.toSet()
             val images = renderImages(source, emptyPages.take(60))
-            val figures = runCatching { pageFigures(doc, source, images.keys) }.getOrDefault(emptyMap())
+            val tables = runCatching { pageTables(doc, images.keys) }.getOrDefault(emptyMap())
+            val tableShots = runCatching { renderTables(doc, source, tables) }.getOrDefault(emptyMap())
+            val figures = runCatching { pageFigures(doc, source, images.keys, tables) }.getOrDefault(emptyMap())
 
             val items = mutableListOf<Item>()
             for (p in 0 until count) {
@@ -222,6 +226,18 @@ object PdfTextConverter {
                 val bodyLines = blocks.flatten().filter { headingLevel(it, 99) == 0 }.map { it.text.length }.sorted()
                 val p90 = bodyLines.getOrNull(((bodyLines.size - 1) * 0.9).toInt())?.coerceAtLeast(1) ?: 1
                 val pageVerse = p90 < 46 && bodyLines.size >= 4
+                val pageTables = tables[p].orEmpty()
+                val boxTop = runCatching { doc.getPage(p).let { pg -> (pg.cropBox ?: pg.mediaBox).upperRightY } }.getOrDefault(0f)
+                val placed = HashSet<Int>()
+                fun tableOf(l: Line): Int {
+                    if (pageTables.isEmpty() || l.y == Int.MIN_VALUE) return -1
+                    pageTables.forEachIndexed { k, t ->
+                        val top = boxTop - t[3]
+                        val bottom = boxTop - t[1]
+                        if (l.y >= top - 3f && l.y <= bottom + 6f) return k
+                    }
+                    return -1
+                }
                 for (block in blocks) {
                     var i = 0
                     val plain = mutableListOf<String>()
@@ -233,6 +249,13 @@ object PdfTextConverter {
                         plain.clear()
                     }
                     while (i < block.size) {
+                        val inTable = tableOf(block[i])
+                        if (inTable >= 0) {
+                            flush()
+                            if (placed.add(inTable) && tableShots[p]?.getOrNull(inTable) != null) items += Item.Table(p, inTable)
+                            i++
+                            continue
+                        }
                         val level = headingLevel(block[i], block.size)
                         if (level == 0) {
                             plain += block[i].text
@@ -260,6 +283,7 @@ object PdfTextConverter {
                     }
                     flush()
                 }
+                tableShots[p]?.indices?.forEach { k -> if (k !in placed && tableShots[p]?.getOrNull(k) != null) items += Item.Table(p, k) }
                 figures[p]?.indices?.forEach { k -> items += Item.Figure(p, k) }
             }
 
@@ -334,6 +358,16 @@ object PdfTextConverter {
                                 val name = "img/fig${item.page}_${item.index}.jpg"
                                 book.addImage(name, "image/jpeg", bytes)
                                 html.append("<div style=\"text-align:center\">").append(pendingAnchor).append("<img src=\"$name\" alt=\"\" style=\"max-width:100%\"/></div>\n")
+                                pendingAnchor = ""
+                            }
+                        }
+                        is Item.Table -> {
+                            val bytes = tableShots[item.page]?.getOrNull(item.index)
+                            if (bytes != null) {
+                                flushCarry()
+                                val name = "img/table${item.page}_${item.index}.jpg"
+                                book.addImage(name, "image/jpeg", bytes)
+                                html.append("<div class=\"wf-table\" style=\"text-align:center;margin:.8em 0\">").append(pendingAnchor).append("<img src=\"$name\" alt=\"\" style=\"width:100%;max-width:100%\"/></div>\n")
                                 pendingAnchor = ""
                             }
                         }
@@ -501,7 +535,136 @@ object PdfTextConverter {
         }
     }
 
-    private fun pageFigures(doc: PDDocument, source: File, skip: Set<Int>): Map<Int, List<ByteArray>> {
+    private class Rules(page: PDPage) : com.tom_roush.pdfbox.contentstream.PDFGraphicsStreamEngine(page) {
+        val rules = ArrayList<FloatArray>()
+        private val segs = ArrayList<FloatArray>()
+        private val rects = ArrayList<FloatArray>()
+        private var cx = 0f
+        private var cy = 0f
+        private var sx = 0f
+        private var sy = 0f
+
+        private fun keep(x1: Float, y1: Float, x2: Float, y2: Float) {
+            if (rules.size > 4000) return
+            val w = kotlin.math.abs(x2 - x1)
+            val h = kotlin.math.abs(y2 - y1)
+            if ((h <= 2.5f && w >= 8f) || (w <= 2.5f && h >= 6f)) rules += floatArrayOf(minOf(x1, x2), minOf(y1, y2), maxOf(x1, x2), maxOf(y1, y2))
+        }
+
+        override fun appendRectangle(p0: android.graphics.PointF, p1: android.graphics.PointF, p2: android.graphics.PointF, p3: android.graphics.PointF) {
+            val xs = floatArrayOf(p0.x, p1.x, p2.x, p3.x)
+            val ys = floatArrayOf(p0.y, p1.y, p2.y, p3.y)
+            rects += floatArrayOf(xs.min(), ys.min(), xs.max(), ys.max())
+            cx = p0.x
+            cy = p0.y
+        }
+
+        override fun drawImage(pdImage: com.tom_roush.pdfbox.pdmodel.graphics.image.PDImage) {}
+        override fun clip(windingRule: android.graphics.Path.FillType) {}
+        override fun moveTo(x: Float, y: Float) { cx = x; cy = y; sx = x; sy = y }
+        override fun lineTo(x: Float, y: Float) { segs += floatArrayOf(cx, cy, x, y); cx = x; cy = y }
+        override fun curveTo(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) { cx = x3; cy = y3 }
+        override fun getCurrentPoint(): android.graphics.PointF = android.graphics.PointF(cx, cy)
+        override fun closePath() { segs += floatArrayOf(cx, cy, sx, sy); cx = sx; cy = sy }
+        override fun endPath() { segs.clear(); rects.clear() }
+        override fun strokePath() {
+            segs.forEach { keep(it[0], it[1], it[2], it[3]) }
+            rects.forEach { r ->
+                keep(r[0], r[1], r[2], r[1]); keep(r[0], r[3], r[2], r[3])
+                keep(r[0], r[1], r[0], r[3]); keep(r[2], r[1], r[2], r[3])
+            }
+            endPath()
+        }
+        override fun fillPath(windingRule: android.graphics.Path.FillType) {
+            rects.forEach { r ->
+                if (r[3] - r[1] <= 2.5f) keep(r[0], (r[1] + r[3]) / 2f, r[2], (r[1] + r[3]) / 2f)
+                else if (r[2] - r[0] <= 2.5f) keep((r[0] + r[2]) / 2f, r[1], (r[0] + r[2]) / 2f, r[3])
+            }
+            endPath()
+        }
+        override fun fillAndStrokePath(windingRule: android.graphics.Path.FillType) = strokePath()
+        override fun shadingFill(shadingName: com.tom_roush.pdfbox.cos.COSName) {}
+    }
+
+    private fun pageTables(doc: PDDocument, skip: Set<Int>): Map<Int, List<FloatArray>> {
+        val out = HashMap<Int, List<FloatArray>>()
+        var budget = 120
+        for (p in 0 until doc.numberOfPages) {
+            if (budget <= 0) break
+            if (p in skip) continue
+            val page = runCatching { doc.getPage(p) }.getOrNull() ?: continue
+            if (page.rotation % 360 != 0) continue
+            val box = page.cropBox ?: page.mediaBox
+            val rules = runCatching { Rules(page).also { it.processPage(page) }.rules }.getOrDefault(arrayListOf())
+            if (rules.size < 4) continue
+            val n = rules.size
+            val parent = IntArray(n) { it }
+            fun find(a: Int): Int { var x = a; while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x] }; return x }
+            val pad = 3f
+            for (a in 0 until n) for (b in a + 1 until n) {
+                val r = rules[a]
+                val q = rules[b]
+                if (r[0] - pad <= q[2] && q[0] - pad <= r[2] && r[1] - pad <= q[3] && q[1] - pad <= r[3]) parent[find(a)] = find(b)
+            }
+            val groups = (0 until n).groupBy { find(it) }.values
+            val found = ArrayList<FloatArray>()
+            for (g in groups) {
+                val hs = g.count { rules[it][3] - rules[it][1] <= 2.5f }
+                val vs = g.size - hs
+                val l = g.minOf { rules[it][0] }
+                val b = g.minOf { rules[it][1] }
+                val r = g.maxOf { rules[it][2] }
+                val t = g.maxOf { rules[it][3] }
+                val w = r - l
+                val h = t - b
+                if (w < box.width * 0.25f || h < 24f) continue
+                if (w * h > box.width * box.height * 0.9f) continue
+                if ((hs >= 3 && vs >= 3) || (hs >= 4 && vs >= 1)) found += floatArrayOf(l, b, r, t)
+            }
+            val loose = rules.filter { it[3] - it[1] <= 2.5f && it[2] - it[0] >= box.width * 0.3f }
+                .groupBy { (it[0] / 6f).toInt() to (it[2] / 6f).toInt() }.values
+                .filter { it.size >= 3 }
+            for (g in loose) {
+                val l = g.minOf { it[0] }
+                val r = g.maxOf { it[2] }
+                val b = g.minOf { it[1] }
+                val t = g.maxOf { it[3] }
+                if (t - b < 40f || t - b > box.height * 0.9f) continue
+                if (found.any { f -> f[0] <= l + 4f && f[2] >= r - 4f && f[1] <= b + 4f && f[3] >= t - 4f }) continue
+                found += floatArrayOf(l, b, r, t)
+            }
+            if (found.isNotEmpty()) {
+                out[p] = found.sortedByDescending { it[3] }.take(4).map { f -> floatArrayOf(f[0] - 2f, f[1] - 2f, f[2] + 2f, f[3] + 2f) }
+                budget -= out[p]!!.size
+            }
+        }
+        return out
+    }
+
+    private fun renderTables(doc: PDDocument, source: File, tables: Map<Int, List<FloatArray>>): Map<Int, List<ByteArray?>> {
+        if (tables.isEmpty()) return emptyMap()
+        val out = HashMap<Int, List<ByteArray?>>()
+        val fd = runCatching { ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY) }.getOrNull() ?: return emptyMap()
+        val renderer = runCatching { PdfRenderer(fd) }.getOrNull()
+        try {
+            if (renderer == null) return emptyMap()
+            var bytesLeft = 60L * 1024 * 1024
+            for ((p, list) in tables) {
+                if (bytesLeft <= 0) break
+                val page = runCatching { doc.getPage(p) }.getOrNull() ?: continue
+                val box = page.cropBox ?: page.mediaBox
+                out[p] = list.map { t ->
+                    regionBox(renderer, p, page.rotation, box, t[0], t[1], t[2], t[3], 1500f)?.also { bytesLeft -= it.size }
+                }
+            }
+        } finally {
+            runCatching { renderer?.close() }
+            runCatching { fd.close() }
+        }
+        return out
+    }
+
+    private fun pageFigures(doc: PDDocument, source: File, skip: Set<Int>, tables: Map<Int, List<FloatArray>> = emptyMap()): Map<Int, List<ByteArray>> {
         val out = HashMap<Int, List<ByteArray>>()
         var budget = 150
         var bytesLeft = 40L * 1024 * 1024
@@ -519,6 +682,9 @@ object PdfTextConverter {
                 val seen = HashSet<Any>()
                 for (spot in spots) {
                     if (list.size >= 4) break
+                    val mx = (spot.left + spot.right) / 2f
+                    val my = (spot.bottom + spot.top) / 2f
+                    if (tables[p].orEmpty().any { t -> mx in t[0]..t[2] && my in t[1]..t[3] }) continue
                     val x = spot.image
                     if (!seen.add(x.cosObject)) continue
                     val w = spot.right - spot.left
@@ -561,22 +727,25 @@ object PdfTextConverter {
         }
     }
 
-    private fun region(renderer: PdfRenderer, index: Int, rotation: Int, box: com.tom_roush.pdfbox.pdmodel.common.PDRectangle, spot: Spot): ByteArray? {
+    private fun region(renderer: PdfRenderer, index: Int, rotation: Int, box: com.tom_roush.pdfbox.pdmodel.common.PDRectangle, spot: Spot): ByteArray? =
+        regionBox(renderer, index, rotation, box, spot.left, spot.bottom, spot.right, spot.top, 1200f)
+
+    private fun regionBox(renderer: PdfRenderer, index: Int, rotation: Int, box: com.tom_roush.pdfbox.pdmodel.common.PDRectangle, l: Float, b: Float, r: Float, t: Float, target: Float): ByteArray? {
         if (index >= renderer.pageCount || rotation % 360 != 0) return null
         return runCatching {
             val page = renderer.openPage(index)
             try {
-                val left = (spot.left - box.lowerLeftX).coerceIn(0f, box.width)
-                val right = (spot.right - box.lowerLeftX).coerceIn(0f, box.width)
-                val top = (box.upperRightY - spot.top).coerceIn(0f, box.height)
-                val bottom = (box.upperRightY - spot.bottom).coerceIn(0f, box.height)
+                val left = (l - box.lowerLeftX).coerceIn(0f, box.width)
+                val right = (r - box.lowerLeftX).coerceIn(0f, box.width)
+                val top = (box.upperRightY - t).coerceIn(0f, box.height)
+                val bottom = (box.upperRightY - b).coerceIn(0f, box.height)
                 val w = right - left
                 val h = bottom - top
                 if (w < 20f || h < 20f) return@runCatching null
                 val k = page.width / box.width.coerceAtLeast(1f)
-                val s = minOf(1200f / maxOf(w, h), 4f) * k
-                val bw = (w * s).toInt().coerceIn(1, 1600)
-                val bh = (h * s).toInt().coerceIn(1, 1600)
+                val s = minOf(target / w, 2400f / h, 4f) * k
+                val bw = (w * s).toInt().coerceIn(1, 2400)
+                val bh = (h * s).toInt().coerceIn(1, 2400)
                 val bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
                 bmp.eraseColor(Color.WHITE)
                 val m = android.graphics.Matrix()

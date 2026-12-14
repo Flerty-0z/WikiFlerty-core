@@ -3,7 +3,9 @@ package com.flerty.wikiflerty.ui
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -183,17 +187,150 @@ private fun ReadHistory(app: App, book: Book) {
         }.sortedByDescending { it.day }
     }
     var edit by remember { mutableStateOf<LogDay?>(null) }
-    var adding by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf<LocalDate?>(null) }
+    var dropping by remember { mutableStateOf<LogDay?>(null) }
+    val byDay = remember(list) { list.associateBy { it.day } }
+    val today = LocalDate.now()
+    val first = remember(list) { list.minOfOrNull { it.day }?.let { java.time.YearMonth.from(it) } ?: java.time.YearMonth.from(today) }
+    val last = java.time.YearMonth.from(today)
+    var month by remember(book.id) { mutableStateOf(list.firstOrNull()?.day?.let { java.time.YearMonth.from(it) } ?: last) }
+    var picked by remember(book.id) { mutableStateOf(list.firstOrNull()?.day ?: today) }
     TabbedFrame(tr("История чтения"), icon = AppIcons.Calendar, inset = false) {
-        Column(Modifier.animateContentSize(Motion.tween(320)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            AddReadCard { adding = true }
-            Ribbon(list, key = { it.day }, preview = 5, maxHeight = 420.dp, spacing = 8.dp) { _, d ->
-                LogRow(d) { edit = d }
+        Column(Modifier.animateContentSize(Motion.tween(320)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AddReadCard { adding = picked }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val canBack = month > first
+                val canNext = month < last
+                Box(Modifier.size(40.dp).liveClick(CircleShape, sound = FeedbackSound.Segment, pressedScale = 0.88f, enabled = canBack) { month = month.minusMonths(1) }, contentAlignment = Alignment.Center) {
+                    Icon(AppIcons.Chevron, tr("Назад"), tint = if (canBack) AppColors.Accent else AppColors.Faint.copy(alpha = 0.4f), modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = 180f })
+                }
+                androidx.compose.animation.AnimatedContent(
+                    month,
+                    transitionSpec = { androidx.compose.animation.fadeIn(Motion.tween(200)) togetherWith androidx.compose.animation.fadeOut(Motion.tween(140)) },
+                    modifier = Modifier.weight(1f),
+                    label = "log-month",
+                ) { m ->
+                    Text(monthTitle(m), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.fillMaxWidth())
+                }
+                Box(Modifier.size(40.dp).liveClick(CircleShape, sound = FeedbackSound.Segment, pressedScale = 0.88f, enabled = canNext) { month = month.plusMonths(1) }, contentAlignment = Alignment.Center) {
+                    Icon(AppIcons.Chevron, tr("Дальше"), tint = if (canNext) AppColors.Accent else AppColors.Faint.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
+                }
+            }
+            MonthGrid(month, byDay, picked, today) { picked = it }
+            val sel = byDay[picked]
+            DayCard(picked, sel, onEdit = { sel?.let { edit = it } }, onDrop = { sel?.let { dropping = it } }, onAdd = { adding = picked })
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
+                Text(tr("меньше"), color = AppColors.Faint, fontSize = 11.sp)
+                listOf(0.15f, 0.35f, 0.6f, 0.9f).forEach { a -> Box(Modifier.size(width = 18.dp, height = 12.dp).clip(appCorner(4)).background(AppColors.Accent.copy(alpha = a))) }
+                Text(tr("больше"), color = AppColors.Faint, fontSize = 11.sp)
             }
         }
     }
     edit?.let { d -> DayEditSheet(app, book, d) { edit = null } }
-    if (adding) ManualReadSheet(app, book) { adding = false }
+    adding?.let { start -> ManualReadSheet(app, book, start) { adding = null } }
+    dropping?.let { d ->
+        ConfirmSheet(
+            title = tr("Удалить день?"),
+            text = tr("Время и страницы за этот день уберутся из статистики книги и общих итогов."),
+            confirm = tr("Удалить"),
+            onConfirm = { app.stats.setDay(d.day, book.statsKey, 0, 0) },
+            onDismiss = { dropping = null },
+        )
+    }
+}
+
+private val MonthNamesLog = listOf(tr("Январь"), tr("Февраль"), tr("Март"), tr("Апрель"), tr("Май"), tr("Июнь"), tr("Июль"), tr("Август"), tr("Сентябрь"), tr("Октябрь"), tr("Ноябрь"), tr("Декабрь"))
+
+private fun monthTitle(m: java.time.YearMonth): String = MonthNamesLog[m.monthValue - 1] + " " + m.year
+
+private val WeekNames = listOf(tr("пн"), tr("вт"), tr("ср"), tr("чт"), tr("пт"), tr("сб"), tr("вс"))
+
+private fun weekday(d: LocalDate): String = listOf(tr("понедельник"), tr("вторник"), tr("среда"), tr("четверг"), tr("пятница"), tr("суббота"), tr("воскресенье"))[d.dayOfWeek.value - 1]
+
+@Composable
+private fun MonthGrid(month: java.time.YearMonth, byDay: Map<LocalDate, LogDay>, picked: LocalDate, today: LocalDate, onPick: (LocalDate) -> Unit) {
+    val lead = month.atDay(1).dayOfWeek.value - 1
+    val total = month.lengthOfMonth()
+    val maxMs = remember(byDay, month) { byDay.values.filter { java.time.YearMonth.from(it.day) == month }.maxOfOrNull { it.entry.ms }?.coerceAtLeast(60_000L) ?: 60_000L }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            WeekNames.forEach { w -> Text(w, color = AppColors.Faint, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
+        }
+        val rows = (lead + total + 6) / 7
+        for (r in 0 until rows) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (c in 0 until 7) {
+                    val n = r * 7 + c - lead + 1
+                    if (n < 1 || n > total) {
+                        Box(Modifier.weight(1f).aspectRatio(1f))
+                        continue
+                    }
+                    val d = month.atDay(n)
+                    val e = byDay[d]
+                    val strong = e != null && (e.entry.ms >= 60_000 || e.entry.pages > 0)
+                    val level = if (strong) (0.22f + 0.7f * (e!!.entry.ms.toFloat() / maxMs)).coerceIn(0.22f, 0.92f) else 0f
+                    val sel = d == picked
+                    val future = d > today
+                    val shape = appCorner(10)
+                    val fill by androidx.compose.animation.animateColorAsState(if (sel) AppColors.Accent else if (strong) AppColors.Accent.copy(alpha = level) else Color.Transparent, Motion.fade(220), label = "log-cell")
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                            .liveClick(shape, sound = FeedbackSound.Segment, pressedScale = 0.9f, enabled = !future) { onPick(d) }
+                            .clip(shape)
+                            .fieldSurface(shape)
+                            .background(fill, shape)
+                            .border(if (d == today && !sel) 1.5.dp else 0.dp, if (d == today && !sel) AppColors.Text.copy(alpha = 0.8f) else Color.Transparent, shape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("$n", color = if (sel) Color.White else if (future) AppColors.Faint.copy(alpha = 0.5f) else AppColors.Text, fontSize = 13.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+                            if (e != null && !strong) Box(Modifier.padding(top = 2.dp).size(4.dp).clip(CircleShape).background(if (sel) Color.White else AppColors.Faint))
+                            if (e?.manual != null) Box(Modifier.padding(top = 2.dp).size(4.dp).clip(CircleShape).background(if (sel) Color.White else AppColors.Accent))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayCard(day: LocalDate, d: LogDay?, onEdit: () -> Unit, onDrop: () -> Unit, onAdd: () -> Unit) {
+    val shape = appCorner(16)
+    Column(Modifier.fillMaxWidth().fieldSurface(shape).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(dayTitle(day), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(weekday(day), color = AppColors.Faint, fontSize = 12.sp, maxLines = 1)
+            }
+            if (d != null) {
+                if (d.manual != null) Icon(AppIcons.Pencil, tr("Добавлено вручную"), tint = AppColors.Accent, modifier = Modifier.size(13.dp))
+                if (d.entry.pages > 0) SessionPill(AppIcons.Pages, tr("+{0} стр.", d.entry.pages))
+                SessionPill(AppIcons.Clock, if (d.entry.ms >= 60_000) StatsCalc.duration(d.entry.ms) else tr("< 1 мин"))
+            } else {
+                Text(tr("Не читал"), color = AppColors.Faint, fontSize = 13.sp, maxLines = 1)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (d != null) {
+                DayButton(tr("Изменить"), AppColors.Text, AppColors.PanelBorder, Modifier.weight(1f), onEdit)
+                DayButton(tr("Удалить день"), AppColors.Bad, AppColors.Bad.copy(alpha = 0.5f), Modifier.weight(1f), onDrop)
+            } else {
+                DayButton(tr("Добавить чтение"), AppColors.Accent, AppColors.Accent.copy(alpha = 0.45f), Modifier.weight(1f), onAdd)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayButton(text: String, color: Color, edge: Color, modifier: Modifier, onClick: () -> Unit) {
+    val shape = appCorner(14)
+    Box(
+        modifier.heightIn(min = 44.dp).liveClick(shape, sound = FeedbackSound.Tap, pressedScale = 0.96f, onClick = onClick).border(1.dp, edge, shape),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = color, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
 }
 
 @Composable
@@ -284,8 +421,8 @@ private fun DayEditSheet(app: App, book: Book, d: LogDay, onDismiss: () -> Unit)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ManualReadSheet(app: App, book: Book, onDismiss: () -> Unit) {
-    var day by remember { mutableStateOf(LocalDate.now()) }
+private fun ManualReadSheet(app: App, book: Book, start: LocalDate = LocalDate.now(), onDismiss: () -> Unit) {
+    var day by remember { mutableStateOf(start.coerceAtMost(LocalDate.now())) }
     var minutes by remember { mutableIntStateOf(30) }
     var pages by remember { mutableIntStateOf(0) }
     var pickDate by remember { mutableStateOf(false) }

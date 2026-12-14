@@ -315,7 +315,7 @@ fun LibraryScreen(
             .map { (g, _) -> LibraryFilter(GenreFilterPrefix + g, g, AppIcons.Book) { b -> BookFacts.genres(b.facts).any { it.equals(g, true) } } }
     }
     val filters = remember(shelfFilters, pinnedFilters, tagFilter, genreFilters) {
-        shelfFilters + pinnedFilters + listOfNotNull(tagFilter?.takeIf { tf -> pinnedFilters.none { it.id == tf.id } }) + genreFilters
+        shelfFilters + pinnedFilters + listOfNotNull(tagFilter?.takeIf { tf -> pinnedFilters.none { it.id == tf.id } })
     }
     val active = filters.firstOrNull { it.id == prefs.filter } ?: filters.first()
     val q = query.trim()
@@ -683,7 +683,7 @@ fun LibraryScreen(
 
     if (showFilterSheet) {
         LibraryFilterSheet(
-            filters = shelfFilters.filterNot { it.isShelf } + plankFilters + genreFilters,
+            filters = shelfFilters.filterNot { it.isShelf } + plankFilters,
             tags = tagTotal,
             series = seriesTotal,
             tagsActive = tagFilter != null,

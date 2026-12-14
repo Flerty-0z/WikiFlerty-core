@@ -670,7 +670,7 @@ class PdfReaderActivity : ComponentActivity() {
 
     internal fun openText() {
         val m = map ?: return
-        getSharedPreferences("pdf_view", MODE_PRIVATE).edit().putString(bookId, "text").apply()
+        getSharedPreferences("pdf_mode", MODE_PRIVATE).edit().putString(bookId, "text").apply()
         flushProgress()
         val current = app.library.books.value.firstOrNull { it.id == bookId } ?: return
         val loc = PdfLocators.textLocator(m, state.page)

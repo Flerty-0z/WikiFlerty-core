@@ -310,21 +310,28 @@ internal fun PersonProfileSheet(
                 }
             }
         }
-        com.flerty.wikiflerty.ui.Gate(rolesOpen) {
+        if (rolesOpen) {
             val current = CharacterRole.title(person.role)
             val roles = remember(people, person.role) {
                 (listOf(person.role) + people.map { it.role } + CharacterRole.entries.map { it.title }).filter { it.isNotBlank() }.map { CharacterRole.title(it) }.distinct().take(30)
             }
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                RoleChip(tr("Своя"), AppIcons.Plus, false) { customRole = true }
-                roles.forEach { r ->
-                    val on = person.role.isNotBlank() && current == r
-                    RoleChip(r, roleIcon(r), on) {
-                        actions.onUpdate(person.copy(role = if (on) "" else r))
-                        rolesOpen = false
+            AppSheet({ rolesOpen = false }, title = tr("Роль")) {
+                val closeRoles = sheetClose { rolesOpen = false }
+                androidx.compose.foundation.layout.FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    roles.forEach { r ->
+                        val on = person.role.isNotBlank() && current == r
+                        RoleChip(r, roleIcon(r), on) {
+                            actions.onUpdate(person.copy(role = if (on) "" else r))
+                            closeRoles()
+                        }
+                    }
+                    RoleChip(tr("Своя"), AppIcons.Plus, false) {
+                        customRole = true
+                        closeRoles()
                     }
                 }
             }
@@ -384,9 +391,16 @@ internal fun PersonProfileSheet(
                         DossierSection(
                             tr("Судьба"),
                             trailing = {
-                                SmallAction(if (person.fateHidden) AppIcons.EyeOff else AppIcons.Eye, tr("Скрывать как спойлер"), if (person.fateHidden) FeedbackSound.Uncheck else FeedbackSound.Check, active = person.fateHidden) {
-                                    fateShown = false
-                                    actions.onUpdate(person.copy(fateHidden = !person.fateHidden))
+                                val visible = !person.fateHidden || fateShown || person.fate.isBlank()
+                                SmallAction(if (visible) AppIcons.Eye else AppIcons.EyeOff, tr("Скрывать как спойлер"), if (visible) FeedbackSound.Uncheck else FeedbackSound.Check, active = !visible) {
+                                    when {
+                                        person.fateHidden && !fateShown -> fateShown = true
+                                        person.fateHidden -> fateShown = false
+                                        else -> {
+                                            fateShown = false
+                                            actions.onUpdate(person.copy(fateHidden = true))
+                                        }
+                                    }
                                 }
                             },
                         ) {
@@ -834,7 +848,7 @@ private fun TieRow(tie: Tie, divider: Boolean, onClick: () -> Unit, onOpen: (() 
 private fun QuoteCard(text: String, onRemove: () -> Unit) {
     val shape = appCorner(14)
     Row(
-        Modifier.fillMaxWidth().fieldSurface(shape).padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().fieldSurface(shape).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -843,10 +857,13 @@ private fun QuoteCard(text: String, onRemove: () -> Unit) {
             AppColors.Text,
             16.sp,
             23.sp,
-            Modifier.weight(1f),
+            Modifier.weight(1f).padding(top = 6.dp),
             fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
         )
-        SmallAction(AppIcons.Trash, tr("Убрать цитату"), FeedbackSound.Trash, onClick = onRemove)
+        Box(
+            Modifier.align(Alignment.Top).size(40.dp).liveClick(CircleShape, sound = FeedbackSound.Trash, onClick = onRemove),
+            contentAlignment = Alignment.Center,
+        ) { Icon(AppIcons.Trash, tr("Убрать цитату"), tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
     }
 }
 

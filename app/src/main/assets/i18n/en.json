@@ -3292,5 +3292,17 @@
 "Например: фэнтези, детектив": "For example: fantasy, mystery",
 "Любимый жанр — {0}": "Favorite genre — {0}",
 "Масштаб страниц": "Page zoom",
-"Лента, цвет": "Scroll, color"
+"Лента, цвет": "Scroll, color",
+"Любая картинка из галереи": "Any picture from your gallery",
+"пн": "Mo",
+"вт": "Tu",
+"ср": "We",
+"чт": "Th",
+"пт": "Fr",
+"сб": "Sa",
+"вс": "Su",
+"меньше": "less",
+"больше": "more",
+"Добавить чтение": "Add reading",
+"Не читал": "No reading"
 }

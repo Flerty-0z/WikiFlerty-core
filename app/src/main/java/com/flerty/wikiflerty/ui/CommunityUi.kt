@@ -480,7 +480,6 @@ private fun RoomsPage(state: Community.State, login: String?) {
                 Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(20.dp))
             }
         }
-        SprintCard(state.sprint, login != null)
         state.quote?.let { DayQuoteCard(it) }
         state.goal?.let { g ->
             val authors = remember(state.rooms) { state.rooms.mapNotNull { it.last }.sortedByDescending { it.at }.map { it.login }.distinct().take(6) }
@@ -635,6 +634,7 @@ private fun RoomPage(roomId: String, state: Community.State, askRules: () -> Uni
         val out = ArrayList<ChatRow>()
         var prev: Community.Msg? = null
         msgs.forEach { m ->
+            if (m.kind == "sprint") return@forEach
             val p = prev
             if (p == null || !sameDay(p.at, m.at)) out.add(ChatRow.Day(dayLabel(m.at), "d" + m.id))
             if (book && m.chTitle.isNotBlank() && (p == null || p.chTitle != m.chTitle)) out.add(ChatRow.Chapter(m.chTitle, "c" + m.id))
@@ -730,7 +730,7 @@ private fun RoomPage(roomId: String, state: Community.State, askRules: () -> Uni
                                     val fresh = ready.value && r.msg.id !in known
                                     if (fresh) known.add(r.msg.id)
                                     if (r.msg.kind == "sprint") {
-                                        SprintNote(r.msg, state.sprint)
+                                        Box(Modifier)
                                     } else {
                                         MessageItem(
                                             m = r.msg,

@@ -1782,7 +1782,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 runCatching { navigator.evaluateJavascript("window.__wfInline && window.__wfInline(${settings.inlineNotes})") }
                 runCatching { navigator.evaluateJavascript(kitCall()) }
                 runCatching { navigator.evaluateJavascript(pageBgCall()) }
-                runCatching { navigator.evaluateJavascript("window.__wfCover=${coverCss()}") }
+                runCatching { navigator.evaluateJavascript("window.__wfCover=${coverCss()};window.__wfScroll=${settings.scroll}") }
                 if (wait == 0L || wait == 700L) applyComicMirror()
                 runCatching { navigator.evaluateJavascript(TextSelection.peopleCall(peopleNow, wordsShown())) }
                 applyColumns(settings)
@@ -2788,6 +2788,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                             launch { runCatching { navigator.evaluateJavascript(TextSelection.flagCall()) } }
                         }
                         applyDual(s)
+                        launch { runCatching { navigator.evaluateJavascript("window.__wfScroll=${s.scroll}") } }
                         if (s.inlineNotes != lastInline) {
                             val first = lastInline == null
                             lastInline = s.inlineNotes
@@ -4865,7 +4866,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private fun openPdfPages() {
         val map = pdfMap ?: return
-        getSharedPreferences("pdf_view", MODE_PRIVATE).edit().putString(bookId, "pages").apply()
+        getSharedPreferences("pdf_mode", MODE_PRIVATE).edit().putString(bookId, "pages").apply()
         flushProgress()
         val page = if (::navigator.isInitialized) PdfLocators.pageOf(navigator.currentLocator.value, map, map.pages) ?: -1 else -1
         ui.sheet = null

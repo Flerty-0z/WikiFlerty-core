@@ -3946,21 +3946,25 @@ private fun PhotoBgGroup(settings: ReaderSettings, onSettingsChange: ((ReaderSet
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (on) tr("Фото на фоне страницы") else tr("Поставь любую картинку из галереи"), color = AppColors.Text, fontSize = 14.sp, maxLines = 2)
+                    Text(tr("Любая картинка из галереи"), color = AppColors.Text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PhotoChip(if (on) tr("Другое") else tr("Выбрать"), AppIcons.Image) { launch() }
-                        if (on) PhotoChip(tr("Убрать"), AppIcons.Close) { onSettingsChange { it.copy(photoBg = 0L) } }
+                        PhotoChip(tr("Выбрать"), AppIcons.Image) { launch() }
+                        val offAlpha by animateFloatAsState(if (on) 1f else 0.35f, Motion.tween(220), label = "photo-off")
+                        Box(Modifier.graphicsLayer { alpha = offAlpha }) {
+                            PhotoChip(tr("Убрать"), AppIcons.Close) { if (on) onSettingsChange { it.copy(photoBg = 0L) } }
+                        }
                     }
                 }
             }
-            com.flerty.wikiflerty.ui.Appear(on) {
+            val dimAlpha by animateFloatAsState(if (on) 1f else 0.35f, Motion.tween(220), label = "photo-dim")
+            Box(Modifier.graphicsLayer { alpha = dimAlpha }) {
                 com.flerty.wikiflerty.ui.SettingSlider(
                     tr("Затемнение"),
                     settings.photoDim,
                     0f..0.95f,
                     format = { "${(it * 100).toInt()}%" },
                     icon = AppIcons.Drop,
-                ) { v -> onSettingsChange { it.copy(photoDim = v) } }
+                ) { v -> if (on) onSettingsChange { it.copy(photoDim = v) } }
             }
         }
     }

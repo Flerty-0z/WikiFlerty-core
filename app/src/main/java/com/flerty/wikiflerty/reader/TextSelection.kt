@@ -1161,7 +1161,12 @@ internal object TextSelection {
             try { window.${BRIDGE}.onEvent(type); } catch (e) {}
           }
           function scrollMode() {
-            return document.documentElement.style.getPropertyValue("--USER__view").trim() == "readium-scroll-on";
+            if (typeof window.__wfScroll === "boolean") return window.__wfScroll;
+            var st = document.documentElement.style;
+            var v = (st.getPropertyValue("--USER__view") || st.getPropertyValue("--USER__scroll")).trim();
+            if (v) return v == "readium-scroll-on" || v == "true";
+            var r = document.scrollingElement || document.documentElement;
+            return r.scrollWidth <= window.innerWidth + 2 && r.scrollHeight > window.innerHeight + 2;
           }
           function onPage(r) {
             return r && r.right > -1 && r.left < window.innerWidth + 1;

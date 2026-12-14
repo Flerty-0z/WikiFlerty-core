@@ -541,9 +541,6 @@ private fun BooksPage(data: YearData) {
             }
         }
         Rise(500) { Caption(if (data.monthly) tr("{0} за месяц", StatsCalc.plural(data.finished.size, tr("книга"), tr("книги"), tr("книг"))) else tr("{0} за год", StatsCalc.plural(data.finished.size, tr("книга"), tr("книги"), tr("книг"))), 18) }
-        data.genre?.let { g ->
-            Rise(650) { Caption(tr("Любимый жанр — {0}", g), 15) }
-        }
         if (data.monthly) {
             Rise(800) {
                 Column(Modifier.widthIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

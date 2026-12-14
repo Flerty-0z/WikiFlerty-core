@@ -483,11 +483,9 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
                 NextInSeriesCard(next, s, app.library.coverFile(next), onClick = onOpenBook?.let { go -> { go(next) } })
             }
             if (facts.isNotEmpty()) FactGrid(facts)
-            GenreStrip(BookFacts.genres(book.facts)) { genreEdit = true }
             TagStrip(book.tags, hide = !finished && !reveal, onReveal = { reveal = true }, onOpen = { tagging = true })
         }
     }
-    if (genreEdit) BookGenresSheet(book) { genreEdit = false }
     if (editing) BookDetailsSheet(book) { editing = false }
     if (lookup) BookLookupSheet(book) { lookup = false }
     if (tagging) BookTagsSheet(book) { tagging = false }
