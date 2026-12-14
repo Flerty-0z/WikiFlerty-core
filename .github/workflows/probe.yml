@@ -1,13 +1,15 @@
 name: Probe
-on:
-  workflow_dispatch:
+on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
-  probe:
+  p:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
-      - name: Download links
+      - env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          curl -s --max-time 30 https://wikiflerty.ru/download/info; echo
-          for a in x64 x32; do curl -s -D - -o /tmp/$a.apk --max-time 180 https://wikiflerty.ru/download/$a | grep -iE "^HTTP|content-disposition|content-length"; sha256sum /tmp/$a.apk; done
-          for a in x64 x32; do curl -sL -o /tmp/g$a.apk "https://github.com/Flerty-0z/WikiFlerty/releases/download/v0.1.273/WikiFlerty-0.1.273-$a.apk"; sha256sum /tmp/g$a.apk; done
+          gh api repos/${{ github.repository }}/releases -X POST -f tag_name=probe-1 -f name=probe -F draft=true -F prerelease=true -f target_commitish=${{ github.sha }} --jq .id || true
+          gh api repos/${{ github.repository }}/releases -X POST -f tag_name=probe-2 -f name=probe2 -F draft=false -F prerelease=true -f target_commitish=${{ github.sha }} --jq .id || true
+          gh api repos/${{ github.repository }}/git/refs -X POST -f ref=refs/tags/probe-3 -f sha=${{ github.sha }} --jq .ref || true
+          gh api repos/${{ github.repository }} --jq '.permissions' || true
