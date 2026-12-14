@@ -10,6 +10,8 @@ on:
         default: "4"
       hours:
         default: "30"
+      extra:
+        default: ""
 
 jobs:
   diag:
@@ -27,6 +29,7 @@ jobs:
           mkdir -p out
           base=https://wikiflerty-books.s3.ru-3.storage.selcloud.ru
           s3() { curl -sS --fail --max-time 30 --aws-sigv4 "aws:amz:ru-3:s3" --user "$KEY:$SECRET" -H "x-amz-content-sha256: UNSIGNED-PAYLOAD" "$@"; }
+          for k in ${{ inputs.extra }}; do mkdir -p "out/extra/$(dirname "$k")"; s3 "$base/$k" > "out/extra/$k" || true; done
           for n in $(seq 0 $(( ${{ inputs.days }} - 1 ))); do
             d=$(date -u -d "-$n day" +%Y-%m-%d)
             keys=$(s3 "$base/?list-type=2&prefix=crashes/$d/&max-keys=1000" | grep -o '<Key>[^<]*' | sed 's/<Key>//' | sort)
