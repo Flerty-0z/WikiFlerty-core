@@ -3190,5 +3190,16 @@
 "Есть у тебя": "Already yours",
 "Будет добавлено · {0}": "Will be added · {0}",
 "Добавить {0}": "Add {0}",
-"Листай ленту — выбери нейросеть": "Swipe the strip to pick an AI"
+"Листай ленту — выбери нейросеть": "Swipe the strip to pick an AI",
+"Досье": "Dossier",
+"Добавить связь": "Add a tie",
+"Открыть анкету": "Open profile",
+"Новая связь": "New tie",
+"Анкета · {0}": "Profile · {0}",
+"Кто": "Who",
+"Кем приходится": "Relation",
+"Например, друг": "For example, friend",
+"У {0} появится": "{0} will get",
+"Не добавлять": "Don't add",
+"Удалить связь": "Delete tie"
 }

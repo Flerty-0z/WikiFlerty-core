@@ -62,6 +62,8 @@ import com.flerty.wikiflerty.data.Book
 import com.flerty.wikiflerty.data.BookCharacter
 import com.flerty.wikiflerty.data.CharacterRole
 import com.flerty.wikiflerty.ui.ActionLabel
+import com.flerty.wikiflerty.ui.ActionButton
+import androidx.compose.ui.focus.focusRequester
 import com.flerty.wikiflerty.ui.AppColors
 import com.flerty.wikiflerty.ui.AppIcons
 import com.flerty.wikiflerty.ui.AppSheet
@@ -95,7 +97,7 @@ fun roleIcon(role: String): ImageVector = when (CharacterRole.of(role) ?: Charac
 }
 
 @Composable
-internal fun PersonAvatar(person: BookCharacter, size: Dp, modifier: Modifier = Modifier) {
+internal fun PersonAvatar(person: BookCharacter, size: Dp, modifier: Modifier = Modifier, height: Dp = size, shape: androidx.compose.ui.graphics.Shape = CircleShape) {
     val app = LocalContext.current.applicationContext as App
     val image by produceState<ImageBitmap?>(null, person.id, person.avatarAt) {
         value = withContext(Dispatchers.IO) {
@@ -105,10 +107,10 @@ internal fun PersonAvatar(person: BookCharacter, size: Dp, modifier: Modifier = 
     }
     Box(
         modifier
-            .size(size)
-            .clip(CircleShape)
+            .size(size, height)
+            .clip(shape)
             .background(Brush.linearGradient(listOf(AppColors.Accent.copy(alpha = 0.32f), AppColors.Accent.copy(alpha = 0.12f))))
-            .border(1.5.dp, AppColors.Accent.copy(alpha = 0.45f), CircleShape),
+            .border(1.5.dp, AppColors.Accent.copy(alpha = 0.45f), shape),
         contentAlignment = Alignment.Center,
     ) {
         val bmp = image
@@ -201,6 +203,7 @@ internal fun PersonProfileSheet(
     aiError: String?,
     actions: PeopleActions,
     onDismiss: () -> Unit,
+    onOpen: (String) -> Unit = {},
 ) {
     val app = LocalContext.current.applicationContext as App
     val books by app.library.books.collectAsStateWithLifecycle()
@@ -214,25 +217,68 @@ internal fun PersonProfileSheet(
     val linked = remember(books, person.books) { person.books.mapNotNull { key -> books.firstOrNull { it.statsKey == key } } }
     val home = remember(books, person.bookId) { books.firstOrNull { it.id == person.bookId } }
     val people by app.characters.characters.collectAsStateWithLifecycle()
-    val ties = remember(person.ties, people) { parseTies(person.ties, people.filter { it.id != person.id }) }
     var tab by remember(person.id) { mutableIntStateOf(0) }
-    AppSheet(onDismiss) {
+    var rolesOpen by remember(person.id) { mutableStateOf(false) }
+    var tieEdit by remember { mutableStateOf<Int?>(null) }
+    var next by remember { mutableStateOf<String?>(null) }
+    val circle = remember(people, person.id, person.bookId, person.books, home) {
+        people.filter { o ->
+            o.id != person.id && (o.bookId == person.bookId || (home != null && home.statsKey in o.books) || o.books.any { it in person.books })
+        }
+    }
+    val ties = remember(person.ties, circle) { parseTies(person.ties, circle) }
+    AppSheet({ val n = next; if (n != null) { next = null; onOpen(n) } else onDismiss() }) {
         val close = sheetClose(onDismiss)
+        val openPerson: (String) -> Unit = { id -> next = id; close() }
         val editName = {
             field = ProfileField(tr("Имя"), tr("Имя персонажа"), person.name, 80, false) { c, v -> if (v.isBlank()) c else c.copy(name = v) }
         }
         val editNote = {
             field = ProfileField(tr("Кто это"), tr("Пара слов о персонаже"), person.note, 3000, true) { c, v -> c.copy(note = v) }
         }
-        ProfileCover(person, onClose = close)
-        Row(Modifier.fillMaxWidth().offset(y = (-58).dp), verticalAlignment = Alignment.Top) {
-            Box {
-                Box(Modifier.size(92.dp).clip(CircleShape).background(AppColors.Panel), contentAlignment = Alignment.Center) {
-                    PersonAvatar(person, 84.dp, Modifier.liveClick(CircleShape, sound = FeedbackSound.Open, pressedScale = 0.94f) { pick.launch("image/*") })
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                (tr("Досье") + (home?.title?.let { " · $it" } ?: "")).uppercase(),
+                color = AppColors.Faint,
+                fontSize = 11.sp,
+                letterSpacing = 1.6.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            SmallAction(AppIcons.Pencil, tr("Изменить имя"), FeedbackSound.Edit, onClick = editName)
+            val aiShape = appCorner(11)
+            Row(
+                Modifier
+                    .height(34.dp)
+                    .liveClick(aiShape, sound = FeedbackSound.Open, pressedScale = 0.94f) { if (!aiBusy) actions.onAi(person.id) }
+                    .accentHighlight(aiShape)
+                    .padding(horizontal = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                AnimatedContent(aiBusy, transitionSpec = { fadeIn(Motion.fade(200)) togetherWith fadeOut(Motion.fade(140)) }, label = "person-ai") { busy ->
+                    if (busy) KitSpinner(Modifier.size(15.dp), accentContent) else Icon(AppIcons.Sparkle, null, tint = accentContent, modifier = Modifier.size(15.dp))
                 }
+                Text(tr("ИИ"), color = accentContent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+            SmallAction(AppIcons.Close, tr("Закрыть"), FeedbackSound.Close, onClick = close)
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            val card = appCorner(16)
+            Box(Modifier.padding(start = 2.dp, top = 4.dp, bottom = 4.dp).graphicsLayer { rotationZ = -2.5f }) {
+                PersonAvatar(
+                    person,
+                    96.dp,
+                    Modifier.liveClick(card, sound = FeedbackSound.Open, pressedScale = 0.95f) { pick.launch("image/*") },
+                    height = 118.dp,
+                    shape = card,
+                )
                 Box(
                     Modifier
                         .align(Alignment.BottomEnd)
+                        .offset(x = 6.dp, y = 6.dp)
                         .size(28.dp)
                         .liveClick(CircleShape, sound = if (hasAvatar) FeedbackSound.Trash else FeedbackSound.Open, pressedScale = 0.85f) {
                             if (hasAvatar) actions.onAvatar(person.id, null) else pick.launch("image/*")
@@ -242,81 +288,78 @@ internal fun PersonProfileSheet(
                     contentAlignment = Alignment.Center,
                 ) { Icon(if (hasAvatar) AppIcons.Close else AppIcons.Camera, if (hasAvatar) tr("Убрать фото") else tr("Выбрать фото"), tint = AppColors.Muted, modifier = Modifier.size(14.dp)) }
             }
-            Box(Modifier.weight(1f))
-            Row(Modifier.padding(top = 70.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                SmallAction(AppIcons.Pencil, tr("Изменить имя"), FeedbackSound.Edit, onClick = editName)
-                val aiShape = appCorner(12)
+            Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    person.name,
+                    color = AppColors.Text,
+                    fontSize = 22.sp,
+                    lineHeight = 27.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.liveClick(appCorner(10), sound = FeedbackSound.Edit, pressedScale = 0.98f, onClick = editName),
+                )
+                if (person.role.isNotBlank()) {
+                    Text("@" + CharacterRole.title(person.role).lowercase().replace(' ', '_'), color = AppColors.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                val pill = appCorner(12)
                 Row(
                     Modifier
-                        .height(34.dp)
-                        .liveClick(aiShape, sound = FeedbackSound.Open, pressedScale = 0.94f) { if (!aiBusy) actions.onAi(person.id) }
-                        .accentHighlight(aiShape)
-                        .padding(horizontal = 12.dp),
+                        .padding(top = 2.dp)
+                        .heightIn(min = 34.dp)
+                        .liveClick(pill, sound = FeedbackSound.Toggle, pressedScale = 0.95f) { rolesOpen = !rolesOpen }
+                        .then(if (person.role.isNotBlank()) Modifier.accentHighlight(pill) else Modifier.fieldSurface(pill))
+                        .padding(horizontal = 11.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    AnimatedContent(aiBusy, transitionSpec = { fadeIn(Motion.fade(200)) togetherWith fadeOut(Motion.fade(140)) }, label = "person-ai") { busy ->
-                        if (busy) KitSpinner(Modifier.size(15.dp), accentContent) else Icon(AppIcons.Sparkle, null, tint = accentContent, modifier = Modifier.size(15.dp))
-                    }
-                    Text(tr("ИИ"), color = accentContent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    val on = person.role.isNotBlank()
+                    Icon(if (on) roleIcon(person.role) else AppIcons.Plus, null, tint = if (on) accentContent else AppColors.Muted, modifier = Modifier.size(14.dp))
+                    Text(if (on) CharacterRole.title(person.role) else tr("Роль"), color = if (on) accentContent else AppColors.Text, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
-        Column(Modifier.offset(y = (-58).dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.liveClick(appCorner(10), sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = editName), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(person.name, color = AppColors.Text, fontSize = 21.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (person.role.isNotBlank()) Icon(roleIcon(person.role), null, tint = AppColors.Accent, modifier = Modifier.size(15.dp))
+        com.flerty.wikiflerty.ui.Gate(rolesOpen) {
+            val current = CharacterRole.title(person.role)
+            val roles = remember(people, person.role) {
+                (listOf(person.role) + people.map { it.role } + CharacterRole.entries.map { it.title }).filter { it.isNotBlank() }.map { CharacterRole.title(it) }.distinct().take(30)
             }
-            val sub = listOfNotNull(person.role.takeIf { it.isNotBlank() }?.let { "@" + CharacterRole.title(it).lowercase().replace(' ', '_') }, home?.title).joinToString(" · ")
-            if (sub.isNotBlank()) Text(sub, color = AppColors.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Box(Modifier.fillMaxWidth().liveClick(appCorner(10), sound = FeedbackSound.Add, pressedScale = 0.99f, onClick = editNote).padding(vertical = 2.dp)) {
-                if (person.note.isBlank()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(AppIcons.Plus, null, tint = AppColors.Faint, modifier = Modifier.size(14.dp))
-                        Text(tr("Кто это"), color = AppColors.Faint, fontSize = 14.sp, maxLines = 1)
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                RoleChip(tr("Своя"), AppIcons.Plus, false) { customRole = true }
+                roles.forEach { r ->
+                    val on = person.role.isNotBlank() && current == r
+                    RoleChip(r, roleIcon(r), on) {
+                        actions.onUpdate(person.copy(role = if (on) "" else r))
+                        rolesOpen = false
                     }
-                } else {
-                    Text(person.note, color = AppColors.Text, fontSize = 14.sp, lineHeight = 20.sp)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 2.dp)) {
-                ProfileCount(person.quotes.size, tr("цитаты"))
-                ProfileCount(ties.size, tr("связи"))
-                ProfileCount(linked.size + 1, tr("книги"))
-            }
-            if (aiError != null) HintNote(aiError, AppIcons.Alert)
         }
-        Column(Modifier.offset(y = (-58).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProfileTabs(listOf(tr("О нём"), tr("Связи"), tr("Цитаты")), tab) { tab = it }
-            AnimatedContent(
-                tab,
-                transitionSpec = {
-                    val dir = if (targetState > initialState) 1 else -1
-                    (fadeIn(Motion.fade(220)) + androidx.compose.animation.slideInHorizontally(Motion.tween(300)) { it / 6 * dir }) togetherWith
-                        (fadeOut(Motion.fade(140)) + androidx.compose.animation.slideOutHorizontally(Motion.tween(260)) { -it / 6 * dir }) using
-                        androidx.compose.animation.SizeTransform(clip = false) { _, _ -> Motion.tween(300) }
-                },
-                label = "person-tab",
-            ) { page ->
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    when (page) {
-                        0 -> {
-                            ProfileLabel(tr("Роль"))
-                            val current = CharacterRole.title(person.role)
-                            val roles = remember(people, person.role) {
-                                (listOf(person.role) + people.map { it.role }).filter { it.isNotBlank() }.map { CharacterRole.title(it) }.distinct().take(30)
-                            }
-                            Row(
-                                Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                RoleChip(tr("Своя"), AppIcons.Plus, false) { customRole = true }
-                                roles.forEach { r ->
-                                    val on = person.role.isNotBlank() && current == r
-                                    RoleChip(r, roleIcon(r), on) { actions.onUpdate(person.copy(role = if (on) "" else r)) }
-                                }
-                            }
-                            ProfileLabel(tr("Другие имена"))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Stamp(person.quotes.size, tr("цитаты"), Modifier.weight(1f)) { tab = 2 }
+            Stamp(ties.size, tr("связи"), Modifier.weight(1f)) { tab = 1 }
+            Stamp(linked.size + 1, tr("книги"), Modifier.weight(1f)) { tab = 0 }
+        }
+        if (aiError != null) HintNote(aiError, AppIcons.Alert)
+        DossierTabs(listOf(tr("О нём"), tr("Связи"), tr("Цитаты")), tab) { tab = it }
+        AnimatedContent(
+            tab,
+            transitionSpec = {
+                val dir = if (targetState > initialState) 1 else -1
+                (fadeIn(Motion.fade(220)) + androidx.compose.animation.slideInHorizontally(Motion.tween(300)) { it / 6 * dir }) togetherWith
+                    (fadeOut(Motion.fade(140)) + androidx.compose.animation.slideOutHorizontally(Motion.tween(260)) { -it / 6 * dir }) using
+                    androidx.compose.animation.SizeTransform(clip = false) { _, _ -> Motion.tween(300) }
+            },
+            label = "person-tab",
+        ) { page ->
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                when (page) {
+                    0 -> {
+                        DossierSection(tr("Кто это")) { EditableText(person.note, tr("Пара слов о персонаже"), editNote) }
+                        DossierSection(tr("Другие имена")) {
                             Row(
                                 Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -340,22 +383,28 @@ internal fun PersonProfileSheet(
                                     }
                                 }
                             }
-                            ProfileText(tr("Внешность"), person.looks, tr("Как он выглядит")) {
+                        }
+                        DossierSection(tr("Внешность")) {
+                            EditableText(person.looks, tr("Как он выглядит")) {
                                 field = ProfileField(tr("Внешность"), tr("Как он выглядит"), person.looks, 2000, true) { c, v -> c.copy(looks = v) }
                             }
-                            val fateLocked = person.fateHidden && !fateShown && person.fate.isNotBlank()
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                ProfileLabel(tr("Судьба"), Modifier.weight(1f))
+                        }
+                        val fateLocked = person.fateHidden && !fateShown && person.fate.isNotBlank()
+                        DossierSection(
+                            tr("Судьба"),
+                            trailing = {
                                 SmallAction(if (person.fateHidden) AppIcons.EyeOff else AppIcons.Eye, tr("Скрывать как спойлер"), if (person.fateHidden) FeedbackSound.Uncheck else FeedbackSound.Check, active = person.fateHidden) {
                                     fateShown = false
                                     actions.onUpdate(person.copy(fateHidden = !person.fateHidden))
                                 }
-                            }
+                            },
+                        ) {
                             FateText(person.fate, fateLocked) {
                                 if (fateLocked) fateShown = true
                                 else field = ProfileField(tr("Судьба"), tr("Что с ним стало"), person.fate, 3000, true) { c, v -> c.copy(fate = v) }
                             }
-                            ProfileLabel(tr("Встречается в"))
+                        }
+                        DossierSection(tr("Встречается в")) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 linked.forEach { b ->
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -366,35 +415,39 @@ internal fun PersonProfileSheet(
                                 }
                                 ProfileButton(tr("Привязать книгу"), AppIcons.Plus) { linking = true }
                             }
-                            Row(
-                                Modifier.fillMaxWidth().padding(top = 4.dp).height(50.dp).liveClick(appCorner(14), sound = FeedbackSound.Trash, pressedScale = 0.97f) { confirmDelete = true }
-                                    .border(1.dp, AppColors.Bad.copy(alpha = 0.45f), appCorner(14)),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center,
-                            ) { ActionLabel(tr("Удалить персонажа"), AppColors.Bad, fontSize = 13.sp, iconSize = 18.dp, icon = AppIcons.Trash) }
                         }
-                        1 -> {
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 4.dp).height(50.dp).liveClick(appCorner(14), sound = FeedbackSound.Trash, pressedScale = 0.97f) { confirmDelete = true }
+                                .border(1.dp, AppColors.Bad.copy(alpha = 0.45f), appCorner(14)),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                        ) { ActionLabel(tr("Удалить персонажа"), AppColors.Bad, fontSize = 13.sp, iconSize = 18.dp, icon = AppIcons.Trash) }
+                    }
+                    1 -> {
+                        Column {
+                            ProfileLabel(tr("Связи") + " · " + ties.size, Modifier.padding(bottom = 4.dp))
                             if (ties.isEmpty()) {
-                                Text(tr("Связей пока нет"), color = AppColors.Faint, fontSize = 14.sp)
-                            } else {
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    ties.forEach { t -> TiePill(t) }
+                                Text(tr("Связей пока нет"), color = AppColors.Faint, fontSize = 14.sp, modifier = Modifier.padding(vertical = 10.dp))
+                            }
+                            ties.forEachIndexed { i, t ->
+                                androidx.compose.runtime.key(i, t.name) {
+                                    TieRow(t, divider = i > 0, onClick = { tieEdit = i }, onOpen = t.person?.let { p -> { openPerson(p.id) } })
                                 }
                             }
-                            ProfileButton(if (ties.isEmpty()) tr("Добавить связи") else tr("Изменить связи"), if (ties.isEmpty()) AppIcons.Plus else AppIcons.Pencil) {
-                                field = ProfileField(tr("Связи"), tr("Имя — кем приходится, по строке"), person.ties, 3000, true) { c, v -> c.copy(ties = v) }
+                            Row(
+                                Modifier.padding(top = 6.dp).heightIn(min = 40.dp).liveClick(appCorner(10), sound = FeedbackSound.Add, pressedScale = 0.96f) { tieEdit = -1 }.padding(horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            ) {
+                                Icon(AppIcons.Plus, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
+                                Text(tr("Добавить связь"), color = AppColors.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             }
                         }
-                        else -> {
-                            person.quotes.forEach { q ->
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Row(Modifier.weight(1f).height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        Box(Modifier.width(3.dp).fillMaxSize().clip(appCorner(2)).background(AppColors.Accent))
-                                        Text("«" + q.trim().trim('«', '»', '"') + "»", color = AppColors.Text, fontSize = 14.sp, lineHeight = 20.sp, fontStyle = FontStyle.Italic, modifier = Modifier.weight(1f).padding(vertical = 2.dp))
-                                    }
-                                    SmallAction(AppIcons.Trash, tr("Убрать цитату"), FeedbackSound.Trash) { actions.onUpdate(person.copy(quotes = person.quotes - q)) }
-                                }
-                            }
+                    }
+                    else -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ProfileLabel(tr("Цитаты") + " · " + person.quotes.size)
+                            person.quotes.forEach { q -> androidx.compose.runtime.key(q) { QuoteCard(q) { actions.onUpdate(person.copy(quotes = person.quotes - q)) } } }
                             ProfileButton(tr("Добавить цитату"), AppIcons.Plus) {
                                 field = ProfileField(tr("Цитата"), tr("Реплика персонажа"), "", 600, true) { c, v -> if (v.isBlank()) c else c.copy(quotes = (c.quotes + v).distinct()) }
                             }
@@ -402,6 +455,31 @@ internal fun PersonProfileSheet(
                     }
                 }
             }
+        }
+        tieEdit?.let { index ->
+            val start = ties.getOrNull(index)
+            TieSheet(
+                person = person,
+                circle = circle,
+                start = start,
+                onOpen = { id -> tieEdit = null; openPerson(id) },
+                onSave = { name, what, other, back ->
+                    val line = if (what.isBlank()) name else "$name — $what"
+                    val lines = tieLines(person.ties).toMutableList()
+                    if (start != null && index in lines.indices) lines[index] = line else lines.add(line)
+                    actions.onUpdate(person.copy(ties = lines.joinToString("\n")))
+                    val before = start?.person
+                    if (before != null && before.id != other?.id) actions.onUpdate(before.copy(ties = dropTie(before.ties, person)))
+                    if (other != null && back.isNotBlank()) actions.onUpdate(other.copy(ties = putTie(other.ties, person, back)))
+                },
+                onDelete = if (start == null) null else ({
+                    val lines = tieLines(person.ties).toMutableList()
+                    if (index in lines.indices) lines.removeAt(index)
+                    actions.onUpdate(person.copy(ties = lines.joinToString("\n")))
+                    start.person?.let { p -> actions.onUpdate(p.copy(ties = dropTie(p.ties, person))) }
+                }),
+                onDismiss = { tieEdit = null },
+            )
         }
         field?.let { f ->
             TextInputSheet(f.title, f.value, f.hint, onDismiss = { field = null }, maxLength = f.max, multiline = f.multiline) { text ->
@@ -436,114 +514,9 @@ internal fun PersonProfileSheet(
     }
 }
 
-private class Tie(val name: String, val what: String, val person: BookCharacter?)
-
-private fun parseTies(text: String, people: List<BookCharacter>): List<Tie> =
-    text.split('\n', ';').map { it.trim().trimStart('-', '•', '—').trim() }.filter { it.isNotEmpty() }.take(24).map { line ->
-        val parts = line.split(Regex("\\s+[—–-]\\s+|:\\s*"), limit = 2)
-        val name = parts[0].trim().take(40)
-        val what = parts.getOrNull(1)?.trim().orEmpty()
-        Tie(name, what, people.firstOrNull { it.knownAs(name) || it.name.split(' ').firstOrNull()?.equals(name, true) == true })
-    }
-
-@Composable
-private fun ProfileCover(person: BookCharacter, onClose: () -> Unit) {
-    val accent = AppColors.Accent
-    val panel = AppColors.Panel
-    val quote = person.quotes.firstOrNull()?.trim()?.trim('«', '»', '"')
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(124.dp)
-            .clip(appCorner(20))
-            .background(
-                Brush.linearGradient(
-                    listOf(accent, androidx.compose.ui.graphics.lerp(accent, Color(0xFF6A3A6E), 0.6f), androidx.compose.ui.graphics.lerp(panel, accent, 0.18f)),
-                    start = androidx.compose.ui.geometry.Offset.Zero,
-                    end = androidx.compose.ui.geometry.Offset.Infinite,
-                ),
-            ),
-    ) {
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, panel.copy(alpha = 0.35f)))))
-        if (!quote.isNullOrBlank()) {
-            Text(
-                "«" + quote + "»",
-                color = Color.White.copy(alpha = 0.82f),
-                fontSize = 12.sp,
-                fontStyle = FontStyle.Italic,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                lineHeight = 17.sp,
-                modifier = Modifier.align(Alignment.BottomEnd).fillMaxWidth().padding(start = 116.dp, end = 16.dp, bottom = 12.dp),
-            )
-        }
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 14.dp, end = 14.dp)
-                .size(34.dp)
-                .liveClick(CircleShape, sound = FeedbackSound.Close, pressedScale = 0.86f, onClick = onClose)
-                .background(Color.Black.copy(alpha = 0.28f)),
-            contentAlignment = Alignment.Center,
-        ) { Icon(AppIcons.Close, tr("Закрыть"), tint = Color.White, modifier = Modifier.size(16.dp)) }
-    }
-}
-
-@Composable
-private fun ProfileCount(value: Int, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text("$value", color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text(label, color = AppColors.Faint, fontSize = 12.sp, maxLines = 1)
-    }
-}
-
-@Composable
-private fun ProfileTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    val pos by androidx.compose.animation.core.animateFloatAsState(selected.toFloat(), Motion.tween(320), label = "person-tabs")
-    val accent = AppColors.Accent
-    val line = AppColors.PanelBorder
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth()) {
-            titles.forEachIndexed { i, t ->
-                val on = i == selected
-                val color by androidx.compose.animation.animateColorAsState(if (on) AppColors.Text else AppColors.Faint, Motion.fade(220), label = "person-tab-color")
-                Box(
-                    Modifier.weight(1f).height(40.dp).liveClick(appCorner(10), sound = FeedbackSound.Segment, pressedScale = 0.96f) { onSelect(i) },
-                    contentAlignment = Alignment.Center,
-                ) { Text(t, color = color, fontSize = 13.5.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1) }
-            }
-        }
-        Box(
-            Modifier.fillMaxWidth().height(2.dp).drawBehind {
-                drawRect(line, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - 1.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
-                val w = size.width / titles.size
-                drawRoundRect(accent, topLeft = androidx.compose.ui.geometry.Offset(w * pos + w * 0.18f, 0f), size = androidx.compose.ui.geometry.Size(w * 0.64f, size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height))
-            },
-        )
-    }
-}
-
 @Composable
 private fun ProfileLabel(text: String, modifier: Modifier = Modifier) {
     Text(text.uppercase(), color = AppColors.Faint, fontSize = 11.sp, letterSpacing = 1.6.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = modifier)
-}
-
-@Composable
-private fun ProfileText(label: String, text: String, hint: String, onClick: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        ProfileLabel(label)
-        Box(Modifier.fillMaxWidth().liveClick(appCorner(10), sound = FeedbackSound.Add, pressedScale = 0.99f, onClick = onClick).padding(vertical = 2.dp)) {
-            if (text.isBlank()) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(AppIcons.Plus, null, tint = AppColors.Muted, modifier = Modifier.size(14.dp))
-                    Text(hint, color = AppColors.Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            } else {
-                Text(text, color = AppColors.Text, fontSize = 14.sp, lineHeight = 20.sp)
-            }
-        }
-    }
 }
 
 @Composable
@@ -575,28 +548,6 @@ private fun FateText(fate: String, locked: Boolean, onClick: () -> Unit) {
                 Text(tr("Спойлер — нажми, чтобы открыть"), color = AppColors.Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             else -> Text(fate, color = AppColors.Text, fontSize = 14.sp, lineHeight = 20.sp)
-        }
-    }
-}
-
-@Composable
-private fun TiePill(tie: Tie) {
-    val shape = appCorner(20)
-    Row(
-        Modifier.clip(shape).fieldSurface(shape).padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (tie.person != null) {
-            PersonAvatar(tie.person, 28.dp)
-        } else {
-            Box(Modifier.size(28.dp).clip(CircleShape).background(AppColors.AccentSoft), contentAlignment = Alignment.Center) {
-                Text(tie.name.take(1).uppercase(), color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-        Column {
-            Text(tie.name, color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (tie.what.isNotBlank()) Text(tie.what, color = AppColors.Faint, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -689,4 +640,327 @@ object PersonPassages {
         }
         PersonFound(role, text("who"), text("looks"), text("ties"), text("fate"), quotes.take(3))
     }.getOrNull()
+}
+
+private class Tie(val name: String, val what: String, val person: BookCharacter?)
+
+private fun tieLines(text: String): List<String> =
+    text.split('\n', ';').map { it.trim().trimStart('-', '•', '—').trim() }.filter { it.isNotEmpty() }
+
+private fun tieSplit(line: String): Pair<String, String> {
+    val parts = line.split(Regex("\\s+[—–-]\\s+|:\\s*"), limit = 2)
+    return parts[0].trim().take(40) to parts.getOrNull(1)?.trim().orEmpty()
+}
+
+private fun BookCharacter.matches(name: String): Boolean =
+    knownAs(name) || this.name.split(' ').firstOrNull()?.equals(name, true) == true
+
+private fun parseTies(text: String, people: List<BookCharacter>): List<Tie> =
+    tieLines(text).take(24).map { line ->
+        val (name, what) = tieSplit(line)
+        Tie(name, what, people.firstOrNull { it.matches(name) })
+    }
+
+private fun dropTie(text: String, who: BookCharacter): String =
+    tieLines(text).filterNot { who.matches(tieSplit(it).first) }.joinToString("\n")
+
+private fun putTie(text: String, who: BookCharacter, what: String): String {
+    val lines = tieLines(text).toMutableList()
+    val line = "${who.name} — $what"
+    val at = lines.indexOfFirst { who.matches(tieSplit(it).first) }
+    if (at >= 0) lines[at] = line else lines.add(line)
+    return lines.joinToString("\n")
+}
+
+private val tiePairs: List<Pair<List<String>, Pair<String, String>>> = listOf(
+    listOf("жена", "муж", "супруг", "супруга") to ("муж" to "жена"),
+    listOf("жених", "невеста") to ("жених" to "невеста"),
+    listOf("брат", "сестра") to ("брат" to "сестра"),
+    listOf("отец", "мать", "папа", "мама") to ("сын" to "дочь"),
+    listOf("сын", "дочь") to ("отец" to "мать"),
+    listOf("дедушка", "бабушка", "дед") to ("внук" to "внучка"),
+    listOf("внук", "внучка") to ("дедушка" to "бабушка"),
+    listOf("дядя", "тётя", "тетя") to ("племянник" to "племянница"),
+    listOf("племянник", "племянница") to ("дядя" to "тётя"),
+    listOf("кузен", "кузина") to ("кузен" to "кузина"),
+    listOf("друг", "подруга") to ("друг" to "подруга"),
+    listOf("лучший друг", "лучшая подруга") to ("лучший друг" to "лучшая подруга"),
+    listOf("возлюбленный", "возлюбленная") to ("возлюбленный" to "возлюбленная"),
+    listOf("враг") to ("враг" to "враг"),
+    listOf("соперник", "соперница") to ("соперник" to "соперница"),
+    listOf("наставник", "наставница", "учитель", "учительница") to ("ученик" to "ученица"),
+    listOf("ученик", "ученица") to ("наставник" to "наставница"),
+    listOf("начальник", "начальница", "босс") to ("подчинённый" to "подчинённая"),
+    listOf("подчинённый", "подчинённая", "помощник", "помощница") to ("начальник" to "начальница"),
+    listOf("слуга", "служанка") to ("хозяин" to "хозяйка"),
+    listOf("хозяин", "хозяйка") to ("слуга" to "служанка"),
+    listOf("сосед", "соседка") to ("сосед" to "соседка"),
+    listOf("коллега") to ("коллега" to "коллега"),
+    listOf("напарник", "напарница") to ("напарник" to "напарница"),
+    listOf("союзник", "союзница") to ("союзник" to "союзница"),
+)
+
+private val tiePresets = listOf(
+    "друг", "подруга", "враг", "жена", "муж", "брат", "сестра", "отец", "мать", "сын", "дочь",
+    "возлюбленный", "возлюбленная", "наставник", "ученик", "соперник", "коллега", "сосед", "соседка", "помощник", "начальник", "союзник",
+)
+
+private fun tieBack(what: String): List<String> {
+    val w = what.trim().lowercase()
+    if (w.isEmpty()) return emptyList()
+    val hit = tiePairs.firstOrNull { w in it.first } ?: tiePairs.firstOrNull { p -> p.first.any { w.startsWith("$it ") } } ?: return emptyList()
+    return listOf(hit.second.first, hit.second.second).distinct()
+}
+
+private val maleA = setOf("илья", "никита", "фома", "кузьма", "лука", "савва", "данила", "миша", "саша", "ваня", "петя", "коля", "дима", "гоша", "лёша", "алёша", "серёжа", "витя", "паша", "вова", "толя", "костя", "гриша", "федя", "сеня", "яша", "лёва", "стёпа", "юра", "слава", "жора", "миля")
+
+private fun looksFemale(name: String): Boolean {
+    val first = name.trim().split(' ').firstOrNull()?.lowercase().orEmpty()
+    return first.length > 2 && (first.endsWith("а") || first.endsWith("я")) && first !in maleA
+}
+
+@Composable
+private fun Stamp(value: Int, label: String, modifier: Modifier, onClick: () -> Unit) {
+    val accent = AppColors.Accent
+    Column(
+        modifier
+            .height(58.dp)
+            .liveClick(appCorner(12), sound = FeedbackSound.Segment, pressedScale = 0.96f, onClick = onClick)
+            .drawBehind {
+                val s = 1.2.dp.toPx()
+                drawRoundRect(
+                    accent.copy(alpha = 0.55f),
+                    topLeft = androidx.compose.ui.geometry.Offset(s / 2, s / 2),
+                    size = androidx.compose.ui.geometry.Size(size.width - s, size.height - s),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(12.dp.toPx()),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(s, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))),
+                )
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text("$value", color = accent, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, color = AppColors.Faint, fontSize = 11.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun DossierTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    val pos by androidx.compose.animation.core.animateFloatAsState(selected.toFloat(), Motion.tween(340), label = "dossier-tabs")
+    val shape = appCorner(14)
+    val inner = appCorner(11)
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(46.dp).fieldSurface(shape).padding(4.dp)) {
+        val w = maxWidth / titles.size
+        Box(
+            Modifier
+                .offset { androidx.compose.ui.unit.IntOffset((w.toPx() * pos).toInt(), 0) }
+                .width(w)
+                .fillMaxSize()
+                .accentHighlight(inner),
+        )
+        Row(Modifier.fillMaxSize()) {
+            titles.forEachIndexed { i, t ->
+                val on = i == selected
+                val color by androidx.compose.animation.animateColorAsState(if (on) accentContent else AppColors.Muted, Motion.fade(220), label = "dossier-tab-color")
+                Box(
+                    Modifier.weight(1f).fillMaxSize().liveClick(inner, sound = FeedbackSound.Segment, pressedScale = 0.96f) { onSelect(i) },
+                    contentAlignment = Alignment.Center,
+                ) { Text(t, color = color, fontSize = 13.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, maxLines = 1) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DossierSection(label: String, trailing: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
+    val bar = AppColors.Accent.copy(alpha = 0.7f)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .drawBehind {
+                val w = 2.dp.toPx()
+                drawRoundRect(bar, size = androidx.compose.ui.geometry.Size(w, size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w))
+            }
+            .padding(start = 14.dp, top = 2.dp, bottom = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            ProfileLabel(label, Modifier.weight(1f))
+            trailing?.invoke()
+        }
+        content()
+    }
+}
+
+@Composable
+private fun EditableText(text: String, hint: String, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().liveClick(appCorner(10), sound = FeedbackSound.Add, pressedScale = 0.99f, onClick = onClick).padding(vertical = 2.dp)) {
+        if (text.isBlank()) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(AppIcons.Plus, null, tint = AppColors.Muted, modifier = Modifier.size(14.dp))
+                Text(hint, color = AppColors.Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        } else {
+            Text(text, color = AppColors.Text, fontSize = 14.5.sp, lineHeight = 21.sp)
+        }
+    }
+}
+
+@Composable
+private fun TieRow(tie: Tie, divider: Boolean, onClick: () -> Unit, onOpen: (() -> Unit)?) {
+    val line = AppColors.PanelBorder
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .drawBehind { if (divider) drawRect(line, size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx())) }
+            .heightIn(min = 64.dp)
+            .liveClick(appCorner(12), sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (tie.person != null) {
+            PersonAvatar(tie.person, 42.dp)
+        } else {
+            Box(Modifier.size(42.dp).clip(CircleShape).background(AppColors.AccentSoft).border(1.5.dp, AppColors.Accent.copy(alpha = 0.3f), CircleShape), contentAlignment = Alignment.Center) {
+                Text(tie.name.take(1).uppercase(), color = AppColors.Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(tie.name, color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (tie.what.isNotBlank()) Text(tie.what, color = AppColors.Faint, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (onOpen != null) {
+            Box(
+                Modifier.size(36.dp).liveClick(appCorner(11), sound = FeedbackSound.Open, pressedScale = 0.86f, onClick = onOpen),
+                contentAlignment = Alignment.Center,
+            ) { Icon(AppIcons.Chevron, tr("Открыть анкету"), tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun QuoteCard(text: String, onRemove: () -> Unit) {
+    val shape = appCorner(14)
+    Row(
+        Modifier.fillMaxWidth().fieldSurface(shape).padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            "«" + text.trim().trim('«', '»', '"') + "»",
+            color = AppColors.Text,
+            fontSize = 16.sp,
+            lineHeight = 23.sp,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+            modifier = Modifier.weight(1f),
+        )
+        SmallAction(AppIcons.Trash, tr("Убрать цитату"), FeedbackSound.Trash, onClick = onRemove)
+    }
+}
+
+@Composable
+private fun TieField(value: String, hint: String, focus: androidx.compose.ui.focus.FocusRequester? = null, onChange: (String) -> Unit) {
+    val shape = appCorner(14)
+    androidx.compose.foundation.text.BasicTextField(
+        value = value,
+        onValueChange = { if (it.length <= 60) onChange(it) },
+        singleLine = true,
+        textStyle = androidx.compose.ui.text.TextStyle(color = AppColors.Text, fontSize = 15.sp),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(AppColors.Accent),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .fieldSurface(shape)
+            .padding(horizontal = 14.dp)
+            .then(if (focus != null) Modifier.focusRequester(focus) else Modifier),
+        decorationBox = { inner ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                if (value.isEmpty()) Text(hint, color = AppColors.Faint, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                inner()
+            }
+        },
+    )
+}
+
+@Composable
+private fun TieSheet(
+    person: BookCharacter,
+    circle: List<BookCharacter>,
+    start: Tie?,
+    onOpen: (String) -> Unit,
+    onSave: (String, String, BookCharacter?, String) -> Unit,
+    onDelete: (() -> Unit)?,
+    onDismiss: () -> Unit,
+) {
+    var name by remember { mutableStateOf(start?.name.orEmpty()) }
+    var what by remember { mutableStateOf(start?.what.orEmpty()) }
+    var back by remember { mutableStateOf<String?>(null) }
+    var open by remember { mutableStateOf<String?>(null) }
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val other = remember(name, circle) { name.trim().takeIf { it.isNotEmpty() }?.let { n -> circle.firstOrNull { it.matches(n) } } }
+    val options = remember(what) { tieBack(what) }
+    val guess = remember(options, person.name) { if (options.size > 1 && looksFemale(person.name)) options[1] else options.firstOrNull().orEmpty() }
+    val existing = remember(other, person) { other?.let { o -> tieLines(o.ties).map(::tieSplit).firstOrNull { person.matches(it.first) }?.second }.orEmpty() }
+    val reverse = back ?: existing.takeIf { it.isNotBlank() && start != null && what == start.what } ?: guess
+    val names = remember(name, circle, person.ties) {
+        val q = name.trim()
+        val taken = tieLines(person.ties).map { tieSplit(it).first.lowercase() }.toSet()
+        circle.filter { c -> (q.isEmpty() || c.name.contains(q, true) || c.aliases.any { it.contains(q, true) }) && !c.name.equals(q, true) && (c.name.lowercase() !in taken || start?.person?.id == c.id) }
+            .sortedBy { it.name.lowercase() }
+            .take(12)
+    }
+    val presets = remember(what) {
+        val q = what.trim().lowercase()
+        tiePresets.filter { q.isEmpty() || (it.startsWith(q) && it != q) }.take(14)
+    }
+    AppSheet({ val o = open; if (o != null) onOpen(o) else onDismiss() }, title = if (start == null) tr("Новая связь") else tr("Связь")) {
+        val close = sheetClose(onDismiss)
+        if (start == null) {
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                kotlinx.coroutines.delay(420)
+                runCatching { focus.requestFocus() }
+            }
+        }
+        val linked = start?.person
+        if (linked != null) {
+            ProfileButton(tr("Анкета · {0}", linked.name), AppIcons.Person) { open = linked.id; close() }
+        }
+        ProfileLabel(tr("Кто"))
+        TieField(name, tr("Имя персонажа"), focus) { name = it }
+        com.flerty.wikiflerty.ui.Gate(names.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                names.forEach { c -> androidx.compose.runtime.key(c.id) { RoleChip(c.name, AppIcons.Person, false) { name = c.name } } }
+            }
+        }
+        ProfileLabel(tr("Кем приходится"))
+        TieField(what, tr("Например, друг")) { what = it; back = null }
+        com.flerty.wikiflerty.ui.Gate(presets.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                presets.forEach { p -> androidx.compose.runtime.key(p) { RoleChip(p, AppIcons.Plus, false) { what = p; back = null } } }
+            }
+        }
+        com.flerty.wikiflerty.ui.Gate(other != null && what.isNotBlank()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ProfileLabel(tr("У {0} появится", other?.name.orEmpty()))
+                Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val shown = (listOf(reverse) + options).filter { it.isNotBlank() }.distinct()
+                    shown.forEach { o -> androidx.compose.runtime.key(o) { RoleChip("${person.name.split(' ').first()} — $o", AppIcons.Person, o == reverse && reverse.isNotBlank()) { back = o } } }
+                    RoleChip(tr("Не добавлять"), AppIcons.Close, reverse.isBlank()) { back = "" }
+                }
+            }
+        }
+        ActionButton(if (start == null) tr("Добавить") else tr("Сохранить"), enabled = name.isNotBlank(), busy = false) {
+            onSave(name.trim(), what.trim(), other, if (other != null && what.isNotBlank()) reverse.trim() else "")
+            close()
+        }
+        if (onDelete != null) {
+            Row(
+                Modifier.fillMaxWidth().height(48.dp).liveClick(appCorner(14), sound = FeedbackSound.Trash, pressedScale = 0.97f) { onDelete(); close() }
+                    .border(1.dp, AppColors.Bad.copy(alpha = 0.45f), appCorner(14)),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) { ActionLabel(tr("Удалить связь"), AppColors.Bad, fontSize = 13.sp, iconSize = 18.dp, icon = AppIcons.Trash) }
+        }
+    }
 }

@@ -1006,6 +1006,10 @@ fun ReaderOverlay(
                         state.personDraft = null
                         state.personAiError = null
                     },
+                    onOpen = { id ->
+                        state.personAiError = null
+                        state.personDraft = people.firstOrNull { it.id == id }?.let { PersonDraft(it.id, it.name, it.note) }
+                    },
                 )
             } else if (draft.id == null) {
                 PersonSheet(draft, onDismiss = { state.personDraft = null }, actions = peopleActions)
