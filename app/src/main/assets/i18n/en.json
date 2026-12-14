@@ -3182,5 +3182,13 @@
 "Открываются как остальные страницы, панель на месте": "Open like other pages, the bottom bar stays",
 "Все форматы в окне добавления книг и другие исправления": "All formats on the add-book screen and other fixes",
 "Всё прочитано": "All read",
-"Добавить слово": "Add word"
+"Добавить слово": "Add word",
+"Брошено": "Abandoned",
+"Новые теги": "New tags",
+"Например: фэнтези, драконы, слоуберн": "E.g.: fantasy, dragons, slow burn",
+"Можно сразу несколько — через запятую": "You can add several at once, separated by commas",
+"Есть у тебя": "Already yours",
+"Будет добавлено · {0}": "Will be added · {0}",
+"Добавить {0}": "Add {0}",
+"Листай ленту — выбери нейросеть": "Swipe the strip to pick an AI"
 }

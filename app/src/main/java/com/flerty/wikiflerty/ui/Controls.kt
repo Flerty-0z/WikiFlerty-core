@@ -976,10 +976,10 @@ fun HelpFlag(open: Boolean, onClick: () -> Unit) {
 fun HelpReveal(open: Boolean, text: String, icon: ImageVector = AppIcons.Info, top: androidx.compose.ui.unit.Dp = 0.dp) {
     androidx.compose.animation.AnimatedVisibility(
         visible = open,
-        enter = androidx.compose.animation.expandVertically(Motion.tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing), expandFrom = Alignment.Top) +
-            androidx.compose.animation.fadeIn(Motion.tween(240, 80, androidx.compose.animation.core.FastOutSlowInEasing)),
-        exit = androidx.compose.animation.shrinkVertically(Motion.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing), shrinkTowards = Alignment.Top) +
-            androidx.compose.animation.fadeOut(Motion.tween(160)),
+        enter = androidx.compose.animation.expandVertically(Motion.tween(460, easing = androidx.compose.animation.core.FastOutSlowInEasing), expandFrom = Alignment.Top) +
+            androidx.compose.animation.fadeIn(Motion.tween(420, 40, androidx.compose.animation.core.LinearOutSlowInEasing)),
+        exit = androidx.compose.animation.shrinkVertically(Motion.tween(460, easing = androidx.compose.animation.core.FastOutSlowInEasing), shrinkTowards = Alignment.Top) +
+            androidx.compose.animation.fadeOut(Motion.tween(320, easing = androidx.compose.animation.core.FastOutLinearInEasing)),
     ) {
         HintNote(text, icon, Modifier.padding(top = top))
     }

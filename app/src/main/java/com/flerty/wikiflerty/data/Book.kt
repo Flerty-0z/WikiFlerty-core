@@ -8,7 +8,8 @@ enum class ReadStatus(val id: String, val title: String) {
     New("new", tr("Не начата")),
     Reading("reading", tr("Читаю")),
     Planned("planned", tr("В планах")),
-    Finished("finished", tr("Прочитано"));
+    Finished("finished", tr("Прочитано")),
+    Abandoned("abandoned", tr("Брошено"));
 
     companion object {
         fun of(id: String?): ReadStatus? = entries.firstOrNull { it.id == id }

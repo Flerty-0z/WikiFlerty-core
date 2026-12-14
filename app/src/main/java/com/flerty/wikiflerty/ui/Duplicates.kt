@@ -105,14 +105,14 @@ object Duplicates {
         ReadStatus.Finished -> 3.0
         ReadStatus.Reading -> 2.0
         ReadStatus.Planned -> 1.0
-        ReadStatus.New -> 0.0
+        ReadStatus.New, ReadStatus.Abandoned -> 0.0
     } + book.progress
 
     private fun rank(status: ReadStatus): Int = when (status) {
         ReadStatus.Finished -> 3
         ReadStatus.Reading -> 2
         ReadStatus.Planned -> 1
-        ReadStatus.New -> 0
+        ReadStatus.New, ReadStatus.Abandoned -> 0
     }
 
     suspend fun merge(app: App, keepId: String, others: List<Book>) {

@@ -59,6 +59,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -694,10 +695,8 @@ fun BookTagsSheet(book: Book, onDismiss: () -> Unit) {
             }
         }
         if (adding) {
-            TextInputSheet(tr("Новый тег"), "", tr("Например, Тёмное фэнтези"), onDismiss = { adding = false }, icon = AppIcons.Tag, maxLength = 40) { text ->
-                val clean = text.trim().trimStart('#').trim()
-                if (clean.isNotEmpty() && clean.lowercase() !in have) save(current.tags + clean)
-            }
+            val all = remember(books) { books.flatMap { it.tags }.map { it.removePrefix(SpoilerMark) }.distinctBy { it.lowercase() } }
+            TagInputSheet(all, have, onDone = { add -> save(current.tags + add) }, onDismiss = { adding = false })
         }
     }
 }
@@ -1065,6 +1064,77 @@ private fun SeriesAddSheet(name: String, next: Double, inSeries: Set<String>, on
                 app.appScope.launch { ids.forEachIndexed { i, id -> app.library.addToSeries(id, name, next + i) } }
                 close()
             }
+        }
+    }
+}
+
+
+private fun cleanTag(s: String): String = s.trim().trimStart('#').trim().replace(Regex("\\s+"), " ").take(40).trim()
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TagInputSheet(all: List<String>, have: Set<String>, onDone: (List<String>) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue("")) }
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val known = remember(all) { all.associateBy { it.lowercase() } }
+    val parts = text.text.split(',', ';', '\n')
+    val ready = parts.map(::cleanTag).filter { it.isNotEmpty() }
+        .map { known[it.lowercase()] ?: it }
+        .distinctBy { it.lowercase() }
+        .filter { it.lowercase() !in have }
+    val last = cleanTag(parts.last())
+    val hints = if (last.isEmpty()) emptyList() else all
+        .filter { t -> t.contains(last, true) && !t.equals(last, true) && t.lowercase() !in have && ready.none { it.equals(t, true) } }
+        .sortedWith(compareBy<String> { if (it.startsWith(last, true)) 0 else 1 }.thenBy { it.length })
+        .take(8)
+    fun pickHint(hint: String) {
+        val t = text.text
+        val cut = maxOf(t.lastIndexOf(','), t.lastIndexOf(';'), t.lastIndexOf('\n'))
+        val head = if (cut >= 0) t.substring(0, cut + 1) + " " else ""
+        val next = head + hint + ", "
+        text = androidx.compose.ui.text.input.TextFieldValue(next, androidx.compose.ui.text.TextRange(next.length))
+    }
+    AppSheet(onDismiss, title = tr("Новые теги")) {
+        val close = sheetClose(onDismiss)
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            kotlinx.coroutines.delay(420)
+            runCatching { focus.requestFocus() }
+        }
+        val shape = appCorner(14)
+        androidx.compose.foundation.text.BasicTextField(
+            value = text,
+            onValueChange = { if (it.text.length <= 1500) text = it },
+            textStyle = androidx.compose.ui.text.TextStyle(color = AppColors.Text, fontSize = 15.sp, lineHeight = 21.sp),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(AppColors.Accent),
+            maxLines = 5,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).fieldSurface(shape).padding(horizontal = 14.dp, vertical = 14.dp).focusRequester(focus),
+            decorationBox = { inner ->
+                Box {
+                    if (text.text.isEmpty()) Text(tr("Например: фэнтези, драконы, слоуберн"), color = AppColors.Faint, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    inner()
+                }
+            },
+        )
+        Text(tr("Можно сразу несколько — через запятую"), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
+        Gate(hints.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(tr("Есть у тебя"), color = AppColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    hints.forEach { h -> androidx.compose.runtime.key(h) { InfoChip("#$h", AppIcons.Plus) { pickHint(h) } } }
+                }
+            }
+        }
+        Gate(ready.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(tr("Будет добавлено · {0}", ready.size), color = AppColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ready.forEach { r -> androidx.compose.runtime.key(r.lowercase()) { InfoChip("#$r", accent = true) { } } }
+                }
+            }
+        }
+        ActionButton(if (ready.size > 1) tr("Добавить {0}", ready.size) else tr("Добавить"), enabled = ready.isNotEmpty(), busy = false) {
+            onDone(ready)
+            close()
         }
     }
 }

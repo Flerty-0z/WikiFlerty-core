@@ -707,7 +707,7 @@ private fun StatusOptions(current: ReadStatus, modifier: Modifier, onPick: (Read
             .padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        listOf(ReadStatus.Reading, ReadStatus.Planned, ReadStatus.Finished, ReadStatus.New).forEach { s ->
+        listOf(ReadStatus.Reading, ReadStatus.Planned, ReadStatus.Finished, ReadStatus.Abandoned, ReadStatus.New).forEach { s ->
             val selected = s == current
             val row = appCorner(12)
             Row(

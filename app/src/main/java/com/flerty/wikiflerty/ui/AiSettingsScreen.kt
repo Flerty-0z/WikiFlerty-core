@@ -46,6 +46,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
@@ -114,11 +121,49 @@ fun AiSettingsContent(ai: AiManager, modifier: Modifier = Modifier) {
 
         if (showAll) {
             AppSheet(onDismiss = { showAll = false }, title = tr("Нейросети")) {
-                all.forEach { card(it) }
-                LocalKinds.forEach { kind ->
-                    LocalCard(ai, kind, expanded == "local:" + kind.id) { expanded = if (expanded == "local:" + kind.id) null else "local:" + kind.id }
+                var pick by remember { mutableStateOf(ai.current()?.id ?: all.firstOrNull()?.id ?: "custom") }
+                ProviderStrip(all, keys, pick) { pick = it }
+                androidx.compose.animation.AnimatedContent(
+                    targetState = pick,
+                    transitionSpec = {
+                        (fadeIn(Motion.tween(260, 60)) togetherWith fadeOut(Motion.tween(160)))
+                            .using(androidx.compose.animation.SizeTransform(clip = false) { _, _ -> Motion.tween(360, easing = androidx.compose.animation.core.FastOutSlowInEasing) })
+                    },
+                    label = "provider-pick",
+                ) { id ->
+                    androidx.compose.runtime.CompositionLocalProvider(LocalCardFixed provides true) {
+                        val provider = all.firstOrNull { it.id == id }
+                        val kind = LocalKinds.firstOrNull { "local:" + it.id == id }
+                        when {
+                            provider != null -> card(provider)
+                            kind != null -> LocalCard(ai, kind, true) {}
+                            else -> CustomCard(ai, true) {}
+                        }
+                    }
                 }
-                CustomCard(ai, expanded == "custom") { expanded = if (expanded == "custom") null else "custom" }
+                Text(tr("Листай ленту — выбери нейросеть"), color = AppColors.Faint, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                val dash = AppColors.PanelBorder
+                val on = pick == "custom"
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .liveClick(appCorner(14), sound = FeedbackSound.Open, pressedScale = 0.98f) { pick = "custom" }
+                        .drawBehind {
+                            val r = 14.dp.toPx()
+                            drawRoundRect(
+                                if (on) AppColors.Accent.copy(alpha = 0.6f) else dash,
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))),
+                            )
+                        }
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(AppIcons.Plus, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+                    Text(tr("Своя нейросеть по адресу"), color = AppColors.Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
 
@@ -146,6 +191,64 @@ fun AiSettingsContent(ai: AiManager, modifier: Modifier = Modifier) {
         ReturnSettings()
     }
 }
+
+val LocalCardFixed = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+@Composable
+private fun ProviderStrip(all: List<AiProvider>, keys: Map<String, String>, pick: String, onPick: (String) -> Unit) {
+    val items = all.map { Triple(it.id, it.title, it) } + LocalKinds.map { k -> Triple("local:" + k.id, k.title, AiProvider.custom(k.id + "_probe", k.title, "http://localhost", null)) }
+    val scroll = androidx.compose.foundation.rememberScrollState()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    LaunchedEffect(Unit) {
+        val i = items.indexOfFirst { it.first == pick }
+        if (i > 1) scroll.scrollTo(with(density) { ((i - 1) * 70).dp.roundToPx() })
+    }
+    Row(
+        Modifier.fillMaxWidth().fadeEdgesH(scroll).horizontalScroll(scroll).padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        items.forEach { (id, title, provider) ->
+            val selected = id == pick
+            val connected = !keys[id].isNullOrBlank()
+            val ring by animateColorAsState(
+                when {
+                    selected -> AppColors.Accent
+                    connected -> Good
+                    else -> Color.Transparent
+                },
+                Motion.tween(220),
+                label = "ring",
+            )
+            Column(
+                Modifier.width(64.dp).liveClick(appCorner(14), sound = FeedbackSound.Toggle, pressedScale = 0.92f) { onPick(id) }.padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(Modifier.size(52.dp).border(2.dp, ring, CircleShape).padding(4.dp), contentAlignment = Alignment.Center) {
+                    ProviderIcon(provider, 44.dp)
+                }
+                Text(
+                    title,
+                    color = if (selected) AppColors.Text else AppColors.Muted,
+                    fontSize = 11.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
+                )
+            }
+        }
+    }
+}
+
+private fun Modifier.fadeEdgesH(scroll: androidx.compose.foundation.ScrollState): Modifier = this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val e = 24.dp.toPx()
+        if (scroll.canScrollBackward) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, e), size = androidx.compose.ui.geometry.Size(e, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+        if (scroll.canScrollForward) drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - e, size.width), topLeft = androidx.compose.ui.geometry.Offset(size.width - e, 0f), size = androidx.compose.ui.geometry.Size(e, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+    }
 
 @Composable
 private fun ProviderCard(
@@ -177,7 +280,7 @@ private fun ProviderCard(
         Row(
             Modifier
                 .fillMaxWidth()
-                .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onExpand)
+                .then(if (LocalCardFixed.current) Modifier else Modifier.liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onExpand))
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -211,7 +314,7 @@ private fun ProviderCard(
                     AppIcons.Chevron,
                     null,
                     tint = AppColors.Muted,
-                    modifier = Modifier.size(20.dp).rotate(androidx.compose.animation.core.animateFloatAsState(if (expanded) 90f else 0f, Motion.tween(260), label = "chev").value),
+                    modifier = Modifier.size(if (LocalCardFixed.current) 0.dp else 20.dp).rotate(androidx.compose.animation.core.animateFloatAsState(if (expanded) 90f else 0f, Motion.tween(260), label = "chev").value),
                 )
             }
         }
@@ -500,7 +603,7 @@ internal fun InputField(
 }
 
 @Composable
-private fun ActionButton(text: String, enabled: Boolean, busy: Boolean, onClick: () -> Unit) {
+internal fun ActionButton(text: String, enabled: Boolean, busy: Boolean, onClick: () -> Unit) {
     val shape = appCorner(12)
     Box(
         Modifier
@@ -589,7 +692,7 @@ private fun CustomCard(ai: AiManager, expanded: Boolean, onExpand: () -> Unit) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onExpand)
+                .then(if (LocalCardFixed.current) Modifier else Modifier.liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onExpand))
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -609,7 +712,7 @@ private fun CustomCard(ai: AiManager, expanded: Boolean, onExpand: () -> Unit) {
                 AppIcons.Chevron,
                 null,
                 tint = AppColors.Muted,
-                modifier = Modifier.size(20.dp).rotate(androidx.compose.animation.core.animateFloatAsState(if (expanded) 90f else 0f, Motion.tween(260), label = "chev").value),
+                modifier = Modifier.size(if (LocalCardFixed.current) 0.dp else 20.dp).rotate(androidx.compose.animation.core.animateFloatAsState(if (expanded) 90f else 0f, Motion.tween(260), label = "chev").value),
             )
         }
         AnimatedVisibility(visible = expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
@@ -669,7 +772,7 @@ private fun LocalCard(ai: AiManager, kind: LocalKind, expanded: Boolean, onExpan
         Row(
             Modifier
                 .fillMaxWidth()
-                .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onExpand)
+                .then(if (LocalCardFixed.current) Modifier else Modifier.liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onExpand))
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -683,7 +786,7 @@ private fun LocalCard(ai: AiManager, kind: LocalKind, expanded: Boolean, onExpan
                 AppIcons.Chevron,
                 null,
                 tint = AppColors.Muted,
-                modifier = Modifier.size(20.dp).rotate(androidx.compose.animation.core.animateFloatAsState(if (expanded) 90f else 0f, Motion.tween(260), label = "chev").value),
+                modifier = Modifier.size(if (LocalCardFixed.current) 0.dp else 20.dp).rotate(androidx.compose.animation.core.animateFloatAsState(if (expanded) 90f else 0f, Motion.tween(260), label = "chev").value),
             )
         }
         AnimatedVisibility(visible = expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {

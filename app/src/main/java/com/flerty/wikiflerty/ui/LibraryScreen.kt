@@ -114,6 +114,7 @@ private fun baseFilters(): List<LibraryFilter> = listOf(
     LibraryFilter(ReadStatus.Reading.id, tr("Читаю"), AppIcons.Book) { it.status == ReadStatus.Reading },
     LibraryFilter(ReadStatus.Planned.id, tr("В планах"), AppIcons.Clock) { it.status == ReadStatus.Planned },
     LibraryFilter(ReadStatus.Finished.id, tr("Прочитано"), AppIcons.Check) { it.status == ReadStatus.Finished },
+    LibraryFilter(ReadStatus.Abandoned.id, tr("Брошено"), AppIcons.Pause) { it.status == ReadStatus.Abandoned },
     LibraryFilter("favorite", tr("Избранное"), AppIcons.StarFilled) { it.favorite },
     LibraryFilter(ReadStatus.New.id, tr("Не начаты"), AppIcons.Plus) { it.status == ReadStatus.New },
 )
@@ -132,6 +133,7 @@ fun statusColor(status: ReadStatus): Color = when (status) {
     ReadStatus.Finished -> AppColors.Good
     ReadStatus.Planned -> AppColors.Warn
     ReadStatus.New -> AppColors.Muted
+    ReadStatus.Abandoned -> AppColors.Faint
 }
 
 fun statusIcon(status: ReadStatus): ImageVector = when (status) {
@@ -139,6 +141,7 @@ fun statusIcon(status: ReadStatus): ImageVector = when (status) {
     ReadStatus.Planned -> AppIcons.Clock
     ReadStatus.Finished -> AppIcons.Check
     ReadStatus.New -> AppIcons.Plus
+    ReadStatus.Abandoned -> AppIcons.Pause
 }
 
 fun allShelves(prefs: LibraryPrefs, books: List<Book>): List<String> =
@@ -216,7 +219,7 @@ private fun sorted(books: List<Book>, prefs: LibraryPrefs): List<Book> {
 
 private fun gridRank(book: Book): Int = when {
     book.favorite -> 0
-    book.status == ReadStatus.Finished -> 2
+    book.status == ReadStatus.Finished || book.status == ReadStatus.Abandoned -> 2
     else -> 1
 }
 
@@ -738,7 +741,7 @@ private fun RandomBookSheet(
     var everything by remember { mutableStateOf(store.getBoolean("all", true) || names.isEmpty()) }
     var picked by remember { mutableStateOf(store.getStringSet("shelves", emptySet()).orEmpty().filter { it in names }.toSet()) }
     fun persist() = store.edit().putBoolean("all", everything).putStringSet("shelves", picked).apply()
-    val unread = remember(books) { books.filter { it.status != ReadStatus.Finished && it.progress < 0.995 } }
+    val unread = remember(books) { books.filter { it.status != ReadStatus.Finished && it.status != ReadStatus.Abandoned && it.progress < 0.995 } }
     val pool = remember(unread, everything, picked) {
         if (everything) unread else unread.filter { b -> b.shelves.any { it in picked } }
     }
@@ -1340,6 +1343,7 @@ private fun StatusBadge(book: Book, inPages: Boolean, compact: Boolean = false) 
         ReadStatus.Planned -> tr("Хочу")
         ReadStatus.Finished -> tr("Прочитано")
         ReadStatus.New -> tr("Новая")
+        ReadStatus.Abandoned -> tr("Брошено")
     }
     Text(
         text,
@@ -1817,6 +1821,7 @@ fun StatusPill(status: ReadStatus, small: Boolean, modifier: Modifier = Modifier
         ReadStatus.Planned -> tr("В планах")
         ReadStatus.Finished -> tr("Прочитано")
         ReadStatus.New -> tr("Новая")
+        ReadStatus.Abandoned -> tr("Брошено")
     }
     val tint = AppColors.Accent
     val shape = appCorner(if (small) 10 else 12)
