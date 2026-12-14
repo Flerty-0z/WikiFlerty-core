@@ -1006,6 +1006,108 @@ internal object TextSelection {
               if (text) show(text, url); else location.href = url;
             }).catch(function () { location.href = url; });
           }, true);
+          var inlineOn = false, inlineCache = {};
+          function fnTop() {
+            var r = document.caretRangeFromPoint ? document.caretRangeFromPoint(14, 14) : null;
+            return r ? r.startContainer : null;
+          }
+          function fnKeep(node, fn) {
+            var root = document.scrollingElement || document.documentElement;
+            var host = node && (node.nodeType === 1 ? node : node.parentElement);
+            var before = host ? host.getBoundingClientRect() : null;
+            fn();
+            if (!before || !host || !host.isConnected) return;
+            var after = host.getBoundingClientRect();
+            var w = window.innerWidth;
+            if (root.scrollWidth > w * 1.5) {
+              if (Math.abs(after.left - before.left) > 2) root.scrollLeft = Math.floor((root.scrollLeft + after.left + 2) / w) * w;
+            } else if (Math.abs(after.top - before.top) > 1) {
+              root.scrollTop += after.top - before.top;
+            }
+          }
+          function fnClean(t) { return t.replace(/^[\[(]?\d{1,4}[\])]?[.)]?\s+/, "").trim(); }
+          function fnEsc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+          function fnStyle() {
+            if (document.getElementById("wf-fn-style")) return;
+            var st = document.createElement("style");
+            st.id = "wf-fn-style";
+            st.textContent = ".wf-fn{margin:.35em 0 .9em!important;font-size:.82em!important;line-height:1.38!important;text-indent:0!important;max-height:14em;overflow-y:auto}" +
+              ".wf-fn:before{content:'';display:block;width:30%;border-top:1px solid currentColor;opacity:.45;margin:0 0 .35em}" +
+              ".wf-fn-i{margin:.15em 0!important;text-indent:0!important;text-align:left!important;opacity:.88}" +
+              ".wf-fn-i b{font-weight:700;margin-right:.3em}";
+            (document.head || document.documentElement).appendChild(st);
+          }
+          function fnPlace(a, text) {
+            text = fnClean(text || "");
+            if (!text) return;
+            var host = a.closest("p, li, dd, blockquote, h1, h2, h3, h4, h5, h6, td, div") || a.parentElement;
+            if (!host || !host.parentNode || host.closest(".wf-fn")) return;
+            var key = a.getAttribute("href") || "";
+            var next = host.nextElementSibling;
+            var box = next && next.classList && next.classList.contains("wf-fn") ? next : null;
+            if (!box) {
+              box = document.createElement("div");
+              box.className = "wf-fn";
+              host.parentNode.insertBefore(box, host.nextSibling);
+            }
+            var items = box.querySelectorAll(".wf-fn-i");
+            for (var i = 0; i < items.length; i++) if (items[i].getAttribute("data-k") === key) return;
+            var item = document.createElement("div");
+            item.className = "wf-fn-i";
+            item.setAttribute("data-k", key);
+            var mark = (a.textContent || "").replace(/\s+/g, "").replace(/[\[\]()]/g, "");
+            item.innerHTML = "<b>" + fnEsc(mark) + "</b>" + fnEsc(text).replace(/\n+/g, "<br>");
+            box.appendChild(item);
+          }
+          function fnAll() {
+            fnStyle();
+            var here = location.href.split("#")[0];
+            var local = [], remote = {};
+            Array.prototype.slice.call(document.querySelectorAll("a[href*='#']")).forEach(function (a) {
+              if (a.closest(".wf-fn") || !looksLikeNote(a)) return;
+              var url = a.href;
+              var base = url.split("#")[0];
+              var id = decodeURIComponent(url.split("#")[1] || "");
+              if (!id) return;
+              if (base === here) local.push([a, id]);
+              else (remote[base] = remote[base] || []).push([a, id]);
+            });
+            if (local.length) {
+              fnKeep(fnTop(), function () {
+                local.forEach(function (p) {
+                  var el = findIn(document, p[1]);
+                  if (!el || el.contains(p[0])) return;
+                  if (p[0].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING) return;
+                  fnPlace(p[0], blockOf(el));
+                });
+              });
+            }
+            Object.keys(remote).forEach(function (base) {
+              var got = inlineCache[base] ? Promise.resolve(inlineCache[base]) : fetch(base).then(function (r) { return r.text(); }).then(function (html) {
+                var doc = new DOMParser().parseFromString(html, "application/xhtml+xml");
+                if (doc.getElementsByTagName("parsererror").length) doc = new DOMParser().parseFromString(html, "text/html");
+                inlineCache[base] = doc;
+                return doc;
+              });
+              got.then(function (doc) {
+                if (!inlineOn) return;
+                fnKeep(fnTop(), function () {
+                  remote[base].forEach(function (p) {
+                    var el = findIn(doc, p[1]);
+                    if (el) fnPlace(p[0], blockOf(el));
+                  });
+                });
+              }).catch(function () {});
+            });
+          }
+          window.__wfInline = function (on) {
+            if (!!on === inlineOn && (!on || document.querySelector(".wf-fn"))) return;
+            inlineOn = !!on;
+            if (on) { fnAll(); return; }
+            var boxes = document.querySelectorAll(".wf-fn");
+            if (!boxes.length) return;
+            fnKeep(fnTop(), function () { Array.prototype.forEach.call(boxes, function (b) { b.remove(); }); });
+          };
           window.__wfGo = function (url) { location.href = url; };
         })();
     """.trimIndent()

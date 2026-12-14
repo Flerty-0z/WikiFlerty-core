@@ -150,4 +150,5 @@ class ReaderSession(
     val publication: Publication,
     val initialLocator: Locator?,
     val idleSince: Long? = null,
+    val peekFrom: Locator? = null,
 )

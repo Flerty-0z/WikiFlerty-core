@@ -132,6 +132,9 @@ data class ReaderSettings(
     val italic: Boolean = false,
     val justify: Boolean = true,
     val hyphens: Boolean = true,
+    val inlineNotes: Boolean = false,
+    val photoBg: Long = 0L,
+    val photoDim: Float = 0.72f,
     val columns: String = "auto",
     val theme: String = PageTheme.Dark.id,
     val scroll: Boolean = false,
@@ -237,6 +240,9 @@ data class ReaderSettings(
         put("italic", italic)
         put("justify", justify)
         put("hyphens", hyphens)
+        put("inlineNotes", inlineNotes)
+        put("photoBg", photoBg)
+        put("photoDim", photoDim.toDouble())
         put("columns", columns)
         put("theme", theme)
         put("scroll", scroll)
@@ -319,6 +325,9 @@ data class ReaderSettings(
                 italic = json.optBoolean("italic", d.italic),
                 justify = json.optBoolean("justify", d.justify),
                 hyphens = json.optBoolean("hyphens", d.hyphens),
+                inlineNotes = json.optBoolean("inlineNotes", d.inlineNotes),
+                photoBg = json.optLong("photoBg", d.photoBg),
+                photoDim = json.optDouble("photoDim", d.photoDim.toDouble()).toFloat().coerceIn(0f, 0.95f),
                 columns = json.optString("columns", d.columns).takeIf { it in listOf("auto", "1", "2") } ?: d.columns,
                 theme = json.optString("theme", d.theme),
                 scroll = json.optBoolean("scroll", d.scroll),

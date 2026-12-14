@@ -299,11 +299,15 @@ class App : Application() {
     suspend fun prepareReader(book: Book, startAt: Locator? = null): Result<Unit> {
         closeReader()
         val publication = readium.open(library.bookFile(book)).getOrElse { return Result.failure(it) }
-        val locator = startAt ?: book.locatorJson?.let {
+        val saved = book.locatorJson?.let {
             runCatching { Locator.fromJSON(JSONObject(it)) }.getOrNull()
         }
+        val locator = startAt ?: saved
         val start = locator?.let { if (it.locations.progression != null) it.copy(text = Locator.Text()) else it }
-        readerSession = ReaderSession(book.id, publication, start, book.lastReadAt)
+        val far = startAt != null && saved != null && book.progress > 0.0 &&
+            (saved.href.toString().substringBefore('#') != startAt.href.toString().substringBefore('#') ||
+                kotlin.math.abs((saved.locations.totalProgression ?: 0.0) - (startAt.locations.totalProgression ?: 0.0)) > 0.002)
+        readerSession = ReaderSession(book.id, publication, start, book.lastReadAt, peekFrom = if (far) saved else null)
         library.markOpened(book.id)
         return Result.success(Unit)
     }

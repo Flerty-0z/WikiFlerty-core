@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -154,7 +155,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private fun screensLayoutKey(): String {
         val s = settings
         val v = runCatching { navigator.publicationView }.getOrNull()
-        return listOf("b1", s.font, s.fontSize, s.lineHeight, s.margins, s.bold, s.columns, s.justify, s.hyphens, s.scroll, (v?.width ?: 0) / 8, (v?.height ?: 0) / 8).joinToString("|")
+        return listOf("b1", s.font, s.fontSize, s.lineHeight, s.margins, s.bold, s.columns, s.justify, s.hyphens, s.inlineNotes, s.scroll, (v?.width ?: 0) / 8, (v?.height ?: 0) / 8).joinToString("|")
     }
 
     private var fixedTotal = 0
@@ -361,6 +362,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             onToggle = ::toggleBookmark,
             onOpen = { mark ->
                 ui.hideAll()
+                rememberReturn()
                 PdfLocators.toText(mark.locator, pdfMap)?.let { aim(it); navigator.go(it, animated = false) }
                 resyncListening()
             },
@@ -943,7 +945,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private fun refreshBoot() {
         bootScript = runCatching {
-            userFontsJs() + "\n;" + selectionScript + "\n;" + DualTranslate.SCRIPT + "\n;window.__wfBionic && window.__wfBionic(${settings.bionic});\n" + kitCall() + ";\n" + TextSelection.peopleCall(peopleNow, wordsShown())
+            userFontsJs() + "\n;" + selectionScript + "\n;" + DualTranslate.SCRIPT + "\n;window.__wfBionic && window.__wfBionic(${settings.bionic});\nwindow.__wfInline && window.__wfInline(${settings.inlineNotes});\n" + kitCall() + ";\n" + TextSelection.peopleCall(peopleNow, wordsShown())
         }.getOrDefault("")
     }
 
@@ -1321,6 +1323,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 app.readerSession?.publication?.locateProgression(f)
             } ?: return@launch
             endSelection()
+            rememberReturn()
             aim(target)
             navigator.go(target, animated = false)
             resyncListening()
@@ -1361,6 +1364,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             },
             onGoTo = { note ->
                 ui.hideAll()
+                rememberReturn()
                 PdfLocators.toText(note.locator, pdfMap)?.let { aim(it); navigator.go(it, animated = false) }
             },
             onSelectionNote = {
@@ -1603,6 +1607,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private var lastColumnsScroll = false
     private var lastColumnsLayout = ""
     private var lastBionic: Boolean? = null
+    private var lastInline: Boolean? = null
     private var lastKitLook = ""
 
     private fun kitCall(): String {
@@ -1627,6 +1632,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private val bookKit: Boolean get() = com.flerty.wikiflerty.ui.AppStyle.tune.bookStyle
 
+    private fun photoOn(): Boolean = settings.photoBg != 0L && settings.pageTheme != PageTheme.Ink && java.io.File(filesDir, "page_photo.jpg").exists()
+
     private fun pageBgCall(): String {
         val page = settings.pageTheme
         val bg = if (page == PageTheme.Ink) null else com.flerty.wikiflerty.ui.PageBackgrounds.active()
@@ -1644,8 +1651,13 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
         val layers = bg?.let { com.flerty.wikiflerty.ui.PageBackgrounds.css(it, page.text, pageAccent().toLong() and 0xFFFFFFFFL, page.isLight, top, extra) }.orEmpty()
         val color = String.format("#%06X", page.background.toInt() and 0xFFFFFF)
-        val clear = "body :not(img):not(svg):not(svg *):not(video):not(canvas):not(picture):not([class*=\"wf-\"]):not([id^=\"wf-\"]):not([class*=\"r2-\"]):not([id^=\"r2-\"]):not([class*=\"readium\"]):not([id^=\"readium\"]){background-color:transparent!important}"
-        val css = if (layers.isEmpty()) clear else "html,html:root:not(#wf-z){background:$layers,$color!important;background-attachment:fixed!important}body{background:transparent!important}$clear"
+        val clearOnly = "body :not(img):not(svg):not(svg *):not(video):not(canvas):not(picture):not([class*=\"wf-\"]):not([id^=\"wf-\"]):not([class*=\"r2-\"]):not([id^=\"r2-\"]):not([class*=\"readium\"]):not([id^=\"readium\"]){background-color:transparent!important}"
+        val clear = clearOnly
+        val css = when {
+            photoOn() -> "html,html:root:not(#wf-z){background:transparent!important}body{background:transparent!important}$clear"
+            layers.isEmpty() -> clear
+            else -> "html,html:root:not(#wf-z){background:$layers,$color!important;background-attachment:fixed!important}body{background:transparent!important}$clear"
+        }
         return "(function(){var id='wf-page-bg';var st=document.getElementById(id);var css=${org.json.JSONObject.quote(css)};if(!css){if(st)st.remove();return;}if(!st){st=document.createElement('style');st.id=id;(document.head||document.documentElement).appendChild(st);}if(st.textContent!==css)st.textContent=css;})()"
     }
 
@@ -1670,7 +1682,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private fun clearPageBacks(root: View?) {
         val container = findViewById<View>(R.id.navigator_container) ?: return
-        val on = settings.pageTheme != PageTheme.Ink && com.flerty.wikiflerty.ui.PageBackgrounds.active() != null
+        val photo = photoOn()
+        val on = settings.pageTheme != PageTheme.Ink && (photo || com.flerty.wikiflerty.ui.PageBackgrounds.active() != null)
         if (!on) {
             clearedBacks.entries.toList().forEach { (v, d) -> v.background = d }
             clearedBacks.clear()
@@ -1686,7 +1699,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             return
         }
         fun walk(v: View) {
-            if (v is android.webkit.WebView) return
+            if (v is android.webkit.WebView) {
+                if (photo) v.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                return
+            }
             v.background?.let { d ->
                 clearedBacks[v] = d
                 v.background = null
@@ -1702,7 +1718,22 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         findViewById<ComposeView>(R.id.page_bg_full)?.setContent {
             pageBgTick.intValue
             val page = settings.pageTheme
-            val bg = if (page == PageTheme.Ink) null else com.flerty.wikiflerty.ui.PageBackgrounds.active()
+            val photo = if (photoOn()) settings.photoBg else 0L
+            val shot by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, photo) {
+                value = if (photo == 0L) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching { android.graphics.BitmapFactory.decodeFile(java.io.File(filesDir, "page_photo.jpg").path)?.asImageBitmap() }.getOrNull()
+                }
+            }
+            val bg = if (page == PageTheme.Ink || photo != 0L) null else com.flerty.wikiflerty.ui.PageBackgrounds.active()
+            val pic = shot
+            if (photo != 0L && pic != null) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                    androidx.compose.foundation.Image(pic, null, androidx.compose.ui.Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(page.background).copy(alpha = settings.photoDim)))
+                }
+            } else if (photo != 0L) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(page.background)))
+            }
             if (bg != null) {
                 val accent = pageAccent().toLong() and 0xFFFFFFFFL
                 androidx.compose.foundation.Canvas(androidx.compose.ui.Modifier.fillMaxSize()) {
@@ -1739,6 +1770,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 if (!::navigator.isInitialized) continue
                 runCatching { navigator.evaluateJavascript(selectionScript) }
                 runCatching { navigator.evaluateJavascript("window.__wfBionic && window.__wfBionic(${settings.bionic})") }
+                runCatching { navigator.evaluateJavascript("window.__wfInline && window.__wfInline(${settings.inlineNotes})") }
                 runCatching { navigator.evaluateJavascript(kitCall()) }
                 runCatching { navigator.evaluateJavascript(pageBgCall()) }
                 if (wait == 0L || wait == 700L) applyComicMirror()
@@ -2141,6 +2173,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         ui.sheet = null
         ui.panelsVisible = false
         endSelection()
+        rememberReturn()
         aim(hit.locator)
         navigator.go(hit.locator, animated = false)
         lifecycleScope.launch {
@@ -2530,6 +2563,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         onTocSelect = { item ->
                             val target = item.locator
                             val dest = target ?: session.publication.locatorFromLink(item.link)
+                            rememberReturn()
                             if (dest != null) { aim(dest); navigator.go(dest, animated = false) } else navigator.go(item.link, animated = false)
                             resyncListening()
                         },
@@ -2608,6 +2642,21 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 }.distinctBy { it.at to it.item.depth }.sortedBy { it.at }
             }
             applyToc()
+            session.peekFrom?.let { from ->
+                if (ui.returnTo == null) {
+                    peekHold = true
+                    ui.returnTo = from
+                    lifecycleScope.launch {
+                        androidx.compose.runtime.snapshotFlow { ui.returnTo }.collect { r ->
+                            if (r == null && peekHold) {
+                                peekHold = false
+                                if (::navigator.isInitialized) pendingLocator = navigator.currentLocator.value
+                                flushProgress()
+                            }
+                        }
+                    }
+                }
+            }
             if (ui.chapter.isNullOrBlank()) ui.chapter = chapterFor(ui.currentHref.orEmpty(), ui.progression)
             val total = ui.totalPositions
             app.appScope.launch { app.library.setPositions(session.bookId, total) }
@@ -2698,7 +2747,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         applyWindowSettings(s)
                         applyListeningSettings(s)
                         val layoutKey = "${s.margins}|${s.fontSize}|${s.lineHeight}|${s.font}"
-                        val kitKey = "$bookKit|${s.pageTheme.id}"
+                        val kitKey = "$bookKit|${s.pageTheme.id}|${s.photoBg}|${s.photoDim}"
                         if (kitKey != lastKitLook) {
                             lastKitLook = kitKey
                             applyKitTexture()
@@ -2718,6 +2767,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                             launch { runCatching { navigator.evaluateJavascript(TextSelection.flagCall()) } }
                         }
                         applyDual(s)
+                        if (s.inlineNotes != lastInline) {
+                            val first = lastInline == null
+                            lastInline = s.inlineNotes
+                            if (!first) launch { runCatching { navigator.evaluateJavascript("window.__wfInline && window.__wfInline(${s.inlineNotes})") } }
+                        }
                         if (s.bionic != lastBionic) {
                             lastBionic = s.bionic
                             launch {
@@ -4785,9 +4839,15 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             self + flattenToc(link.children, depth + 1)
         }
 
+    private var peekHold = false
+
     private fun flushProgress() {
         saveTimer?.cancel()
         saveTimer = null
+        if (peekHold && ui.returnTo != null) {
+            pendingLocator = null
+            return
+        }
         val locator = pendingLocator ?: return
         pendingLocator = null
         val id = bookId
@@ -5046,6 +5106,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private fun goReturn() {
         val back = ui.returnTo ?: return
+        peekHold = false
         ui.returnTo = null
         val target = if (back.locations.progression != null) back.copy(text = org.readium.r2.shared.publication.Locator.Text()) else back
         lifecycleScope.launch {

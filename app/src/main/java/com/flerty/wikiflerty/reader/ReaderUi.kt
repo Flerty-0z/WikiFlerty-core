@@ -32,6 +32,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -2236,6 +2237,7 @@ private fun TextOptions(
     }
     }
     SwitchRow(tr("Переносы"), settings.hyphens, icon = AppIcons.Wrap) { v -> onSettingsChange { it.copy(hyphens = v) } }
+    SwitchRow(tr("Сноски под абзацем"), settings.inlineNotes, icon = AppIcons.Note) { v -> onSettingsChange { it.copy(inlineNotes = v) } }
     SwitchRow(tr("Бионическое чтение"), settings.bionic, icon = AppIcons.Eye) { v -> onSettingsChange { it.copy(bionic = v) } }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Column(Modifier.alpha(if (settings.scroll) 0.45f else 1f)) {
@@ -2477,6 +2479,7 @@ private fun ThemeOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSet
             }
         }
     }
+    PhotoBgGroup(settings, onSettingsChange)
     Group(if (settings.autoNight) tr("Днём") else tr("Фон страницы")) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PageTheme.shown.chunked(3).forEach { row ->
@@ -3859,5 +3862,102 @@ private fun SelectionNextBar(handle: Color, modifier: Modifier = Modifier, onCli
                 drawPath(path, arrowColor, style = androidx.compose.ui.graphics.drawscope.Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
             }
         }
+    }
+}
+
+@Composable
+private fun PhotoBgGroup(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> ReaderSettings) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        busy = true
+        scope.launch {
+            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+                    val dm = context.resources.displayMetrics
+                    val target = maxOf(dm.widthPixels, dm.heightPixels).coerceAtMost(1600)
+                    var sample = 1
+                    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= target) sample *= 2
+                    val raw = context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) } ?: return@runCatching false
+                    val turn = runCatching {
+                        context.contentResolver.openInputStream(uri)?.use { when (android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) { 6 -> 90; 3 -> 180; 8 -> 270; else -> 0 } } ?: 0
+                    }.getOrDefault(0)
+                    val bmp = if (turn != 0) android.graphics.Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, android.graphics.Matrix().apply { postRotate(turn.toFloat()) }, true) else raw
+                    java.io.File(context.filesDir, "page_photo.jpg").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 86, it) }
+                    true
+                }.getOrDefault(false)
+            }
+            busy = false
+            if (ok) onSettingsChange { it.copy(photoBg = System.currentTimeMillis()) }
+        }
+    }
+    val launch = { pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val on = settings.photoBg != 0L
+    Group(tr("Своё фото")) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val shape = appCorner(14)
+                val thumb by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, settings.photoBg) {
+                    value = if (settings.photoBg == 0L) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        runCatching {
+                            android.graphics.BitmapFactory.decodeFile(java.io.File(context.filesDir, "page_photo.jpg").path, android.graphics.BitmapFactory.Options().apply { inSampleSize = 8 })?.asImageBitmap()
+                        }.getOrNull()
+                    }
+                }
+                Box(
+                    Modifier
+                        .size(width = 60.dp, height = 86.dp)
+                        .liveClick(shape, sound = FeedbackSound.Photo, pressedScale = 0.94f) { launch() }
+                        .clip(shape)
+                        .background(Color(settings.pageTheme.background))
+                        .border(if (on) 2.dp else 1.dp, if (on) AppColors.Accent else AppColors.Line, shape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val t = thumb
+                    if (t != null) {
+                        androidx.compose.foundation.Image(t, null, Modifier.matchParentSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        Box(Modifier.matchParentSize().background(Color(settings.pageTheme.background).copy(alpha = settings.photoDim)))
+                        Text("Aa", color = Color(settings.pageTheme.text), fontFamily = FontFamily.Serif, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    } else if (busy) {
+                        com.flerty.wikiflerty.ui.KitSpinner(Modifier.size(18.dp), AppColors.Accent)
+                    } else {
+                        Icon(AppIcons.Image, null, tint = AppColors.Muted, modifier = Modifier.size(22.dp))
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(if (on) tr("Фото на фоне страницы") else tr("Поставь любую картинку из галереи"), color = AppColors.Text, fontSize = 14.sp, maxLines = 2)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PhotoChip(if (on) tr("Другое") else tr("Выбрать"), AppIcons.Image) { launch() }
+                        if (on) PhotoChip(tr("Убрать"), AppIcons.Close) { onSettingsChange { it.copy(photoBg = 0L) } }
+                    }
+                }
+            }
+            com.flerty.wikiflerty.ui.Appear(on) {
+                com.flerty.wikiflerty.ui.SettingSlider(
+                    tr("Затемнение"),
+                    settings.photoDim,
+                    0f..0.95f,
+                    format = { "${(it * 100).toInt()}%" },
+                    icon = AppIcons.Drop,
+                ) { v -> onSettingsChange { it.copy(photoDim = v) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhotoChip(text: String, icon: ImageVector, onClick: () -> Unit) {
+    val shape = appCorner(11)
+    Row(
+        Modifier.height(32.dp).liveClick(shape, sound = FeedbackSound.Tap, pressedScale = 0.95f, onClick = onClick).fieldSurface(shape).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(13.dp))
+        Text(text, color = AppColors.Text, fontSize = 12.5.sp, maxLines = 1)
     }
 }
