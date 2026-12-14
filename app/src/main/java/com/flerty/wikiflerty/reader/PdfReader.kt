@@ -172,6 +172,10 @@ import com.flerty.wikiflerty.ui.TextInputSheet
 import com.flerty.wikiflerty.ui.WikiFlertyTheme
 import com.flerty.wikiflerty.ui.appCorner
 import com.flerty.wikiflerty.ui.liveClick
+import com.flerty.wikiflerty.ui.accentHighlight
+import com.flerty.wikiflerty.ui.accentContent
+import com.flerty.wikiflerty.ui.fieldSurface
+import kotlinx.coroutines.flow.first
 import com.flerty.wikiflerty.ui.panelSurface
 import com.flerty.wikiflerty.ui.sheetClose
 import java.io.File
@@ -394,6 +398,19 @@ class PdfUiState(context: Context, val title: String, val author: String, start:
         private set
     var filter by mutableStateOf(PdfFilter.entries.getOrElse(prefs.getInt("filter", if (dark) 1 else 0)) { PdfFilter.Day })
         private set
+    var baseZoom by mutableFloatStateOf(prefs.getFloat("zoom", 1f).coerceIn(1f, 3f))
+        private set
+    var zoomNow by mutableFloatStateOf(1f)
+    var zoomAsk by mutableStateOf<Float?>(null)
+
+    fun pickZoom(value: Float, keep: Boolean = true) {
+        val v = value.coerceIn(1f, 3f)
+        if (keep) {
+            baseZoom = v
+            prefs.edit().putFloat("zoom", v).apply()
+        }
+        zoomAsk = v
+    }
 
     fun togglePaged() {
         paged = !paged
@@ -457,6 +474,12 @@ private class ZoomState {
         scale = 1f
         ox = 0f
         oy = 0f
+    }
+
+    fun resetTo(base: Float) {
+        scale = base.coerceIn(1f, 5f)
+        ox = 0f
+        oy = (scale - 1f) * h / 2f
     }
 
     suspend fun animateTo(target: Float, focus: Offset) {
@@ -647,6 +670,7 @@ class PdfReaderActivity : ComponentActivity() {
 
     internal fun openText() {
         val m = map ?: return
+        getSharedPreferences("pdf_view", MODE_PRIVATE).edit().putString(bookId, "text").apply()
         flushProgress()
         val current = app.library.books.value.firstOrNull { it.id == bookId } ?: return
         val loc = PdfLocators.textLocator(m, state.page)
@@ -1245,6 +1269,28 @@ private fun PdfViewOptions(host: PdfReaderActivity, state: PdfUiState) {
     ) { id -> PdfFilter.entries.firstOrNull { it.name == id }?.let(state::pickFilter) }
 }
 
+@Composable
+private fun PdfZoomOptions(state: PdfUiState) {
+    com.flerty.wikiflerty.ui.SettingSlider(
+        tr("Масштаб"),
+        state.zoomNow.coerceIn(1f, 3f),
+        1f..3f,
+        format = { "${(it * 100).roundToInt()}%" },
+        icon = AppIcons.TextSize,
+    ) { v -> state.pickZoom(v) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(1f to tr("По ширине"), 1.5f to "150%", 2f to "200%").forEach { (v, label) ->
+            val on = kotlin.math.abs(state.zoomNow - v) < 0.03f
+            val shape = appCorner(12)
+            Box(
+                Modifier.weight(1f).height(40.dp).liveClick(shape, sound = FeedbackSound.Segment, pressedScale = 0.95f) { state.pickZoom(v) }
+                    .then(if (on) Modifier.accentHighlight(shape) else Modifier.fieldSurface(shape)),
+                contentAlignment = Alignment.Center,
+            ) { Text(label, color = if (on) accentContent else AppColors.Text, fontSize = 13.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, maxLines = 1) }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PdfReaderScreen(host: PdfReaderActivity, state: PdfUiState) {
@@ -1606,7 +1652,7 @@ private fun PdfSheet(
                         onCancel = { state.sheet = if (draft.fromList) ReaderSheet.Notes else null },
                     )
                 }
-                ReaderSheet.Options, ReaderSheet.Theme, ReaderSheet.Screen, ReaderSheet.Sound, ReaderSheet.Atmosphere -> {
+                ReaderSheet.Options, ReaderSheet.Text, ReaderSheet.Theme, ReaderSheet.Screen, ReaderSheet.Sound, ReaderSheet.Atmosphere -> {
                     val viewport = remember(tab) { RevealViewport() }
                     CompositionLocalProvider(LocalRevealViewport provides viewport) {
                         Column(
@@ -1617,7 +1663,8 @@ private fun PdfSheet(
                             when (tab) {
                                 ReaderSheet.Options -> OptionTiles(
                                     listOf(
-                                        OptionTile(tr("Вид"), tr("Текст, лента, цвет"), AppIcons.Pages, 0xFFA78BFA, 0xFF7653E0) { state.sheet = ReaderSheet.Theme },
+                                        OptionTile(tr("Текст"), tr("Масштаб страниц"), AppIcons.TextSize, 0xFFF9A8D4, 0xFFDB2777) { state.sheet = ReaderSheet.Text },
+                                        OptionTile(tr("Вид"), tr("Лента, цвет"), AppIcons.Pages, 0xFFA78BFA, 0xFF7653E0) { state.sheet = ReaderSheet.Theme },
                                         OptionTile(tr("Экран"), tr("Яркость, поворот"), AppIcons.Screen, 0xFFF7D774, 0xFFD9A92B, dark = true) { state.sheet = ReaderSheet.Screen },
                                         OptionTile(tr("Звук"), tr("Кнопки, вибрация"), AppIcons.Sound, 0xFFF6A26B, 0xFFD9692B) { state.sheet = ReaderSheet.Sound },
                                         OptionTile(tr("Атмосфера"), tr("Дождь, камин"), AppIcons.Fire, 0xFFFCA5A5, 0xFFB45309) { state.sheet = ReaderSheet.Atmosphere },
@@ -1628,6 +1675,7 @@ private fun PdfSheet(
                                     ),
                                 )
                                 ReaderSheet.Theme -> OptionFrame { PdfViewOptions(host, state) }
+                                ReaderSheet.Text -> OptionFrame { PdfZoomOptions(state) }
                                 ReaderSheet.Screen -> OptionFrame { ScreenOptions(settings, change) }
                                 ReaderSheet.Sound -> OptionFrame { SoundOptions(settings, change) }
                                 else -> AmbienceOptions(title = tr("Звуки фона"))
@@ -1718,7 +1766,16 @@ private fun PdfContent(
     val bottom = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
     val paged = state.paged
     val marks by rememberUpdatedState(marksByPage)
-    LaunchedEffect(paged) { zoom.reset() }
+    LaunchedEffect(paged) {
+        snapshotFlow { zoom.h }.first { it > 1f }
+        zoom.resetTo(state.baseZoom)
+    }
+    LaunchedEffect(state.zoomAsk) {
+        val want = state.zoomAsk ?: return@LaunchedEffect
+        if (zoom.h > 1f) zoom.zoom(want / zoom.scale, Offset(zoom.w / 2f, zoom.h / 2f))
+        state.zoomAsk = null
+    }
+    LaunchedEffect(Unit) { snapshotFlow { zoom.scale }.collect { state.zoomNow = it } }
     var listState by remember { mutableStateOf<LazyListState?>(null) }
     var fling by remember { mutableStateOf<Job?>(null) }
     val hi by remember { derivedStateOf { zoom.scale >= 1.6f } }
@@ -1926,7 +1983,7 @@ private fun PdfContent(
                     LaunchedEffect(pager) {
                         snapshotFlow { pager.currentPage }.collect {
                             state.page = it
-                            if (zoom.zoomed) zoom.reset()
+                            if (zoom.zoomed || state.baseZoom > 1.01f) zoom.resetTo(state.baseZoom)
                         }
                     }
                     LaunchedEffect(pager) {

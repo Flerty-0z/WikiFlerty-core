@@ -111,7 +111,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                 _busy.value = null
             }
             val map = if (b.pdfText) com.flerty.wikiflerty.data.convert.PdfPageMap.load(app, b.id) else null
-            val original = !b.pdfText
+            val asText = app.getSharedPreferences("pdf_view", android.content.Context.MODE_PRIVATE).getString(b.id, "pages") == "text"
+            val original = !b.pdfText || (!asText && app.library.pdfFile(b).exists())
             if (original) {
                 if (!app.library.pdfFile(b).exists()) {
                     BookOpening.fail(); _messages.emit(tr("Файл книги не найден"))

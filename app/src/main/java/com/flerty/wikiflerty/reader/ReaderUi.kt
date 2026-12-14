@@ -202,6 +202,10 @@ data class FlagInfo(
     val minutesLeft: Int? = null,
 )
 
+object PdfViewNav {
+    var toPages by mutableStateOf<(() -> Unit)?>(null)
+}
+
 class ReaderUiState {
     var speed by mutableStateOf<SpeedSession?>(null)
     var panelsVisible by mutableStateOf(false)
@@ -2048,7 +2052,20 @@ private fun SheetContent(
                     ReaderSheet.ClubNote -> ClubNotePage()
                     ReaderSheet.Text -> OptionFrame { TextOptions(settings, fonts, onSettingsChange, onOpen) }
                     ReaderSheet.Scroll -> OptionFrame { ScrollOptions(settings, onSettingsChange, auto.onStart, auto.onSpeed, comicMode = comicMode, onComicMode = onComicMode) }
-                    ReaderSheet.Theme -> OptionFrame { ThemeOptions(settings, onSettingsChange) }
+                    ReaderSheet.Theme -> OptionFrame {
+                        PdfViewNav.toPages?.let { go ->
+                            PickerRow(
+                                label = tr("Вид"),
+                                icon = AppIcons.Book,
+                                options = listOf(
+                                    PickerOption("text", tr("Текст"), tr("Как обычная книга: шрифты, темы, озвучка"), icon = AppIcons.TextSize),
+                                    PickerOption("pages", tr("Оригинал"), tr("Страницы как в файле"), icon = AppIcons.Pages),
+                                ),
+                                selectedId = "text",
+                            ) { id -> if (id == "pages") go() }
+                        }
+                        ThemeOptions(settings, onSettingsChange)
+                    }
                     ReaderSheet.Panel -> OptionFrame { PanelOptions(settings, onSettingsChange, onOpen) }
                     ReaderSheet.Flag -> OptionFrame { FlagOptions(settings, onSettingsChange, flag) }
                     ReaderSheet.Gestures -> OptionFrame { GestureOptions(settings, onSettingsChange) }

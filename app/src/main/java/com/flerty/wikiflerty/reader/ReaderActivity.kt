@@ -2344,6 +2344,9 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (app.library.books.value.firstOrNull { it.id == bookId }?.pdfText == true) {
             pdfMap = com.flerty.wikiflerty.data.convert.PdfPageMap.load(this, bookId)
         }
+        PdfViewNav.toPages = if (pdfMap != null && app.library.books.value.firstOrNull { it.id == bookId }?.let { app.library.pdfFile(it).exists() } == true) {
+            { openPdfPages() }
+        } else null
         bookAuthor = session.publication.metadata.authors.joinToString(", ") { it.name }
         loadHeroes(session.bookId)
         ui.comicMode = ComicModes.get(this, bookId)
@@ -4860,6 +4863,20 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private var peekHold = false
     private var coverWatch = false
 
+    private fun openPdfPages() {
+        val map = pdfMap ?: return
+        getSharedPreferences("pdf_view", MODE_PRIVATE).edit().putString(bookId, "pages").apply()
+        flushProgress()
+        val page = if (::navigator.isInitialized) PdfLocators.pageOf(navigator.currentLocator.value, map, map.pages) ?: -1 else -1
+        ui.sheet = null
+        startActivity(
+            Intent(this, PdfReaderActivity::class.java)
+                .putExtra(PdfReaderActivity.EXTRA_BOOK, bookId)
+                .putExtra(PdfReaderActivity.EXTRA_PAGE, page),
+        )
+        finish()
+    }
+
     private fun flushProgress() {
         saveTimer?.cancel()
         saveTimer = null
@@ -5110,6 +5127,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     override fun onDestroy() {
         ClubReaderNav.go = null
+        PdfViewNav.toPages = null
         ClubReaderNav.show = null
         if (ReaderReveal.run != null) ReaderReveal.run = null
         com.flerty.wikiflerty.ui.CommunityNav.readerDiscuss = null
