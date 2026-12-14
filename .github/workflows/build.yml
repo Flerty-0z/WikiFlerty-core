@@ -149,6 +149,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PUB_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
           PUBLIC: ${{ inputs.public }}
+          GH_DEBUG: api
         run: |
           if [ -n "$PUBLIC" ]; then
             N="$PUBLIC"
