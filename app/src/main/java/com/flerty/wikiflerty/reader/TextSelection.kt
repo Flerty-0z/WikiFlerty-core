@@ -1171,6 +1171,13 @@ internal object TextSelection {
           function onPage(r) {
             return r && r.right > -1 && r.left < window.innerWidth + 1;
           }
+          function free(on) {
+            if (!scrollMode()) return;
+            try {
+              if (on) window.Android.onSelectionEnd();
+              else if (ends()) window.Android.onSelectionStart();
+            } catch (e) {}
+          }
           function rectAt(node, offset) {
             try {
               var r = document.createRange();
@@ -1365,6 +1372,7 @@ internal object TextSelection {
             st.grabY = r ? y - (r.top + r.bottom) / 2 : 24;
             st.lastX = x;
             st.lastY = y;
+            free(true);
             notify("drag");
             return true;
           }
@@ -1382,6 +1390,7 @@ internal object TextSelection {
             st.mode = null;
             st.word = null;
             st.afterTurn = false;
+            free(false);
             place();
             notify(ends() ? "done" : "clear");
           }
@@ -1626,6 +1635,7 @@ internal object TextSelection {
             st.mode = "long";
             st.grabY = 0;
             select(w.start, w.end);
+            free(true);
             notify("start");
           }
 
@@ -1679,6 +1689,7 @@ internal object TextSelection {
               var r = rectAt(p.node, p.offset);
               st.grabX = r ? t.clientX - (st.mode === "start" ? r.left : r.right) : 0;
               st.grabY = r ? t.clientY - (r.top + r.bottom) / 2 : 24;
+              free(true);
               notify("drag");
               return;
             }
@@ -1713,6 +1724,7 @@ internal object TextSelection {
               st.mode = null;
               st.word = null;
               st.afterTurn = false;
+              free(false);
               st.swallow = true;
               setTimeout(function () { st.swallow = false; }, 600);
               place();
