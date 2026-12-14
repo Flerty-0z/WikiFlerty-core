@@ -115,4 +115,5 @@ val com.flerty.wikiflerty.data.ReadStatus.chipColor: Color
         com.flerty.wikiflerty.data.ReadStatus.Planned -> AppColors.Warn
         com.flerty.wikiflerty.data.ReadStatus.Finished -> AppColors.Good
         com.flerty.wikiflerty.data.ReadStatus.New -> AppColors.Muted
+        com.flerty.wikiflerty.data.ReadStatus.Abandoned -> AppColors.Faint
     }
