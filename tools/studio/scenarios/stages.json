@@ -1,0 +1,33 @@
+{
+ "title": "Проверка этапов",
+ "note": "Проверка",
+ "lenient": true,
+ "steps": [
+  {"do": "launch", "fresh": true, "ms": 2500},
+  {"do": "tap", "text": "Позже", "timeout": 1500, "optional": true},
+  {"do": "wait", "text": "Моя полка", "timeout": 10000, "after": 2000},
+  {"do": "tap", "text": "Капитанская дочка", "desc": true, "exact": true, "timeout": 6000, "after": 2500, "region": [0, 0.2, 1, 0.6], "mark": "card"},
+  {"do": "scrollTo", "text": "Статистика книги", "y": 0.8, "y2": 0.4, "times": 4, "after": 1200},
+  {"do": "tap", "text": "Статистика книги", "timeout": 4000, "after": 2500, "mark": "stats"},
+  {"do": "scrollTo", "text": "История чтения", "y": 0.8, "y2": 0.35, "times": 5, "after": 1800, "mark": "history"},
+  {"do": "swipe", "x": 0.5, "y": 0.8, "x2": 0.5, "y2": 0.4, "ms": 700, "after": 1800, "mark": "history2"},
+  {"do": "dump", "text": "history"},
+  {"do": "tap", "text": "Добавить чтение вручную", "timeout": 4000, "after": 2500, "optional": true, "mark": "manual"},
+  {"do": "dump", "text": "manual"},
+  {"do": "back", "after": 1500},
+  {"do": "back", "after": 1500},
+  {"do": "back", "after": 1800},
+  {"do": "open", "text": "Капитанская дочка", "after": 5000},
+  {"do": "tap", "text": "чтобы начать", "timeout": 1500, "optional": true, "after": 600},
+  {"do": "tapAt", "x": 0.5, "y": 0.5, "after": 1500},
+  {"do": "tap", "text": "Опции", "desc": true, "timeout": 4000, "after": 2000},
+  {"do": "tap", "text": "Текст", "exact": true, "timeout": 3000, "after": 1500},
+  {"do": "scrollTo", "text": "Сноски под абзацем", "y": 0.8, "y2": 0.45, "times": 5, "after": 1500, "mark": "notes"},
+  {"do": "dump", "text": "notes"},
+  {"do": "back", "after": 1500},
+  {"do": "tap", "text": "Тема", "exact": true, "timeout": 3000, "after": 1500, "optional": true},
+  {"do": "scrollTo", "text": "Своё фото", "y": 0.8, "y2": 0.45, "times": 5, "after": 1500, "mark": "photo"},
+  {"do": "dump", "text": "photo"},
+  {"do": "pause", "ms": 1500}
+ ]
+}
