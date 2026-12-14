@@ -319,7 +319,7 @@ private fun ProviderCard(
             }
         }
 
-        AnimatedVisibility(visible = expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        AnimatedVisibility(visible = expanded || LocalCardFixed.current, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Column(
                 Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -715,7 +715,7 @@ private fun CustomCard(ai: AiManager, expanded: Boolean, onExpand: () -> Unit) {
                 modifier = Modifier.size(if (LocalCardFixed.current) 0.dp else 20.dp).rotate(androidx.compose.animation.core.animateFloatAsState(if (expanded) 90f else 0f, Motion.tween(260), label = "chev").value),
             )
         }
-        AnimatedVisibility(visible = expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        AnimatedVisibility(visible = expanded || LocalCardFixed.current, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Column(
                 Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -789,7 +789,7 @@ private fun LocalCard(ai: AiManager, kind: LocalKind, expanded: Boolean, onExpan
                 modifier = Modifier.size(if (LocalCardFixed.current) 0.dp else 20.dp).rotate(androidx.compose.animation.core.animateFloatAsState(if (expanded) 90f else 0f, Motion.tween(260), label = "chev").value),
             )
         }
-        AnimatedVisibility(visible = expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        AnimatedVisibility(visible = expanded || LocalCardFixed.current, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Column(
                 Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
