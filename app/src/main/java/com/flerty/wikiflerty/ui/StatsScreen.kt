@@ -351,6 +351,9 @@ fun statsWindows(view: StatsView?, onAchievements: () -> Unit): List<Pair<String
     val readingDays = remember(perDay) { perDay.values.count { it.ms >= 60_000 } }
     var yearOpen by remember { mutableStateOf(false) }
     if (yearOpen) YearReviewDialog(view) { yearOpen = false }
+    var monthOpen by remember { mutableStateOf(false) }
+    val lastMonth = remember(today) { java.time.YearMonth.from(today).minusMonths(1) }
+    if (monthOpen) YearReviewDialog(view, month = lastMonth) { monthOpen = false }
     val pagesThisYear = remember(perDay, today.year) { perDay.filterKeys { it.year == today.year }.values.sumOf { it.pages } }
     val shelfIds = remember(books, yearStart) { books.filter { it.status == ReadStatus.Finished && (it.finishedAt ?: 0) >= yearStart }.sortedBy { it.finishedAt ?: 0 }.map { it.id } }
 
@@ -367,6 +370,7 @@ fun statsWindows(view: StatsView?, onAchievements: () -> Unit): List<Pair<String
                 )
             })
         }
+        if (view == null && today.dayOfMonth <= 7 && perDay.keys.any { java.time.YearMonth.from(it) == lastMonth }) add("month" to @Composable { MonthBanner(lastMonth) { monthOpen = true } })
         if (shows(StatsView.YEAR) && perDay.keys.any { it.year == today.year }) add("year" to @Composable { YearBanner(view) { yearOpen = true } })
         if (shows(StatsView.GOALS)) add("goals" to @Composable {
             val todayEntry = perDay[today]

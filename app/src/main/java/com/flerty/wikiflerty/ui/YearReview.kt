@@ -43,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -107,18 +108,22 @@ class YearData(
     val notes: Int,
     val peer: String? = null,
     val readDates: Set<LocalDate> = emptySet(),
+    val month: Int? = null,
 ) {
+    val monthly: Boolean get() = month != null
+    val monthName: String get() = month?.let { MonthNames[it - 1] }.orEmpty()
+
     val hours: Int get() = (ms / 3_600_000).toInt()
     val minutes: Int get() = ((ms / 60_000) % 60).toInt()
     val bestMonth: Int get() = months.indices.maxByOrNull { months[it] } ?: 0
     val empty: Boolean get() = ms < 10 * 60_000L && finished.isEmpty()
 
     companion object {
-        fun compute(app: App, year: Int, view: StatsView? = null): YearData {
+        fun compute(app: App, year: Int, view: StatsView? = null, month: Int? = null): YearData {
             val zone = ZoneId.systemDefault()
             val days = view?.days ?: app.stats.days.value
             val books = view?.books ?: app.library.books.value
-            val perDay = StatsCalc.perDay(days).filterKeys { it.year == year }
+            val perDay = StatsCalc.perDay(days).filterKeys { it.year == year && (month == null || it.monthValue == month) }
             val ms = perDay.values.sumOf { it.ms }
             val pages = perDay.values.sumOf { it.pages }
             val months = MutableList(12) { 0L }
@@ -136,13 +141,15 @@ class YearData(
                 best = maxOf(best, run)
                 prev = d
             }
-            val start = LocalDate.of(year, 1, 1).atStartOfDay(zone).toInstant().toEpochMilli()
-            val end = LocalDate.of(year + 1, 1, 1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val first = if (month == null) LocalDate.of(year, 1, 1) else LocalDate.of(year, month, 1)
+            val after = if (month == null) first.plusYears(1) else first.plusMonths(1)
+            val start = first.atStartOfDay(zone).toInstant().toEpochMilli()
+            val end = after.atStartOfDay(zone).toInstant().toEpochMilli()
             val finished = books.filter { b -> b.finishes.any { it in start until end } }.sortedBy { b -> b.finishes.filter { it in start until end }.minOrNull() ?: 0L }
             val perBook = HashMap<String, Long>()
             days.forEach { (day, entries) ->
                 val d = runCatching { LocalDate.parse(day) }.getOrNull() ?: return@forEach
-                if (d.year != year) return@forEach
+                if (d.year != year || (month != null && d.monthValue != month)) return@forEach
                 entries.forEach { (key, e) -> perBook[key] = (perBook[key] ?: 0L) + e.ms }
             }
             val top = perBook.maxByOrNull { it.value }
@@ -152,7 +159,7 @@ class YearData(
                     .maxByOrNull { g -> g.value.sumOf { perBook[it.statsKey] ?: 0L } }
             val notes = if (view != null) emptyList() else app.notes.notes.value.filter { it.createdAt in start until end }
             val quoteNote = notes.filter { it.text.trim().length in 40..260 }.let { list ->
-                if (list.isEmpty()) null else list[(year * 31 + list.size) % list.size]
+                if (list.isEmpty()) null else list[(year * 31 + (month ?: 0) + list.size) % list.size]
             }
             val words = if (view != null) 0 else app.dictionary.entries.value.count { it.createdAt in start until end }
             return YearData(
@@ -160,7 +167,10 @@ class YearData(
                 ms = ms,
                 pages = pages,
                 readingDays = read.size,
-                daysInYear = LocalDate.now().let { if (it.year == year) it.dayOfYear else LocalDate.of(year, 12, 31).dayOfYear },
+                daysInYear = LocalDate.now().let { now ->
+                    if (month == null) { if (now.year == year) now.dayOfYear else LocalDate.of(year, 12, 31).dayOfYear }
+                    else if (now.year == year && now.monthValue == month) now.dayOfMonth else first.lengthOfMonth()
+                },
                 finished = finished,
                 months = months,
                 bestStreak = best,
@@ -175,6 +185,7 @@ class YearData(
                 notes = notes.size,
                 peer = view?.owner?.let { com.flerty.wikiflerty.sync.Names.of(it) },
                 readDates = read.toSet(),
+                month = month,
             )
         }
     }
@@ -211,11 +222,40 @@ fun YearBanner(view: StatsView? = null, onOpen: () -> Unit) {
     }
 }
 
+
+private val MonthsIn = listOf(tr("Итоги января"), tr("Итоги февраля"), tr("Итоги марта"), tr("Итоги апреля"), tr("Итоги мая"), tr("Итоги июня"), tr("Итоги июля"), tr("Итоги августа"), tr("Итоги сентября"), tr("Итоги октября"), tr("Итоги ноября"), tr("Итоги декабря"))
+
 @Composable
-fun YearReviewDialog(view: StatsView? = null, onDismiss: () -> Unit) {
+fun MonthBanner(month: java.time.YearMonth, onOpen: () -> Unit) {
+    val shape = appCorner(20)
+    val accent = AppColors.Accent
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(80.dp)
+            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onOpen)
+            .clip(shape)
+            .kitFrame(),
+    ) {
+        KitBackdrop(AppStyle.decor, AppStyle.base, accent, Modifier.matchParentSize(), animated = false)
+        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(AppColors.Panel.copy(alpha = 0.94f), AppColors.Panel.copy(alpha = 0.45f)))))
+        Row(Modifier.matchParentSize().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(MonthsIn[month.monthValue - 1], color = AppColors.Text, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(tr("Книги, время и лучший день"), color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+            Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).accentHighlight(androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                Icon(AppIcons.Play, tr("Смотреть"), tint = accentContent, modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+@Composable
+fun YearReviewDialog(view: StatsView? = null, month: java.time.YearMonth? = null, onDismiss: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
-    val year = LocalDate.now().year
-    val data by produceState<YearData?>(null) { value = withContext(Dispatchers.Default) { YearData.compute(app, year, view) } }
+    val year = month?.year ?: LocalDate.now().year
+    val data by produceState<YearData?>(null) { value = withContext(Dispatchers.Default) { YearData.compute(app, year, view, month?.monthValue) } }
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         KeepHostBars()
         val d = data
@@ -235,7 +275,7 @@ private fun YearStories(data: YearData, onClose: () -> Unit) {
             if (!data.empty) {
                 add(1)
                 if (data.finished.isNotEmpty()) add(2)
-                add(3)
+                if (!data.monthly) add(3)
                 add(4)
                 if (data.topBook != null) add(5)
                 if (data.quote != null || data.words > 0) add(6)
@@ -403,8 +443,15 @@ private fun IntroPage(data: YearData) {
                 })
             }
             Rise(200) {
-                val y = animatedCount(data.year)
-                Text("$y", color = AppColors.Accent, fontSize = 96.sp, lineHeight = 100.sp, fontWeight = FontWeight.Black)
+                if (data.monthly) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(data.monthName, color = AppColors.Accent, fontSize = 58.sp, lineHeight = 62.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
+                        Text("${data.year}", color = AppColors.Muted, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    val y = animatedCount(data.year)
+                    Text("$y", color = AppColors.Accent, fontSize = 96.sp, lineHeight = 100.sp, fontWeight = FontWeight.Black)
+                }
             }
         }
         val emptyText = remember(data.year) {
@@ -417,14 +464,14 @@ private fun IntroPage(data: YearData) {
                 else -> tr("Пока здесь пусто. Почитай — и здесь появится твоя история.")
             }
         }
-        Rise(450) { Caption(if (data.empty) emptyText else tr("год в книгах"), 20) }
+        Rise(450) { Caption(if (data.empty) (if (data.monthly) tr("В этом месяце книг не было.") else emptyText) else if (data.monthly) tr("месяц в книгах") else tr("год в книгах"), 20) }
     }
 }
 
 @Composable
 private fun TimePage(data: YearData) {
     val total = data.daysInYear.coerceIn(1, 366)
-    val lit = remember(data) { data.readDates.filter { it.year == data.year }.map { it.dayOfYear - 1 }.toSet() }
+    val lit = remember(data) { data.readDates.filter { it.year == data.year }.map { if (data.monthly) it.dayOfMonth - 1 else it.dayOfYear - 1 }.toSet() }
     val sweep = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay(Motion.ms(450).toLong())
@@ -441,9 +488,10 @@ private fun TimePage(data: YearData) {
             }
         }
         Rise(300) {
-            val cols = 21
+            val cols = if (data.monthly) 7 else 21
             val rows = (total + cols - 1) / cols
-            Canvas(Modifier.width(300.dp).height((rows * 300f / cols).dp)) {
+            val wide = if (data.monthly) 240f else 300f
+            Canvas(Modifier.width(wide.dp).height((rows * wide / cols).dp)) {
                 val cell = size.width / cols
                 val gap = cell * 0.22f
                 val shown = sweep.value * total
@@ -489,7 +537,19 @@ private fun BooksPage(data: YearData) {
                 }
             }
         }
-        Rise(500) { Caption(tr("{0} за год", StatsCalc.plural(data.finished.size, tr("книга"), tr("книги"), tr("книг"))), 18) }
+        Rise(500) { Caption(if (data.monthly) tr("{0} за месяц", StatsCalc.plural(data.finished.size, tr("книга"), tr("книги"), tr("книг"))) else tr("{0} за год", StatsCalc.plural(data.finished.size, tr("книга"), tr("книги"), tr("книг"))), 18) }
+        if (data.monthly) {
+            Rise(800) {
+                Column(Modifier.widthIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    data.finished.takeLast(5).forEach { b ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(b.title, color = AppColors.Text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            b.rating?.let { r -> Text("★ " + (if (r % 1f == 0f) r.toInt().toString() else r.toString()), color = AppColors.Warn, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -577,7 +637,7 @@ private fun TopBookPage(data: YearData) {
     val book = data.topBook ?: return
     val accent = AppColors.Accent
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Rise(0) { Label(tr("Книга года")) }
+        Rise(0) { Label(if (data.monthly) tr("Книга месяца") else tr("Книга года")) }
         Rise(200) {
             Box(contentAlignment = Alignment.Center) {
                 Box(Modifier.size(260.dp).background(Brush.radialGradient(listOf(accent.copy(alpha = 0.4f), Color.Transparent))))
@@ -608,7 +668,7 @@ private fun TopBookPage(data: YearData) {
 private fun QuotePage(data: YearData) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (data.quote != null) {
-            Rise(0) { Label(tr("Цитата года")) }
+            Rise(0) { Label(if (data.monthly) tr("Цитата месяца") else tr("Цитата года")) }
             Rise(200) {
                 Column(
                     Modifier.widthIn(max = 420.dp).panelSurface(appCorner(20), elevation = 10.dp).padding(22.dp),
@@ -651,12 +711,28 @@ private fun SummaryPage(data: YearData) {
                     },
             ) { SummaryCard(data) }
         }
+        if (data.peer == null && !data.monthly) {
+            val months = remember(data) { data.readDates.map { it.monthValue }.distinct().sorted() }
+            var openMonth by remember { mutableStateOf<java.time.YearMonth?>(null) }
+            if (months.isNotEmpty()) Rise(250) {
+                Row(Modifier.widthIn(max = 380.dp).fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+                    months.forEach { m ->
+                        val shape = appCorner(12)
+                        Box(
+                            Modifier.height(34.dp).liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.94f) { openMonth = java.time.YearMonth.of(data.year, m) }.fieldSurface(shape).padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) { Text(MonthNames[m - 1], color = AppColors.Text, fontSize = 13.sp, maxLines = 1) }
+                    }
+                }
+            }
+            openMonth?.let { ym -> YearReviewDialog(month = ym) { openMonth = null } }
+        }
         if (data.peer == null) Rise(350) {
             AppButton(tr("Поделиться"), primary = true, modifier = Modifier.width(220.dp)) {
                 scope.launch {
                     runCatching {
                         val bitmap = layer.toImageBitmap().asAndroidBitmap()
-                        shareYear(context, bitmap, data.year)
+                        shareYear(context, bitmap, if (data.monthly) data.year * 100 + (data.month ?: 0) else data.year)
                     }.onFailure { Toast.makeText(context, tr("Не удалось поделиться"), Toast.LENGTH_SHORT).show() }
                 }
             }
@@ -672,9 +748,9 @@ private fun SummaryCard(data: YearData) {
         Box(Modifier.matchParentSize().background(AppColors.Panel.copy(alpha = 0.72f)))
         Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text("${data.year}", color = AppColors.Accent, fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Black)
+                Text(if (data.monthly) data.monthName else "${data.year}", color = AppColors.Accent, fontSize = if (data.monthly) 34.sp else 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
                 Spacer(Modifier.width(10.dp))
-                Text(tr("мой год\nв книгах"), color = AppColors.Muted, fontSize = 13.sp, lineHeight = 15.sp, modifier = Modifier.padding(bottom = 6.dp))
+                Text(if (data.monthly) tr("мой месяц\nв книгах · {0}", data.year) else tr("мой год\nв книгах"), color = AppColors.Muted, fontSize = 13.sp, lineHeight = 15.sp, modifier = Modifier.padding(bottom = 6.dp))
             }
             val cells = listOf(
                 Triple(AppIcons.Book, "${data.finished.size}", StatsCalc.plural(data.finished.size, tr("книга"), tr("книги"), tr("книг"))),
@@ -700,7 +776,7 @@ private fun SummaryCard(data: YearData) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { covers.forEach { BookCover(it.id, 44.dp, title = it.title) } }
             }
             if (data.topBook != null) {
-                Text(tr("Книга года · {0}", data.topBook.title), color = AppColors.Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(if (data.monthly) tr("Книга месяца · {0}", data.topBook.title) else tr("Книга года · {0}", data.topBook.title), color = AppColors.Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Text("WikiFlerty", color = AppColors.Faint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
         }

@@ -51,6 +51,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -576,6 +579,8 @@ fun AchievementsPage(modifier: Modifier = Modifier, embedded: Boolean = false, o
     val hero = nexts.firstOrNull()
     val revealed = remember { mutableSetOf<String>() }
     if (!embedded) androidx.activity.compose.BackHandler(onBack = onBack)
+    var sharing by remember { mutableStateOf<Achievement?>(null) }
+    sharing?.let { a -> AchievementShareSheet(a, unlocked[a.id] ?: System.currentTimeMillis()) { sharing = null } }
 
     Column(
         if (embedded) modifier else modifier.revealScroll().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
@@ -655,6 +660,21 @@ fun AchievementsPage(modifier: Modifier = Modifier, embedded: Boolean = false, o
                                     fontSize = 11.sp,
                                     maxLines = 1,
                                 )
+                            }
+                            if (at != null && peer == null && picked != null) {
+                                Row(
+                                    Modifier
+                                        .padding(top = 6.dp)
+                                        .height(34.dp)
+                                        .liveClick(appCorner(11), sound = FeedbackSound.Share, pressedScale = 0.95f) { sharing = shown }
+                                        .fieldSurface(appCorner(11))
+                                        .padding(horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Icon(AppIcons.Share, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp))
+                                    Text(tr("Поделиться"), color = AppColors.Text, fontSize = 12.5.sp, maxLines = 1)
+                                }
                             }
                         } else {
                             Text(tr("Все получены"), color = Color(style.from), fontSize = 11.sp, maxLines = 1)
@@ -785,6 +805,64 @@ private fun TotalRing(earned: Int, total: Int, size: Dp) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("$earned", color = AppColors.Text, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
             Text(tr("из {0}", total), color = AppColors.Faint, fontSize = 10.5.sp, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun AchievementShareSheet(achievement: Achievement, at: Long, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val style = medalStyle(achievement.kind)
+    val tier = medalTier(achievement)
+    AppSheet(onDismiss, title = tr("Поделиться")) {
+        val close = sheetClose(onDismiss)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .drawWithContent {
+                    layer.record { this@drawWithContent.drawContent() }
+                    drawLayer(layer)
+                },
+        ) {
+            val shape = appCorner(24)
+            Box(Modifier.fillMaxWidth().clip(shape).kitFrame()) {
+                KitBackdrop(AppStyle.decor, AppStyle.base, Color(style.from), Modifier.matchParentSize(), animated = false)
+                Box(Modifier.matchParentSize().background(AppColors.Panel.copy(alpha = 0.74f)))
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 26.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(tr("ДОСТИЖЕНИЕ"), color = Color(style.from), fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    AchievementMedal(achievement, earned = true, fraction = 1f, size = 120.dp, glow = true)
+                    Text(achievement.title, color = AppColors.Text, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Black, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(achievement.hint, color = AppColors.Muted, fontSize = 14.sp, lineHeight = 19.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text("${MetalNames[tier]} · ${earnedDate(at)}", color = MetalRims[tier], fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text("WikiFlerty", color = AppColors.Faint, fontSize = 12.sp, letterSpacing = 1.sp, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+                }
+            }
+        }
+        AppButton(tr("Отправить картинкой"), primary = true, modifier = Modifier.fillMaxWidth()) {
+            scope.launch {
+                runCatching {
+                    val bitmap = layer.toImageBitmap().asAndroidBitmap()
+                    val uri = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        val dir = java.io.File(context.cacheDir, "share").apply { mkdirs() }
+                        val file = java.io.File(dir, "achievement-${achievement.id}.png")
+                        file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                        androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+                    }
+                    val intent = android.content.Intent(android.content.Intent.ACTION_SEND)
+                        .setType("image/png")
+                        .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    intent.clipData = android.content.ClipData.newRawUri("achievement", uri)
+                    context.startActivity(android.content.Intent.createChooser(intent, tr("Поделиться")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    close()
+                }.onFailure { android.widget.Toast.makeText(context, tr("Не удалось поделиться"), android.widget.Toast.LENGTH_SHORT).show() }
+            }
         }
     }
 }

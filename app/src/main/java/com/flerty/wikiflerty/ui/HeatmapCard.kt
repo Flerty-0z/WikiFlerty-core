@@ -60,7 +60,7 @@ private val MonthShort = listOf(tr("Янв"), tr("Фев"), tr("Мар"), tr("А
 private val DayShort = listOf(tr("Пн"), tr("Вт"), tr("Ср"), tr("Чт"), tr("Пт"), tr("Сб"), tr("Вс"))
 private val MonthGen = listOf(tr("января"), tr("февраля"), tr("марта"), tr("апреля"), tr("мая"), tr("июня"), tr("июля"), tr("августа"), tr("сентября"), tr("октября"), tr("ноября"), tr("декабря"))
 
-private fun dayTitle(d: LocalDate): String = "${DayShort[d.dayOfWeek.value - 1]}, ${d.dayOfMonth} ${MonthGen[d.monthValue - 1]}"
+private fun heatDayTitle(d: LocalDate): String = "${DayShort[d.dayOfWeek.value - 1]}, ${d.dayOfMonth} ${MonthGen[d.monthValue - 1]}"
 
 private fun level(ms: Long): Int {
     val m = ms / 60_000
@@ -339,7 +339,7 @@ private fun DayDetail(selected: LocalDate, days: Map<String, Map<String, DayEntr
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.width(5.dp).height(18.dp).clip(CircleShape).background(cellColor(level(entry?.ms ?: 0)).let { if (minutes == 0L) (if (frozen) IceColor else AppColors.Line) else it }))
                 Text(
-                    dayTitle(day) + when {
+                    heatDayTitle(day) + when {
                         minutes > 0 -> " · " + StatsCalc.duration(minutes * 60_000)
                         frozen -> tr(" · заморозка ❄")
                         read.isEmpty() -> tr(" · без чтения")
