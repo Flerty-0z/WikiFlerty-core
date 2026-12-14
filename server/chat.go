@@ -132,6 +132,7 @@ type ChatConfig struct {
 	Mutes map[string]ChatMute `json:"mutes"`
 	Bans  map[string]string   `json:"bans"`
 	Mods  map[string][]string `json:"mods,omitempty"`
+	Added map[string]bool     `json:"added,omitempty"`
 }
 
 var modRights = []string{"delete", "mute", "ban", "pin", "ideas"}
@@ -296,6 +297,7 @@ func isBook(id string) bool { return bookRoomRe.MatchString(id) }
 var defaultRooms = []ChatRoom{
 	{"general", "Общий", "chat"},
 	{"reading", "Что читаю", "book"},
+	{"finished", "Прочитанное", "star"},
 	{"advice", "Посоветуйте книгу", "search"},
 	{"audio", "Аудиокниги", "head"},
 	{"comics", "Комиксы", "comic"},
@@ -332,6 +334,27 @@ func NewChat(s3 *S3, notify func(string)) *Chat {
 	}
 	if len(c.cfg.Rooms) == 0 {
 		c.cfg.Rooms = append([]ChatRoom(nil), defaultRooms...)
+	}
+	if c.cfg.Added == nil {
+		c.cfg.Added = map[string]bool{}
+	}
+	if !c.cfg.Added["finished"] {
+		c.cfg.Added["finished"] = true
+		has := false
+		at := len(c.cfg.Rooms)
+		for i, r := range c.cfg.Rooms {
+			if r.ID == "finished" {
+				has = true
+			}
+			if r.ID == "reading" {
+				at = i + 1
+			}
+		}
+		if !has {
+			room := ChatRoom{"finished", "Прочитанное", "star"}
+			c.cfg.Rooms = append(c.cfg.Rooms[:at], append([]ChatRoom{room}, c.cfg.Rooms[at:]...)...)
+		}
+		c.dirty["config"] = true
 	}
 	c.loadJSON("chat/members.json", &c.members)
 	c.loadJSON("chat/reports.json", &c.reports)

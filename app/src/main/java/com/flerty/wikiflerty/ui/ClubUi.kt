@@ -532,10 +532,12 @@ private fun ClubFeed(cl: Clubs.Club, st: Clubs.BookState?, me: String?) {
         Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.Center) { KitSpinner(Modifier.size(20.dp)) }
         return
     }
-    val items = remember(st) {
+    var limit by remember(cl.id) { androidx.compose.runtime.mutableIntStateOf(30) }
+    val all = remember(st) {
         (st.events.filter { it.kind == "chapter" || it.kind == "join" }.map { FeedItem.Ev(it) } + st.notes.map { FeedItem.Nt(it) })
-            .sortedByDescending { it.at }.take(30)
+            .sortedByDescending { it.at }
     }
+    val items = remember(all, limit) { all.take(limit) }
     val ahead = st.hiddenEvents + st.locked.sumOf { it.count }
     if (items.isEmpty() && ahead == 0) {
         HintNote(tr("Здесь появятся главы и заметки участников"), AppIcons.Note)
@@ -556,6 +558,17 @@ private fun ClubFeed(cl: Clubs.Club, st: Clubs.BookState?, me: String?) {
                         FeedNote(item.n) { ClubNav.openNote = cl to item.n }
                     }
                 }
+                }
+            }
+            if (all.size > limit) {
+                val shape = appCorner(12)
+                Row(
+                    Modifier.fillMaxWidth().height(40.dp).liveClick(shape, sound = FeedbackSound.More, pressedScale = 0.97f) { limit += 30 }.fieldSurface(shape),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                ) {
+                    Icon(AppIcons.Clock, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp))
+                    Text(tr("Показать раньше · {0}", all.size - limit), color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
             if (ahead > 0) {
@@ -597,16 +610,39 @@ private fun FeedNote(n: Clubs.Note, onOpen: () -> Unit) {
         Modifier.fillMaxWidth().clip(shape).liveClick(shape, sound = FeedbackSound.Read, pressedScale = 0.98f, onClick = onOpen).background(AppColors.Line.copy(alpha = 0.22f)).border(1.dp, AppColors.PanelBorder, shape).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ExpandingText(
-            "«" + n.text.ifBlank { n.excerpt } + "»", expanded = open, lines = 4, color = AppColors.Text, fontSize = 13.5.sp, lineHeight = 19.sp,
-            modifier = Modifier.fillMaxWidth(), onOverflow = { if (it) long = true },
-        )
+        if (n.excerpt.isNotBlank()) {
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.width(3.dp).fillMaxHeight().clip(appCorner(2)).background(clubColor(n.from)))
+                Text(
+                    "«" + n.excerpt.trim() + "»",
+                    color = AppColors.Text.copy(alpha = 0.85f), fontSize = 13.5.sp, lineHeight = 19.sp,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                    maxLines = if (open) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                    onTextLayout = { if (it.hasVisualOverflow) long = true },
+                )
+            }
+        }
+        if (n.text.isNotBlank()) {
+            ExpandingText(
+                n.text, expanded = open, lines = 4, color = AppColors.Text, fontSize = 13.5.sp, lineHeight = 19.sp,
+                modifier = Modifier.fillMaxWidth(), onOverflow = { if (it) long = true },
+            )
+        }
         val reacts = n.reacts.values.sumOf { it.size }
-        if (reacts > 0 || n.replies.isNotEmpty() || long || open) {
+        run {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (reacts > 0) Box(Modifier.countPop(reacts, listOf(AppColors.Accent, AppColors.AccentLight))) { FeedPill(AppIcons.Heart, reacts) }
                 if (n.replies.isNotEmpty()) Box(Modifier.countPop(n.replies.size, listOf(AppColors.Accent, AppColors.AccentLight))) { FeedPill(AppIcons.Chat, n.replies.size) }
                 Spacer(Modifier.weight(1f))
+                Row(
+                    Modifier.clip(CircleShape).liveClick(CircleShape, sound = FeedbackSound.Go, pressedScale = 0.94f, onClick = onOpen).padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(tr("к тексту"), color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(13.dp))
+                }
                 if (long || open) {
                     Row(
                         Modifier.clip(CircleShape)

@@ -1980,7 +1980,7 @@ private fun SheetContent(
                 label = "nav",
             ) { tab ->
                 when (tab) {
-                    ReaderSheet.Notes -> BookNotesList(notes = notes, onOpen = noteActions.onGoTo, onEdit = onEditNote)
+                    ReaderSheet.Notes -> NotesWithClub(notes = notes, onOpen = noteActions.onGoTo, onEdit = onEditNote)
                     ReaderSheet.Bookmarks -> BookmarkList(bookmarks, bookmarkActions)
                     ReaderSheet.Gallery -> if (illustrationActions != null) IllustrationGallery(illustrations, illustrationActions)
                     ReaderSheet.People -> PeopleList(

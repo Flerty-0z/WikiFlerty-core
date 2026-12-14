@@ -33,7 +33,7 @@ func TestChat(t *testing.T) {
 	}
 	guest := &client{t: t, srv: srv}
 	code, out := guest.call("/v1/chat/state", map[string]any{})
-	if code != 200 || out["on"] != true || len(out["rooms"].([]any)) != 6 {
+	if code != 200 || out["on"] != true || len(out["rooms"].([]any)) != 7 {
 		t.Fatal("state", code, out)
 	}
 	if code, _ := guest.call("/v1/chat/send", map[string]any{"room": "general", "text": "привет"}); code != 401 {

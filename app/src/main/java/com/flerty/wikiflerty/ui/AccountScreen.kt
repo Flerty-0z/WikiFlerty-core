@@ -234,6 +234,10 @@ private fun SignedIn(account: Account, state: Account.State) {
     val scope = rememberCoroutineScope()
     var removing by remember { mutableStateOf<CloudSync.Device?>(null) }
     var dropping by remember { mutableStateOf<Account.CloudBook?>(null) }
+    var picking by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf(setOf<String>()) }
+    var dropMany by remember { mutableStateOf(false) }
+    var dropBusy by remember { mutableStateOf(0) }
     var changing by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
@@ -401,12 +405,52 @@ private fun SignedIn(account: Account, state: Account.State) {
                     if (q.isEmpty()) state.books else state.books.filter { it.name.lowercase().contains(q) }
                 }
                 if (shown.isEmpty()) Text(tr("Ничего не нашлось"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
+                if (state.books.size > 1) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.animation.AnimatedContent(
+                            picking,
+                            transitionSpec = { androidx.compose.animation.fadeIn(Motion.tween(220)) togetherWith androidx.compose.animation.fadeOut(Motion.tween(140)) },
+                            modifier = Modifier.weight(1f),
+                            label = "cloud-pick",
+                        ) { on ->
+                            Text(
+                                if (on) tr("Выбрано: {0}", picked.size) else tr("Можно удалить сразу несколько"),
+                                color = if (on) AppColors.Text else AppColors.Faint,
+                                fontSize = 13.sp,
+                                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (picking) {
+                            val all = shown.isNotEmpty() && shown.all { it.fp in picked }
+                            CloudChip(if (all) tr("Снять все") else tr("Все"), AppIcons.Check) { picked = if (all) picked - shown.map { it.fp }.toSet() else picked + shown.map { it.fp } }
+                            CloudChip(tr("Отмена"), AppIcons.Close) { picking = false; picked = emptySet() }
+                        } else {
+                            CloudChip(tr("Выбрать"), AppIcons.Select) { picking = true }
+                        }
+                    }
+                }
                 Ribbon(shown, key = { it.fp }, preview = 5, maxHeight = 340.dp, spacing = 8.dp) { _, b ->
                     CloudBookRow(b, b.fp in localFps, localIds[b.fp], b.fp in busyBooks, onDownload = { book ->
                         scope.launch {
                             account.downloadNow(book.fp).onSuccess { toast(tr("Книга в библиотеке")) }.onFailure { toast(it.message ?: tr("Не получилось скачать")) }
                         }
-                    }, onDrop = { dropping = it })
+                    }, onDrop = { dropping = it }, picking = picking, checked = b.fp in picked) {
+                        picked = if (b.fp in picked) picked - b.fp else picked + b.fp
+                    }
+                }
+                com.flerty.wikiflerty.ui.Appear(picking && picked.isNotEmpty()) {
+                    val shape = appCorner(14)
+                    Row(
+                        Modifier.fillMaxWidth().height(50.dp).liveClick(shape, sound = FeedbackSound.Trash, pressedScale = 0.97f) { if (dropBusy == 0) dropMany = true }
+                            .border(1.dp, AppColors.Bad.copy(alpha = 0.5f), shape),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        if (dropBusy > 0) KitSpinner(Modifier.size(18.dp), AppColors.Bad)
+                        else ActionLabel(tr("Удалить из облака · {0}", picked.size), AppColors.Bad, fontSize = 14.sp, iconSize = 18.dp, icon = AppIcons.Trash)
+                    }
                 }
             }
             if (state.books.isEmpty()) {
@@ -432,6 +476,30 @@ private fun SignedIn(account: Account, state: Account.State) {
         SettingsNavRow(AppIcons.Person, tr("Выйти из аккаунта"), tr("Данные на телефоне останутся"), framed = false) { leaving = true }
         ListDivider()
         SettingsNavRow(AppIcons.Trash, tr("Удалить аккаунт"), tr("Вместе с книгами в облаке"), framed = false) { deleting = true }
+    }
+
+    if (dropMany) {
+        val list = state.books.filter { it.fp in picked }
+        ConfirmSheet(
+            title = tr("Удалить из облака: {0}?", list.size),
+            text = tr("Эти книги пропадут из облака и не скачаются на новые устройства. На этом телефоне они останутся."),
+            confirm = tr("Удалить"),
+            onConfirm = {
+                scope.launch {
+                    dropBusy = list.size
+                    var failed = 0
+                    list.forEach { b ->
+                        account.deleteFromCloud(b.fp).onFailure { failed++ }
+                        dropBusy--
+                    }
+                    dropBusy = 0
+                    picked = emptySet()
+                    picking = false
+                    if (failed > 0) toast(tr("Не удалось удалить: {0}", failed)) else toast(tr("Удалено из облака: {0}", list.size))
+                }
+            },
+            onDismiss = { dropMany = false },
+        )
     }
 
     dropping?.let { b ->
@@ -546,14 +614,29 @@ private fun planLine(state: Account.State): String {
 }
 
 @Composable
-private fun CloudBookRow(b: Account.CloudBook, here: Boolean, localId: String?, busy: Boolean, onDownload: (Account.CloudBook) -> Unit, onDrop: (Account.CloudBook) -> Unit) {
+private fun CloudChip(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    val shape = appCorner(11)
+    Row(
+        Modifier.height(32.dp).liveClick(shape, sound = FeedbackSound.Tap, pressedScale = 0.95f, onClick = onClick).fieldSurface(shape).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(13.dp))
+        Text(text, color = AppColors.Text, fontSize = 12.5.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun CloudBookRow(b: Account.CloudBook, here: Boolean, localId: String?, busy: Boolean, onDownload: (Account.CloudBook) -> Unit, onDrop: (Account.CloudBook) -> Unit, picking: Boolean = false, checked: Boolean = false, onPick: () -> Unit = {}) {
     val shape = appCorner(14)
+    val edge by androidx.compose.animation.animateColorAsState(if (picking && checked) AppColors.Bad.copy(alpha = 0.6f) else AppColors.PanelBorder, Motion.fade(200), label = "cloud-edge")
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
+            .then(if (picking) Modifier.liveClick(shape, sound = if (checked) FeedbackSound.Uncheck else FeedbackSound.Check, pressedScale = 0.98f, onClick = onPick) else Modifier)
             .background(AppColors.Line.copy(alpha = 0.45f), shape)
-            .border(1.dp, AppColors.PanelBorder, shape)
+            .border(1.dp, edge, shape)
             .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -562,6 +645,15 @@ private fun CloudBookRow(b: Account.CloudBook, here: Boolean, localId: String?, 
         Column(Modifier.weight(1f)) {
             Text(b.name.ifBlank { tr("Без названия") }, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(cloudSize(b.size) + if (here) tr(" · на телефоне") else "", color = AppColors.Faint, fontSize = 12.sp, maxLines = 1)
+        }
+        if (picking) {
+            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.size(22.dp).clip(CircleShape).background(if (checked) AppColors.Bad else Color.Transparent).border(1.5.dp, if (checked) AppColors.Bad else AppColors.Faint, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { if (checked) Icon(AppIcons.Check, null, tint = Color.White, modifier = Modifier.size(13.dp)) }
+            }
+            return@Row
         }
         when {
             busy -> Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { KitSpinner(Modifier.size(18.dp), AppColors.Accent) }

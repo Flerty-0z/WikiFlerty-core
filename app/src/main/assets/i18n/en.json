@@ -3268,5 +3268,20 @@
 "Своё фото": "Own photo",
 "Фото на фоне страницы": "Photo behind the page",
 "Поставь любую картинку из галереи": "Use any picture from your gallery",
-"Затемнение": "Dimming"
+"Затемнение": "Dimming",
+"к тексту": "to text",
+"Мои · {0}": "Mine · {0}",
+"Клуб · {0}": "Club · {0}",
+"Участники пока не оставили заметок до твоего места": "Members haven't left notes up to your place yet",
+"ещё {0} — дальше по тексту": "{0} more further in the text",
+"Показать раньше · {0}": "Show earlier · {0}",
+"Прочитанное": "Finished",
+"Выбрано: {0}": "Selected: {0}",
+"Можно удалить сразу несколько": "You can delete several at once",
+"Снять все": "Clear all",
+"Удалить из облака · {0}": "Delete from cloud · {0}",
+"Удалить из облака: {0}?": "Delete from cloud: {0}?",
+"Эти книги пропадут из облака и не скачаются на новые устройства. На этом телефоне они останутся.": "These books will disappear from the cloud and won't download on new devices. They stay on this phone.",
+"Не удалось удалить: {0}": "Couldn't delete: {0}",
+"Удалено из облака: {0}": "Deleted from cloud: {0}"
 }

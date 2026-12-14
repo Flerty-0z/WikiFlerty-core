@@ -4948,6 +4948,22 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             app.clubs.refresh()
             val club = app.clubs.clubFor(bookId, bookTitle, bookAuthor)
             ClubReaderNav.club = club
+            ClubReaderNav.show = { id ->
+                ClubReaderNav.note = id
+                ui.sheet = ReaderSheet.ClubNote
+            }
+            ClubReaderNav.go = { n ->
+                val at = runCatching { org.readium.r2.shared.publication.Locator.fromJSON(org.json.JSONObject(n.loc)) }.getOrNull()
+                if (at != null && ::navigator.isInitialized) {
+                    ui.hideAll()
+                    rememberReturn()
+                    lifecycleScope.launch {
+                        aim(at)
+                        navigator.go(at, animated = false)
+                        resyncListening()
+                    }
+                }
+            }
             if (club == null) {
                 app.clubs.closeBook()
                 return@launch
@@ -5074,6 +5090,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     override fun onDestroy() {
+        ClubReaderNav.go = null
+        ClubReaderNav.show = null
         if (ReaderReveal.run != null) ReaderReveal.run = null
         com.flerty.wikiflerty.ui.CommunityNav.readerDiscuss = null
         if (ReaderPageBg.changed === pageBgHook) ReaderPageBg.changed = null

@@ -59,6 +59,95 @@ internal object ClubReaderNav {
     var club by mutableStateOf<Clubs.Club?>(null)
     var note by mutableStateOf<Long?>(null)
     var nextHidden = false
+    var go: ((Clubs.Note) -> Unit)? = null
+    var show: ((Long) -> Unit)? = null
+}
+
+@Composable
+internal fun ToTextLink(onClick: () -> Unit) {
+    Row(
+        Modifier.clip(CircleShape).liveClick(CircleShape, sound = FeedbackSound.Go, pressedScale = 0.94f, onClick = onClick).padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(tr("к тексту"), color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(13.dp))
+    }
+}
+
+@Composable
+internal fun NotesWithClub(notes: List<com.flerty.wikiflerty.data.Note>, onOpen: (com.flerty.wikiflerty.data.Note) -> Unit, onEdit: (com.flerty.wikiflerty.data.Note) -> Unit) {
+    val app = LocalContext.current.applicationContext as App
+    val club = ClubReaderNav.club
+    val st by app.clubs.open.collectAsStateWithLifecycle()
+    val me = app.clubs.me
+    val state = st?.takeIf { club != null && it.club.id == club.id }
+    val theirs = remember(state, me) { state?.notes?.filter { it.from != me }?.sortedBy { it.p }.orEmpty() }
+    if (club == null || state == null) {
+        BookNotesList(notes = notes, onOpen = onOpen, onEdit = onEdit)
+        return
+    }
+    var tab by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        com.flerty.wikiflerty.ui.SettingSegmented(null, listOf(tr("Мои · {0}", notes.size), tr("Клуб · {0}", theirs.size)), tab) { tab = it }
+        androidx.compose.animation.AnimatedContent(
+            tab,
+            transitionSpec = { androidx.compose.animation.fadeIn(Motion.tween(220)) togetherWith androidx.compose.animation.fadeOut(Motion.tween(140)) },
+            label = "notes-club",
+        ) { t ->
+            if (t == 0) {
+                BookNotesList(notes = notes, onOpen = onOpen, onEdit = onEdit)
+            } else {
+                val ahead = state.locked.sumOf { it.count }
+                androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (theirs.isEmpty()) item(key = "none") {
+                        Text(tr("Участники пока не оставили заметок до твоего места"), color = AppColors.Faint, fontSize = 14.sp, modifier = Modifier.padding(vertical = 8.dp))
+                    }
+                    items(theirs.size, key = { theirs[it].id }) { i -> ClubNoteCard(theirs[i]) }
+                    if (ahead > 0) item(key = "ahead") {
+                        Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(AppIcons.Lock, null, tint = AppColors.Faint, modifier = Modifier.size(14.dp))
+                            Text(tr("ещё {0} — дальше по тексту", ahead), color = AppColors.Faint, fontSize = 13.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClubNoteCard(n: Clubs.Note) {
+    val shape = appCorner(14)
+    val tint = clubColor(n.from)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f) { ClubReaderNav.show?.invoke(n.id) }
+            .fieldSurface(shape)
+            .padding(start = 12.dp, end = 6.dp, top = 10.dp, bottom = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ClubAvatar(n.from, 24.dp)
+            Text(com.flerty.wikiflerty.sync.Names.of(n.from), color = tint, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(ago(n.at), color = AppColors.Faint, fontSize = 11.5.sp, maxLines = 1, modifier = Modifier.padding(end = 6.dp))
+        }
+        if (n.excerpt.isNotBlank()) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.width(3.dp).fillMaxHeight().clip(appCorner(2)).background(tint))
+                Text("«" + n.excerpt.trim() + "»", color = AppColors.Text.copy(alpha = 0.85f), fontSize = 14.sp, lineHeight = 20.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 6.dp))
+            }
+        }
+        if (n.text.isNotBlank()) Text(n.text, color = AppColors.Text, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 5, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(end = 6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val reacts = n.reacts.values.sumOf { it.size }
+            if (reacts > 0) Text("♥ $reacts", color = AppColors.Muted, fontSize = 12.sp)
+            if (n.replies.isNotEmpty()) Text("💬 ${n.replies.size}", color = AppColors.Muted, fontSize = 12.sp)
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            ToTextLink { ClubReaderNav.go?.invoke(n) }
+        }
+    }
 }
 
 private val ClubReactions: List<Pair<String, Pair<ImageVector, Color>>> = listOf(
@@ -172,6 +261,7 @@ internal fun ClubNotePage() {
         if (note.text.isNotBlank()) {
             Text(note.text, color = AppColors.Text, fontSize = 15.sp, lineHeight = 22.sp, modifier = Modifier.fillMaxWidth().sheetReveal().fieldSurface(appCorner(16)).padding(14.dp))
         }
+        if (note.loc.isNotBlank()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { ToTextLink { ClubReaderNav.go?.invoke(note) } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ClubReactions.forEach { (kind, pair) ->
                 val who = note.reacts[kind].orEmpty()
