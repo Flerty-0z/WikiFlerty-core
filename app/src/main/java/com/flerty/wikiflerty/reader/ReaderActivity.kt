@@ -992,6 +992,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             androidx.compose.ui.geometry.Offset(it.getDouble(0).toFloat() + pageOffset[0], it.getDouble(1).toFloat() + pageOffset[1])
         }
         val n = json.optInt("n", 0)
+        if (studio) {
+            StudioProbe.end = point("e")?.let { floatArrayOf(it.x, it.y) }
+            android.util.Log.i("WFStudio", "handles $data off=${pageOffset[0]},${pageOffset[1]}")
+        }
         chapterEnd = n == 2 && nextHref() != null
         ui.handles = SelectionHandles(point("s"), point("e"), n == 1 || chapterEnd)
     }
@@ -1610,6 +1614,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private var lastInline: Boolean? = null
     private var lastKitLook = ""
 
+    private var lastScrollLook: Boolean? = null
+
     private fun kitCall(): String {
         fun hex(c: Int) = String.format("#%06X", c and 0xFFFFFF)
         val s = settings
@@ -1650,13 +1656,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             extra = (root.height - web.height) / density
         }
         val layers = bg?.let { com.flerty.wikiflerty.ui.PageBackgrounds.css(it, page.text, pageAccent().toLong() and 0xFFFFFFFFL, page.isLight, top, extra) }.orEmpty()
-        val color = String.format("#%06X", page.background.toInt() and 0xFFFFFF)
         val clearOnly = "body :not(img):not(svg):not(svg *):not(video):not(canvas):not(picture):not([class*=\"wf-\"]):not([id^=\"wf-\"]):not([class*=\"r2-\"]):not([id^=\"r2-\"]):not([class*=\"readium\"]):not([id^=\"readium\"]){background-color:transparent!important}"
         val clear = clearOnly
         val css = when {
-            photoOn() -> "html,html:root:not(#wf-z){background:transparent!important}body{background:transparent!important}$clear"
-            layers.isEmpty() -> clear
-            else -> "html,html:root:not(#wf-z){background:$layers,$color!important;background-attachment:fixed!important}body{background:transparent!important}$clear"
+            photoOn() || layers.isNotEmpty() -> "html,html:root:not(#wf-z){background:transparent!important}body{background:transparent!important}$clear"
+            else -> clear
         }
         return "(function(){var id='wf-page-bg';var st=document.getElementById(id);var css=${org.json.JSONObject.quote(css)};if(!css){if(st)st.remove();return;}if(!st){st=document.createElement('style');st.id=id;(document.head||document.documentElement).appendChild(st);}if(st.textContent!==css)st.textContent=css;})()"
     }
@@ -1700,7 +1704,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
         fun walk(v: View) {
             if (v is android.webkit.WebView) {
-                if (photo) v.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                v.setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 return
             }
             v.background?.let { d ->
@@ -1782,7 +1786,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 runCatching { navigator.evaluateJavascript("window.__wfInline && window.__wfInline(${settings.inlineNotes})") }
                 runCatching { navigator.evaluateJavascript(kitCall()) }
                 runCatching { navigator.evaluateJavascript(pageBgCall()) }
-                runCatching { navigator.evaluateJavascript("window.__wfCover=${coverCss()};window.__wfScroll=${settings.scroll}") }
+                if (wait == 0L || wait == 700L) clearPageBacks(null)
+                runCatching { navigator.evaluateJavascript("window.__wfCover=${coverCss()};window.__wfScroll=${settings.scroll};window.__wfDbg=$studio") }
                 if (wait == 0L || wait == 700L) applyComicMirror()
                 runCatching { navigator.evaluateJavascript(TextSelection.peopleCall(peopleNow, wordsShown())) }
                 applyColumns(settings)
@@ -2769,6 +2774,12 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         applyListeningSettings(s)
                         val layoutKey = "${s.margins}|${s.fontSize}|${s.lineHeight}|${s.font}"
                         val kitKey = "$bookKit|${s.pageTheme.id}|${s.photoBg}|${s.photoDim}"
+                        if (lastScrollLook != null && lastScrollLook != s.scroll) {
+                            applyPageBg()
+                            bookArea.postDelayed({ applyPageBg() }, 300)
+                            bookArea.postDelayed({ applyPageBg() }, 900)
+                        }
+                        lastScrollLook = s.scroll
                         if (kitKey != lastKitLook) {
                             lastKitLook = kitKey
                             applyKitTexture()
@@ -5383,4 +5394,8 @@ private class RevealCover(
             start()
         }
     }
+}
+
+object StudioProbe {
+    @Volatile var end: FloatArray? = null
 }

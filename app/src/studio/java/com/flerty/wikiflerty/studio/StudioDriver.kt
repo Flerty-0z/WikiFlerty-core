@@ -217,6 +217,27 @@ class StudioDriver : AccessibilityService() {
                 tap(r.exactCenterX() + step.dx * r.width(), r.exactCenterY() + step.dy * r.height(), step.ms.takeIf { it > 0 } ?: 800)
             }
             "tapAt" -> tap(step.x * w, step.y * h, 70)
+            "scroll" -> {
+                val app = applicationContext as com.flerty.wikiflerty.App
+                withContext(Dispatchers.Main) { app.readerSettings.update { it.copy(scroll = step.text == "on") } }
+                delay(step.ms.takeIf { it > 0 } ?: 800)
+                true
+            }
+            "handle" -> {
+                val p = com.flerty.wikiflerty.reader.StudioProbe.end ?: return false
+                val k = resources.displayMetrics.density
+                val x1 = p[0] + 10 * k
+                val y1 = p[1] + 14 * k
+                val x2 = step.x2 * w
+                val y2 = step.y2 * h
+                android.util.Log.i(TAG, "handle from $x1,$y1 to $x2,$y2")
+                val press = GestureDescription.StrokeDescription(Path().apply { moveTo(x1, y1) }, 0, 120, true)
+                if (!gesture(press)) return false
+                val move = press.continueStroke(Path().apply { moveTo(x1, y1); lineTo(x2, y2) }, 0, step.ms.takeIf { it > 0 } ?: 900, true)
+                if (!gesture(move)) return false
+                val rest = move.continueStroke(Path().apply { moveTo(x2, y2); lineTo(x2 + 1, y2) }, 0, step.json.optLong("rest", 4000), false)
+                gesture(rest)
+            }
             "longAt" -> tap(step.x * w, step.y * h, step.ms.takeIf { it > 0 } ?: 800)
             "swipe" -> swipe(step.x * w, step.y * h, step.x2 * w, step.y2 * h, step.ms.takeIf { it > 0 } ?: 450)
             "dragAt" -> swipe(step.x * w, step.y * h, step.x2 * w, step.y2 * h, step.ms.takeIf { it > 0 } ?: 900, hold = step.json.optLong("hold", 600))
