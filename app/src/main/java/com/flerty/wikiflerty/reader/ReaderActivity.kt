@@ -1089,10 +1089,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private fun onSelectionEvent(type: String) {
-        if (type.startsWith("dbg:")) {
-            if (studio) android.util.Log.i("WFStudio", "sel " + type.substring(4))
-            return
-        }
         when (type) {
             "start" -> {
                 navigator.publicationView.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
@@ -1791,7 +1787,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 runCatching { navigator.evaluateJavascript(kitCall()) }
                 runCatching { navigator.evaluateJavascript(pageBgCall()) }
                 if (wait == 0L || wait == 700L) clearPageBacks(null)
-                runCatching { navigator.evaluateJavascript("window.__wfCover=${coverCss()};window.__wfScroll=${settings.scroll};window.__wfDbg=$studio") }
+                runCatching { navigator.evaluateJavascript("window.__wfCover=${coverCss()};window.__wfScroll=${settings.scroll}") }
                 if (wait == 0L || wait == 700L) applyComicMirror()
                 runCatching { navigator.evaluateJavascript(TextSelection.peopleCall(peopleNow, wordsShown())) }
                 applyColumns(settings)
