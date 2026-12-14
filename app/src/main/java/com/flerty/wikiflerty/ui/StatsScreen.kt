@@ -370,7 +370,7 @@ fun statsWindows(view: StatsView?, onAchievements: () -> Unit): List<Pair<String
                 )
             })
         }
-        if (view == null && today.dayOfMonth <= 7 && perDay.keys.any { java.time.YearMonth.from(it) == lastMonth }) add("month" to @Composable { MonthBanner(lastMonth) { monthOpen = true } })
+        if ((view == null || shows(StatsView.YEAR)) && perDay.keys.any { java.time.YearMonth.from(it) == lastMonth }) add("month" to @Composable { MonthBanner(lastMonth) { monthOpen = true } })
         if (shows(StatsView.YEAR) && perDay.keys.any { it.year == today.year }) add("year" to @Composable { YearBanner(view) { yearOpen = true } })
         if (shows(StatsView.GOALS)) add("goals" to @Composable {
             val todayEntry = perDay[today]

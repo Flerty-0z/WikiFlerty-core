@@ -639,12 +639,14 @@ private fun QuickConnectCard(ai: AiManager, onConnected: (AiProvider) -> Unit) {
             .padding(14.dp),
         verticalArrangement = smoothSpacedBy(10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(AppIcons.Sparkle, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
-            Text(tr("Подключить нейросеть"), color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
-            HelpFlag(help) { help = !help }
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(AppIcons.Sparkle, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
+                Text(tr("Подключить нейросеть"), color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                HelpFlag(help) { help = !help }
+            }
+            HelpReveal(help, tr("Вставь ключ любой нейросети — приложение само поймёт, чья она. Ключ хранится зашифрованным только на телефоне."), AppIcons.Lock, top = 10.dp)
         }
-        HelpReveal(help, tr("Вставь ключ любой нейросети — приложение само поймёт, чья она. Ключ хранится зашифрованным только на телефоне."), AppIcons.Lock)
         InputField(
             value = key,
             onValueChange = { key = it.trim(); result = null },

@@ -3,16 +3,92 @@
  "note": "Проверка",
  "lenient": true,
  "steps": [
-  {"do": "launch", "fresh": true, "ms": 2500},
-  {"do": "tap", "text": "Позже", "timeout": 1500, "optional": true},
-  {"do": "wait", "text": "Моя полка", "timeout": 10000, "after": 1500},
-  {"do": "scroll", "text": "on", "ms": 800},
-  {"do": "open", "text": "Капитанская дочка", "after": 5000},
-  {"do": "longAt", "x": 0.5, "y": 0.4, "ms": 800, "after": 1500, "mark": "sel"},
-  {"do": "handle", "x2": 0.5, "y2": 0.965, "ms": 900, "rest": 5000, "after": 1500, "mark": "drag"},
-  {"do": "pause", "ms": 1500},
-  {"do": "longAt", "x": 0.3, "y": 0.5, "ms": 800, "after": 1500, "mark": "sel2"},
-  {"do": "handle", "x2": 0.6, "y2": 0.88, "ms": 900, "rest": 4000, "after": 1500, "mark": "drag2"},
-  {"do": "pause", "ms": 1500}
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "scroll",
+   "text": "on",
+   "ms": 800
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 5000
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 500,
+   "after": 1200
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 500,
+   "after": 1500
+  },
+  {
+   "do": "longAt",
+   "x": 0.5,
+   "y": 0.4,
+   "ms": 800,
+   "after": 1500,
+   "mark": "sel"
+  },
+  {
+   "do": "handle",
+   "x2": 0.5,
+   "y2": 0.965,
+   "ms": 900,
+   "rest": 5000,
+   "after": 1500,
+   "mark": "drag"
+  },
+  {
+   "do": "pause",
+   "ms": 1500
+  },
+  {
+   "do": "longAt",
+   "x": 0.3,
+   "y": 0.5,
+   "ms": 800,
+   "after": 1500,
+   "mark": "sel2"
+  },
+  {
+   "do": "handle",
+   "x2": 0.6,
+   "y2": 0.88,
+   "ms": 900,
+   "rest": 4000,
+   "after": 1500,
+   "mark": "drag2"
+  },
+  {
+   "do": "pause",
+   "ms": 1500
+  }
  ]
 }

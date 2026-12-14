@@ -229,7 +229,6 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
                         }
                     }
                 }
-                HintNote(tr("«Книги» — это EPUB, FB2, MOBI, AZW3, TXT, CBZ. «Всё» — ещё и PDF, DOCX, RTF, ODT. Выбор запоминается."), AppIcons.Bulb)
                 AppButton(
                     if (checked.isEmpty()) tr("Ничего не выбрано") else tr("Добавить: {0}", checked.size),
                     primary = checked.isNotEmpty(),

@@ -83,8 +83,6 @@ fun BackupContent() {
         }
     }
 
-    HintNote(tr("Всё в одном файле: прогресс, заметки, закладки, словарь, статистика и настройки."), AppIcons.Backup)
-
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         BackupButton(tr("Экспорт"), tr("Сохранить файл"), Modifier.weight(1f), enabled = busy == null, filled = true) {
             val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())

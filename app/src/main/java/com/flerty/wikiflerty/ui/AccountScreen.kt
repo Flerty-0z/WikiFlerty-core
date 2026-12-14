@@ -414,7 +414,7 @@ private fun SignedIn(account: Account, state: Account.State) {
                             label = "cloud-pick",
                         ) { on ->
                             Text(
-                                if (on) tr("Выбрано: {0}", picked.size) else tr("Можно удалить сразу несколько"),
+                                if (on) tr("Выбрано: {0}", picked.size) else "",
                                 color = if (on) AppColors.Text else AppColors.Faint,
                                 fontSize = 13.sp,
                                 fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,

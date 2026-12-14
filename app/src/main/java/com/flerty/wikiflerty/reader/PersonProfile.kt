@@ -256,6 +256,7 @@ internal fun PersonProfileSheet(
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             SmallAction(AppIcons.Close, tr("Закрыть"), FeedbackSound.Close, onClick = close)
         }
+        Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             val card = appCorner(16)
             Box(Modifier.padding(start = 2.dp, top = 4.dp, bottom = 4.dp).graphicsLayer { rotationZ = -2.5f }) {
@@ -310,31 +311,25 @@ internal fun PersonProfileSheet(
                 }
             }
         }
-        if (rolesOpen) {
+        com.flerty.wikiflerty.ui.Gate(rolesOpen) {
             val current = CharacterRole.title(person.role)
             val roles = remember(people, person.role) {
                 (listOf(person.role) + people.map { it.role } + CharacterRole.entries.map { it.title }).filter { it.isNotBlank() }.map { CharacterRole.title(it) }.distinct().take(30)
             }
-            AppSheet({ rolesOpen = false }, title = tr("Роль")) {
-                val closeRoles = sheetClose { rolesOpen = false }
-                androidx.compose.foundation.layout.FlowRow(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    roles.forEach { r ->
-                        val on = person.role.isNotBlank() && current == r
-                        RoleChip(r, roleIcon(r), on) {
-                            actions.onUpdate(person.copy(role = if (on) "" else r))
-                            closeRoles()
-                        }
-                    }
-                    RoleChip(tr("Своя"), AppIcons.Plus, false) {
-                        customRole = true
-                        closeRoles()
+            Row(
+                Modifier.fillMaxWidth().padding(top = 12.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                RoleChip(tr("Своя"), AppIcons.Plus, false) { customRole = true }
+                roles.forEach { r ->
+                    val on = person.role.isNotBlank() && current == r
+                    RoleChip(r, roleIcon(r), on) {
+                        actions.onUpdate(person.copy(role = if (on) "" else r))
+                        rolesOpen = false
                     }
                 }
             }
+        }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Stamp(person.quotes.size, tr("цитаты"), Modifier.weight(1f)) { tab = 2 }

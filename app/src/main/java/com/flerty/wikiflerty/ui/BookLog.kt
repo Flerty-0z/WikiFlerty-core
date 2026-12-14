@@ -219,10 +219,10 @@ private fun ReadHistory(app: App, book: Book) {
             MonthGrid(month, byDay, picked, today) { picked = it }
             val sel = byDay[picked]
             DayCard(picked, sel, onEdit = { sel?.let { edit = it } }, onDrop = { sel?.let { dropping = it } }, onAdd = { adding = picked })
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
-                Text(tr("меньше"), color = AppColors.Faint, fontSize = 11.sp)
-                listOf(0.15f, 0.35f, 0.6f, 0.9f).forEach { a -> Box(Modifier.size(width = 18.dp, height = 12.dp).clip(appCorner(4)).background(AppColors.Accent.copy(alpha = a))) }
-                Text(tr("больше"), color = AppColors.Faint, fontSize = 11.sp)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally)) {
+                Icon(AppIcons.Forward, tr("Меньше"), tint = AppColors.Faint, modifier = Modifier.padding(end = 2.dp).size(13.dp).graphicsLayer { rotationZ = 90f })
+                listOf(0f, 0.3f, 0.52f, 0.78f, 1f).forEach { a -> Box(Modifier.size(10.dp).clip(appCorner(3)).background(if (a == 0f) AppColors.Line.copy(alpha = 0.7f) else AppColors.Accent.copy(alpha = a))) }
+                Icon(AppIcons.Forward, tr("Больше"), tint = AppColors.Faint, modifier = Modifier.padding(start = 2.dp).size(13.dp).graphicsLayer { rotationZ = -90f })
             }
         }
     }
