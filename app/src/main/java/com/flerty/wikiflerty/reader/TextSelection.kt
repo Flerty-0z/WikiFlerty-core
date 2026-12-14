@@ -1353,7 +1353,7 @@ internal object TextSelection {
           }
           function grab(mode, x, y) {
             var sel = ends();
-            if (window.__wfDbg) console.log("WFSEL grab " + mode + " sel=" + !!sel + " x=" + Math.round(x) + " y=" + Math.round(y) + " ih=" + window.innerHeight);
+            if (window.__wfDbg) notify("dbg:grab " + mode + " sel=" + !!sel + " x=" + Math.round(x) + " y=" + Math.round(y) + " ih=" + window.innerHeight);
             if (!sel) return false;
             clearTimeout(st.timer);
             st.pressing = false;
@@ -1376,7 +1376,7 @@ internal object TextSelection {
             edges();
           }
           function release() {
-            if (window.__wfDbg) console.log("WFSEL release mode=" + st.mode + " sy=" + Math.round(window.scrollY));
+            if (window.__wfDbg) notify("dbg:release mode=" + st.mode + " sy=" + Math.round(window.scrollY));
             stopEdges();
             if (!st.mode) return;
             st.mode = null;
@@ -1554,7 +1554,7 @@ internal object TextSelection {
                 var speed = Math.min(12, 1.5 + (held - 320) / 70);
                 var before = window.scrollY;
                 window.scrollBy(0, Math.round(speed) * st.scrollDir);
-                if (window.__wfDbg && (held % 300) < 20) console.log("WFSEL auto sy=" + before + "->" + window.scrollY + " rs=" + root.scrollTop);
+                if (window.__wfDbg) notify("dbg:auto sy=" + before + "->" + window.scrollY + " rs=" + root.scrollTop);
                 if (window.scrollY !== before) extend(st.lastX - st.grabX, st.lastY - st.grabY);
               }
               st.scrollRaf = requestAnimationFrame(step);
@@ -1579,7 +1579,7 @@ internal object TextSelection {
             var above = onFirst && (py < cb.bottom - cb.height * 0.5 || x < w * 0.45);
             var atEnd = y > h - 22 || x > w - 14 || below || (!c && y > h * 0.6);
             var atStart = y < 22 || x < 14 || above || (!c && y < h * 0.4);
-            if (window.__wfDbg) console.log("WFSEL edges sm=" + scrollMode() + " ws=" + window.__wfScroll + " x=" + Math.round(x) + " y=" + Math.round(y) + " h=" + h + " cover=" + window.__wfCover + " sy=" + Math.round(window.scrollY) + " sh=" + root.scrollHeight + " mode=" + st.mode);
+            if (window.__wfDbg) notify("dbg:edges sm=" + scrollMode() + " ws=" + window.__wfScroll + " x=" + Math.round(x) + " y=" + Math.round(y) + " h=" + h + " cover=" + window.__wfCover + " sy=" + Math.round(window.scrollY) + " sh=" + root.scrollHeight + " mode=" + st.mode);
             if (scrollMode()) {
               var zone = 40;
               var bottom = h - (window.__wfCover || 0);
@@ -1646,6 +1646,7 @@ internal object TextSelection {
             place();
           });
           window.addEventListener("scroll", function () {
+            if (window.__wfDbg && st.mode) notify("dbg:scroll y=" + Math.round(window.scrollY) + " rt=" + Math.round(root.scrollTop) + " sh=" + root.scrollHeight + " ih=" + window.innerHeight + " dir=" + st.scrollDir);
             if (st.locked !== null && ends() && root.scrollLeft !== st.locked) root.scrollLeft = st.locked;
             place();
           }, true);

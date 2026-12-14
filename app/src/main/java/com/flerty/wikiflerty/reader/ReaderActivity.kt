@@ -1089,6 +1089,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private fun onSelectionEvent(type: String) {
+        if (type.startsWith("dbg:")) {
+            if (studio) android.util.Log.i("WFStudio", "sel " + type.substring(4))
+            return
+        }
         when (type) {
             "start" -> {
                 navigator.publicationView.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
