@@ -57,6 +57,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -395,7 +396,12 @@ private fun IntroPage(data: YearData) {
                     },
                 ) { BookCover(b.id, 104.dp, title = b.title) }
             }
-            if (n > 0) Box(Modifier.matchParentSize().background(Brush.radialGradient(listOf(AppColors.Background.copy(alpha = 0.15f), AppColors.Background.copy(alpha = 0.92f)))))
+            if (n > 0) {
+                val veil = AppColors.Background
+                Box(Modifier.matchParentSize().drawBehind {
+                    drawRect(Brush.radialGradient(0f to veil.copy(alpha = 0.72f), 0.55f to veil.copy(alpha = 0.4f), 1f to Color.Transparent, center = center, radius = size.minDimension * 0.62f))
+                })
+            }
             Rise(200) {
                 val y = animatedCount(data.year)
                 Text("$y", color = AppColors.Accent, fontSize = 96.sp, lineHeight = 100.sp, fontWeight = FontWeight.Black)

@@ -84,7 +84,27 @@ fun DictionaryScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier)
 
 @Composable
 private fun DictionaryEmpty(modifier: Modifier) {
-    EmptyState(tr("Словарь пуст"), tr("Выдели слово в книге → ✦ → «В словарь» под ответом."), modifier) { MagnifierScene() }
+    var adding by remember { mutableStateOf(false) }
+    EmptyState(
+        tr("Словарь пуст"),
+        tr("Выдели слово в книге → ✦ → «В словарь» под ответом."),
+        modifier,
+        scene = { MagnifierScene() },
+        extra = {
+            androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
+            val shape = appCorner(24)
+            androidx.compose.foundation.layout.Row(
+                Modifier.heightIn(min = 48.dp).liveClick(shape, sound = FeedbackSound.Add) { adding = true }
+                    .accentHighlight(shape).padding(horizontal = 24.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) {
+                androidx.compose.material3.Icon(AppIcons.Plus, null, tint = accentContent, modifier = Modifier.size(18.dp))
+                Text(tr("Добавить слово"), color = accentContent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+        },
+    )
+    if (adding) OwnWordSheet(onDismiss = { adding = false })
 }
 
 @Composable

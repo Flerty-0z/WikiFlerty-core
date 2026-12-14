@@ -1484,10 +1484,11 @@ private fun PdfReaderScreen(host: PdfReaderActivity, state: PdfUiState) {
             }
         }
 
+        val bottomPx = with(androidx.compose.ui.platform.LocalDensity.current) { bottom.roundToPx() }
         AnimatedVisibility(
             visible = state.sheet != null && doc != null,
-            enter = fadeIn(Motion.fade(200)) + slideInVertically(Motion.tween(280)) { it / 3 },
-            exit = fadeOut(Motion.fade(160)) + slideOutVertically(Motion.tween(220)) { it / 3 },
+            enter = slideInVertically(com.flerty.wikiflerty.ui.SheetMotion.enter()) { it + it / 12 + bottomPx },
+            exit = slideOutVertically(com.flerty.wikiflerty.ui.SheetMotion.exit()) { it + it / 12 + bottomPx },
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottom),
         ) {
             val last = remember { arrayOf(ReaderSheet.Toc) }

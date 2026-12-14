@@ -473,9 +473,11 @@ fun Modifier.sheetReveal(): Modifier = composed {
         if (LocalInReveal.current) return@composed this
         return@composed revealCore(96f, 22f)
     }
-    val late = remember { android.os.SystemClock.uptimeMillis() - viewport.since > 700 }
-    if (late) return@composed this
-    revealCore(80f, 0f, scaleFrom = 1f)
+    val age = remember { android.os.SystemClock.uptimeMillis() - viewport.since }
+    if (age < 260 || age > 700) return@composed this
+    val fade = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { fade.animateTo(1f, tween(Motion.ms(220), easing = androidx.compose.animation.core.LinearOutSlowInEasing)) }
+    this.graphicsLayer { alpha = fade.value }
 }
 
 @Composable

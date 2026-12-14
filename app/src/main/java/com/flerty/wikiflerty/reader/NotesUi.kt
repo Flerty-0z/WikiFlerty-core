@@ -87,6 +87,8 @@ data class SelectionInfo(
     val text: String,
     val top: Float,
     val bottom: Float,
+    val part: String = text,
+    val before: SelectionInfo? = null,
 )
 
 data class NoteDraft(

@@ -83,8 +83,6 @@ fun AiSettingsContent(ai: AiManager, modifier: Modifier = Modifier) {
     var showAll by remember { mutableStateOf(false) }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        HintNote(tr("Вставь ключ любой нейросети — приложение само поймёт, чья она. Ключ хранится зашифрованным только на телефоне."), AppIcons.Lock)
-
         QuickConnectCard(ai) { expanded = it.id }
 
         val all = settings.allProviders
@@ -526,6 +524,7 @@ private fun QuickConnectCard(ai: AiManager, onConnected: (AiProvider) -> Unit) {
     var key by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    var help by remember { mutableStateOf(false) }
     val shape = appCorner(18)
 
     Column(
@@ -535,12 +534,14 @@ private fun QuickConnectCard(ai: AiManager, onConnected: (AiProvider) -> Unit) {
             .background(AppColors.AccentSoft)
             .border(1.dp, AppColors.Accent.copy(alpha = 0.3f), shape)
             .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = smoothSpacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(AppIcons.Sparkle, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
-            Text(tr("Подключить нейросеть"), color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(tr("Подключить нейросеть"), color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+            HelpFlag(help) { help = !help }
         }
+        HelpReveal(help, tr("Вставь ключ любой нейросети — приложение само поймёт, чья она. Ключ хранится зашифрованным только на телефоне."), AppIcons.Lock)
         InputField(
             value = key,
             onValueChange = { key = it.trim(); result = null },
@@ -708,7 +709,6 @@ private fun LocalCard(ai: AiManager, kind: LocalKind, expanded: Boolean, onExpan
                 val shown = remember { arrayOf("") }
                 error?.let { shown[0] = it }
                 Appear(error != null) { Text(shown[0], color = Bad, fontSize = 13.sp, lineHeight = 18.sp) }
-                HintNote(kind.hint, AppIcons.Info)
             }
         }
     }

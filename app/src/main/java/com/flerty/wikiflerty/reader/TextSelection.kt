@@ -1221,7 +1221,7 @@ internal object TextSelection {
           var lastSent = null;
           function report(s, e, more) {
             var k = window.devicePixelRatio || 1;
-            var msg = s || e ? JSON.stringify({ s: s ? [s[0] * k, s[1] * k] : null, e: e ? [e[0] * k, e[1] * k] : null, n: more ? 1 : 0 }) : "";
+            var msg = s || e ? JSON.stringify({ s: s ? [s[0] * k, s[1] * k] : null, e: e ? [e[0] * k, e[1] * k] : null, n: more || 0 }) : "";
             if (msg === lastSent) return;
             lastSent = msg;
             try { window.${BRIDGE}.onHandles(msg); } catch (x) {}
@@ -1240,7 +1240,8 @@ internal object TextSelection {
             var h = window.innerHeight;
             var sa = a && onPage(a) && a.bottom > 0 && a.top < h ? [a.left, a.bottom] : null;
             var sb = b && onPage(b) && b.bottom > 0 && b.top < h ? [b.right, b.bottom] : null;
-            var more = !!sb && !scrollMode() && root.scrollLeft + window.innerWidth < root.scrollWidth - 2 && edgeOf(b, 1);
+            var more = 0;
+            if (sb && !scrollMode() && edgeOf(b, 1)) more = root.scrollLeft + window.innerWidth < root.scrollWidth - 2 ? 1 : 2;
             report(sa, sb, more);
           }
           function grab(mode, x, y) {
@@ -1680,6 +1681,16 @@ internal object TextSelection {
             place();
             notify("done");
           }
+          function head() {
+            var first = caretAt(20, 20) || caretAt(40, 40) || caretAt(60, 60);
+            if (!first) return false;
+            var to = sentenceEnd(first);
+            if (!to || !before(first, to)) return false;
+            select(first, to);
+            place();
+            notify("done");
+            return true;
+          }
           window.addEventListener("scroll", function () {
             if (!st.carry) return;
             clearTimeout(st.carryTimer);
@@ -1687,6 +1698,7 @@ internal object TextSelection {
           }, true);
           window.__wfSel = {
             carry: carry,
+            head: head,
             prepPage: prepPage,
             nextPage: nextPage,
             turned: turned,

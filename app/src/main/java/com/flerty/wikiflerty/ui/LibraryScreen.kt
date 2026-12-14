@@ -738,10 +738,11 @@ private fun RandomBookSheet(
     var everything by remember { mutableStateOf(store.getBoolean("all", true) || names.isEmpty()) }
     var picked by remember { mutableStateOf(store.getStringSet("shelves", emptySet()).orEmpty().filter { it in names }.toSet()) }
     fun persist() = store.edit().putBoolean("all", everything).putStringSet("shelves", picked).apply()
-    val pool = remember(books, everything, picked) {
-        val base = if (everything) books else books.filter { b -> b.shelves.any { it in picked } }
-        base.filter { it.status != ReadStatus.Finished }.ifEmpty { base }
+    val unread = remember(books) { books.filter { it.status != ReadStatus.Finished && it.progress < 0.995 } }
+    val pool = remember(unread, everything, picked) {
+        if (everything) unread else unread.filter { b -> b.shelves.any { it in picked } }
     }
+    val left = remember(unread, shelves, all) { (shelves + all).associate { f -> f.id to unread.count(f.matches) } }
     var reel by remember { mutableStateOf<Book?>(null) }
     var spinning by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -848,7 +849,7 @@ private fun RandomBookSheet(
                 ) { book ->
                     if (book != null) {
                         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            CoverBox(book, coverFile(book), Modifier.size(width = 70.dp, height = 104.dp).clip(appCorner(8)), small = true, showStatus = false)
+                            CoverBox(book, coverFile(book), Modifier.size(width = 70.dp, height = 104.dp).clip(appCorner(8)), small = true, showStatus = false, bare = true, plain = true)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(book.title, color = AppColors.Text, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
                                 if (book.author.isNotBlank()) Text(book.author, color = AppColors.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -860,7 +861,7 @@ private fun RandomBookSheet(
         },
     ) {
         val close = sheetClose(onDismiss)
-        FilterRow(all, coversFor[all.id].orEmpty(), counts[all.id] ?: 0, selected = false, onEdit = null, checked = everything) {
+        FilterRow(all, coversFor[all.id].orEmpty(), left[all.id] ?: 0, selected = false, onEdit = null, checked = everything) {
             everything = !everything
             picked = if (everything) names.toSet() else emptySet()
             reel = null
@@ -870,7 +871,7 @@ private fun RandomBookSheet(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     shelves.forEach { f ->
                         val on = everything || f.title in picked
-                        FilterRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, selected = false, onEdit = null, checked = on) {
+                        FilterRow(f, coversFor[f.id].orEmpty(), left[f.id] ?: 0, selected = false, onEdit = null, checked = on) {
                             val next = if (everything) names.toSet() - f.title else if (on) picked - f.title else picked + f.title
                             everything = next.size == names.size
                             picked = next
@@ -910,7 +911,7 @@ private fun RandomBookSheet(
                 val tint = if (reelBook != null && !spinning) AppColors.Accent else AppColors.OnAccent
                 ActionLabel(
                     when {
-                        pool.isEmpty() -> tr("Нет книг")
+                        pool.isEmpty() -> if (unread.isEmpty() && books.isNotEmpty()) tr("Всё прочитано") else tr("Нет книг")
                         spinning -> tr("Остановить")
                         reelBook != null -> tr("Ещё раз")
                         else -> tr("Выбрать книгу")
@@ -1359,7 +1360,7 @@ private fun rememberCover(file: File?): ImageBitmap? {
 }
 
 @Composable
-private fun CoverBox(book: Book, file: File?, modifier: Modifier, small: Boolean = false, showStatus: Boolean = true, plaque: Boolean = false, inPages: Boolean = false, bare: Boolean = false) {
+private fun CoverBox(book: Book, file: File?, modifier: Modifier, small: Boolean = false, showStatus: Boolean = true, plaque: Boolean = false, inPages: Boolean = false, bare: Boolean = false, plain: Boolean = false) {
     val cover = rememberCover(file)
     Box(modifier.openSource(book.id).background(AppColors.Field), contentAlignment = Alignment.Center) {
         if (cover != null) {
@@ -1411,7 +1412,7 @@ private fun CoverBox(book: Book, file: File?, modifier: Modifier, small: Boolean
             }
             CoverEdgeProgress(book, inPages, small, Modifier.align(Alignment.BottomCenter))
         } else {
-            if (book.paper) {
+            if (book.paper && !plain) {
                 Box(
                     Modifier.align(Alignment.TopStart).padding(if (showStatus) 5.dp else 3.dp).size(if (small) 20.dp else 24.dp).clip(CircleShape)
                         .background(Color(0xB0101114)),

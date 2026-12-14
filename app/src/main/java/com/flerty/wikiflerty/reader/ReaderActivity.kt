@@ -900,11 +900,15 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 ?.trim()?.removeSurrounding("\"")?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 2 }
             if (ui.panelsVisible || ui.sheet != null) ui.hideAll()
             updatePageOffset()
+            val prior = carried?.takeIf { it.locator.href.toString().substringBefore('#') != selection.locator.href.toString().substringBefore('#') }
+            if (prior != null) carriedLive = true
             ui.selection = SelectionInfo(
                 locator = selection.locator,
-                text = text,
+                text = if (prior != null) prior.text.trimEnd() + " " + text else text,
                 top = seen?.let { it[0] + pageOffset[1] } ?: ((rect?.top ?: 200f) + offsetY),
                 bottom = seen?.let { it[1] + pageOffset[1] } ?: ((rect?.bottom ?: 240f) + offsetY),
+                part = text,
+                before = prior,
             )
         }
     }
@@ -973,6 +977,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private fun onHandles(data: String) {
         if (data.isEmpty() || !::navigator.isInitialized) {
             ui.handles = null
+            chapterEnd = false
+            if (carriedLive) {
+                carried = null
+                carriedLive = false
+            }
             return
         }
         val json = runCatching { org.json.JSONObject(data) }.getOrNull() ?: return
@@ -980,10 +989,59 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         fun point(key: String) = json.optJSONArray(key)?.let {
             androidx.compose.ui.geometry.Offset(it.getDouble(0).toFloat() + pageOffset[0], it.getDouble(1).toFloat() + pageOffset[1])
         }
-        ui.handles = SelectionHandles(point("s"), point("e"), json.optInt("n", 0) == 1)
+        val n = json.optInt("n", 0)
+        chapterEnd = n == 2 && nextHref() != null
+        ui.handles = SelectionHandles(point("s"), point("e"), n == 1 || chapterEnd)
+    }
+
+    private var chapterEnd = false
+    private var carried: SelectionInfo? = null
+    private var carriedLive = false
+    private var carryHref: String? = null
+    private var carryUntil = 0L
+
+    private fun nextHref(): String? {
+        val pub = publication ?: return null
+        val href = navigator.currentLocator.value.href.toString().substringBefore('#')
+        val order = pub.readingOrder
+        val i = order.indexOfFirst { it.url().toString().substringBefore('#') == href }
+        if (i < 0 || i >= order.lastIndex) return null
+        return order[i + 1].url().toString().substringBefore('#')
+    }
+
+    private fun carryAcross() {
+        val selection = ui.selection ?: return
+        val next = nextHref() ?: return
+        carried = selection.copy(before = null)
+        carriedLive = false
+        carryHref = next
+        carryUntil = android.os.SystemClock.uptimeMillis() + 5000
+        endSelection()
+        manualTurn(forward = true)
+    }
+
+    private fun landCarry(href: String) {
+        val want = carryHref ?: return
+        if (href.substringBefore('#') != want || android.os.SystemClock.uptimeMillis() > carryUntil) {
+            if (android.os.SystemClock.uptimeMillis() > carryUntil) { carryHref = null; carried = null }
+            return
+        }
+        carryHref = null
+        lifecycleScope.launch {
+            for (wait in longArrayOf(260L, 260L, 400L, 600L, 900L)) {
+                delay(wait)
+                val ok = runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.head ? window.__wfSel.head() : false") }.getOrNull()
+                if (ok?.contains("true") == true) return@launch
+            }
+            carried = null
+        }
     }
 
     private fun selectionNextPage() {
+        if (chapterEnd) {
+            carryAcross()
+            return
+        }
         selectionJob?.cancel()
         ui.selection = null
         lifecycleScope.launch {
@@ -1309,6 +1367,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 val selection = ui.selection
                 if (selection != null) {
                     endSelection()
+                    selection.before?.let { b -> lifecycleScope.launch { app.notes.create(bookId, b.locator, b.part, "", settings.markerColor, chapterFor(b.locator.href.toString(), b.locator.locations.totalProgression) ?: ui.chapter) } }
                     ui.openEditor(
                         NoteDraft(null, selection.locator, selection.text, "", settings.markerColor, fromList = false),
                     )
@@ -1319,7 +1378,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 if (selection != null) {
                     endSelection()
                     lifecycleScope.launch {
-                        app.notes.create(bookId, selection.locator, selection.text, "", color, ui.chapter)
+                        selection.before?.let { b -> app.notes.create(bookId, b.locator, b.part, "", color, chapterFor(b.locator.href.toString(), b.locator.locations.totalProgression) ?: ui.chapter) }
+                        app.notes.create(bookId, selection.locator, selection.part, "", color, ui.chapter)
                         if (color != settings.markerColor) app.readerSettings.update { it.copy(markerColor = color) }
                     }
                 }
@@ -2561,6 +2621,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                             injectedHref = href
                             injectScripts()
                         }
+                        if (carryHref != null) landCarry(href)
                         if (href != autoHref) {
                             autoHref = href
                             if (ui.autoActive && !ui.autoPaused && settings.scroll) startAutoScrollJs()

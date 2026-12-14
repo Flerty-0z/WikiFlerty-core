@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -32,8 +33,14 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.launch
 
-private val SheetEase = androidx.compose.animation.core.CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
-private val SheetExit = androidx.compose.animation.core.CubicBezierEasing(0.3f, 0.35f, 0.55f, 1f)
+object SheetMotion {
+    val Enter = androidx.compose.animation.core.CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
+    val Exit = androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.9f, 0.6f)
+    const val ENTER_MS = 400
+    const val EXIT_MS = 250
+    fun <T> enter() = tween<T>(Motion.ms(ENTER_MS).coerceAtLeast(1), easing = Enter)
+    fun <T> exit() = tween<T>(Motion.ms(EXIT_MS).coerceAtLeast(1), easing = Exit)
+}
 
 class SheetControl internal constructor(val close: () -> Unit, private val shown: () -> Float) {
     val progress: Float get() = shown()
@@ -101,6 +108,10 @@ fun SheetWindow(
     val scope = rememberCoroutineScope()
     val closing = remember { booleanArrayOf(false) }
     val windowRef = remember { arrayOfNulls<android.view.Window>(1) }
+    val panelH = remember { intArrayOf(0) }
+    val edge = remember { floatArrayOf(0f) }
+    val distance = remember { floatArrayOf(-1f) }
+    val studio = androidx.compose.ui.platform.LocalContext.current.packageName.endsWith(".studio")
     val close: () -> Unit = remember {
         {
             if (!closing[0]) {
@@ -108,7 +119,10 @@ fun SheetWindow(
                 runCatching { windowRef[0]?.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) }
                 closingHook()
                 scope.launch {
-                    if (Motion.enabled) runCatching { shown.animateTo(0f, tween(Motion.ms(260), easing = SheetExit)) }
+                    if (Motion.enabled) {
+                        distance[0] = panelH[0] + edge[0]
+                        runCatching { shown.animateTo(0f, SheetMotion.exit()) }
+                    }
                     latest()
                 }
             }
@@ -133,9 +147,28 @@ fun SheetWindow(
         KeepHostBars()
         LaunchedEffect(Unit) {
             if (Motion.enabled) {
-                androidx.compose.runtime.withFrameNanos { }
-                androidx.compose.runtime.withFrameNanos { }
-                shown.animateTo(1f, tween(Motion.ms(380), easing = SheetEase))
+                val begin = System.nanoTime()
+                var last = -1
+                var steady = 0
+                while (steady < 2 && System.nanoTime() - begin < 240_000_000L) {
+                    androidx.compose.runtime.withFrameNanos { }
+                    val h = panelH[0]
+                    if (h > 0 && h == last) steady++ else steady = 0
+                    last = h
+                }
+                distance[0] = panelH[0] + edge[0]
+                if (studio) launch {
+                    val t0 = System.nanoTime()
+                    var prev = t0
+                    while (shown.value < 0.999f && System.nanoTime() - t0 < 1_500_000_000L) {
+                        androidx.compose.runtime.withFrameNanos { }
+                        val now = System.nanoTime()
+                        android.util.Log.i("WFStudio", "sheet in t=${(now - t0) / 1_000_000} dt=${(now - prev) / 100_000 / 10f} v=${"%.3f".format(shown.value)} h=${panelH[0]}")
+                        prev = now
+                    }
+                    android.util.Log.i("WFStudio", "sheet ready wait=${(t0 - begin) / 1_000_000} h=${panelH[0]}")
+                }
+                shown.animateTo(1f, SheetMotion.enter())
             }
         }
         Box(Modifier.fillMaxSize()) {
@@ -151,7 +184,12 @@ fun SheetWindow(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .imePadding()
-                    .graphicsLayer { translationY = (1f - shown.value) * (size.height + 24f * density) }
+                    .onSizeChanged { panelH[0] = it.height }
+                    .graphicsLayer {
+                        edge[0] = 24f * density
+                        val far = distance[0].takeIf { it > 0f } ?: (size.height + 24f * density)
+                        translationY = (1f - shown.value) * far
+                    }
                     .pointerInput(Unit) { detectTapGestures { } },
             ) { content(control) }
         }

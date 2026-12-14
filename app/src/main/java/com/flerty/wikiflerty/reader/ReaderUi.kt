@@ -761,8 +761,8 @@ fun ReaderOverlay(
 
         AnimatedVisibility(
             visible = state.sheet != null,
-            enter = fadeIn(Motion.fade(200)) + slideInVertically(Motion.tween(280)) { it / 3 },
-            exit = fadeOut(Motion.fade(160)) + slideOutVertically(Motion.tween(220)) { it / 3 },
+            enter = slideInVertically(com.flerty.wikiflerty.ui.SheetMotion.enter()) { it + it / 12 },
+            exit = slideOutVertically(com.flerty.wikiflerty.ui.SheetMotion.exit()) { it + it / 12 },
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             val last = remember { arrayOf(ReaderSheet.Options) }
@@ -1860,7 +1860,8 @@ internal fun SheetFrame(content: @Composable () -> Unit) {
             .sheetResize()
             .heightIn(max = com.flerty.wikiflerty.ui.sheetMaxHeight()),
     ) {
-        content()
+        val viewport = remember { com.flerty.wikiflerty.ui.RevealViewport() }
+        androidx.compose.runtime.CompositionLocalProvider(com.flerty.wikiflerty.ui.LocalRevealViewport provides viewport) { content() }
     }
 }
 
