@@ -284,6 +284,79 @@ private fun TagChip(text: String, icon: ImageVector?, onClick: () -> Unit) {
 }
 
 @Composable
+private fun GenreStrip(genres: List<String>, onOpen: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.size(32.dp).clip(appCorner(10)).background(AppColors.AccentSoft), contentAlignment = Alignment.Center) {
+            Icon(AppIcons.Book, null, tint = AppColors.Accent, modifier = Modifier.size(15.dp))
+        }
+        if (genres.isEmpty()) {
+            Text(tr("Жанр не указан"), color = AppColors.Faint, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f).padding(top = 7.dp))
+        } else {
+            ChipsFold(Modifier.weight(1f)) {
+                genres.forEach { g -> TagChip(g, null) { onOpen() } }
+            }
+        }
+        Box(
+            Modifier
+                .size(32.dp)
+                .liveClick(appCorner(10), sound = FeedbackSound.Edit, pressedScale = 0.88f, onClick = onOpen)
+                .clip(appCorner(10))
+                .border(1.dp, AppColors.Accent.copy(alpha = 0.35f), appCorner(10)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(AppIcons.Pencil, tr("Жанры"), tint = AppColors.Accent, modifier = Modifier.size(14.dp)) }
+    }
+}
+
+@Composable
+fun BookGenresSheet(book: Book, onDismiss: () -> Unit) {
+    val app = LocalContext.current.applicationContext as App
+    val scope = rememberCoroutineScope()
+    val books by app.library.books.collectAsStateWithLifecycle()
+    val current = books.firstOrNull { it.id == book.id } ?: book
+    val mine = BookFacts.genres(current.facts)
+    var adding by remember { mutableStateOf(false) }
+    val known = remember(books) {
+        (books.flatMap { BookFacts.genres(it.facts) } + com.flerty.wikiflerty.data.Fb2Genres.common())
+            .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }.distinctBy { it.lowercase() }
+    }
+    AppSheet(onDismiss, title = tr("Жанры")) {
+        TabbedFrame(tr("У этой книги"), icon = AppIcons.Book) {
+            Column(Modifier.padding(vertical = 8.dp)) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = mine.isEmpty(),
+                    enter = androidx.compose.animation.expandVertically(Motion.tween(280)) + androidx.compose.animation.fadeIn(Motion.fade(220)),
+                    exit = androidx.compose.animation.shrinkVertically(Motion.tween(240)) + androidx.compose.animation.fadeOut(Motion.fade(140)),
+                ) {
+                    Text(tr("Жанр не указан"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+                }
+                AnimatedItems(mine, key = { it.lowercase() }) { g ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(g, color = AppColors.Text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Box(
+                            Modifier.size(34.dp).liveClick(appCorner(10), sound = FeedbackSound.Trash, pressedScale = 0.88f) { scope.launch { app.library.setGenres(book.id, mine - g) } }
+                                .border(1.dp, AppColors.PanelBorder, appCorner(10)),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(AppIcons.Close, tr("Убрать"), tint = AppColors.Muted, modifier = Modifier.size(15.dp)) }
+                    }
+                }
+            }
+        }
+        ActionButton(tr("Добавить жанр"), enabled = true, busy = false) { adding = true }
+        if (adding) {
+            TagInputSheet(
+                known,
+                mine.map { it.lowercase() }.toSet(),
+                onDone = { list -> scope.launch { app.library.setGenres(book.id, mine + list) } },
+                onDismiss = { adding = false },
+                title = tr("Жанры"),
+                placeholder = tr("Например: фэнтези, детектив"),
+                mark = "",
+            )
+        }
+    }
+}
+
+@Composable
 private fun TagStrip(tags: List<String>, hide: Boolean, onReveal: () -> Unit, onOpen: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(32.dp).clip(appCorner(10)).background(AppColors.AccentSoft), contentAlignment = Alignment.Center) {
@@ -320,6 +393,7 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
     var editing by remember { mutableStateOf(false) }
     var lookup by remember { mutableStateOf(false) }
     var tagging by remember { mutableStateOf(false) }
+    var genreEdit by remember { mutableStateOf(false) }
     var series by remember { mutableStateOf<BookSeries?>(null) }
     var reveal by remember(book.id) { mutableStateOf(false) }
     var pagesEdit by remember { mutableStateOf(false) }
@@ -409,9 +483,11 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
                 NextInSeriesCard(next, s, app.library.coverFile(next), onClick = onOpenBook?.let { go -> { go(next) } })
             }
             if (facts.isNotEmpty()) FactGrid(facts)
+            GenreStrip(BookFacts.genres(book.facts)) { genreEdit = true }
             TagStrip(book.tags, hide = !finished && !reveal, onReveal = { reveal = true }, onOpen = { tagging = true })
         }
     }
+    if (genreEdit) BookGenresSheet(book) { genreEdit = false }
     if (editing) BookDetailsSheet(book) { editing = false }
     if (lookup) BookLookupSheet(book) { lookup = false }
     if (tagging) BookTagsSheet(book) { tagging = false }
@@ -1091,7 +1167,7 @@ private fun cleanTag(s: String): String = s.trim().trimStart('#').trim().replace
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TagInputSheet(all: List<String>, have: Set<String>, onDone: (List<String>) -> Unit, onDismiss: () -> Unit) {
+private fun TagInputSheet(all: List<String>, have: Set<String>, onDone: (List<String>) -> Unit, onDismiss: () -> Unit, title: String = tr("Новые теги"), placeholder: String = tr("Например: фэнтези, драконы, слоуберн"), mark: String = "#") {
     var text by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue("")) }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     val known = remember(all) { all.associateBy { it.lowercase() } }
@@ -1101,10 +1177,11 @@ private fun TagInputSheet(all: List<String>, have: Set<String>, onDone: (List<St
         .distinctBy { it.lowercase() }
         .filter { it.lowercase() !in have }
     val last = cleanTag(parts.last())
-    val hints = if (last.isEmpty()) emptyList() else all
-        .filter { t -> t.contains(last, true) && !t.equals(last, true) && t.lowercase() !in have && ready.none { it.equals(t, true) } }
+    val free = all.filter { t -> t.lowercase() !in have && ready.none { it.equals(t, true) } }
+    val matched = if (last.isEmpty()) emptyList() else free
+        .filter { t -> t.contains(last, true) && !t.equals(last, true) }
         .sortedWith(compareBy<String> { if (it.startsWith(last, true)) 0 else 1 }.thenBy { it.length })
-        .take(8)
+    val hints = (matched + free).distinct().take(24)
     fun pickHint(hint: String) {
         val t = text.text
         val cut = maxOf(t.lastIndexOf(','), t.lastIndexOf(';'), t.lastIndexOf('\n'))
@@ -1112,7 +1189,7 @@ private fun TagInputSheet(all: List<String>, have: Set<String>, onDone: (List<St
         val next = head + hint + ", "
         text = androidx.compose.ui.text.input.TextFieldValue(next, androidx.compose.ui.text.TextRange(next.length))
     }
-    AppSheet(onDismiss, title = tr("Новые теги")) {
+    AppSheet(onDismiss, title = title) {
         val close = sheetClose(onDismiss)
         androidx.compose.runtime.LaunchedEffect(Unit) {
             kotlinx.coroutines.delay(420)
@@ -1128,26 +1205,37 @@ private fun TagInputSheet(all: List<String>, have: Set<String>, onDone: (List<St
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).fieldSurface(shape).padding(horizontal = 14.dp, vertical = 14.dp).focusRequester(focus),
             decorationBox = { inner ->
                 Box {
-                    if (text.text.isEmpty()) Text(tr("Например: фэнтези, драконы, слоуберн"), color = AppColors.Faint, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (text.text.isEmpty()) Text(placeholder, color = AppColors.Faint, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     inner()
                 }
             },
         )
-        Text(tr("Можно сразу несколько — через запятую"), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
-        Gate(hints.isNotEmpty()) {
+        if (all.any { it.lowercase() !in have }) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(tr("Есть у тебя"), color = AppColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    hints.forEach { h -> androidx.compose.runtime.key(h) { InfoChip("#$h", AppIcons.Plus) { pickHint(h) } } }
+                val hintScroll = androidx.compose.foundation.rememberScrollState()
+                androidx.compose.runtime.LaunchedEffect(last) { hintScroll.animateScrollTo(0) }
+                Row(
+                    Modifier.fillMaxWidth().height(38.dp).horizontalScroll(hintScroll),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (hints.isEmpty()) Text(tr("Все твои теги уже здесь"), color = AppColors.Faint, fontSize = 13.sp, maxLines = 1)
+                    hints.forEach { h -> androidx.compose.runtime.key(h) { InfoChip("$mark$h", AppIcons.Plus) { pickHint(h) } } }
                 }
             }
         }
-        Gate(ready.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(tr("Будет добавлено · {0}", ready.size), color = AppColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ready.forEach { r -> androidx.compose.runtime.key(r.lowercase()) { InfoChip("#$r", accent = true) { } } }
-                }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(tr("Будет добавлено · {0}", ready.size), color = AppColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
+            val readyScroll = androidx.compose.foundation.rememberScrollState()
+            androidx.compose.runtime.LaunchedEffect(ready.size) { readyScroll.animateScrollTo(readyScroll.maxValue) }
+            Row(
+                Modifier.fillMaxWidth().height(38.dp).horizontalScroll(readyScroll),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (ready.isEmpty()) Text(tr("Пока ничего"), color = AppColors.Faint, fontSize = 13.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp))
+                ready.forEach { r -> androidx.compose.runtime.key(r.lowercase()) { InfoChip("$mark$r", accent = true) { } } }
             }
         }
         ActionButton(if (ready.size > 1) tr("Добавить {0}", ready.size) else tr("Добавить"), enabled = ready.isNotEmpty(), busy = false) {

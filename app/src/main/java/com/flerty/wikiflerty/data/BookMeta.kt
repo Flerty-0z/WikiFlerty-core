@@ -149,4 +149,6 @@ object Fb2Genres {
     )
 
     fun name(code: String): String? = names[code.trim().lowercase()]
+
+    fun common(): List<String> = names.values.distinct()
 }

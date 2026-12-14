@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
 private val ExpandEase = CubicBezierEasing(0.2f, 0f, 0f, 1f)
@@ -47,7 +48,49 @@ fun ExpandingText(
     modifier: Modifier = Modifier,
     fontWeight: FontWeight? = null,
     onOverflow: (Boolean) -> Unit = {},
-) = ExpandingText(AnnotatedString(text), expanded, lines, color, fontSize, lineHeight, modifier, fontWeight, onOverflow)
+    fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
+) = ExpandingText(AnnotatedString(text), expanded, lines, color, fontSize, lineHeight, modifier, fontWeight, onOverflow, fontFamily)
+
+@Composable
+fun FoldToggle(open: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val turn by androidx.compose.animation.core.animateFloatAsState(if (open) -90f else 90f, tween(Motion.ms(300)), label = "fold-turn")
+    androidx.compose.foundation.layout.Row(
+        modifier
+            .liveClick(appCorner(10), sound = if (open) FeedbackSound.Collapse else FeedbackSound.Expand, pressedScale = 0.95f, onClick = onClick)
+            .padding(vertical = 4.dp, horizontal = 2.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(5.dp),
+    ) {
+        androidx.compose.animation.AnimatedContent(
+            open,
+            transitionSpec = { androidx.compose.animation.fadeIn(tween(Motion.ms(220))) togetherWith androidx.compose.animation.fadeOut(tween(Motion.ms(160))) },
+            label = "fold-label",
+        ) { o -> androidx.compose.material3.Text(if (o) tr("Свернуть") else tr("Развернуть"), color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+        androidx.compose.material3.Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = turn })
+    }
+}
+
+@Composable
+fun FoldText(
+    text: String,
+    color: Color,
+    fontSize: TextUnit,
+    lineHeight: TextUnit,
+    modifier: Modifier = Modifier,
+    lines: Int = 3,
+    fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
+) {
+    var open by remember(text) { androidx.compose.runtime.mutableStateOf(false) }
+    var long by remember(text) { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.foundation.layout.Column(modifier) {
+        ExpandingText(text, open, lines, color, fontSize, lineHeight, Modifier.fillMaxWidth(), onOverflow = { if (it) long = true }, fontFamily = fontFamily)
+        androidx.compose.animation.AnimatedVisibility(
+            long,
+            enter = androidx.compose.animation.fadeIn(tween(Motion.ms(200))) + androidx.compose.animation.expandVertically(tween(Motion.ms(300), easing = ExpandEase)),
+            exit = androidx.compose.animation.fadeOut(tween(Motion.ms(140))) + androidx.compose.animation.shrinkVertically(tween(Motion.ms(260), easing = ExpandEase)),
+        ) { FoldToggle(open, Modifier.padding(top = 2.dp)) { open = !open } }
+    }
+}
 
 @Composable
 fun ExpandingText(
@@ -60,6 +103,7 @@ fun ExpandingText(
     modifier: Modifier = Modifier,
     fontWeight: FontWeight? = null,
     onOverflow: (Boolean) -> Unit = {},
+    fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
 ) {
     val anim = remember { Animatable(if (expanded) 1f else 0f) }
     val cut = remember { mutableIntStateOf(0) }
@@ -99,6 +143,7 @@ fun ExpandingText(
         fontSize = fontSize,
         lineHeight = lineHeight,
         fontWeight = fontWeight,
+        fontFamily = fontFamily,
         onTextLayout = { r ->
             val over = r.lineCount > lines
             cut.intValue = if (over) r.getLineBottom(lines - 1).roundToInt() else r.size.height

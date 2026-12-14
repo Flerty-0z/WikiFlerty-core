@@ -356,7 +356,7 @@ fun NoteCard(
         ) {
             com.flerty.wikiflerty.ui.ExpandingText(
                 "«${note.text}»",
-                expanded = pill && expanded,
+                expanded = expanded,
                 lines = 3,
                 color = AppColors.Text,
                 fontSize = 15.sp,
@@ -368,7 +368,7 @@ fun NoteCard(
                 val body = remember(note.note) { com.flerty.wikiflerty.ui.markdown(note.note) }
                 com.flerty.wikiflerty.ui.ExpandingText(
                     body,
-                    expanded = pill && expanded,
+                    expanded = expanded,
                     lines = 3,
                     color = AppColors.Text.copy(alpha = 0.82f),
                     fontSize = 14.sp,
@@ -383,6 +383,11 @@ fun NoteCard(
                 "${(note.progression * 100).roundToInt()}%"
             }
             if (!pill) {
+                androidx.compose.animation.AnimatedVisibility(
+                    overflow || expanded,
+                    enter = androidx.compose.animation.fadeIn(Motion.tween(200)) + androidx.compose.animation.expandVertically(Motion.tween(300)),
+                    exit = androidx.compose.animation.fadeOut(Motion.tween(140)) + androidx.compose.animation.shrinkVertically(Motion.tween(260)),
+                ) { com.flerty.wikiflerty.ui.FoldToggle(expanded) { expanded = !expanded } }
                 val meta = listOfNotNull(subtitle, note.chapter?.takeIf { it.isNotBlank() }, place).joinToString(" · ")
                 Text(meta, color = AppColors.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (footer != null) Box(Modifier.padding(top = 2.dp, end = 8.dp)) { footer() }
@@ -479,7 +484,7 @@ fun NoteEditor(
                 com.flerty.wikiflerty.ui.ExpandingText(
                     draft.text,
                     expanded = quoteOpen,
-                    lines = 2,
+                    lines = 3,
                     color = AppColors.Text.copy(alpha = 0.88f),
                     fontSize = 14.5.sp,
                     lineHeight = 21.sp,
@@ -497,7 +502,7 @@ fun NoteEditor(
                     ) {
                         Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = 90f + turn })
                         androidx.compose.animation.AnimatedContent(quoteOpen, label = "quote-label") { open ->
-                            Text(if (open) tr("Свернуть") else tr("Весь текст"), color = AppColors.Accent, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text(if (open) tr("Свернуть") else tr("Развернуть"), color = AppColors.Accent, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }

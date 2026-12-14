@@ -104,14 +104,6 @@ internal fun BookLogSection(app: App, book: Book, firstDay: LocalDate?) {
     BookDates(app, book, firstDay)
     ReadHistory(app, book)
     if (book.rounds.isNotEmpty()) RoundsCard(app, book)
-    SettingsGroup(null) {
-        SettingSwitch(
-            tr("Время только по таймеру"),
-            prefs.timerOnly,
-            hint = tr("Без запущенного таймера время и страницы не считаются"),
-            icon = AppIcons.Timer,
-        ) { v -> app.libraryPrefs.update { it.copy(timerOnly = v) } }
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -195,9 +187,6 @@ private fun ReadHistory(app: App, book: Book) {
     TabbedFrame(tr("История чтения"), icon = AppIcons.Calendar, inset = false) {
         Column(Modifier.animateContentSize(Motion.tween(320)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             AddReadCard { adding = true }
-            if (list.isEmpty()) {
-                Text(tr("Здесь появятся дни, когда ты читал эту книгу"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp))
-            }
             Ribbon(list, key = { it.day }, preview = 5, maxHeight = 420.dp, spacing = 8.dp) { _, d ->
                 LogRow(d) { edit = d }
             }
@@ -259,7 +248,6 @@ private fun DayEditSheet(app: App, book: Book, d: LogDay, onDismiss: () -> Unit)
     var confirm by remember { mutableStateOf(false) }
     AppSheet(onDismiss, title = dayTitle(d.day)) {
         val close = sheetClose(onDismiss)
-        HintNote(tr("Время можно только уменьшить — например, если забыл закрыть книгу. Чтобы добавить, используй «Добавить чтение вручную»."), AppIcons.Info)
         SettingsGroup(null) {
             Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Stepper(tr("Минут"), AppIcons.Clock, minutes, 0..maxMin) { minutes = it }

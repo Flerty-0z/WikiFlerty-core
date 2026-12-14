@@ -513,6 +513,11 @@ class LibraryRepository(
         b.copy(tags = tags.map { it.replace('|', ' ').trim().trimStart('#').trim() }.filter { it.removePrefix("!").isNotBlank() }.distinctBy { it.removePrefix("!").lowercase() })
     }
 
+    suspend fun setGenres(bookId: String, genres: List<String>) = editMeta(bookId) { b ->
+        val clean = genres.map { it.replace('|', ' ').trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+        b.copy(facts = if (clean.isEmpty()) b.facts - BookFacts.Genres else b.facts + (BookFacts.Genres to clean.joinToString("|")))
+    }
+
     suspend fun renameTag(from: String, to: String?) {
         val now = System.currentTimeMillis()
         val target = to?.trim()?.trimStart('#')?.trim()?.takeIf { it.isNotEmpty() }

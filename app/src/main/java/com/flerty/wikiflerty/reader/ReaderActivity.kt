@@ -1761,6 +1761,15 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private var injectedHref: String? = null
 
+    private fun coverCss(): Int {
+        if (!settings.scroll || !settings.showFlag || ui.flagTop <= 0f) return 0
+        val wv = pageWebView() ?: return 0
+        val loc = IntArray(2)
+        wv.getLocationInWindow(loc)
+        val cover = (loc[1] + wv.height) - ui.flagTop
+        return (cover / resources.displayMetrics.density).roundToInt().coerceIn(0, 400)
+    }
+
     private fun injectScripts() {
         refreshBoot()
         injectJob?.cancel()
@@ -1773,6 +1782,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 runCatching { navigator.evaluateJavascript("window.__wfInline && window.__wfInline(${settings.inlineNotes})") }
                 runCatching { navigator.evaluateJavascript(kitCall()) }
                 runCatching { navigator.evaluateJavascript(pageBgCall()) }
+                runCatching { navigator.evaluateJavascript("window.__wfCover=${coverCss()}") }
                 if (wait == 0L || wait == 700L) applyComicMirror()
                 runCatching { navigator.evaluateJavascript(TextSelection.peopleCall(peopleNow, wordsShown())) }
                 applyColumns(settings)
@@ -2642,6 +2652,14 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 }.distinctBy { it.at to it.item.depth }.sortedBy { it.at }
             }
             applyToc()
+            if (!coverWatch) {
+                coverWatch = true
+                lifecycleScope.launch {
+                    androidx.compose.runtime.snapshotFlow { ui.flagTop }.collect {
+                        if (::navigator.isInitialized) runCatching { navigator.evaluateJavascript("window.__wfCover=${coverCss()}") }
+                    }
+                }
+            }
             session.peekFrom?.let { from ->
                 if (ui.returnTo == null) {
                     peekHold = true
@@ -4840,6 +4858,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
 
     private var peekHold = false
+    private var coverWatch = false
 
     private fun flushProgress() {
         saveTimer?.cancel()

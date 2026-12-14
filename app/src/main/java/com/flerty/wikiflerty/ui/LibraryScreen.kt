@@ -84,6 +84,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.togetherWith
 import com.flerty.wikiflerty.App
 import com.flerty.wikiflerty.data.Book
+import com.flerty.wikiflerty.data.BookFacts
 import com.flerty.wikiflerty.data.LibraryPrefs
 import com.flerty.wikiflerty.data.LibrarySort
 import com.flerty.wikiflerty.data.LibraryView
@@ -308,8 +309,13 @@ fun LibraryScreen(
         val byId = all.associateBy { it.id }
         orderPlanks(all.map { it.id }, prefs.plankOrder).mapNotNull { byId[it] }
     }
-    val filters = remember(shelfFilters, pinnedFilters, tagFilter) {
-        shelfFilters + pinnedFilters + listOfNotNull(tagFilter?.takeIf { tf -> pinnedFilters.none { it.id == tf.id } })
+    val genreFilters = remember(books) {
+        books.flatMap { b -> BookFacts.genres(b.facts) }.groupingBy { it }.eachCount().entries
+            .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+            .map { (g, _) -> LibraryFilter(GenreFilterPrefix + g, g, AppIcons.Book) { b -> BookFacts.genres(b.facts).any { it.equals(g, true) } } }
+    }
+    val filters = remember(shelfFilters, pinnedFilters, tagFilter, genreFilters) {
+        shelfFilters + pinnedFilters + listOfNotNull(tagFilter?.takeIf { tf -> pinnedFilters.none { it.id == tf.id } }) + genreFilters
     }
     val active = filters.firstOrNull { it.id == prefs.filter } ?: filters.first()
     val q = query.trim()
@@ -677,7 +683,7 @@ fun LibraryScreen(
 
     if (showFilterSheet) {
         LibraryFilterSheet(
-            filters = shelfFilters.filterNot { it.isShelf } + plankFilters,
+            filters = shelfFilters.filterNot { it.isShelf } + plankFilters + genreFilters,
             tags = tagTotal,
             series = seriesTotal,
             tagsActive = tagFilter != null,
@@ -1042,10 +1048,21 @@ private fun LibraryFilterSheet(
         val close = sheetClose(onDismiss)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val mixed = (counts["paper"] ?: 0) > 0 && (counts["ebook"] ?: 0) > 0
-            filters.filterNot { it.isPlank }.filter { f -> mixed || f.id == selectedId || (f.id != "paper" && f.id != "ebook") }.forEach { f ->
+            filters.filterNot { it.isPlank || it.id.startsWith(GenreFilterPrefix) }.filter { f -> mixed || f.id == selectedId || (f.id != "paper" && f.id != "ebook") }.forEach { f ->
                 FilterRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, f.id == selectedId, onEdit = null) {
                     onSelect(f.id)
                     close()
+                }
+            }
+        }
+        val genres = filters.filter { it.id.startsWith(GenreFilterPrefix) }
+        if (genres.isNotEmpty()) {
+            TabbedFrame(tr("Жанры"), icon = AppIcons.Book, trailing = { CountBadge(genres.size) }) {
+                Ribbon(genres, key = { it.id }, preview = 4, maxHeight = 420.dp, spacing = 8.dp, modifier = Modifier.padding(vertical = 8.dp)) { _, f ->
+                    FilterRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, f.id == selectedId, onEdit = null) {
+                        onSelect(f.id)
+                        close()
+                    }
                 }
             }
         }

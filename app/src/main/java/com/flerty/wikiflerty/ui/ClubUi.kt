@@ -610,54 +610,42 @@ private fun FeedNote(n: Clubs.Note, onOpen: () -> Unit) {
         Modifier.fillMaxWidth().clip(shape).liveClick(shape, sound = FeedbackSound.Read, pressedScale = 0.98f, onClick = onOpen).background(AppColors.Line.copy(alpha = 0.22f)).border(1.dp, AppColors.PanelBorder, shape).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (n.excerpt.isNotBlank()) {
-            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.width(3.dp).fillMaxHeight().clip(appCorner(2)).background(clubColor(n.from)))
-                Text(
-                    "«" + n.excerpt.trim() + "»",
-                    color = AppColors.Text.copy(alpha = 0.85f), fontSize = 13.5.sp, lineHeight = 19.sp,
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
-                    maxLines = if (open) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                    onTextLayout = { if (it.hasVisualOverflow) long = true },
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (n.excerpt.isNotBlank()) {
+                Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.width(3.dp).fillMaxHeight().clip(appCorner(2)).background(clubColor(n.from)))
+                    ExpandingText(
+                        "«" + n.excerpt.trim() + "»", expanded = open, lines = 3,
+                        color = AppColors.Text.copy(alpha = 0.85f), fontSize = 13.5.sp, lineHeight = 19.sp,
+                        modifier = Modifier.weight(1f), onOverflow = { if (it) long = true },
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                    )
+                }
+            }
+            if (n.text.isNotBlank()) {
+                ExpandingText(
+                    n.text, expanded = open, lines = 3, color = AppColors.Text, fontSize = 13.5.sp, lineHeight = 19.sp,
+                    modifier = Modifier.fillMaxWidth(), onOverflow = { if (it) long = true },
                 )
             }
-        }
-        if (n.text.isNotBlank()) {
-            ExpandingText(
-                n.text, expanded = open, lines = 4, color = AppColors.Text, fontSize = 13.5.sp, lineHeight = 19.sp,
-                modifier = Modifier.fillMaxWidth(), onOverflow = { if (it) long = true },
-            )
+            androidx.compose.animation.AnimatedVisibility(
+                long,
+                enter = fadeIn(Motion.tween(200)) + androidx.compose.animation.expandVertically(Motion.tween(300)),
+                exit = fadeOut(Motion.tween(140)) + androidx.compose.animation.shrinkVertically(Motion.tween(260)),
+            ) { FoldToggle(open) { open = !open } }
         }
         val reacts = n.reacts.values.sumOf { it.size }
-        run {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (reacts > 0) Box(Modifier.countPop(reacts, listOf(AppColors.Accent, AppColors.AccentLight))) { FeedPill(AppIcons.Heart, reacts) }
-                if (n.replies.isNotEmpty()) Box(Modifier.countPop(n.replies.size, listOf(AppColors.Accent, AppColors.AccentLight))) { FeedPill(AppIcons.Chat, n.replies.size) }
-                Spacer(Modifier.weight(1f))
-                Row(
-                    Modifier.clip(CircleShape).liveClick(CircleShape, sound = FeedbackSound.Go, pressedScale = 0.94f, onClick = onOpen).padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(tr("к тексту"), color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(13.dp))
-                }
-                if (long || open) {
-                    Row(
-                        Modifier.clip(CircleShape)
-                            .liveClick(CircleShape, sound = if (open) FeedbackSound.Collapse else FeedbackSound.Expand) { open = !open }
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        AnimatedContent(open, transitionSpec = { fadeIn(Motion.tween(220)) togetherWith fadeOut(Motion.tween(160)) }, label = "feed-more") { o ->
-                            Text(if (o) tr("Свернуть") else tr("Развернуть"), color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        }
-                        val turn by androidx.compose.animation.core.animateFloatAsState(if (open) -90f else 90f, Motion.tween(240), label = "feed-turn")
-                        Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = turn })
-                    }
-                }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (reacts > 0) Box(Modifier.countPop(reacts, listOf(AppColors.Accent, AppColors.AccentLight))) { FeedPill(AppIcons.Heart, reacts) }
+            if (n.replies.isNotEmpty()) Box(Modifier.countPop(n.replies.size, listOf(AppColors.Accent, AppColors.AccentLight))) { FeedPill(AppIcons.Chat, n.replies.size) }
+            Spacer(Modifier.weight(1f))
+            Row(
+                Modifier.clip(CircleShape).liveClick(CircleShape, sound = FeedbackSound.Go, pressedScale = 0.94f, onClick = onOpen).padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(tr("к тексту"), color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(13.dp))
             }
         }
     }

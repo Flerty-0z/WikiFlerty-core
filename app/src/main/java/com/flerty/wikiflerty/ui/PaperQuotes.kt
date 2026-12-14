@@ -93,16 +93,20 @@ internal fun PaperQuoteCard(note: Note, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(
-            "«" + note.text.trim().trim('«', '»', '"') + "»",
-            color = AppColors.Text,
-            fontSize = 15.5.sp,
-            lineHeight = 22.sp,
-            fontFamily = FontFamily.Serif,
-            maxLines = 6,
-            overflow = TextOverflow.Ellipsis,
+        var open by remember(note.id) { mutableStateOf(false) }
+        var long by remember(note.id) { mutableStateOf(false) }
+        ExpandingText(
+            "«" + note.text.trim().trim('«', '»', '"') + "»", open, 3, AppColors.Text, 15.5.sp, 22.sp,
+            Modifier.fillMaxWidth(), onOverflow = { if (it) long = true }, fontFamily = FontFamily.Serif,
         )
-        if (note.note.isNotBlank()) Text(note.note, color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        if (note.note.isNotBlank()) {
+            ExpandingText(note.note, open, 3, AppColors.Muted, 13.sp, 18.sp, Modifier.fillMaxWidth(), onOverflow = { if (it) long = true })
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            long,
+            enter = androidx.compose.animation.fadeIn(Motion.tween(200)) + androidx.compose.animation.expandVertically(Motion.tween(300)),
+            exit = androidx.compose.animation.fadeOut(Motion.tween(140)) + androidx.compose.animation.shrinkVertically(Motion.tween(260)),
+        ) { FoldToggle(open) { open = !open } }
         val where = note.chapter.orEmpty()
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(Modifier.size(6.dp).background(androidx.compose.ui.graphics.Color(note.color), androidx.compose.foundation.shape.CircleShape))
@@ -117,15 +121,6 @@ internal fun PaperQuotesPage(book: Book, quotes: List<Note>, current: Int) {
     var adding by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         QuoteAddRow(tr("Добавить цитату")) { adding = true }
-        if (quotes.isEmpty()) {
-            Text(
-                tr("Сохраняй строки, которые зацепили, — с номером страницы. Их можно добавить и после сеанса."),
-                color = AppColors.Faint,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-        }
         Ribbon(quotes, key = { it.id }, preview = 4, maxHeight = 460.dp, spacing = 8.dp) { _, q ->
             PaperQuoteCard(q) { edit = q }
         }

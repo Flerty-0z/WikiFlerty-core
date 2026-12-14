@@ -133,13 +133,28 @@ private fun ClubNoteCard(n: Clubs.Note) {
             Text(com.flerty.wikiflerty.sync.Names.of(n.from), color = tint, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(ago(n.at), color = AppColors.Faint, fontSize = 11.5.sp, maxLines = 1, modifier = Modifier.padding(end = 6.dp))
         }
+        var open by remember(n.id) { mutableStateOf(false) }
+        var long by remember(n.id) { mutableStateOf(false) }
         if (n.excerpt.isNotBlank()) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.width(3.dp).fillMaxHeight().clip(appCorner(2)).background(tint))
-                Text("«" + n.excerpt.trim() + "»", color = AppColors.Text.copy(alpha = 0.85f), fontSize = 14.sp, lineHeight = 20.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 6.dp))
+                com.flerty.wikiflerty.ui.ExpandingText(
+                    "«" + n.excerpt.trim() + "»", expanded = open, lines = 3, color = AppColors.Text.copy(alpha = 0.85f), fontSize = 14.sp, lineHeight = 20.sp,
+                    modifier = Modifier.weight(1f).padding(end = 6.dp), onOverflow = { if (it) long = true }, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                )
             }
         }
-        if (n.text.isNotBlank()) Text(n.text, color = AppColors.Text, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 5, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(end = 6.dp))
+        if (n.text.isNotBlank()) {
+            com.flerty.wikiflerty.ui.ExpandingText(
+                n.text, expanded = open, lines = 3, color = AppColors.Text, fontSize = 14.sp, lineHeight = 20.sp,
+                modifier = Modifier.fillMaxWidth().padding(end = 6.dp), onOverflow = { if (it) long = true },
+            )
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            long,
+            enter = androidx.compose.animation.fadeIn(Motion.tween(200)) + androidx.compose.animation.expandVertically(Motion.tween(300)),
+            exit = androidx.compose.animation.fadeOut(Motion.tween(140)) + androidx.compose.animation.shrinkVertically(Motion.tween(260)),
+        ) { com.flerty.wikiflerty.ui.FoldToggle(open) { open = !open } }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val reacts = n.reacts.values.sumOf { it.size }
             if (reacts > 0) Text("♥ $reacts", color = AppColors.Muted, fontSize = 12.sp)
@@ -235,7 +250,7 @@ internal fun ClubNotePage() {
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.width(3.dp).fillMaxHeight().clip(appCorner(2)).background(clubColor(note.from)))
                     com.flerty.wikiflerty.ui.ExpandingText(
-                        note.excerpt, expanded = open, lines = 6, color = AppColors.Text.copy(alpha = 0.85f), fontSize = 14.5.sp, lineHeight = 21.sp,
+                        note.excerpt, expanded = open, lines = 3, color = AppColors.Text.copy(alpha = 0.85f), fontSize = 14.5.sp, lineHeight = 21.sp,
                         modifier = Modifier.weight(1f), onOverflow = { if (it) long = true },
                     )
                 }
@@ -259,7 +274,7 @@ internal fun ClubNotePage() {
             }
         }
         if (note.text.isNotBlank()) {
-            Text(note.text, color = AppColors.Text, fontSize = 15.sp, lineHeight = 22.sp, modifier = Modifier.fillMaxWidth().sheetReveal().fieldSurface(appCorner(16)).padding(14.dp))
+            com.flerty.wikiflerty.ui.FoldText(note.text, AppColors.Text, 15.sp, 22.sp, Modifier.fillMaxWidth().sheetReveal().fieldSurface(appCorner(16)).padding(14.dp))
         }
         if (note.loc.isNotBlank()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { ToTextLink { ClubReaderNav.go?.invoke(note) } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

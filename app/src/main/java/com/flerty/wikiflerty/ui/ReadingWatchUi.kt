@@ -67,6 +67,12 @@ fun ReadingWatchCard(book: Book) {
         result?.bookId == book.id -> WatchView.Done(result!!)
         else -> WatchView.Idle
     }
+    val prefs by app.libraryPrefs.prefs.collectAsStateWithLifecycle()
+    val outer = appCorner(22)
+    Column(
+        Modifier.fillMaxWidth().border(1.dp, AppColors.PanelBorder, outer).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
     AnimatedContent(
         targetState = view,
         contentKey = { it::class },
@@ -91,6 +97,11 @@ fun ReadingWatchCard(book: Book) {
                 is WatchView.Done -> WatchResult(app, book, state.result) { app.readingTimer.dismissResult() }
             }
         }
+    }
+    Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(1.dp).background(AppColors.PanelBorder))
+    Box(Modifier.fillMaxWidth().fieldSurface(appCorner(16)).padding(horizontal = 14.dp)) {
+        SettingSwitch(tr("Время по таймеру"), prefs.timerOnly) { v -> app.libraryPrefs.update { it.copy(timerOnly = v) } }
+    }
     }
 }
 

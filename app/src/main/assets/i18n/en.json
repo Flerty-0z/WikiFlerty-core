@@ -3283,5 +3283,12 @@
 "Удалить из облака: {0}?": "Delete from cloud: {0}?",
 "Эти книги пропадут из облака и не скачаются на новые устройства. На этом телефоне они останутся.": "These books will disappear from the cloud and won't download on new devices. They stay on this phone.",
 "Не удалось удалить: {0}": "Couldn't delete: {0}",
-"Удалено из облака: {0}": "Deleted from cloud: {0}"
+"Удалено из облака: {0}": "Deleted from cloud: {0}",
+"Время по таймеру": "Time by timer",
+"Все твои теги уже здесь": "All your tags are already here",
+"Пока ничего": "Nothing yet",
+"Жанр не указан": "No genre",
+"Добавить жанр": "Add genre",
+"Например: фэнтези, детектив": "For example: fantasy, mystery",
+"Любимый жанр — {0}": "Favorite genre — {0}"
 }

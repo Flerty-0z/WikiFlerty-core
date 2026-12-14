@@ -237,16 +237,6 @@ internal fun PersonProfileSheet(
             field = ProfileField(tr("Кто это"), tr("Пара слов о персонаже"), person.note, 3000, true) { c, v -> c.copy(note = v) }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                (tr("Досье") + (home?.title?.let { " · $it" } ?: "")).uppercase(),
-                color = AppColors.Faint,
-                fontSize = 11.sp,
-                letterSpacing = 1.6.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
             SmallAction(AppIcons.Pencil, tr("Изменить имя"), FeedbackSound.Edit, onClick = editName)
             val aiShape = appCorner(11)
             Row(
@@ -263,6 +253,7 @@ internal fun PersonProfileSheet(
                 }
                 Text(tr("ИИ"), color = accentContent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             SmallAction(AppIcons.Close, tr("Закрыть"), FeedbackSound.Close, onClick = close)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -406,7 +397,7 @@ internal fun PersonProfileSheet(
                         }
                         DossierSection(tr("Встречается в")) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                linked.forEach { b ->
+                                com.flerty.wikiflerty.ui.Ribbon(linked, key = { it.id }, preview = 3, maxHeight = 360.dp, spacing = 8.dp) { _, b ->
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                         SmallCover(app.library.coverFile(b), Modifier.size(width = 30.dp, height = 45.dp), title = b.title, author = b.author)
                                         Text(b.title, color = AppColors.Text, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -847,13 +838,13 @@ private fun QuoteCard(text: String, onRemove: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
+        com.flerty.wikiflerty.ui.FoldText(
             "«" + text.trim().trim('«', '»', '"') + "»",
-            color = AppColors.Text,
-            fontSize = 16.sp,
-            lineHeight = 23.sp,
+            AppColors.Text,
+            16.sp,
+            23.sp,
+            Modifier.weight(1f),
             fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
-            modifier = Modifier.weight(1f),
         )
         SmallAction(AppIcons.Trash, tr("Убрать цитату"), FeedbackSound.Trash, onClick = onRemove)
     }
@@ -903,16 +894,19 @@ private fun TieSheet(
     val guess = remember(options, person.name) { if (options.size > 1 && looksFemale(person.name)) options[1] else options.firstOrNull().orEmpty() }
     val existing = remember(other, person) { other?.let { o -> tieLines(o.ties).map(::tieSplit).firstOrNull { person.matches(it.first) }?.second }.orEmpty() }
     val reverse = back ?: existing.takeIf { it.isNotBlank() && start != null && what == start.what } ?: guess
-    val names = remember(name, circle, person.ties) {
-        val q = name.trim()
+    val pool = remember(circle, person.ties) {
         val taken = tieLines(person.ties).map { tieSplit(it).first.lowercase() }.toSet()
-        circle.filter { c -> (q.isEmpty() || c.name.contains(q, true) || c.aliases.any { it.contains(q, true) }) && !c.name.equals(q, true) && (c.name.lowercase() !in taken || start?.person?.id == c.id) }
-            .sortedBy { it.name.lowercase() }
-            .take(12)
+        circle.filter { c -> c.name.lowercase() !in taken || start?.person?.id == c.id }.sortedBy { it.name.lowercase() }
+    }
+    val names = remember(name, pool) {
+        val q = name.trim()
+        val hit = if (q.isEmpty()) emptyList() else pool.filter { c -> c.name.contains(q, true) || c.aliases.any { it.contains(q, true) } }
+        (hit + pool).distinctBy { it.id }.take(16)
     }
     val presets = remember(what) {
         val q = what.trim().lowercase()
-        tiePresets.filter { q.isEmpty() || (it.startsWith(q) && it != q) }.take(14)
+        val hit = if (q.isEmpty()) emptyList() else tiePresets.filter { it.startsWith(q) }
+        (hit + tiePresets).distinct()
     }
     AppSheet({ val o = open; if (o != null) onOpen(o) else onDismiss() }, title = if (start == null) tr("Новая связь") else tr("Связь")) {
         val close = sheetClose(onDismiss)
@@ -928,17 +922,17 @@ private fun TieSheet(
         }
         ProfileLabel(tr("Кто"))
         TieField(name, tr("Имя персонажа"), focus) { name = it }
-        com.flerty.wikiflerty.ui.Gate(names.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                names.forEach { c -> androidx.compose.runtime.key(c.id) { RoleChip(c.name, AppIcons.Person, false) { name = c.name } } }
+        if (pool.isNotEmpty()) {
+            val nameScroll = androidx.compose.foundation.rememberScrollState()
+            androidx.compose.runtime.LaunchedEffect(name.trim().isEmpty()) { if (name.isEmpty()) nameScroll.animateScrollTo(0) }
+            Row(Modifier.fillMaxWidth().height(40.dp).horizontalScroll(nameScroll), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                names.forEach { c -> androidx.compose.runtime.key(c.id) { RoleChip(c.name, AppIcons.Person, other?.id == c.id) { name = c.name } } }
             }
         }
         ProfileLabel(tr("Кем приходится"))
         TieField(what, tr("Например, друг")) { what = it; back = null }
-        com.flerty.wikiflerty.ui.Gate(presets.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                presets.forEach { p -> androidx.compose.runtime.key(p) { RoleChip(p, AppIcons.Plus, false) { what = p; back = null } } }
-            }
+        Row(Modifier.fillMaxWidth().height(40.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            presets.forEach { p -> androidx.compose.runtime.key(p) { RoleChip(p, AppIcons.Plus, what.trim().equals(p, true)) { what = p; back = null } } }
         }
         com.flerty.wikiflerty.ui.Gate(other != null && what.isNotBlank()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

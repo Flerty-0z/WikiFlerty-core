@@ -55,6 +55,8 @@ import kotlinx.coroutines.launch
 
 const val TagFilterPrefix = "tag:"
 
+const val GenreFilterPrefix = "genre:"
+
 class TagCount(val name: String, val count: Int)
 
 class SeriesInfo(val name: String, val books: List<Book>, val done: Int) {

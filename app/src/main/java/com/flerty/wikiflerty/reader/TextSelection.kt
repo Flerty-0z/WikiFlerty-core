@@ -1455,9 +1455,16 @@ internal object TextSelection {
             if (st.edgeFirst === undefined) st.edgeFirst = scanEdge(false);
             return st.edgeFirst;
           }
+          function coverLimit() {
+            var lh = parseFloat(getComputedStyle(document.body).lineHeight) || (parseFloat(getComputedStyle(document.body).fontSize) || 16) * 1.5;
+            return window.innerHeight - (window.__wfCover || 0) - lh * 0.6;
+          }
           function bounded(x, y) {
+            if (scrollMode()) {
+              var lim = coverLimit();
+              return caretAt(x, Math.max(2, Math.min(y, lim)));
+            }
             var c = caretAt(x, y);
-            if (scrollMode()) return c;
             var last = pageEdge(true);
             if (last && (y > last.rect.bottom || (y > last.rect.top && x > last.rect.right + 2) || (!c && y > window.innerHeight * 0.5))) {
               return { node: last.node, offset: last.offset, edge: true };
@@ -1530,14 +1537,18 @@ internal object TextSelection {
             place();
             edges();
           }
-          function autoScroll(dy) {
-            st.scrollDy = dy;
-            if (st.scrollRaf || !dy) return;
+          function autoScroll(dir) {
+            if (dir !== st.scrollDir) { st.scrollDir = dir; st.scrollSince = Date.now(); }
+            if (st.scrollRaf || !dir) return;
             var step = function () {
-              if (!st.mode || !st.scrollDy) { st.scrollRaf = 0; return; }
-              var before = window.scrollY;
-              window.scrollBy(0, st.scrollDy);
-              if (window.scrollY !== before) extend(st.lastX - st.grabX, st.lastY - st.grabY);
+              if (!st.mode || !st.scrollDir) { st.scrollRaf = 0; return; }
+              var held = Date.now() - st.scrollSince;
+              if (held > 320) {
+                var speed = Math.min(12, 1.5 + (held - 320) / 70);
+                var before = window.scrollY;
+                window.scrollBy(0, Math.round(speed) * st.scrollDir);
+                if (window.scrollY !== before) extend(st.lastX - st.grabX, st.lastY - st.grabY);
+              }
               st.scrollRaf = requestAnimationFrame(step);
             };
             st.scrollRaf = requestAnimationFrame(step);
@@ -1561,11 +1572,9 @@ internal object TextSelection {
             var atEnd = y > h - 22 || x > w - 14 || below || (!c && y > h * 0.6);
             var atStart = y < 22 || x < 14 || above || (!c && y < h * 0.4);
             if (scrollMode()) {
-              var zone = Math.max(90, h * 0.16);
-              var dy = 0;
-              if (y > h - zone) dy = Math.round(2 + 12 * Math.min(1, (y - (h - zone)) / zone));
-              else if (y < zone) dy = -Math.round(2 + 12 * Math.min(1, (zone - y) / zone));
-              autoScroll(dy);
+              var zone = 40;
+              var bottom = h - (window.__wfCover || 0);
+              autoScroll(y > bottom - zone ? 1 : (y < zone ? -1 : 0));
               return;
             }
             var want = fwd && atEnd ? 1 : (!fwd && atStart ? -1 : 0);
@@ -1596,7 +1605,7 @@ internal object TextSelection {
           function stopEdges() {
             clearTimeout(st.edgeTimer);
             st.edgeTimer = 0;
-            st.scrollDy = 0;
+            st.scrollDir = 0;
           }
           function longPress() {
             st.pressing = false;
