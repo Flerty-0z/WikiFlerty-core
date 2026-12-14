@@ -111,6 +111,7 @@ fun SheetWindow(
     val panelH = remember { intArrayOf(0) }
     val edge = remember { floatArrayOf(0f) }
     val distance = remember { floatArrayOf(-1f) }
+    val warm = remember { androidx.compose.runtime.mutableStateOf(Motion.enabled) }
     val studio = androidx.compose.ui.platform.LocalContext.current.packageName.endsWith(".studio")
     val close: () -> Unit = remember {
         {
@@ -145,6 +146,7 @@ fun SheetWindow(
     ) {
         DialogWindowSetup(windowRef)
         KeepHostBars()
+        val host = LocalView.current
         LaunchedEffect(Unit) {
             if (Motion.enabled) {
                 val begin = System.nanoTime()
@@ -156,6 +158,21 @@ fun SheetWindow(
                     if (h > 0 && h == last) steady++ else steady = 0
                     last = h
                 }
+                while (!host.hasWindowFocus() && System.nanoTime() - begin < 420_000_000L) androidx.compose.runtime.withFrameNanos { }
+                repeat(2) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        kotlinx.coroutines.withTimeoutOrNull(120) {
+                            kotlinx.coroutines.suspendCancellableCoroutine<Unit> { cont ->
+                                host.viewTreeObserver.registerFrameCommitCallback { if (cont.isActive) cont.resumeWith(Result.success(Unit)) }
+                                host.invalidate()
+                            }
+                        }
+                    } else {
+                        androidx.compose.runtime.withFrameNanos { }
+                    }
+                }
+                warm.value = false
+                androidx.compose.runtime.withFrameNanos { }
                 distance[0] = panelH[0] + edge[0]
                 if (studio) launch {
                     val t0 = System.nanoTime()
@@ -187,8 +204,14 @@ fun SheetWindow(
                     .onSizeChanged { panelH[0] = it.height }
                     .graphicsLayer {
                         edge[0] = 24f * density
-                        val far = distance[0].takeIf { it > 0f } ?: (size.height + 24f * density)
-                        translationY = (1f - shown.value) * far
+                        if (warm.value) {
+                            translationY = 0f
+                            alpha = 0.004f
+                        } else {
+                            val far = distance[0].takeIf { it > 0f } ?: (size.height + 24f * density)
+                            translationY = (1f - shown.value) * far
+                            alpha = 1f
+                        }
                     }
                     .pointerInput(Unit) { detectTapGestures { } },
             ) { content(control) }
