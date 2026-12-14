@@ -17,7 +17,8 @@ import com.flerty.wikiflerty.data.ReadStatus
 import com.flerty.wikiflerty.data.StreakFreezeStore
 import com.flerty.wikiflerty.ui.MainActivity
 import com.flerty.wikiflerty.ui.StatsCalc
-import com.flerty.wikiflerty.widget.ReadingWidget
+import com.flerty.wikiflerty.ui.ACTION_OPEN_BOOK
+import com.flerty.wikiflerty.ui.EXTRA_BOOK_ID
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -92,7 +93,7 @@ object ReadingReminder {
             .filter { it.status == ReadStatus.Reading && !it.paper && it.lastReadAt != null }
             .maxByOrNull { it.lastReadAt ?: 0L }
         val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        if (book != null) open.setAction(ReadingWidget.ACTION_OPEN_BOOK).putExtra(ReadingWidget.EXTRA_BOOK_ID, book.id)
+        if (book != null) open.setAction(ACTION_OPEN_BOOK).putExtra(EXTRA_BOOK_ID, book.id)
         val tap = PendingIntent.getActivity(context, NOTIFICATION, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val title = if (streak > 0) tr("Серия {0} — не дай ей прерваться", StatsCalc.days(streak)) else tr("Пора почитать")
         val text = book?.let { tr("Продолжить «{0}»", it.title) } ?: tr("Пара страниц — и день засчитан")

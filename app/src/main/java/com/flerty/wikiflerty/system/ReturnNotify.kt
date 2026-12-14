@@ -17,7 +17,8 @@ import com.flerty.wikiflerty.ai.AiPrompts
 import com.flerty.wikiflerty.ai.ChatMessage
 import com.flerty.wikiflerty.data.ReadStatus
 import com.flerty.wikiflerty.ui.MainActivity
-import com.flerty.wikiflerty.widget.ReadingWidget
+import com.flerty.wikiflerty.ui.ACTION_OPEN_BOOK
+import com.flerty.wikiflerty.ui.EXTRA_BOOK_ID
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -90,8 +91,8 @@ object ReturnNotify {
             context,
             REQUEST + 1,
             Intent(context, MainActivity::class.java)
-                .setAction(ReadingWidget.ACTION_OPEN_BOOK)
-                .putExtra(ReadingWidget.EXTRA_BOOK_ID, book.id)
+                .setAction(ACTION_OPEN_BOOK)
+                .putExtra(EXTRA_BOOK_ID, book.id)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

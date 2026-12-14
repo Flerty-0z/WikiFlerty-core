@@ -1192,7 +1192,6 @@ class PdfReaderActivity : ComponentActivity() {
         if (::state.isInitialized) trackReading()
         visible = false
         app.appScope.launch(Dispatchers.IO) { app.stats.save() }
-        com.flerty.wikiflerty.widget.ReadingWidget.refreshSoon(app)
         super.onPause()
     }
 

@@ -117,6 +117,8 @@ private fun baseFilters(): List<LibraryFilter> = listOf(
     LibraryFilter(ReadStatus.Abandoned.id, tr("Брошено"), AppIcons.Pause) { it.status == ReadStatus.Abandoned },
     LibraryFilter("favorite", tr("Избранное"), AppIcons.StarFilled) { it.favorite },
     LibraryFilter(ReadStatus.New.id, tr("Не начаты"), AppIcons.Plus) { it.status == ReadStatus.New },
+    LibraryFilter("paper", tr("Бумажные"), AppIcons.Barcode) { it.paper },
+    LibraryFilter("ebook", tr("Электронные"), AppIcons.Ereader) { !it.paper },
 )
 
 fun progressLabel(book: Book, inPages: Boolean): String =
@@ -1038,7 +1040,8 @@ private fun LibraryFilterSheet(
         pages()
         val close = sheetClose(onDismiss)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            filters.filterNot { it.isPlank }.forEach { f ->
+            val mixed = (counts["paper"] ?: 0) > 0 && (counts["ebook"] ?: 0) > 0
+            filters.filterNot { it.isPlank }.filter { f -> mixed || f.id == selectedId || (f.id != "paper" && f.id != "ebook") }.forEach { f ->
                 FilterRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, f.id == selectedId, onEdit = null) {
                     onSelect(f.id)
                     close()

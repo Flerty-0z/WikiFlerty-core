@@ -504,6 +504,19 @@ fun NoteEditor(
             }
         }
 
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val body = "«" + draft.text.trim() + "»" + if (text.isNotBlank()) "\n\n" + text.trim() else ""
+            NoteChip(tr("Скопировать"), AppIcons.Copy, FeedbackSound.Check) {
+                val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("note", body))
+                if (android.os.Build.VERSION.SDK_INT < 33) android.widget.Toast.makeText(context, tr("Скопировано"), android.widget.Toast.LENGTH_SHORT).show()
+            }
+            NoteChip(tr("Поделиться"), AppIcons.Share, FeedbackSound.Open) {
+                com.flerty.wikiflerty.ui.shareText(context, body, tr("Цитата"))
+            }
+        }
+
         Box(Modifier.fillMaxWidth()) {
         BasicTextField(
             value = text,
@@ -647,6 +660,23 @@ fun NoteEditor(
                 com.flerty.wikiflerty.ui.ActionLabel(tr("Сохранить"), AppColors.OnAccent, icon = AppIcons.Check)
             }
         }
+    }
+}
+
+@Composable
+private fun NoteChip(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, sound: FeedbackSound, onClick: () -> Unit) {
+    val shape = appCorner(12)
+    Row(
+        Modifier
+            .height(36.dp)
+            .liveClick(shape, sound = sound, pressedScale = 0.95f, onClick = onClick)
+            .fieldSurface(shape)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(15.dp))
+        Text(text, color = AppColors.Text, fontSize = 13.sp, maxLines = 1)
     }
 }
 

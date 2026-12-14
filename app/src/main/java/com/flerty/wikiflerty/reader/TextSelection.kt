@@ -1429,12 +1429,16 @@ internal object TextSelection {
             edges();
           }
           function autoScroll(dy) {
-            clearInterval(st.scrollTimer);
-            st.scrollTimer = setInterval(function () {
-              if (!st.mode) { clearInterval(st.scrollTimer); return; }
-              window.scrollBy(0, dy);
-              extend(st.lastX, st.lastY - st.grabY);
-            }, 40);
+            st.scrollDy = dy;
+            if (st.scrollRaf || !dy) return;
+            var step = function () {
+              if (!st.mode || !st.scrollDy) { st.scrollRaf = 0; return; }
+              var before = window.scrollY;
+              window.scrollBy(0, st.scrollDy);
+              if (window.scrollY !== before) extend(st.lastX - st.grabX, st.lastY - st.grabY);
+              st.scrollRaf = requestAnimationFrame(step);
+            };
+            st.scrollRaf = requestAnimationFrame(step);
           }
           function edges() {
             if (!scrollMode()) {
@@ -1455,9 +1459,11 @@ internal object TextSelection {
             var atEnd = y > h - 22 || x > w - 14 || below || (!c && y > h * 0.6);
             var atStart = y < 22 || x < 14 || above || (!c && y < h * 0.4);
             if (scrollMode()) {
-              clearInterval(st.scrollTimer);
-              if (fwd && y > h - 48) autoScroll(10);
-              else if (!fwd && y < 48) autoScroll(-10);
+              var zone = Math.max(90, h * 0.16);
+              var dy = 0;
+              if (y > h - zone) dy = Math.round(2 + 12 * Math.min(1, (y - (h - zone)) / zone));
+              else if (y < zone) dy = -Math.round(2 + 12 * Math.min(1, (zone - y) / zone));
+              autoScroll(dy);
               return;
             }
             var want = fwd && atEnd ? 1 : (!fwd && atStart ? -1 : 0);
@@ -1488,7 +1494,7 @@ internal object TextSelection {
           function stopEdges() {
             clearTimeout(st.edgeTimer);
             st.edgeTimer = 0;
-            clearInterval(st.scrollTimer);
+            st.scrollDy = 0;
           }
           function longPress() {
             st.pressing = false;

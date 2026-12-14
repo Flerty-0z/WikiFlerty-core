@@ -1644,7 +1644,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
         val layers = bg?.let { com.flerty.wikiflerty.ui.PageBackgrounds.css(it, page.text, pageAccent().toLong() and 0xFFFFFFFFL, page.isLight, top, extra) }.orEmpty()
         val color = String.format("#%06X", page.background.toInt() and 0xFFFFFF)
-        val css = if (layers.isEmpty()) "" else "html,html:root:not(#wf-z){background:$layers,$color!important;background-attachment:fixed!important}body{background:transparent!important}"
+        val clear = "body :not(img):not(svg):not(svg *):not(video):not(canvas):not(picture):not([class*=\"wf-\"]):not([id^=\"wf-\"]):not([class*=\"r2-\"]):not([id^=\"r2-\"]):not([class*=\"readium\"]):not([id^=\"readium\"]){background-color:transparent!important}"
+        val css = if (layers.isEmpty()) clear else "html,html:root:not(#wf-z){background:$layers,$color!important;background-attachment:fixed!important}body{background:transparent!important}$clear"
         return "(function(){var id='wf-page-bg';var st=document.getElementById(id);var css=${org.json.JSONObject.quote(css)};if(!css){if(st)st.remove();return;}if(!st){st=document.createElement('style');st.id=id;(document.head||document.documentElement).appendChild(st);}if(st.textContent!==css)st.textContent=css;})()"
     }
 
@@ -4847,8 +4848,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
         startActivity(
             Intent(this, com.flerty.wikiflerty.ui.MainActivity::class.java)
-                .setAction(com.flerty.wikiflerty.widget.ReadingWidget.ACTION_OPEN_BOOK)
-                .putExtra(com.flerty.wikiflerty.widget.ReadingWidget.EXTRA_BOOK_ID, id)
+                .setAction(com.flerty.wikiflerty.ui.ACTION_OPEN_BOOK)
+                .putExtra(com.flerty.wikiflerty.ui.EXTRA_BOOK_ID, id)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         )
         finish()
@@ -4982,7 +4983,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             app.stats.save()
             if (isFinishing) app.autoBackup.runIfDue()
         }
-        com.flerty.wikiflerty.widget.ReadingWidget.refreshSoon(app)
         super.onPause()
     }
 
