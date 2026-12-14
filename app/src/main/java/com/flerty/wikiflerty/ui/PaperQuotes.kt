@@ -1,0 +1,245 @@
+package com.flerty.wikiflerty.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.flerty.wikiflerty.App
+import com.flerty.wikiflerty.data.Book
+import com.flerty.wikiflerty.data.Note
+import com.flerty.wikiflerty.data.NoteColors
+import com.flerty.wikiflerty.tr
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.readium.r2.shared.publication.Locator
+import org.readium.r2.shared.util.Url
+import org.readium.r2.shared.util.mediatype.MediaType
+
+internal fun paperLocator(page: Int, total: Int): Locator =
+    Locator(
+        Url("paper")!!,
+        MediaType.TEXT,
+        locations = Locator.Locations(position = page.coerceAtLeast(1), totalProgression = (page.toDouble() / total.coerceAtLeast(1)).coerceIn(0.0, 1.0)),
+    )
+
+internal fun Note.paperPage(): Int = locator?.locations?.position ?: 0
+
+internal val Note.day: LocalDate get() = Instant.ofEpochMilli(createdAt).atZone(ZoneId.systemDefault()).toLocalDate()
+
+private fun pageLabel(page: Int, chapter: String): String =
+    listOf(chapter.trim(), if (page > 0) tr("стр. {0}", page) else "").filter { it.isNotBlank() }.joinToString(" · ")
+
+@Composable
+internal fun QuoteAddRow(text: String, onClick: () -> Unit) {
+    val shape = appCorner(14)
+    val line = AppColors.Accent.copy(alpha = 0.5f)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .liveClick(shape, sound = FeedbackSound.Add, pressedScale = 0.98f, onClick = onClick)
+            .dashedFrame(line, 14.dp)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(AppIcons.Quote, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
+        Text(text, color = AppColors.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Icon(AppIcons.Plus, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
+    }
+}
+
+@Composable
+internal fun PaperQuoteCard(note: Note, onClick: () -> Unit) {
+    val shape = appCorner(14)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onClick)
+            .fieldSurface(shape)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            "«" + note.text.trim().trim('«', '»', '"') + "»",
+            color = AppColors.Text,
+            fontSize = 15.5.sp,
+            lineHeight = 22.sp,
+            fontFamily = FontFamily.Serif,
+            maxLines = 6,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (note.note.isNotBlank()) Text(note.note, color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        val where = note.chapter.orEmpty()
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.size(6.dp).background(androidx.compose.ui.graphics.Color(note.color), androidx.compose.foundation.shape.CircleShape))
+            Text(listOf(where, dayLabel(note.day)).filter { it.isNotBlank() }.joinToString(" · "), color = AppColors.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+internal fun PaperQuotesPage(book: Book, quotes: List<Note>, current: Int) {
+    var edit by remember { mutableStateOf<Note?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        QuoteAddRow(tr("Добавить цитату")) { adding = true }
+        if (quotes.isEmpty()) {
+            Text(
+                tr("Сохраняй строки, которые зацепили, — с номером страницы. Их можно добавить и после сеанса."),
+                color = AppColors.Faint,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
+        Ribbon(quotes, key = { it.id }, preview = 4, maxHeight = 460.dp, spacing = 8.dp) { _, q ->
+            PaperQuoteCard(q) { edit = q }
+        }
+    }
+    if (adding) PaperQuoteSheet(book, null, current) { adding = false }
+    edit?.let { n -> PaperQuoteSheet(book, n, n.paperPage()) { edit = null } }
+}
+
+@Composable
+internal fun PaperQuoteSheet(book: Book, note: Note?, page: Int, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val app = context.applicationContext as App
+    val scope = rememberCoroutineScope()
+    val total = book.positions.coerceAtLeast(1)
+    var text by remember { mutableStateOf(note?.text.orEmpty()) }
+    var thought by remember { mutableStateOf(note?.note.orEmpty()) }
+    var at by remember { mutableIntStateOf(page.coerceIn(0, total)) }
+    val oldChapter = remember(note) { note?.chapter.orEmpty().split(" · ").filterNot { it.startsWith(tr("стр. {0}", "").trim()) }.joinToString(" · ") }
+    var chapter by remember { mutableStateOf(oldChapter) }
+    var confirm by remember { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    AppSheet(onDismiss, title = if (note == null) tr("Новая цитата") else tr("Цитата")) {
+        val close = sheetClose(onDismiss)
+        if (note == null) {
+            LaunchedEffect(Unit) {
+                delay(420)
+                runCatching { focus.requestFocus() }
+            }
+        }
+        QuoteField(text, tr("Строки из книги"), 140, Modifier.focusRequester(focus), serif = true) { text = it.take(2000) }
+        SettingsGroup(null) {
+            Column(Modifier.padding(vertical = 8.dp)) {
+                Stepper(tr("Страница"), AppIcons.Pages, at, 0..total) { at = it }
+            }
+        }
+        QuoteField(chapter, tr("Глава (необязательно)"), 52, Modifier, single = true) { chapter = it.take(80) }
+        QuoteField(thought, tr("Твоя мысль (необязательно)"), 72, Modifier) { thought = it.take(1000) }
+        if (note != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val body = "«" + note.text.trim() + "»\n— " + listOf(book.title, book.author).filter { it.isNotBlank() }.joinToString(", ")
+                NoteActionChip(tr("Скопировать"), AppIcons.Copy) {
+                    val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("quote", body))
+                    if (android.os.Build.VERSION.SDK_INT < 33) android.widget.Toast.makeText(context, tr("Скопировано"), android.widget.Toast.LENGTH_SHORT).show()
+                }
+                NoteActionChip(tr("Поделиться"), AppIcons.Share) { shareText(context, body, tr("Цитата")) }
+            }
+        }
+        AppButton(if (note == null) tr("Сохранить цитату") else tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth()) {
+            if (text.isBlank()) return@AppButton
+            val label = pageLabel(at, chapter)
+            scope.launch {
+                if (note != null) app.notes.rewrite(note.id, paperLocator(at, total), text, thought, label.ifBlank { null })
+                else app.notes.create(book.id, paperLocator(at, total), text, thought, NoteColors.default, label.ifBlank { null })
+            }
+            close()
+        }
+        if (note != null) {
+            Text(
+                tr("Удалить цитату"),
+                color = AppColors.Bad,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().liveClick(appCorner(8), sound = FeedbackSound.Close) { confirm = true }.padding(vertical = 8.dp),
+            )
+        }
+        if (confirm && note != null) {
+            ConfirmSheet(
+                title = tr("Удалить цитату?"),
+                text = tr("Она пропадёт и из раздела «Заметки»."),
+                confirm = tr("Удалить"),
+                onConfirm = {
+                    scope.launch { app.notes.delete(note.id) }
+                    onDismiss()
+                },
+                onDismiss = { confirm = false },
+            )
+        }
+    }
+}
+
+@Composable
+private fun NoteActionChip(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    val shape = appCorner(12)
+    Row(
+        Modifier
+            .heightIn(min = 36.dp)
+            .liveClick(shape, sound = FeedbackSound.Share, pressedScale = 0.95f, onClick = onClick)
+            .fieldSurface(shape)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(15.dp))
+        Text(text, color = AppColors.Text, fontSize = 13.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun QuoteField(value: String, hint: String, minHeight: Int, modifier: Modifier, serif: Boolean = false, single: Boolean = false, onChange: (String) -> Unit) {
+    val style = TextStyle(color = AppColors.Text, fontSize = if (serif) 16.sp else 15.sp, lineHeight = if (serif) 23.sp else 21.sp, fontFamily = if (serif) FontFamily.Serif else null)
+    BasicTextField(
+        value = value,
+        onValueChange = onChange,
+        singleLine = single,
+        textStyle = style,
+        cursorBrush = SolidColor(AppColors.Accent),
+        modifier = Modifier.fillMaxWidth().heightIn(min = minHeight.dp).fieldSurface(appCorner(16)).padding(14.dp).then(modifier),
+        decorationBox = { inner ->
+            Box(contentAlignment = if (single) Alignment.CenterStart else Alignment.TopStart) {
+                if (value.isEmpty()) Text(hint, color = AppColors.Faint, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                inner()
+            }
+        },
+    )
+}

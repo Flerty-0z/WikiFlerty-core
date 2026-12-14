@@ -113,6 +113,15 @@ class NotesRepository(context: Context) {
         update { list -> list.map { if (it.id == id) it.copy(note = note.trim(), color = color, updatedAt = now) else it } }
     }
 
+    suspend fun rewrite(id: String, locator: Locator, text: String, note: String, chapter: String?) {
+        val now = System.currentTimeMillis()
+        update { list ->
+            list.map {
+                if (it.id == id) it.copy(locatorJson = locator.toJSON().toString(), text = text.trim(), note = note.trim(), chapter = chapter, progression = locator.locations.totalProgression ?: 0.0, updatedAt = now) else it
+            }
+        }
+    }
+
     var onDeleted: ((List<String>) -> Unit)? = null
 
     suspend fun delete(id: String) {

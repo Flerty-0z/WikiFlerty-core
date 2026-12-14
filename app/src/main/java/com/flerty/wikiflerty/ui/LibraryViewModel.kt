@@ -146,6 +146,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             _messages.tryEmit(tr("Книга этой заметки удалена"))
             return
         }
+        if (book.paper) {
+            _messages.tryEmit(tr("Это цитата из бумажной книги — все они в её карточке, вкладка «Цитаты»"))
+            return
+        }
         open(book, note.locator)
     }
 

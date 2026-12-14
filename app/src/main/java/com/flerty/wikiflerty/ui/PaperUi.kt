@@ -428,6 +428,10 @@ fun PaperMain(book: Book, onEdit: () -> Unit) {
         )
     }
 
+    val allNotes by app.notes.notes.collectAsStateWithLifecycle()
+    val quotes = remember(allNotes, book.id) { allNotes.filter { it.bookId == book.id }.sortedByDescending { it.createdAt } }
+    val quotesByDay = remember(quotes) { quotes.groupingBy { it.day }.eachCount() }
+    var tab by remember(book.id) { mutableIntStateOf(0) }
     TabbedFrame(tr("Сеансы"), icon = AppIcons.Clock, inset = false) {
         val total = book.positions.coerceAtLeast(1)
         val fraction by animateFloatAsState((current.toFloat() / total).coerceIn(0f, 1f), Motion.tween(800), label = "paper")
@@ -439,11 +443,29 @@ fun PaperMain(book: Book, onEdit: () -> Unit) {
         }
         Column(Modifier.animateContentSize(Motion.tween(320)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BookProgressBlock(current, total, fraction, grew, pace)
-            AddSessionCard { form = SessionForm(null, current, current, System.currentTimeMillis(), 0L, fromStopwatch = false) }
-            val groups = remember(sessions) { sessions.groupBy { it.day }.toList() }
-            Ribbon(groups, key = { it.first }, preview = 4, maxHeight = 420.dp, spacing = 12.dp) { index, (day, list) ->
-                DayCard(day, list, total, Modifier.riseIn(day.toString(), index)) { s ->
-                    form = SessionForm(s, s.fromPage, s.toPage, s.startAt, s.durationMs, fromStopwatch = false)
+            SettingSegmented(null, listOf(tr("Сеансы"), if (quotes.isEmpty()) tr("Цитаты") else tr("Цитаты · {0}", quotes.size)), tab) { tab = it }
+            AnimatedContent(
+                tab,
+                transitionSpec = {
+                    val dir = if (targetState > initialState) 1 else -1
+                    (fadeIn(Motion.fade(220)) + androidx.compose.animation.slideInHorizontally(Motion.tween(300)) { it / 6 * dir }) togetherWith
+                        (fadeOut(Motion.fade(140)) + androidx.compose.animation.slideOutHorizontally(Motion.tween(260)) { -it / 6 * dir }) using
+                        SizeTransform(clip = false) { _, _ -> Motion.tween(300) }
+                },
+                label = "paper-tab",
+            ) { page ->
+                if (page == 0) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        AddSessionCard { form = SessionForm(null, current, current, System.currentTimeMillis(), 0L, fromStopwatch = false) }
+                        val groups = remember(sessions) { sessions.groupBy { it.day }.toList() }
+                        Ribbon(groups, key = { it.first }, preview = 4, maxHeight = 420.dp, spacing = 12.dp) { index, (day, list) ->
+                            DayCard(day, list, total, quotesByDay[day] ?: 0, Modifier.riseIn(day.toString(), index), onQuotes = { tab = 1 }) { s ->
+                                form = SessionForm(s, s.fromPage, s.toPage, s.startAt, s.durationMs, fromStopwatch = false)
+                            }
+                        }
+                    }
+                } else {
+                    PaperQuotesPage(book, quotes, current)
                 }
             }
         }
@@ -585,13 +607,14 @@ internal fun SessionPill(icon: androidx.compose.ui.graphics.vector.ImageVector, 
 }
 
 @Composable
-private fun DayCard(day: LocalDate, list: List<PaperSession>, total: Int, modifier: Modifier = Modifier, onEdit: (PaperSession) -> Unit) {
+private fun DayCard(day: LocalDate, list: List<PaperSession>, total: Int, quotes: Int, modifier: Modifier = Modifier, onQuotes: () -> Unit = {}, onEdit: (PaperSession) -> Unit) {
     val pages = list.sumOf { it.pages }
     val ms = list.sumOf { it.durationMs }
     Column(modifier.fillMaxWidth().fieldSurface(appCorner(16))) {
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 10.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             FitText(dayTitle(day), AppColors.Text, 14.sp, Modifier.weight(1f).padding(end = 8.dp), weight = FontWeight.ExtraBold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (quotes > 0) SessionPill(AppIcons.Quote, quotes.toString(), Modifier.liveClick(CircleShape, sound = FeedbackSound.Open, pressedScale = 0.92f, onClick = onQuotes))
                 SessionPill(AppIcons.Pages, tr("+{0} стр.", pages))
                 if (ms >= 60_000) SessionPill(AppIcons.Clock, StatsCalc.duration(ms))
             }
@@ -708,6 +731,15 @@ private fun SessionSheet(book: Book, form: SessionForm, onSaved: (Boolean) -> Un
                 }
             },
         )
+        val opened = remember { System.currentTimeMillis() }
+        val notesNow by app.notes.notes.collectAsStateWithLifecycle()
+        val fresh = remember(notesNow, book.id) { notesNow.filter { it.bookId == book.id && it.createdAt >= opened }.sortedBy { it.createdAt } }
+        var quoting by remember { mutableStateOf(false) }
+        var quoteEdit by remember { mutableStateOf<com.flerty.wikiflerty.data.Note?>(null) }
+        fresh.forEach { q -> androidx.compose.runtime.key(q.id) { PaperQuoteCard(q) { quoteEdit = q } } }
+        QuoteAddRow(if (fresh.isEmpty()) tr("Цитата из этого сеанса") else tr("Ещё цитата")) { quoting = true }
+        if (quoting) PaperQuoteSheet(book, null, to) { quoting = false }
+        quoteEdit?.let { q -> PaperQuoteSheet(book, q, q.paperPage()) { quoteEdit = null } }
         AppButton(tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth()) {
             if (!ok) return@AppButton
             val ms = minutes * 60_000L

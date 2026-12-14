@@ -3228,5 +3228,18 @@
 "Чтение вручную": "Manual reading",
 "Отметится значком ✎ в истории": "Marked with ✎ in history",
 "Прочтения": "Reads",
-"Прочтение №{0}": "Read #{0}"
+"Прочтение №{0}": "Read #{0}",
+"Сохраняй строки, которые зацепили, — с номером страницы. Их можно добавить и после сеанса.": "Save lines that caught you, with the page number. You can add them after a session too.",
+"Новая цитата": "New quote",
+"Строки из книги": "Lines from the book",
+"Глава (необязательно)": "Chapter (optional)",
+"Твоя мысль (необязательно)": "Your thought (optional)",
+"Сохранить цитату": "Save quote",
+"Удалить цитату": "Delete quote",
+"Удалить цитату?": "Delete quote?",
+"Она пропадёт и из раздела «Заметки».": "It will also disappear from Notes.",
+"Цитаты · {0}": "Quotes · {0}",
+"Цитата из этого сеанса": "Quote from this session",
+"Ещё цитата": "Another quote",
+"Это цитата из бумажной книги — все они в её карточке, вкладка «Цитаты»": "This is a quote from a paper book — find them all in its card, Quotes tab"
 }
