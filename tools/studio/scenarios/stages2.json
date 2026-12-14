@@ -1,0 +1,20 @@
+{
+ "title": "Проверка правок",
+ "note": "Проверка",
+ "lenient": true,
+ "steps": [
+  {"do": "launch", "fresh": true, "ms": 2500},
+  {"do": "tap", "text": "Позже", "timeout": 1500, "optional": true},
+  {"do": "wait", "text": "Моя полка", "timeout": 10000, "after": 2000},
+  {"do": "tap", "text": "Капитанская дочка", "desc": true, "exact": true, "timeout": 6000, "after": 2500, "region": [0, 0.2, 1, 0.6]},
+  {"do": "scrollTo", "text": "Время по таймеру", "y": 0.8, "y2": 0.45, "times": 4, "after": 1500, "mark": "timer"},
+  {"do": "scrollTo", "text": "Жанр", "y": 0.8, "y2": 0.45, "times": 6, "after": 1500, "mark": "genre"},
+  {"do": "dump", "text": "genre"},
+  {"do": "tap", "text": "Теги", "desc": true, "timeout": 3000, "after": 2000, "optional": true},
+  {"do": "tap", "text": "Добавить", "timeout": 3000, "after": 2000, "optional": true, "mark": "tags"},
+  {"do": "type", "text": "фэ", "after": 1200, "mark": "typed"},
+  {"do": "type", "text": "нтези, драконы", "after": 1500, "mark": "typed2"},
+  {"do": "dump", "text": "tags"},
+  {"do": "pause", "ms": 1500}
+ ]
+}
