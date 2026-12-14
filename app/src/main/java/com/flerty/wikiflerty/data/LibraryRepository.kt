@@ -650,6 +650,25 @@ class LibraryRepository(
 
     suspend fun setFavorite(bookId: String, favorite: Boolean) = editMeta(bookId) { it.copy(favorite = favorite) }
 
+    suspend fun setPageCount(bookId: String, pages: Int) = editMeta(bookId) { it.copy(pageCount = pages.coerceAtLeast(0)) }
+
+    suspend fun setDates(bookId: String, started: Long?, finished: Long?) = editMeta(bookId) {
+        it.copy(startedAt = started, finishedAt = if (it.status == ReadStatus.Finished) finished ?: it.finishedAt else it.finishedAt)
+    }
+
+    suspend fun reread(bookId: String, round: ReadRound) = editMeta(bookId) {
+        it.copy(
+            rounds = it.rounds + round,
+            roundSince = java.time.LocalDate.now().toString(),
+            status = ReadStatus.Reading,
+            finishedAt = null,
+            startedAt = null,
+            progress = 0.0,
+            locatorJson = null,
+            lastReadAt = System.currentTimeMillis(),
+        )
+    }
+
     suspend fun setShelves(bookId: String, shelves: List<String>) = editMeta(bookId) { it.copy(shelves = shelves.distinct()) }
 
     suspend fun renameShelf(from: String, to: String?) {

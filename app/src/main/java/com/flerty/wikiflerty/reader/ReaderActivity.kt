@@ -4806,7 +4806,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             val counted = if (gap <= 5 * 60_000L) gap else 60_000L
             val key = app.library.books.value.firstOrNull { it.id == bookId }?.statsKey ?: bookId
             val listening = app.readAloud.listening.value == bookId
-            app.stats.add(key, if (listening) 0L else counted, pagesSinceTrack)
+            val timed = !app.libraryPrefs.prefs.value.timerOnly || app.readingTimer.watch.value?.let { it.bookId == bookId && it.running } == true
+            if (timed) app.stats.add(key, if (listening) 0L else counted, pagesSinceTrack)
             pagesSinceTrack = 0
         }
         lastActivity = now

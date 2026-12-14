@@ -38,6 +38,8 @@ data class PaperSession(
     }
 }
 
+fun PaperSession.inRound(book: Book): Boolean = book.roundSince == null || day.toString() >= book.roundSince
+
 data class PaperPace(
     val pagesPerHour: Double?,
     val totalMs: Long,
@@ -62,9 +64,9 @@ class PaperSessionStore(private val app: App) {
     private val _stopwatch = MutableStateFlow(loadStopwatch())
     val stopwatch: StateFlow<Stopwatch?> = _stopwatch.asStateFlow()
 
-    fun of(book: Book): List<PaperSession> = _sessions.value.filter { it.book == book.statsKey }.sortedByDescending { it.startAt }
+    fun of(book: Book): List<PaperSession> = _sessions.value.filter { it.book == book.statsKey && it.inRound(book) }.sortedByDescending { it.startAt }
 
-    fun currentPage(book: Book): Int = _sessions.value.filter { it.book == book.statsKey }.maxOfOrNull { it.toPage } ?: 0
+    fun currentPage(book: Book): Int = _sessions.value.filter { it.book == book.statsKey && it.inRound(book) }.maxOfOrNull { it.toPage } ?: 0
 
     fun add(book: Book, fromPage: Int, toPage: Int, startAt: Long, durationMs: Long, note: String) {
         val s = PaperSession(UUID.randomUUID().toString(), book.statsKey, fromPage, toPage, startAt, durationMs.coerceAtLeast(0), note.trim())
@@ -100,7 +102,7 @@ class PaperSessionStore(private val app: App) {
     }
 
     fun pace(book: Book, today: LocalDate = LocalDate.now()): PaperPace {
-        val list = _sessions.value.filter { it.book == book.statsKey }.sortedBy { it.startAt }
+        val list = _sessions.value.filter { it.book == book.statsKey && it.inRound(book) }.sortedBy { it.startAt }
         val timed = list.filter { it.durationMs >= 60_000 && it.pages > 0 }.takeLast(8)
         var weight = 0.0
         var sum = 0.0

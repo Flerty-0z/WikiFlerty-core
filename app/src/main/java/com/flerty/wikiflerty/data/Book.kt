@@ -16,6 +16,28 @@ enum class ReadStatus(val id: String, val title: String) {
     }
 }
 
+data class ReadRound(
+    val startedAt: Long?,
+    val finishedAt: Long?,
+    val ms: Long,
+    val pages: Int,
+    val days: Int,
+    val rating: Float? = null,
+) {
+    fun toJson(): JSONObject = JSONObject().put("s", startedAt ?: 0L).put("f", finishedAt ?: 0L).put("ms", ms).put("p", pages).put("d", days).put("r", rating?.toDouble() ?: -1.0)
+
+    companion object {
+        fun fromJson(j: JSONObject) = ReadRound(
+            j.optLong("s").takeIf { it > 0 },
+            j.optLong("f").takeIf { it > 0 },
+            j.optLong("ms"),
+            j.optInt("p"),
+            j.optInt("d"),
+            j.optDouble("r", -1.0).takeIf { it >= 0 }?.toFloat(),
+        )
+    }
+}
+
 data class BookSeries(val name: String, val number: Double? = null) {
     val numberLabel: String? get() = number?.let { if (it == Math.floor(it)) it.toLong().toString() else it.toString() }
     val label: String get() = numberLabel?.let { "$name · $it" } ?: name
@@ -74,8 +96,16 @@ data class Book(
     val tags: List<String> = emptyList(),
     val scan: Int = 0,
     val coverRemoved: Boolean = false,
+    val startedAt: Long? = null,
+    val rounds: List<ReadRound> = emptyList(),
+    val roundSince: String? = null,
+    val pageCount: Int = 0,
 ) {
     fun fact(key: String): String = facts[key].orEmpty()
+
+    val pagesShown: Int get() = if (pageCount > 0) pageCount else positions
+
+    val finishes: List<Long> get() = rounds.mapNotNull { it.finishedAt } + listOfNotNull(finishedAt?.takeIf { status == ReadStatus.Finished })
 
     val statsKey: String get() = fingerprint ?: id
 
@@ -105,6 +135,10 @@ data class Book(
         }
         put("tags", JSONArray(tags))
         if (coverRemoved) put("noCover", true)
+        put("startedAt", startedAt)
+        put("roundSince", roundSince)
+        put("pageCount", pageCount)
+        put("rounds", JSONArray().apply { rounds.forEach { put(it.toJson()) } })
     }
 
     fun withMeta(j: JSONObject): Book = copy(
@@ -137,6 +171,10 @@ data class Book(
             }
         } ?: series,
         tags = j.optJSONArray("tags")?.let { a -> (0 until a.length()).map { a.optString(it).trim() }.filter { it.isNotEmpty() }.distinct() } ?: tags,
+        startedAt = if (!j.has("startedAt")) startedAt else if (j.isNull("startedAt")) null else j.optLong("startedAt").takeIf { it > 0 },
+        roundSince = if (!j.has("roundSince")) roundSince else if (j.isNull("roundSince")) null else j.optString("roundSince").takeIf { it.isNotBlank() },
+        pageCount = j.optInt("pageCount", pageCount).coerceAtLeast(0),
+        rounds = j.optJSONArray("rounds")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(ReadRound::fromJson) } } ?: rounds,
     )
 
     fun toJson(): JSONObject = metaJson().apply {

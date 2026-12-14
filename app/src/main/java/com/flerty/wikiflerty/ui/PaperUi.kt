@@ -84,6 +84,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flerty.wikiflerty.App
 import com.flerty.wikiflerty.data.Book
 import com.flerty.wikiflerty.data.PaperSession
+import com.flerty.wikiflerty.data.inRound
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -358,8 +359,8 @@ fun PaperMain(book: Book, onEdit: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
     val all by app.paper.sessions.collectAsStateWithLifecycle()
     val watch by app.paper.stopwatch.collectAsStateWithLifecycle()
-    val sessions = remember(all, book.statsKey) { all.filter { it.book == book.statsKey }.sortedByDescending { it.startAt } }
-    val pace = remember(all, book.positions) { app.paper.pace(book) }
+    val sessions = remember(all, book.statsKey, book.roundSince) { all.filter { it.book == book.statsKey && it.inRound(book) }.sortedByDescending { it.startAt } }
+    val pace = remember(all, book.positions, book.roundSince) { app.paper.pace(book) }
     var form by remember { mutableStateOf<SessionForm?>(null) }
     var celebrate by remember { mutableStateOf(false) }
     val current = sessions.maxOfOrNull { it.toPage } ?: 0
@@ -559,7 +560,7 @@ private fun BookProgressBlock(current: Int, total: Int, fraction: Float, grew: I
 }
 
 @Composable
-private fun SessionPill(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, modifier: Modifier = Modifier) {
+internal fun SessionPill(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, modifier: Modifier = Modifier) {
     val tint = AppColors.Accent
     val shape = appCorner(10)
     Row(
@@ -635,7 +636,7 @@ private fun SessionRow(s: PaperSession, total: Int, onClick: () -> Unit) {
 }
 
 
-private fun dayTitle(d: LocalDate): String {
+internal fun dayTitle(d: LocalDate): String {
     val today = LocalDate.now()
     return when (d) {
         today -> tr("Сегодня")
@@ -778,7 +779,7 @@ private fun SessionSheet(book: Book, form: SessionForm, onSaved: (Boolean) -> Un
     }
 }
 
-private fun dayLabel(d: LocalDate): String {
+internal fun dayLabel(d: LocalDate): String {
     val today = LocalDate.now()
     return when (d) {
         today -> tr("Сегодня")
@@ -788,7 +789,7 @@ private fun dayLabel(d: LocalDate): String {
 }
 
 @Composable
-private fun QuickChip(label: String, onClick: () -> Unit) {
+internal fun QuickChip(label: String, onClick: () -> Unit) {
     val shape = CircleShape
     Box(
         Modifier.height(32.dp).liveClick(shape, sound = FeedbackSound.Tap, onClick = onClick).border(1.dp, AppColors.Line, shape).padding(horizontal = 12.dp),
@@ -797,7 +798,7 @@ private fun QuickChip(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Stepper(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, value: Int, range: IntRange, step: Int = 1, onChange: (Int) -> Unit) {
+internal fun Stepper(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, value: Int, range: IntRange, step: Int = 1, onChange: (Int) -> Unit) {
     var text by remember(value) { mutableStateOf(value.toString()) }
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingIcon(icon)

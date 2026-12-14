@@ -216,7 +216,7 @@ fun RatingSheet(bookId: String, celebrate: Boolean, onOpenNext: ((Book) -> Unit)
     val books by app.library.books.collectAsStateWithLifecycle()
     val book = books.firstOrNull { it.id == bookId } ?: return
     val days by app.stats.days.collectAsStateWithLifecycle()
-    val stats = remember(days, book.statsKey) { StatsCalc.book(days, book.statsKey) }
+    val stats = remember(days, book.statsKey, book.roundSince) { StatsCalc.book(days, book.statsKey, book.roundSince) }
     val scope = rememberCoroutineScope()
     var rating by remember { mutableFloatStateOf(book.rating ?: 0f) }
     var review by remember { mutableStateOf(book.review) }

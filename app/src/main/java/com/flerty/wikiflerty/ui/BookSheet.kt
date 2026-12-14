@@ -587,6 +587,7 @@ fun BookSheet(
         )
 
         var statusOpen by remember(book.id) { mutableStateOf(false) }
+        var rereadAsk by remember { mutableStateOf(false) }
         Column(Modifier.sheetReveal()) {
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 InfoTile(AppIcons.Pages, if (book.progress > 0 || inPages) progressLabel(book, inPages) else tr("Не начата"), Modifier.weight(1f))
@@ -597,12 +598,13 @@ fun BookSheet(
                 enter = androidx.compose.animation.expandVertically(Motion.tween(260), expandFrom = Alignment.Top) + androidx.compose.animation.fadeIn(Motion.fade(220)),
                 exit = androidx.compose.animation.shrinkVertically(Motion.tween(220), shrinkTowards = Alignment.Top) + androidx.compose.animation.fadeOut(Motion.fade(160)),
             ) {
-                StatusOptions(book.status, Modifier.padding(top = 8.dp)) { status ->
+                StatusOptions(book.status, Modifier.padding(top = 8.dp), round = book.rounds.size + 2, onReread = { statusOpen = false; rereadAsk = true }) { status ->
                     statusOpen = false
                     if (status != book.status) scope.launch { app.library.setStatus(book.id, status) }
                 }
             }
         }
+        if (rereadAsk) RereadConfirm(app, book) { rereadAsk = false }
 
         androidx.activity.compose.BackHandler(enabled = showStats) { showStats = false }
         androidx.compose.animation.AnimatedContent(
@@ -698,7 +700,7 @@ private fun StatusTile(status: ReadStatus, open: Boolean, modifier: Modifier, on
 }
 
 @Composable
-private fun StatusOptions(current: ReadStatus, modifier: Modifier, onPick: (ReadStatus) -> Unit) {
+private fun StatusOptions(current: ReadStatus, modifier: Modifier, round: Int = 0, onReread: (() -> Unit)? = null, onPick: (ReadStatus) -> Unit) {
     val shape = appCorner(16)
     Column(
         modifier
@@ -725,6 +727,7 @@ private fun StatusOptions(current: ReadStatus, modifier: Modifier, onPick: (Read
                 Pop(selected) { Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(17.dp)) }
             }
         }
+        if (onReread != null && current == ReadStatus.Finished) RereadRow(round, onReread)
     }
 }
 
@@ -863,7 +866,7 @@ private object RateSpot {
 @Composable
 private fun BookStatsRow(app: App, book: Book, onStats: () -> Unit) {
     val days by app.stats.days.collectAsStateWithLifecycle()
-    val stats = remember(days, book.statsKey) { StatsCalc.book(days, book.statsKey) }
+    val stats = remember(days, book.statsKey, book.roundSince) { StatsCalc.book(days, book.statsKey, book.roundSince) }
     val speed = stats.pagesPerHour
     val percent = (book.progress * 100).toInt().coerceIn(0, 100)
     val left = when {
@@ -952,7 +955,7 @@ private fun BookStatsContent(app: App, book: Book, onBack: () -> Unit) {
     val days by app.stats.days.collectAsStateWithLifecycle()
     val notes by app.notes.notes.collectAsStateWithLifecycle()
     val words by app.dictionary.entries.collectAsStateWithLifecycle()
-    val stats = remember(days, book.statsKey) { StatsCalc.book(days, book.statsKey) }
+    val stats = remember(days, book.statsKey, book.roundSince) { StatsCalc.book(days, book.statsKey, book.roundSince) }
 
     PageBar(tr("Статистика книги"), onBack, icon = AppIcons.Chart)
 
@@ -994,13 +997,7 @@ private fun BookStatsContent(app: App, book: Book, onBack: () -> Unit) {
     }
     MinutesCard(perDay, LocalDate.now())
 
-    fun day(time: Long) = StatsCalc.date(Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).toLocalDate())
-    val dates = listOfNotNull(
-        tr("Добавлена: {0}", day(book.addedAt)),
-        stats.firstDay?.let { tr("Начата: {0}", StatsCalc.date(it)) },
-        book.finishedAt?.takeIf { book.status == ReadStatus.Finished }?.let { tr("Прочитана: {0}", day(it)) },
-    )
-    Text(dates.joinToString("\n"), color = AppColors.Faint, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(horizontal = 4.dp))
+    BookLogSection(app, book, stats.firstDay)
 }
 
 @Composable
@@ -1041,6 +1038,7 @@ fun LibraryViewSheet(
                                 LibrarySort.Author -> AppIcons.Pencil
                                 LibrarySort.Series -> AppIcons.Series
                                 LibrarySort.Progress -> AppIcons.Chart
+                                LibrarySort.Size -> AppIcons.Pages
                             }
                             val short = when (sort) {
                                 LibrarySort.Manual -> tr("Без")
@@ -1066,7 +1064,7 @@ fun LibraryViewSheet(
                     val names = sort == LibrarySort.Title || sort == LibrarySort.Author || sort == LibrarySort.Series
                     val kind = when {
                         names -> 0
-                        sort == LibrarySort.Progress -> 1
+                        sort == LibrarySort.Progress || sort == LibrarySort.Size -> 1
                         else -> 2
                     }
                     androidx.compose.animation.AnimatedContent(

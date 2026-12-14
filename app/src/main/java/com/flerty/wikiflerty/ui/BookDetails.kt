@@ -157,7 +157,7 @@ private val FactIcons: Map<String, ImageVector>
         BookFacts.Isbn to AppIcons.Barcode,
     )
 
-private class FactItem(val icon: ImageVector, val label: String, val value: String, val wide: Boolean)
+private class FactItem(val icon: ImageVector, val label: String, val value: String, val wide: Boolean, val onClick: (() -> Unit)? = null)
 
 @Composable
 private fun HeaderAction(icon: ImageVector, description: String, onClick: () -> Unit) {
@@ -177,6 +177,7 @@ private fun FactTile(item: FactItem, modifier: Modifier) {
     val shape = appCorner(12)
     Column(
         modifier
+            .then(if (item.onClick != null) Modifier.liveClick(shape, sound = FeedbackSound.Edit, pressedScale = 0.96f, onClick = item.onClick) else Modifier)
             .clip(shape)
             .background(AppColors.Line.copy(alpha = 0.22f))
             .border(1.dp, AppColors.PanelBorder, shape)
@@ -185,7 +186,8 @@ private fun FactTile(item: FactItem, modifier: Modifier) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Icon(item.icon, null, tint = AppColors.Accent, modifier = Modifier.size(12.dp))
-            Text(item.label, color = AppColors.Faint, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(item.label, color = AppColors.Faint, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (item.onClick != null) Icon(AppIcons.Pencil, null, tint = AppColors.Faint, modifier = Modifier.size(10.dp))
         }
         Text(item.value, color = AppColors.Text, fontSize = 13.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = if (item.wide) 3 else 1, overflow = TextOverflow.Ellipsis)
     }
@@ -320,6 +322,18 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
     var tagging by remember { mutableStateOf(false) }
     var series by remember { mutableStateOf<BookSeries?>(null) }
     var reveal by remember(book.id) { mutableStateOf(false) }
+    var pagesEdit by remember { mutableStateOf(false) }
+    if (pagesEdit) {
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        NumberInputSheet(
+            tr("Страниц в книге"),
+            tr("стр."),
+            book.pageCount.takeIf { it > 0 } ?: book.positions.coerceAtLeast(1),
+            1..20000,
+            onDismiss = { pagesEdit = false },
+            onClear = if (book.pageCount > 0) ({ scope.launch { app.library.setPageCount(book.id, 0) } }) else null,
+        ) { v -> scope.launch { app.library.setPageCount(book.id, v) } }
+    }
     val icons = FactIcons
     val facts = BookFacts.Shown.mapNotNull { k ->
         book.fact(k).takeIf { it.isNotBlank() }?.let { v ->
@@ -330,8 +344,12 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
             app.getSharedPreferences("reader_screens", android.content.Context.MODE_PRIVATE).getString(book.id, null)
                 ?.let { org.json.JSONObject(it).optInt("total", 0) } ?: 0
         }.getOrDefault(0)
-        if (screens > 0 && !book.pdf) FactItem(AppIcons.Pages, tr("Объём"), tr("{0} стр.", screens), wide = false)
-        else FactItem(AppIcons.Pages, tr("Объём"), tr("≈ {0} стр.", std), wide = false)
+        val edit = { pagesEdit = true }
+        when {
+            book.pageCount > 0 -> FactItem(AppIcons.Pages, tr("Объём"), tr("{0} стр.", book.pageCount), wide = false, onClick = edit)
+            screens > 0 && !book.pdf -> FactItem(AppIcons.Pages, tr("Объём"), tr("{0} стр.", screens), wide = false, onClick = edit)
+            else -> FactItem(AppIcons.Pages, tr("Объём"), tr("≈ {0} стр.", std), wide = false, onClick = edit)
+        }
     })
     val finished = book.status == ReadStatus.Finished
     val library by app.library.books.collectAsStateWithLifecycle()

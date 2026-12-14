@@ -86,7 +86,7 @@ data class AchievementProgress(val metrics: Map<String, Long> = emptyMap()) {
             m["dayHours"] = (perDay.values.maxOfOrNull { it.ms } ?: 0L) / HOUR
             m["dayPages"] = (perDay.values.maxOfOrNull { it.pages } ?: 0).toLong()
             val zone = java.time.ZoneId.systemDefault()
-            m["monthBooks"] = (finished.mapNotNull { b -> b.finishedAt?.let { java.time.YearMonth.from(java.time.Instant.ofEpochMilli(it).atZone(zone)) } }
+            m["monthBooks"] = (books.flatMap { b -> b.finishes }.map { java.time.YearMonth.from(java.time.Instant.ofEpochMilli(it).atZone(zone)) }
                 .groupingBy { it }.eachCount().values.maxOrNull() ?: 0).toLong()
             m["brick"] = finished.count { it.positions >= 800 }.toLong()
             m["shelfSize"] = books.size.toLong()

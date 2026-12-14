@@ -124,8 +124,8 @@ private fun baseFilters(): List<LibraryFilter> = listOf(
 fun progressLabel(book: Book, inPages: Boolean): String =
     if (book.paper && book.positions > 0) {
         "${Math.round(book.progress * book.positions).toInt().coerceIn(0, book.positions)}/${book.positions}"
-    } else if (inPages && book.positions > 0) {
-        "${(book.progress * book.positions).toInt().coerceIn(1, book.positions)}/${book.positions}"
+    } else if (inPages && book.pagesShown > 0) {
+        "${(book.progress * book.pagesShown).toInt().coerceIn(1, book.pagesShown)}/${book.pagesShown}"
     } else {
         "${(book.progress * 100).toInt()}%"
     }
@@ -213,9 +213,10 @@ private fun sorted(books: List<Book>, prefs: LibraryPrefs): List<Book> {
             .thenBy { it.series.firstOrNull()?.number ?: Double.MAX_VALUE }
             .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
         LibrarySort.Progress -> compareBy<Book> { if (it.status == ReadStatus.Finished) 1.0 else it.progress }
+        LibrarySort.Size -> compareBy<Book> { it.pagesShown }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
     }
     val ordered = books.sortedWith(if (prefs.descending) comparator.reversed() else comparator)
-    if (prefs.view == LibraryView.Shelves || prefs.sort == LibrarySort.Progress) return ordered
+    if (prefs.view == LibraryView.Shelves || prefs.sort == LibrarySort.Progress || prefs.sort == LibrarySort.Size) return ordered
     return ordered.sortedBy(::gridRank)
 }
 
@@ -1862,7 +1863,7 @@ fun StatusPill(status: ReadStatus, small: Boolean, modifier: Modifier = Modifier
 private fun progressBadge(book: Book, inPages: Boolean): Pair<String, Color> {
     val finished = book.status == ReadStatus.Finished
     val label = when {
-        finished && book.positions > 0 && inPages -> "${book.positions}/${book.positions}"
+        finished && book.pagesShown > 0 && inPages -> "${book.pagesShown}/${book.pagesShown}"
         finished -> "100%"
         else -> progressLabel(book, inPages)
     }
@@ -1874,7 +1875,7 @@ fun ThickProgress(book: Book, inPages: Boolean, small: Boolean, modifier: Modifi
     val finished = book.status == ReadStatus.Finished
     val fraction = if (finished) 1f else book.progress.toFloat().coerceIn(0f, 1f)
     val label = when {
-        finished && book.positions > 0 && inPages -> "${book.positions}/${book.positions}"
+        finished && book.pagesShown > 0 && inPages -> "${book.pagesShown}/${book.pagesShown}"
         finished -> "100%"
         else -> progressLabel(book, inPages)
     }

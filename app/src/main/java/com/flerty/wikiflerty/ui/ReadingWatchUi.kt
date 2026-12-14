@@ -268,7 +268,7 @@ fun StopwatchActive(key: Any, elapsed: (Long) -> Long, running: Boolean, onToggl
 @Composable
 private fun WatchResult(app: App, book: Book, result: ReadingSessionResult, onDone: () -> Unit) {
     val days by app.stats.days.collectAsStateWithLifecycle()
-    val stats = remember(days, book.statsKey) { StatsCalc.book(days, book.statsKey) }
+    val stats = remember(days, book.statsKey, book.roundSince) { StatsCalc.book(days, book.statsKey, book.roundSince) }
     val delta = (book.progress - result.startProgress).coerceAtLeast(0.0)
     val total = book.positions
     val pages = if (total > 0) Math.round(delta * total).toInt() else 0

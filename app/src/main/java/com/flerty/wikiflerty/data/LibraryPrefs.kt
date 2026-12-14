@@ -16,7 +16,8 @@ enum class LibrarySort(val id: String, val title: String) {
     Title("title", tr("Название")),
     Author("author", tr("Автор")),
     Series("series", tr("Серия")),
-    Progress("progress", tr("Прогресс"));
+    Progress("progress", tr("Прогресс")),
+    Size("size", tr("Объём"));
 
     companion object {
         fun of(id: String?) = entries.firstOrNull { it.id == id } ?: Manual
@@ -52,6 +53,7 @@ data class LibraryPrefs(
     val plankOrder: List<String> = emptyList(),
     val bookOrder: List<String> = emptyList(),
     val restShelves: List<Int> = emptyList(),
+    val timerOnly: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("filter", filter)
@@ -75,6 +77,7 @@ data class LibraryPrefs(
         put("plankOrder", JSONArray(plankOrder))
         put("bookOrder", JSONArray(bookOrder))
         put("restShelves", JSONArray(restShelves))
+        put("timerOnly", timerOnly)
     }
 
     companion object {
@@ -93,6 +96,7 @@ data class LibraryPrefs(
             shelfBehavior = j.optBoolean("shelfBehavior", true),
             autoInfo = j.optBoolean("autoInfo", true),
             aura = j.optBoolean("aura", true),
+            timerOnly = j.optBoolean("timerOnly", false),
             tagShelves = j.optJSONArray("tagShelves")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }.orEmpty(),
             plankOrder = j.optJSONArray("plankOrder")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }.orEmpty(),
             bookOrder = j.optJSONArray("bookOrder")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }.orEmpty(),

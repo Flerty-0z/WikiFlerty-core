@@ -311,6 +311,7 @@ class AudioPlayer(private val app: App) {
         if (ticker?.isActive == true) return
         ticker = scope.launch {
             var lastChapter = -1
+            var heard = 0L
             while (isActive) {
                 delay(500)
                 val s = _state.value
@@ -318,6 +319,13 @@ class AudioPlayer(private val app: App) {
                 val pos = positionNow()
                 _state.value = s.copy(positionMs = pos)
                 val b = book
+                if (player?.isPlaying == true) heard += 500
+                if (heard >= 30_000L && b != null) {
+                    val key = b.bookId?.let { id -> app.library.books.value.firstOrNull { it.id == id }?.statsKey } ?: "audio:" + b.id
+                    app.stats.add(key, heard, 0)
+                    app.stats.save()
+                    heard = 0L
+                }
                 if (b != null) {
                     val ch = b.chapterAt(s.track, pos)
                     if (s.sleepChapter && lastChapter >= 0 && ch != lastChapter) {

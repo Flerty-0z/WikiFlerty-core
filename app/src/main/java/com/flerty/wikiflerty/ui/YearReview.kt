@@ -138,7 +138,7 @@ class YearData(
             }
             val start = LocalDate.of(year, 1, 1).atStartOfDay(zone).toInstant().toEpochMilli()
             val end = LocalDate.of(year + 1, 1, 1).atStartOfDay(zone).toInstant().toEpochMilli()
-            val finished = books.filter { it.status == ReadStatus.Finished && (it.finishedAt ?: 0L) in start until end }.sortedBy { it.finishedAt }
+            val finished = books.filter { b -> b.finishes.any { it in start until end } }.sortedBy { b -> b.finishes.filter { it in start until end }.minOrNull() ?: 0L }
             val perBook = HashMap<String, Long>()
             days.forEach { (day, entries) ->
                 val d = runCatching { LocalDate.parse(day) }.getOrNull() ?: return@forEach

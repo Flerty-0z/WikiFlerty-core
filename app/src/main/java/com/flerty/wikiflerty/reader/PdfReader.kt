@@ -726,7 +726,8 @@ class PdfReaderActivity : ComponentActivity() {
             val gap = now - lastActivity
             val counted = if (gap <= 5 * 60_000L) gap else 60_000L
             val key = app.library.books.value.firstOrNull { it.id == bookId }?.statsKey ?: bookId
-            app.stats.add(key, counted, pagesSinceTrack)
+            val timed = !app.libraryPrefs.prefs.value.timerOnly || app.readingTimer.watch.value?.let { it.bookId == bookId && it.running } == true
+            if (timed) app.stats.add(key, counted, pagesSinceTrack)
             pagesSinceTrack = 0
         }
         lastActivity = now

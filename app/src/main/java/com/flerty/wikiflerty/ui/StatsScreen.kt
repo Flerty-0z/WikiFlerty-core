@@ -90,11 +90,12 @@ object StatsCalc {
             runCatching { LocalDate.parse(day) }.getOrNull()?.let { it to books.values.fold(DayEntry()) { a, b -> a + b } }
         }.toMap()
 
-    fun book(days: Map<String, Map<String, DayEntry>>, key: String): BookStats {
+    fun book(days: Map<String, Map<String, DayEntry>>, key: String, since: String? = null): BookStats {
         var ms = 0L
         var pages = 0
         val dates = mutableListOf<LocalDate>()
         days.forEach { (day, books) ->
+            if (since != null && day < since) return@forEach
             val e = books[key] ?: return@forEach
             ms += e.ms
             pages += e.pages
@@ -343,7 +344,7 @@ fun statsWindows(view: StatsView?, onAchievements: () -> Unit): List<Pair<String
         }
     }
     val yearStart = today.withDayOfYear(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-    val finishedThisYear = remember(books, yearStart) { books.count { it.status == ReadStatus.Finished && (it.finishedAt ?: 0) >= yearStart } }
+    val finishedThisYear = remember(books, yearStart) { books.sumOf { b -> b.finishes.count { it >= yearStart } } }
     val frozen = remember(freezes) { com.flerty.wikiflerty.data.StreakFreezeStore.days(freezes) }
     val best = remember(perDay, frozen) { StatsCalc.streaks(perDay, today, frozen = frozen).second }
     val total = remember(perDay) { perDay.values.fold(DayEntry()) { a, b -> a + b } }
