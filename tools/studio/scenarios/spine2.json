@@ -1,0 +1,82 @@
+{
+ "title": "Корешки 2",
+ "note": "Проверка",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1200
+  },
+  {
+   "do": "spine",
+   "text": "",
+   "ms": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Капитанская дочка",
+   "after": 2500
+  },
+  {
+   "do": "swipe",
+   "x": 0.62,
+   "y": 0.66,
+   "x2": 0.42,
+   "y2": 0.66,
+   "ms": 900,
+   "after": 2500
+  },
+  {
+   "do": "swipe",
+   "x": 0.62,
+   "y": 0.66,
+   "x2": 0.4,
+   "y2": 0.66,
+   "ms": 900,
+   "after": 2500
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.918,
+   "after": 2200
+  },
+  {
+   "do": "tap",
+   "text": "Бумажная",
+   "after": 2500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Корешок",
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "back",
+   "after": 1000
+  },
+  {
+   "do": "back",
+   "after": 1000
+  }
+ ]
+}
