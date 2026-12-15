@@ -836,7 +836,6 @@ fun OwnWordSheet(initial: String = "", onDismiss: () -> Unit) {
                 },
             )
         }
-        HintNote(tr("Слово попадёт в словарь и в карточки для повторения, как найденные в книге"), AppIcons.Bulb)
         val ready = word.isNotBlank() && meaning.isNotBlank()
         AppButton(tr("Добавить"), primary = ready, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Success) {
             if (!ready) return@AppButton

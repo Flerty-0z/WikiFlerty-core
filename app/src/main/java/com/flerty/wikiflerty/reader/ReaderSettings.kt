@@ -199,7 +199,7 @@ data class ReaderSettings(
     val pageTheme: PageTheme get() = if (isNightNow) PageTheme.of(nightTheme) else PageTheme.of(theme)
     val animation: PageAnimation get() = PageAnimation.of(pageAnimation)
 
-    fun toEpubPreferences(fonts: List<FontEntry>): EpubPreferences {
+    fun toEpubPreferences(fonts: List<FontEntry>, clearBg: Boolean = false): EpubPreferences {
         val entry = FontCatalog.find(fonts, font)
         val page = pageTheme
         return EpubPreferences(
@@ -212,7 +212,7 @@ data class ReaderSettings(
             hyphens = hyphens,
             publisherStyles = false,
             theme = page.readiumBase,
-            backgroundColor = Color(page.background.toInt()),
+            backgroundColor = Color(if (clearBg) 0 else page.background.toInt()),
             textColor = Color(page.text.toInt()),
             scroll = scroll,
             columnCount = when (columns) {

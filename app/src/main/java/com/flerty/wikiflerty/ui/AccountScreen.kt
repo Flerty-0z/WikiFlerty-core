@@ -399,38 +399,56 @@ private fun SignedIn(account: Account, state: Account.State) {
         Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (state.books.isNotEmpty()) {
                 var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
-                if (state.books.size > 3) InputField(query, { query = it.take(60) }, tr("Поиск в облаке"), icon = AppIcons.Search)
+                val searchable = state.books.size > 3
+                val selectable = state.books.size > 1
                 val shown = remember(state.books, query) {
                     val q = query.trim().lowercase()
                     if (q.isEmpty()) state.books else state.books.filter { it.name.lowercase().contains(q) }
                 }
-                if (shown.isEmpty()) Text(tr("Ничего не нашлось"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
-                if (state.books.size > 1) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        androidx.compose.animation.AnimatedContent(
-                            picking,
-                            transitionSpec = { androidx.compose.animation.fadeIn(Motion.tween(220)) togetherWith androidx.compose.animation.fadeOut(Motion.tween(140)) },
-                            modifier = Modifier.weight(1f),
-                            label = "cloud-pick",
-                        ) { on ->
-                            Text(
-                                if (on) tr("Выбрано: {0}", picked.size) else "",
-                                color = if (on) AppColors.Text else AppColors.Faint,
-                                fontSize = 13.sp,
-                                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                Column {
+                    if (searchable) InputField(query, { query = it.take(60) }, tr("Поиск в облаке"), icon = AppIcons.Search, trailing = if (selectable) {
+                        {
+                            Box(
+                                Modifier.size(32.dp).liveClick(CircleShape, sound = if (picking) FeedbackSound.Close else FeedbackSound.Toggle) {
+                                    picking = !picking
+                                    if (!picking) picked = emptySet()
+                                },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                androidx.compose.animation.Crossfade(picking, animationSpec = Motion.fade(180), label = "cloud-select") { on ->
+                                    Icon(if (on) AppIcons.Close else AppIcons.Select, tr("Выбрать"), tint = AppColors.Accent, modifier = Modifier.size(19.dp))
+                                }
+                            }
                         }
-                        if (picking) {
-                            val all = shown.isNotEmpty() && shown.all { it.fp in picked }
-                            CloudChip(if (all) tr("Снять все") else tr("Все"), AppIcons.Check) { picked = if (all) picked - shown.map { it.fp }.toSet() else picked + shown.map { it.fp } }
-                            CloudChip(tr("Отмена"), AppIcons.Close) { picking = false; picked = emptySet() }
-                        } else {
-                            CloudChip(tr("Выбрать"), AppIcons.Select) { picking = true }
+                    } else null)
+                    com.flerty.wikiflerty.ui.Gate(selectable && (picking || !searchable)) {
+                        Row(Modifier.fillMaxWidth().padding(top = if (searchable) 8.dp else 0.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            androidx.compose.animation.AnimatedContent(
+                                picking,
+                                transitionSpec = { androidx.compose.animation.fadeIn(Motion.tween(220)) togetherWith androidx.compose.animation.fadeOut(Motion.tween(140)) },
+                                modifier = Modifier.weight(1f),
+                                label = "cloud-pick",
+                            ) { on ->
+                                Text(
+                                    if (on) tr("Выбрано: {0}", picked.size) else "",
+                                    color = AppColors.Text,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (picking) {
+                                val all = shown.isNotEmpty() && shown.all { it.fp in picked }
+                                CloudChip(if (all) tr("Снять все") else tr("Все"), AppIcons.Check) { picked = if (all) picked - shown.map { it.fp }.toSet() else picked + shown.map { it.fp } }
+                                if (!searchable) CloudChip(tr("Отмена"), AppIcons.Close) { picking = false; picked = emptySet() }
+                            } else {
+                                CloudChip(tr("Выбрать"), AppIcons.Select) { picking = true }
+                            }
                         }
                     }
                 }
+                if (shown.isEmpty()) Text(tr("Ничего не нашлось"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
                 Ribbon(shown, key = { it.fp }, preview = 5, maxHeight = 340.dp, spacing = 8.dp) { _, b ->
                     CloudBookRow(b, b.fp in localFps, localIds[b.fp], b.fp in busyBooks, onDownload = { book ->
                         scope.launch {

@@ -541,6 +541,7 @@ internal fun InputField(
     monospace: Boolean = false,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     multiline: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     var show by remember { mutableStateOf(false) }
     Row(
@@ -585,6 +586,10 @@ internal fun InputField(
                     }
                 }
             }
+        }
+        if (trailing != null) {
+            Box(Modifier.padding(horizontal = 8.dp).width(1.dp).height(24.dp).background(AppColors.Line))
+            trailing()
         }
         if (secret) {
             Box(

@@ -34,6 +34,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -325,9 +327,10 @@ private fun DayCard(day: LocalDate, d: LogDay?, notes: List<com.flerty.wikiflert
             }
         }
         if (notes.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                notes.take(3).forEach { n -> DayNote(n) }
-                if (notes.size > 3) Text(tr("Ещё {0}", notes.size - 3), color = AppColors.Faint, fontSize = 12.sp, maxLines = 1)
+            var all by remember(day) { mutableStateOf(false) }
+            Column(Modifier.animateContentSize(Motion.tween(320)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                (if (all) notes else notes.take(3)).forEach { n -> key(n.id) { DayNote(n) } }
+                if (notes.size > 3) FoldToggle(all) { all = !all }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -343,11 +346,17 @@ private fun DayCard(day: LocalDate, d: LogDay?, notes: List<com.flerty.wikiflert
 
 @Composable
 private fun DayNote(n: com.flerty.wikiflerty.data.Note) {
-    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.width(3.dp).fillMaxHeight().clip(appCorner(2)).background(Color(n.color.toInt()).copy(alpha = 0.85f)))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            if (n.text.isNotBlank()) Text("«" + n.text.trim().replace(Regex("\\s+"), " ") + "»", color = AppColors.Text, fontSize = 13.5.sp, lineHeight = 19.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            if (n.note.isNotBlank()) Text(n.note.trim(), color = AppColors.Muted, fontSize = 12.5.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    val bar = Color(n.color.toInt()).copy(alpha = 0.85f)
+    Row(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.weight(1f).drawBehind {
+                val w = 3.dp.toPx()
+                drawRoundRect(bar, size = androidx.compose.ui.geometry.Size(w, size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w / 2, w / 2))
+            }.padding(start = 13.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            if (n.text.isNotBlank()) FoldText("«" + n.text.trim().replace(Regex("\\s+"), " ") + "»", AppColors.Text, 13.5.sp, 19.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
+            if (n.note.isNotBlank()) FoldText(n.note.trim(), AppColors.Muted, 12.5.sp, 17.sp)
         }
     }
 }

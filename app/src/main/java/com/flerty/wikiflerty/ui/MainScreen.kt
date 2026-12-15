@@ -299,13 +299,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                     }
                     }
                 },
-                bottomBar = {
-                    if (bottomNav && section != Section.Community) {
-                        Box(Modifier.onSizeChanged { navPx = it.height }) {
-                            BottomNav(section, false, onSelect = { section = it }, onAdd = { addMenu = true })
-                        }
-                    }
-                },
+                bottomBar = {},
                 floatingActionButton = {
                     if (section == Section.Library && !bottomNav && !ShelfEditor.active) {
                         AddBookFab(
@@ -316,7 +310,11 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                     }
                 },
                 snackbarHost = { SnackbarHost(snackbar) },
-            ) { padding ->
+            ) { scaffoldPadding ->
+                val padding = androidx.compose.foundation.layout.PaddingValues(
+                    top = scaffoldPadding.calculateTopPadding(),
+                    bottom = if (bottomNav) navInset else scaffoldPadding.calculateBottomPadding(),
+                )
                 androidx.compose.animation.AnimatedContent(
                     targetState = section,
                     transitionSpec = {
@@ -334,7 +332,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                         modifier = Modifier.fillMaxSize().padding(padding),
                     )
                 } else {
-                    Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.fillMaxSize().padding(if (current == Section.Community) androidx.compose.foundation.layout.PaddingValues(top = padding.calculateTopPadding(), bottom = scaffoldPadding.calculateBottomPadding()) else padding), contentAlignment = Alignment.TopCenter) {
                         val modifier = Modifier.widthIn(max = 720.dp).fillMaxSize()
                         when (current) {
                             Section.Notes -> NotesScreen(libraryViewModel, modifier)
@@ -350,8 +348,8 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                 }
                 }
             }
-            if (bottomNav && section == Section.Community) {
-                val hidden = CommunityNav.room != null
+            if (bottomNav) {
+                val hidden = section == Section.Community && CommunityNav.room != null
                 val shift by androidx.compose.animation.core.animateFloatAsState(
                     if (hidden) 1f else 0f,
                     Motion.tween(360, easing = androidx.compose.animation.core.FastOutSlowInEasing),

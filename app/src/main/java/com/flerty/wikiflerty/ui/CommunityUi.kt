@@ -2469,6 +2469,7 @@ private fun IdeasPage(state: Community.State, askRules: () -> Unit) {
     LaunchedEffect(CommunityNav.ideaAdd) {
         if (CommunityNav.ideaAdd) {
             CommunityNav.ideaAdd = false
+            kotlinx.coroutines.delay(380)
             if (me != null) adding = true
         }
     }

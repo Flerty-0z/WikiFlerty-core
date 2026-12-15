@@ -1663,6 +1663,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private val bookKit: Boolean get() = com.flerty.wikiflerty.ui.AppStyle.tune.bookStyle
 
+    private fun pageDecorOn(): Boolean = settings.pageTheme != PageTheme.Ink && (photoOn() || com.flerty.wikiflerty.ui.PageBackgrounds.active() != null)
+
     private fun photoOn(): Boolean = settings.photoBg != 0L && settings.pageTheme != PageTheme.Ink && java.io.File(filesDir, "page_photo.jpg").exists()
 
     private fun pageBgCall(): String {
@@ -1777,8 +1779,15 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         clearPageBacks(null)
         if (::bookArea.isInitialized) bookArea.postDelayed({ clearPageBacks(null) }, 450)
         if (!::navigator.isInitialized) return
+        val decor = pageDecorOn()
+        if (decor != lastDecor) {
+            lastDecor = decor
+            runCatching { navigator.submitPreferences(local(settings).toEpubPreferences(fonts, decor)) }
+        }
         lifecycleScope.launch { runCatching { navigator.evaluateJavascript(pageBgCall()) } }
     }
+
+    private var lastDecor: Boolean? = null
 
     private fun applyKitTexture() {
         val s = settings
@@ -2369,7 +2378,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 fonts = FontCatalog.available(this@ReaderActivity)
                 refreshBoot()
                 injectUserFonts()
-                if (::navigator.isInitialized) navigator.submitPreferences(settings.toEpubPreferences(fonts))
+                if (::navigator.isInitialized) navigator.submitPreferences(settings.toEpubPreferences(fonts, pageDecorOn()))
             }
         }
         publication = session.publication
@@ -2398,7 +2407,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         supportFragmentManager.fragmentFactory = EpubNavigatorFactory(session.publication)
             .createFragmentFactory(
                 initialLocator = session.initialLocator,
-                initialPreferences = initial.toEpubPreferences(fonts),
+                initialPreferences = initial.toEpubPreferences(fonts, pageDecorOn()),
                 listener = this,
                 paginationListener = object : EpubNavigatorFragment.PaginationListener {
                     override fun onPageLoaded() {
@@ -2809,7 +2818,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         val heavy = lastScrollLook != null && lastScrollLook != s.scroll
                         lastLook = look
                         if (veil) veilOut()
-                        navigator.submitPreferences(s.toEpubPreferences(fonts))
+                        navigator.submitPreferences(s.toEpubPreferences(fonts, pageDecorOn()))
                         applyWindowSettings(s)
                         applyListeningSettings(s)
                         val layoutKey = "${s.margins}|${s.fontSize}|${s.lineHeight}|${s.font}"
@@ -2876,7 +2885,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         val now = settings.isNightNow
                         if (now != night) {
                             night = now
-                            navigator.submitPreferences(settings.toEpubPreferences(fonts))
+                            navigator.submitPreferences(settings.toEpubPreferences(fonts, pageDecorOn()))
                             applyWindowSettings(settings)
                         }
                     }
