@@ -223,6 +223,12 @@ class StudioDriver : AccessibilityService() {
                 delay(step.ms.takeIf { it > 0 } ?: 800)
                 true
             }
+            "anim" -> {
+                val app = applicationContext as com.flerty.wikiflerty.App
+                withContext(Dispatchers.Main) { app.readerSettings.update { it.copy(pageAnimation = step.text.orEmpty()) } }
+                delay(step.ms.takeIf { it > 0 } ?: 600)
+                true
+            }
             "pagebg" -> {
                 val app = applicationContext as com.flerty.wikiflerty.App
                 withContext(Dispatchers.Main) {
