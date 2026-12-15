@@ -1,0 +1,16 @@
+{
+ "title": "Разделы",
+ "note": "Проверка",
+ "lenient": true,
+ "steps": [
+  {"do": "launch", "fresh": true, "ms": 2500},
+  {"do": "tap", "text": "Позже", "timeout": 1500, "optional": true},
+  {"do": "wait", "text": "Моя полка", "timeout": 10000, "after": 1200},
+  {"do": "tap", "text": "Заметки", "after": 1200},
+  {"do": "tap", "text": "Итоги", "after": 1200},
+  {"do": "tap", "text": "Полка", "after": 1000},
+  {"do": "tap", "text": "Настройки", "after": 1500},
+  {"do": "tap", "text": "Сообщество", "after": 2500},
+  {"do": "pause", "ms": 1000}
+ ]
+}
