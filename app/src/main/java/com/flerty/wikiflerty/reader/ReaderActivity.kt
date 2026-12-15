@@ -2983,6 +2983,12 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                             TTS_WORD_GROUP,
                         )
                         if (word != null && settings.ttsFollow) followWord(word)
+                        if (studio) {
+                            android.util.Log.i("WFStudio", "tts line=" + locator.href + " t=" + locator.text.highlight?.take(60) + " | word=" + word?.text?.highlight + " before=" + word?.text?.before?.takeLast(20))
+                            pageWebView()?.postDelayed({
+                                pageWebView()?.evaluateJavascript("(function(){var r=[];document.querySelectorAll('.wf-tts-mark').forEach(function(e){var b=e.getBoundingClientRect();var cs=getComputedStyle(e);r.push(e.parentNode&&e.parentNode.id+':'+Math.round(b.left)+','+Math.round(b.top)+' '+Math.round(b.width)+'x'+Math.round(b.height)+' bg='+cs.backgroundColor+' op='+cs.opacity+' vis='+cs.visibility+' z='+getComputedStyle(e.parentNode.parentNode||e).zIndex)});return r.length+' '+r.slice(0,6).join(' ; ')})()") { v -> android.util.Log.i("WFStudio", "tts marks " + v) }
+                            }, 250)
+                        }
                         if (sameLine) return@collect
                         if (settings.ttsFollow && !turning && android.os.SystemClock.uptimeMillis() - manualTurnAt > 1500) {
                             navigator.go(locator, animated = false)
