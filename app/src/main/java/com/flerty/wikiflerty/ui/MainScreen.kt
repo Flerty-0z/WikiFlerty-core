@@ -71,6 +71,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.using
 import kotlinx.coroutines.flow.map
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.geometry.Offset
@@ -269,10 +270,15 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                 topBar = {
                     Fold({ if (section == Section.Library) 1f - ShelfEditor.p else 1f }, fromBottom = true, keepAlive = true) {
                     Box {
+                        androidx.compose.animation.AnimatedContent(
+                            targetState = section,
+                            transitionSpec = { androidx.compose.animation.fadeIn(Motion.fade(220)) togetherWith androidx.compose.animation.fadeOut(Motion.fade(110)) using androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.snap() } },
+                            label = "header",
+                        ) { s ->
                         MainHeader(
-                            section = section,
-                            greeting = if (section == Section.Library) greeting else null,
-                            onBack = when (section) {
+                            section = s,
+                            greeting = if (s == Section.Library) greeting else null,
+                            onBack = when (s) {
                                 Section.Settings -> { { section = Section.Library } }
                                 Section.About -> { { section = Section.Settings } }
                                 Section.Community -> { { if (!CommunityNav.back()) section = Section.Settings } }
@@ -280,18 +286,19 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                                 else -> null
                             },
                         ) {
-                            if (section == Section.Library) {
+                            if (s == Section.Library) {
                                 HeaderButton(AppIcons.Sort, tr("Вид и сортировка")) { libraryControls.showViewSheet = true }
                                 HeaderButton(if (libraryControls.searchOpen) AppIcons.Close else AppIcons.Search, tr("Поиск")) {
                                     libraryControls.searchOpen = !libraryControls.searchOpen
                                 }
                                 HeaderButton(AppIcons.Options, tr("Настройки")) { section = Section.Settings }
                             }
-                            if (section == Section.Settings) GateRow(serverUp()) { ReadingNow() }
-                            if (section == Section.Community) {
+                            if (s == Section.Settings) GateRow(serverUp()) { ReadingNow() }
+                            if (s == Section.Community) {
                                 CommunitySearchButton()
                                 CommunityOnline()
                             }
+                        }
                         }
                         if (busy != null) {
                             KitLinearProgress(Modifier.fillMaxWidth().align(Alignment.BottomCenter))
@@ -317,13 +324,10 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                 )
                 androidx.compose.animation.AnimatedContent(
                     targetState = section,
-                    transitionSpec = {
-                        androidx.compose.animation.fadeIn(Motion.fade(220))
-                            .togetherWith(androidx.compose.animation.fadeOut(Motion.fade(120)))
-                            .using(androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.snap() })
-                    },
+                    transitionSpec = { Cascade.swap(snapSize = true) },
                     label = "section",
                 ) { current ->
+                Box(Modifier.fillMaxSize().then(cascadeIn())) {
                 if (current == Section.Library) {
                     LibraryScreen(
                         viewModel = libraryViewModel,
@@ -345,6 +349,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                             Section.Library -> Unit
                         }
                     }
+                }
                 }
                 }
             }

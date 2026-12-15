@@ -358,33 +358,29 @@ fun CommunityScreen(modifier: Modifier = Modifier, bottomInset: androidx.compose
         PageBar(CommunityNav.title, { if (!CommunityNav.back()) onExit() }, icon = AppIcons.Chat)
     }
     val onRooms = target == "rooms"
-    val roomsShown by androidx.compose.animation.core.animateFloatAsState(if (onRooms) 1f else 0f, Motion.tween(260), label = "rooms")
+    val roomsShown by androidx.compose.animation.core.animateFloatAsState(if (onRooms) 1f else 0f, if (onRooms) androidx.compose.animation.core.snap() else Motion.tween(Cascade.OUT), label = "rooms")
     Box(Modifier.weight(1f).fillMaxWidth()) {
         Box(
             Modifier
                 .fillMaxSize()
                 .padding(bottom = bottomInset)
-                .graphicsLayer {
-                    alpha = roomsShown
-                    translationX = -(1f - roomsShown) * size.width / 5f
-                },
+                .graphicsLayer { alpha = roomsShown }
+                .cascadeEnter(onRooms, initial = false),
         ) { RoomsPage(state, account.login) }
         AnimatedContent(
             targetState = if (onRooms) "" else target,
-            transitionSpec = {
-                val dir = if (targetState.isEmpty()) -1 else 1
-                (slideInHorizontally(Motion.tween(260)) { dir * it / 5 } + fadeIn(Motion.fade(220)))
-                    .togetherWith(slideOutHorizontally(Motion.tween(220)) { -dir * it / 5 } + fadeOut(Motion.fade(160)))
-            },
+            transitionSpec = { Cascade.swap() },
             label = "community",
             modifier = Modifier.fillMaxSize(),
         ) { page ->
+            Box(Modifier.fillMaxSize().then(cascadeIn())) {
             when {
                 page.isEmpty() -> Box(Modifier.fillMaxSize())
                 page == "mod" -> Box(Modifier.fillMaxSize().padding(bottom = bottomInset).then(CoverRooms)) { ModPage() }
                 page == "sprint" -> Box(Modifier.fillMaxSize().padding(bottom = bottomInset).then(CoverRooms)) { SprintPage(state) }
                 page == "ideas" -> Box(Modifier.fillMaxSize().then(CoverRooms)) { IdeasPage(state) { rules = true } }
                 else -> Box(Modifier.fillMaxSize().then(CoverRooms)) { RoomPage(page.removePrefix("room:"), state) { rules = true } }
+            }
             }
         }
     }

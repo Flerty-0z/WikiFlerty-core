@@ -68,16 +68,15 @@ fun DictionaryScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier)
     androidx.compose.animation.AnimatedContent(
         targetState = mode,
         modifier = modifier,
-        transitionSpec = {
-            (fadeIn(Motion.tween(300, 80)) + androidx.compose.animation.scaleIn(Motion.tween(340), initialScale = 0.96f)) togetherWith
-                (fadeOut(Motion.fade(160)) + androidx.compose.animation.scaleOut(Motion.tween(220), targetScale = 1.02f))
-        },
+        transitionSpec = { Cascade.swap() },
         label = "dictionary",
     ) { m ->
+        Box(Modifier.fillMaxSize().then(cascadeIn())) {
         when (m) {
             2 -> FlashcardSession(onClose = { studying = false }, modifier = Modifier.fillMaxSize())
             0 -> DictionaryEmpty(Modifier.fillMaxSize())
             else -> DictionaryList(viewModel, entries, onStudy = { studying = true }, modifier = Modifier.fillMaxSize())
+        }
         }
     }
 }

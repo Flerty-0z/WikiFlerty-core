@@ -178,21 +178,15 @@ fun StatsScreen(modifier: Modifier = Modifier) {
     androidx.compose.runtime.LaunchedEffect(statsServer) { if (!statsServer && achievements == 2) achievements = 0 }
     androidx.compose.animation.AnimatedContent(
         targetState = achievements,
-        transitionSpec = {
-            val dir = if (targetState > initialState) 1 else -1
-            (androidx.compose.animation.fadeIn(Motion.fade(220)) +
-                androidx.compose.animation.slideInHorizontally(Motion.tween(280)) { dir * it / 5 })
-                .togetherWith(
-                    androidx.compose.animation.fadeOut(Motion.fade(160)) +
-                        androidx.compose.animation.slideOutHorizontally(Motion.tween(240)) { -dir * it / 6 },
-                )
-        },
+        transitionSpec = { Cascade.swap() },
         label = "statsPage",
     ) { page ->
+        Box(Modifier.then(cascadeIn())) {
         when (page) {
             1 -> AchievementsPage(modifier) { achievements = 0 }
             2 -> StatsAccountPage(modifier) { achievements = 0 }
             else -> androidx.compose.runtime.CompositionLocalProvider(LocalOpenAccount provides { achievements = 2 }) { StatsMain(modifier, mainList) { achievements = 1 } }
+        }
         }
     }
 }

@@ -224,7 +224,7 @@ fun AppSheet(
                         Column(Modifier.fillMaxWidth().pageDepth(pages, null).then(if (smoothResize) Modifier.sheetResize() else Modifier)) {
                             if (title != null) Box(Modifier.padding(horizontal = 16.dp)) { SheetHeader(title, close) }
                             Column(
-                                Modifier.weight(1f, fill = false).revealViewport(viewport).padding(horizontal = 16.dp).navigationBarsPadding().revealScroll(viewport).padding(top = if (title == null) 16.dp else 14.dp, bottom = 16.dp),
+                                Modifier.weight(1f, fill = false).cascadeEnter().revealViewport(viewport).padding(horizontal = 16.dp).navigationBarsPadding().revealScroll(viewport).padding(top = if (title == null) 16.dp else 14.dp, bottom = 16.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 content()
@@ -321,7 +321,7 @@ private fun SheetPageLayer(pages: SheetPages, page: SheetPage, closeAll: () -> U
         ) {
             if (title != null) Box(Modifier.padding(horizontal = 16.dp)) { PageHeader(title, back, closeAll) }
             Column(
-                Modifier.weight(1f, fill = false).revealViewport(viewport).padding(horizontal = 16.dp).navigationBarsPadding().revealScroll(viewport).padding(top = if (title == null) 16.dp else 14.dp, bottom = 16.dp),
+                Modifier.weight(1f, fill = false).cascadeEnter().revealViewport(viewport).padding(horizontal = 16.dp).navigationBarsPadding().revealScroll(viewport).padding(top = if (title == null) 16.dp else 14.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 page.content?.invoke(this)
@@ -609,14 +609,10 @@ fun BookSheet(
         androidx.activity.compose.BackHandler(enabled = showStats) { showStats = false }
         androidx.compose.animation.AnimatedContent(
             targetState = showStats,
-            transitionSpec = {
-                val dir = if (targetState) 1 else -1
-                (androidx.compose.animation.slideInHorizontally(Motion.tween(260)) { dir * it / 5 } + androidx.compose.animation.fadeIn(Motion.fade(220)))
-                    .togetherWith(androidx.compose.animation.slideOutHorizontally(Motion.tween(220)) { -dir * it / 5 } + androidx.compose.animation.fadeOut(Motion.fade(160)))
-            },
+            transitionSpec = { Cascade.swap() },
             label = "book-sheet",
         ) { stats ->
-            Column(verticalArrangement = smoothSpacedBy(12.dp)) {
+            Column(Modifier.then(cascadeIn()), verticalArrangement = smoothSpacedBy(12.dp)) {
                 if (stats) {
                     BookStatsContent(app, book, onBack = { showStats = false })
                 } else {

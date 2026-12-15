@@ -1,6 +1,8 @@
 package com.flerty.wikiflerty.reader
 
 import com.flerty.wikiflerty.ui.Pop
+import com.flerty.wikiflerty.ui.cascadeIn
+import com.flerty.wikiflerty.ui.cascadeEnter
 import com.flerty.wikiflerty.tr
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.ui.layout.positionInRoot
@@ -776,15 +778,10 @@ fun ReaderOverlay(
                 AnimatedContent(
                     targetState = last[0],
                     contentKey = { if (it in NavSheets) ReaderSheet.Toc else it },
-                    transitionSpec = {
-                        val deeper = targetState.depth > initialState.depth
-                        val dir = if (deeper) 1 else -1
-                        (slideInHorizontally(Motion.tween(260)) { dir * it / 5 } + fadeIn(Motion.fade(220)))
-                            .togetherWith(slideOutHorizontally(Motion.tween(220)) { -dir * it / 5 } + fadeOut(Motion.fade(160)))
-                            .using(SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.snap() })
-                    },
+                    transitionSpec = { com.flerty.wikiflerty.ui.Cascade.swap(snapSize = true) },
                     label = "sheet",
                 ) { sheet ->
+                    Box(Modifier.cascadeEnter()) {
                     SheetContent(
                         tts = tts,
                         ttsActive = state.ttsActive,
@@ -838,6 +835,7 @@ fun ReaderOverlay(
                             onTocSelect(it)
                         },
                     )
+                    }
                 }
             }
         }
@@ -1974,15 +1972,11 @@ private fun SheetContent(
         when (sheet) {
             ReaderSheet.Toc, ReaderSheet.Notes, ReaderSheet.Bookmarks, ReaderSheet.People, ReaderSheet.Gallery -> AnimatedContent(
                 targetState = sheet,
-                transitionSpec = {
-                    val dir = if (NavSheets.indexOf(targetState) > NavSheets.indexOf(initialState)) 1 else -1
-                    (slideInHorizontally(Motion.tween(280)) { dir * it / 4 } + fadeIn(Motion.fade(220)))
-                        .togetherWith(slideOutHorizontally(Motion.tween(240)) { -dir * it / 4 } + fadeOut(Motion.fade(160)))
-                        .using(SizeTransform(clip = true) { _, _ -> androidx.compose.animation.core.snap() })
-                },
+                transitionSpec = { com.flerty.wikiflerty.ui.Cascade.swap(snapSize = true, clip = true) },
                 modifier = Modifier.weight(1f, fill = false),
                 label = "nav",
             ) { tab ->
+                Box(Modifier.then(cascadeIn())) {
                 when (tab) {
                     ReaderSheet.Notes -> NotesWithClub(notes = notes, onOpen = noteActions.onGoTo, onEdit = onEditNote)
                     ReaderSheet.Bookmarks -> BookmarkList(bookmarks, bookmarkActions)
@@ -1995,6 +1989,7 @@ private fun SheetContent(
                         onFlag = onFlag,
                     )
                     else -> TocList(toc, onTocSelect, Modifier, currentHref, chapter, tocActions)
+                }
                 }
             }
             ReaderSheet.Quote -> if (quote != null) {

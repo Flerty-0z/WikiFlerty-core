@@ -121,18 +121,14 @@ fun SettingsScreen(modifier: Modifier = Modifier, onAbout: (() -> Unit)? = null)
 
     AnimatedContent(
         targetState = page,
-        transitionSpec = {
-            val deeper = targetState != null
-            val dir = if (deeper) 1 else -1
-            (slideInHorizontally(Motion.tween(260)) { dir * it / 5 } + fadeIn(Motion.fade(220)))
-                .togetherWith(slideOutHorizontally(Motion.tween(220)) { -dir * it / 5 } + fadeOut(Motion.fade(160)))
-        },
+        transitionSpec = { Cascade.swap() },
         label = "settings",
         modifier = modifier,
     ) { current ->
+        Box(Modifier.fillMaxSize().then(cascadeIn())) {
         if (current == SettingsPage.Custom) {
             CustomizationContent { PageHeader(current.title) { page = null } }
-            return@AnimatedContent
+            return@Box
         }
         val keep = SettingsNav.scrolls.getOrPut(current?.name ?: "home") { androidx.compose.foundation.ScrollState(0) }
         Column(
@@ -156,6 +152,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, onAbout: (() -> Unit)? = null)
                     SettingsPage.Guide -> GuideContent { tour = true }
                 }
             }
+        }
         }
     }
 }
