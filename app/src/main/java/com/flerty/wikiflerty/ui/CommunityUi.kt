@@ -109,6 +109,7 @@ object CommunityNav {
     var draft by mutableStateOf("")
     var thread by mutableStateOf<Pair<String, String>?>(null)
     var pendingRoom by mutableStateOf<String?>(null)
+    var ideaAdd by mutableStateOf(false)
     var pendingThread: Pair<String, String>? = null
     var pendingProgress: Double = 0.0
     var readerDiscuss: (() -> Unit)? = null
@@ -485,7 +486,8 @@ private fun RoomsPage(state: Community.State, login: String?) {
             val authors = remember(state.rooms) { state.rooms.mapNotNull { it.last }.sortedByDescending { it.at }.map { it.login }.distinct().take(6) }
             GoalCard(g, state.online, authors)
         }
-        state.rooms.chunked(2).forEach { pair ->
+        val ideasRoom = state.rooms.firstOrNull { it.id == "ideas" }
+        state.rooms.filter { it.id != "ideas" }.chunked(2).forEach { pair ->
             Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { room ->
                     val unread = room.last != null && room.last.login != login && room.last.id > (seen[room.id] ?: 0L)
@@ -493,6 +495,10 @@ private fun RoomsPage(state: Community.State, login: String?) {
                 }
                 if (pair.size == 1) Box(Modifier.weight(1f))
             }
+        }
+        ideasRoom?.let { room ->
+            val unread = room.last != null && room.last.login != login && room.last.id > (seen[room.id] ?: 0L)
+            IdeasBanner(room, unread, login != null)
         }
         if (state.me.login == null) GuestCard() else {
             CommunitySettingsRow(state.me.login)
@@ -2460,6 +2466,12 @@ private fun IdeasPage(state: Community.State, askRules: () -> Unit) {
     var bumped by remember { mutableStateOf(0L to 0) }
     LaunchedEffect(Unit) { community.ideas().onSuccess { ideas = it }.onFailure { error = it.message } }
     val me = app.account.state.collectAsStateWithLifecycle().value.login
+    LaunchedEffect(CommunityNav.ideaAdd) {
+        if (CommunityNav.ideaAdd) {
+            CommunityNav.ideaAdd = false
+            if (me != null) adding = true
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { SettingSegmented(null, listOf(tr("Идеи"), tr("Обсуждение")), tab) { tab = it } }
         AnimatedContent(tab, transitionSpec = { fadeIn(Motion.fade(220)).togetherWith(fadeOut(Motion.fade(140))) }, label = "ideas-tab", modifier = Modifier.weight(1f)) { t ->
@@ -2740,6 +2752,66 @@ private fun HiddenWindows(keys: List<String>) {
                     Modifier.size(30.dp).clip(appCorner(9)).background(AppColors.Field).border(1.dp, AppColors.PanelBorder, appCorner(9)),
                     contentAlignment = Alignment.Center,
                 ) { Icon(WindowIcons[k] ?: AppIcons.Lock, StatsView.windows.firstOrNull { it.first == k }?.second, tint = AppColors.Muted, modifier = Modifier.size(15.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IdeasBanner(room: Community.Room, unread: Boolean, canAdd: Boolean) {
+    val shape = appCorner(18)
+    val open = {
+        CommunityNav.roomTitle = room.title
+        CommunityNav.room = room.id
+    }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .scrollReveal()
+            .clip(shape)
+            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f) { open() }
+            .fieldSurface(shape),
+    ) {
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 40.dp, y = (-40).dp)
+                .size(170.dp)
+                .background(Brush.radialGradient(listOf(AppColors.Accent.copy(alpha = 0.32f), AppColors.Accent.copy(alpha = 0f))), CircleShape),
+        )
+        Icon(AppIcons.Bulb, null, tint = AppColors.Accent, modifier = Modifier.align(Alignment.TopEnd).padding(top = 18.dp, end = 22.dp).size(52.dp))
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(end = 72.dp)) {
+                Text(room.title, color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Pop(unread) { Box(Modifier.size(8.dp).background(AppColors.Accent, CircleShape)) }
+            }
+            Text(
+                room.last?.let { tr("Последняя — {0}", chatAgo(it.at)) } ?: tr("пусто"),
+                color = AppColors.Muted,
+                fontSize = 12.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(end = 72.dp),
+            )
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val pill = appCorner(12)
+                if (canAdd) {
+                    Row(
+                        Modifier.height(36.dp).liveClick(pill, sound = FeedbackSound.Add, pressedScale = 0.95f) {
+                            CommunityNav.ideaAdd = true
+                            open()
+                        }.background(AppColors.Accent, pill).padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(AppIcons.Plus, null, tint = Color.White, modifier = Modifier.size(15.dp))
+                        Text(tr("Предложить"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    }
+                }
+                Box(
+                    Modifier.height(36.dp).liveClick(pill, sound = FeedbackSound.Open, pressedScale = 0.95f) { open() }.border(1.dp, AppColors.PanelBorder, pill).padding(horizontal = 14.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(tr("Все идеи"), color = AppColors.Text, fontSize = 13.sp, maxLines = 1) }
             }
         }
     }

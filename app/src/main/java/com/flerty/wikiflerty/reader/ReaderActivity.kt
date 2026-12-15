@@ -1616,6 +1616,31 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private var lastScrollLook: Boolean? = null
 
+    private var lastLook: String? = null
+
+    private var revealOnLoad = false
+
+    private var veilToken = 0
+
+    private suspend fun veilOut() {
+        veilToken++
+        bookArea.animate().cancel()
+        bookArea.animate().alpha(0f).setDuration(130).start()
+        kotlinx.coroutines.delay(140)
+    }
+
+    private fun veilIn(wait: Long) {
+        val t = ++veilToken
+        val show = Runnable {
+            if (t == veilToken) {
+                bookArea.animate().cancel()
+                bookArea.animate().alpha(1f).setDuration(280).start()
+            }
+        }
+        bookArea.postDelayed({ bookArea.postOnAnimation { bookArea.postOnAnimation(show) } }, wait)
+        bookArea.postDelayed(show, wait + 1400)
+    }
+
     private fun kitCall(): String {
         fun hex(c: Int) = String.format("#%06X", c and 0xFFFFFF)
         val s = settings
@@ -1787,6 +1812,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 runCatching { navigator.evaluateJavascript(kitCall()) }
                 runCatching { navigator.evaluateJavascript(pageBgCall()) }
                 if (wait == 0L || wait == 700L) clearPageBacks(null)
+                if (wait == 250L && revealOnLoad) {
+                    revealOnLoad = false
+                    veilIn(120)
+                }
                 runCatching { navigator.evaluateJavascript("window.__wfCover=${coverCss()};window.__wfScroll=${settings.scroll}") }
                 if (wait == 0L || wait == 700L) applyComicMirror()
                 runCatching { navigator.evaluateJavascript(TextSelection.peopleCall(peopleNow, wordsShown())) }
@@ -2406,6 +2435,12 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         startJsQueue()
         ReaderReveal.run = { x, y, apply -> themeReveal(x, y, apply) }
         bookArea = findViewById(R.id.book_area)
+        if (app.veilNext) {
+            app.veilNext = false
+            revealOnLoad = true
+            bookArea.alpha = 0f
+            bookArea.postDelayed({ if (revealOnLoad) { revealOnLoad = false; veilIn(0) } }, 2500)
+        }
         bookArea.postDelayed(blankWatch, 1000)
         snapshot = findViewById(R.id.page_snapshot)
         curl = PageCurlView(this).also { v ->
@@ -2769,6 +2804,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 launch {
                     app.readerSettings.settings.collect { raw ->
                         val s = local(raw)
+                        val look = "${s.scroll}|${s.columns}|${s.font}|${s.justify}|${s.hyphens}|${s.bold}|${s.italic}|${s.kitStyle}|${s.bionic}|${s.dual}"
+                        val veil = lastLook != null && lastLook != look && com.flerty.wikiflerty.ui.Motion.enabled
+                        val heavy = lastScrollLook != null && lastScrollLook != s.scroll
+                        lastLook = look
+                        if (veil) veilOut()
                         navigator.submitPreferences(s.toEpubPreferences(fonts))
                         applyWindowSettings(s)
                         applyListeningSettings(s)
@@ -2780,6 +2820,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                             bookArea.postDelayed({ applyPageBg() }, 900)
                         }
                         lastScrollLook = s.scroll
+                        if (veil) veilIn(if (heavy) 520 else 300)
                         if (kitKey != lastKitLook) {
                             lastKitLook = kitKey
                             applyKitTexture()
@@ -4540,7 +4581,21 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (before == mode) return
         ComicModes.set(this, bookId, mode)
         ui.comicMode = mode
-        if (before == ComicModes.WEBTOON || mode == ComicModes.WEBTOON) reboot() else applyComicMirror()
+        val restart = before == ComicModes.WEBTOON || mode == ComicModes.WEBTOON
+        if (!com.flerty.wikiflerty.ui.Motion.enabled) {
+            if (restart) reboot() else applyComicMirror()
+            return
+        }
+        lifecycleScope.launch {
+            veilOut()
+            if (restart) {
+                app.veilNext = true
+                reboot()
+            } else {
+                applyComicMirror()
+                veilIn(420)
+            }
+        }
     }
 
     private fun swipeCornerX(): Float {
@@ -4741,8 +4796,9 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val y = (ui.flagTop - top).roundToInt()
         if (y <= 0 || y >= bitmap.height) return bitmap
         runCatching {
+            bitmap.setHasAlpha(true)
             val canvas = android.graphics.Canvas(bitmap)
-            val paint = android.graphics.Paint().apply { color = settings.pageTheme.background.toInt() }
+            val paint = android.graphics.Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR) }
             canvas.drawRect(0f, y.toFloat(), bitmap.width.toFloat(), bitmap.height.toFloat(), paint)
         }
         return bitmap

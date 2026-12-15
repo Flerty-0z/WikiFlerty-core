@@ -312,6 +312,8 @@ class App : Application() {
         return Result.success(Unit)
     }
 
+    @Volatile var veilNext = false
+
     fun restartReader(at: Locator) {
         val session = readerSession ?: return
         readerSession = ReaderSession(session.bookId, session.publication, at)

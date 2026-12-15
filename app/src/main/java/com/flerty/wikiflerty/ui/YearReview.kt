@@ -110,6 +110,7 @@ class YearData(
     val readDates: Set<LocalDate> = emptySet(),
     val month: Int? = null,
     val genre: String? = null,
+    val view: StatsView? = null,
 ) {
     val monthly: Boolean get() = month != null
     val monthName: String get() = month?.let { MonthNames[it - 1] }.orEmpty()
@@ -187,6 +188,7 @@ class YearData(
                 peer = view?.owner?.let { com.flerty.wikiflerty.sync.Names.of(it) },
                 readDates = read.toSet(),
                 month = month,
+                view = view,
                 genre = finished.flatMap { com.flerty.wikiflerty.data.BookFacts.genres(it.facts) }.groupingBy { it }.eachCount()
                     .filter { it.value >= 2 || finished.size <= 2 }.maxByOrNull { it.value }?.key,
             )
@@ -714,7 +716,7 @@ private fun SummaryPage(data: YearData) {
                     },
             ) { SummaryCard(data) }
         }
-        if (data.peer == null && !data.monthly) {
+        if (!data.monthly) {
             val months = remember(data) { data.readDates.map { it.monthValue }.distinct().sorted() }
             var openMonth by remember { mutableStateOf<java.time.YearMonth?>(null) }
             if (months.isNotEmpty()) Rise(250) {
@@ -728,7 +730,7 @@ private fun SummaryPage(data: YearData) {
                     }
                 }
             }
-            openMonth?.let { ym -> YearReviewDialog(month = ym) { openMonth = null } }
+            openMonth?.let { ym -> YearReviewDialog(data.view, month = ym) { openMonth = null } }
         }
         if (data.peer == null) Rise(350) {
             AppButton(tr("Поделиться"), primary = true, modifier = Modifier.width(220.dp)) {

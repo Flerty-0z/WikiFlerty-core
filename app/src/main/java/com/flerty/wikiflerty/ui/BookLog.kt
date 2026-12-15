@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -177,6 +179,7 @@ private class LogDay(val day: LocalDate, val entry: DayEntry, val manual: DayEnt
 private fun ReadHistory(app: App, book: Book) {
     val days by app.stats.days.collectAsStateWithLifecycle()
     val manual by app.stats.manual.collectAsStateWithLifecycle()
+    val allNotes by app.notes.notes.collectAsStateWithLifecycle()
     val since = book.roundSince
     val list = remember(days, manual, book.statsKey, since) {
         days.mapNotNull { (d, b) ->
@@ -218,7 +221,8 @@ private fun ReadHistory(app: App, book: Book) {
             }
             MonthGrid(month, byDay, picked, today) { picked = it }
             val sel = byDay[picked]
-            DayCard(picked, sel, onEdit = { sel?.let { edit = it } }, onDrop = { sel?.let { dropping = it } }, onAdd = { adding = picked })
+            val dayNotes = remember(allNotes, picked) { allNotes.filter { it.bookId == book.id && it.day == picked }.sortedBy { it.createdAt } }
+            DayCard(picked, sel, dayNotes, onEdit = { sel?.let { edit = it } }, onDrop = { sel?.let { dropping = it } }, onAdd = { adding = picked })
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally)) {
                 Icon(AppIcons.Forward, tr("Меньше"), tint = AppColors.Faint, modifier = Modifier.padding(end = 2.dp).size(13.dp).graphicsLayer { rotationZ = 90f })
                 listOf(0f, 0.3f, 0.52f, 0.78f, 1f).forEach { a -> Box(Modifier.size(10.dp).clip(appCorner(3)).background(if (a == 0f) AppColors.Line.copy(alpha = 0.7f) else AppColors.Accent.copy(alpha = a))) }
@@ -297,40 +301,67 @@ private fun MonthGrid(month: java.time.YearMonth, byDay: Map<LocalDate, LogDay>,
 }
 
 @Composable
-private fun DayCard(day: LocalDate, d: LogDay?, onEdit: () -> Unit, onDrop: () -> Unit, onAdd: () -> Unit) {
+private fun DayCard(day: LocalDate, d: LogDay?, notes: List<com.flerty.wikiflerty.data.Note>, onEdit: () -> Unit, onDrop: () -> Unit, onAdd: () -> Unit) {
     val shape = appCorner(16)
     Column(Modifier.fillMaxWidth().fieldSurface(shape).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(dayTitle(day), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(weekday(day), color = AppColors.Faint, fontSize = 12.sp, maxLines = 1)
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(dayTitle(day), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(WeekNames[day.dayOfWeek.value - 1], color = AppColors.Faint, fontSize = 12.5.sp, maxLines = 1)
+                Text("·", color = AppColors.Faint, fontSize = 12.5.sp)
+                if (d != null) {
+                    if (d.entry.pages > 0) {
+                        Icon(AppIcons.Pages, null, tint = AppColors.Accent, modifier = Modifier.size(13.dp))
+                        Text(tr("+{0} стр.", d.entry.pages), color = AppColors.Text, fontSize = 12.5.sp, maxLines = 1, softWrap = false)
+                        Text("·", color = AppColors.Faint, fontSize = 12.5.sp)
+                    }
+                    Icon(AppIcons.Clock, null, tint = AppColors.Accent, modifier = Modifier.size(13.dp))
+                    Text(if (d.entry.ms >= 60_000) StatsCalc.duration(d.entry.ms) else tr("< 1 мин"), color = AppColors.Text, fontSize = 12.5.sp, maxLines = 1, softWrap = false)
+                    if (d.manual != null) Icon(AppIcons.Pencil, tr("Добавлено вручную"), tint = AppColors.Faint, modifier = Modifier.padding(start = 2.dp).size(11.dp))
+                } else {
+                    Text(tr("Не читал"), color = AppColors.Faint, fontSize = 12.5.sp, maxLines = 1)
+                }
             }
-            if (d != null) {
-                if (d.manual != null) Icon(AppIcons.Pencil, tr("Добавлено вручную"), tint = AppColors.Accent, modifier = Modifier.size(13.dp))
-                if (d.entry.pages > 0) SessionPill(AppIcons.Pages, tr("+{0} стр.", d.entry.pages))
-                SessionPill(AppIcons.Clock, if (d.entry.ms >= 60_000) StatsCalc.duration(d.entry.ms) else tr("< 1 мин"))
-            } else {
-                Text(tr("Не читал"), color = AppColors.Faint, fontSize = 13.sp, maxLines = 1)
+        }
+        if (notes.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                notes.take(3).forEach { n -> DayNote(n) }
+                if (notes.size > 3) Text(tr("Ещё {0}", notes.size - 3), color = AppColors.Faint, fontSize = 12.sp, maxLines = 1)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (d != null) {
-                DayButton(tr("Изменить"), AppColors.Text, AppColors.PanelBorder, Modifier.weight(1f), onEdit)
-                DayButton(tr("Удалить день"), AppColors.Bad, AppColors.Bad.copy(alpha = 0.5f), Modifier.weight(1f), onDrop)
+                DayButton(tr("Изменить"), AppIcons.Pencil, AppColors.Text, AppColors.PanelBorder, Modifier.weight(1f), onEdit)
+                DayButton(tr("Удалить"), AppIcons.Trash, AppColors.Bad, AppColors.Bad.copy(alpha = 0.5f), Modifier.weight(1f), onDrop)
             } else {
-                DayButton(tr("Добавить чтение"), AppColors.Accent, AppColors.Accent.copy(alpha = 0.45f), Modifier.weight(1f), onAdd)
+                DayButton(tr("Добавить чтение"), AppIcons.Plus, AppColors.Accent, AppColors.Accent.copy(alpha = 0.45f), Modifier.weight(1f), onAdd)
             }
         }
     }
 }
 
 @Composable
-private fun DayButton(text: String, color: Color, edge: Color, modifier: Modifier, onClick: () -> Unit) {
+private fun DayNote(n: com.flerty.wikiflerty.data.Note) {
+    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.width(3.dp).fillMaxHeight().clip(appCorner(2)).background(Color(n.color.toInt()).copy(alpha = 0.85f)))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            if (n.text.isNotBlank()) Text("«" + n.text.trim().replace(Regex("\\s+"), " ") + "»", color = AppColors.Text, fontSize = 13.5.sp, lineHeight = 19.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (n.note.isNotBlank()) Text(n.note.trim(), color = AppColors.Muted, fontSize = 12.5.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun DayButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, edge: Color, modifier: Modifier, onClick: () -> Unit) {
     val shape = appCorner(14)
-    Box(
-        modifier.heightIn(min = 44.dp).liveClick(shape, sound = FeedbackSound.Tap, pressedScale = 0.96f, onClick = onClick).border(1.dp, edge, shape),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, color = color, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+    Row(
+        modifier.heightIn(min = 44.dp).liveClick(shape, sound = FeedbackSound.Tap, pressedScale = 0.96f, onClick = onClick).border(1.dp, edge, shape).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
+    ) {
+        Icon(icon, null, tint = color, modifier = Modifier.size(15.dp))
+        Text(text, color = color, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Composable
