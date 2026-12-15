@@ -1,0 +1,15 @@
+{
+ "title": "Смена режима",
+ "note": "Проверка",
+ "lenient": true,
+ "steps": [
+  {"do": "launch", "fresh": true, "ms": 2500},
+  {"do": "tap", "text": "Позже", "timeout": 1500, "optional": true},
+  {"do": "wait", "text": "Моя полка", "timeout": 10000, "after": 1500},
+  {"do": "open", "text": "Капитанская дочка", "after": 4000},
+  {"do": "tapAt", "x": 0.85, "y": 0.5, "after": 1500},
+  {"do": "scroll", "text": "on", "ms": 2500, "mark": "on"},
+  {"do": "scroll", "text": "off", "ms": 2500, "mark": "off"},
+  {"do": "pause", "ms": 1000}
+ ]
+}
