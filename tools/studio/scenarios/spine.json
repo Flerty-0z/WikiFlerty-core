@@ -1,0 +1,125 @@
+{
+ "title": "Корешки",
+ "note": "Проверка",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1200
+  },
+  {
+   "do": "spine",
+   "text": "",
+   "ms": 1500
+  },
+  {
+   "do": "scrollTo",
+   "text": "Белая гвардия",
+   "y": 0.8,
+   "y2": 0.4,
+   "optional": true
+  },
+  {
+   "do": "pause",
+   "ms": 1500
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.4,
+   "x2": 0.5,
+   "y2": 0.8,
+   "ms": 500,
+   "after": 800
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.4,
+   "x2": 0.5,
+   "y2": 0.8,
+   "ms": 500,
+   "after": 800
+  },
+  {
+   "do": "tap",
+   "text": "Капитанская дочка",
+   "after": 2200
+  },
+  {
+   "do": "swipe",
+   "x": 0.62,
+   "y": 0.25,
+   "x2": 0.3,
+   "y2": 0.25,
+   "ms": 700,
+   "after": 1800
+  },
+  {
+   "do": "scrollTo",
+   "text": "Статистика книги",
+   "y": 0.8,
+   "y2": 0.35,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Статистика книги",
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "back",
+   "after": 1800
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.918,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Бумажная",
+   "after": 2500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Корешок",
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "back",
+   "after": 1000
+  },
+  {
+   "do": "back",
+   "after": 1000
+  },
+  {
+   "do": "backIf",
+   "text": "Добавить книгу",
+   "after": 800,
+   "optional": true
+  }
+ ]
+}

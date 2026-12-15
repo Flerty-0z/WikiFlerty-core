@@ -229,6 +229,20 @@ class StudioDriver : AccessibilityService() {
                 delay(step.ms.takeIf { it > 0 } ?: 600)
                 true
             }
+            "spine" -> {
+                val app = applicationContext as com.flerty.wikiflerty.App
+                val books = app.library.books.value.filter { step.text.isNullOrBlank() || it.title.contains(step.text!!, true) }
+                books.take(6).forEach { b ->
+                    val f = app.library.coverFile(b)?.takeIf { it.exists() } ?: return@forEach
+                    val src = android.graphics.BitmapFactory.decodeFile(f.path) ?: return@forEach
+                    val w = (src.width * 0.16f).toInt().coerceAtLeast(8)
+                    val strip = android.graphics.Bitmap.createBitmap(src, (src.width - w) / 2, 0, w, src.height)
+                    com.flerty.wikiflerty.ui.Spines.save(this, b.id, strip)
+                }
+                android.util.Log.i(TAG, "spine done ${books.size}")
+                delay(step.ms.takeIf { it > 0 } ?: 600)
+                true
+            }
             "pagebg" -> {
                 val app = applicationContext as com.flerty.wikiflerty.App
                 withContext(Dispatchers.Main) {
