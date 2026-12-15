@@ -2466,11 +2466,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 v.systemGestureExclusionRects = listOf(Rect(0, top, edge, v.height), Rect(v.width - edge, top, v.width, v.height))
             }
         }
-        snapshot.outlineProvider = object : ViewOutlineProvider() {
-            override fun getOutline(view: View, outline: android.graphics.Outline) {
-                outline.setRect(0, 0, view.width, snapCut(view))
-            }
-        }
+        snapshot.outlineProvider = ViewOutlineProvider.BOUNDS
         snapshot.elevation = 16 * resources.displayMetrics.density
         pageZoom = PageZoomView(this).also { v ->
             v.onShown = {
@@ -3958,7 +3954,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         turnProgress = 0f
         snapshot.animate().setListener(null).cancel()
         snapshot.setImageBitmap(bitmap)
-            snapshot.invalidateOutline()
         snapshot.alpha = 1f
         snapshot.translationX = 0f
         snapshot.rotationY = 0f
@@ -4269,7 +4264,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             }
             curl.paper = settings.pageTheme.background.toInt()
             snapshot.setImageBitmap(bitmap)
-            snapshot.invalidateOutline()
             snapshot.alpha = 1f
             snapshot.rotationY = 0f
             snapshot.visibility = View.VISIBLE
@@ -4654,7 +4648,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             }
             if (animation == PageAnimation.Curl) {
                 snapshot.setImageBitmap(bitmap)
-            snapshot.invalidateOutline()
                 snapshot.alpha = 1f
                 snapshot.rotationY = 0f
                 snapshot.translationX = 0f
@@ -4807,23 +4800,27 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         copyPage(onReady)
     }
 
-    private fun snapCut(view: View): Int {
-        if (!settings.showFlag || settings.scroll || ui.flagTop <= 0f) return view.height
-        val loc = IntArray(2)
-        view.getLocationInWindow(loc)
-        val y = (ui.flagTop - loc[1]).roundToInt()
-        return if (y in 1 until view.height) y else view.height
-    }
-
     private fun eraseFlag(bitmap: Bitmap, top: Int): Bitmap {
         if (!settings.showFlag || settings.scroll) return bitmap
         val y = (ui.flagTop - top).roundToInt()
         if (y <= 0 || y >= bitmap.height) return bitmap
         runCatching {
-            bitmap.setHasAlpha(true)
             val canvas = android.graphics.Canvas(bitmap)
-            val paint = android.graphics.Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR) }
-            canvas.drawRect(0f, y.toFloat(), bitmap.width.toFloat(), bitmap.height.toFloat(), paint)
+            val bg = findViewById<View>(R.id.page_bg_full)
+            if (pageDecorOn() && bg != null && bg.width > 0) {
+                val here = IntArray(2)
+                val there = IntArray(2)
+                bookArea.getLocationInWindow(here)
+                bg.getLocationInWindow(there)
+                canvas.save()
+                canvas.clipRect(0, y, bitmap.width, bitmap.height)
+                canvas.translate((there[0] - here[0]).toFloat(), (there[1] - top).toFloat())
+                bg.draw(canvas)
+                canvas.restore()
+            } else {
+                val paint = android.graphics.Paint().apply { color = settings.pageTheme.background.toInt() }
+                canvas.drawRect(0f, y.toFloat(), bitmap.width.toFloat(), bitmap.height.toFloat(), paint)
+            }
         }
         return bitmap
     }

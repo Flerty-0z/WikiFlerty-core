@@ -223,6 +223,17 @@ class StudioDriver : AccessibilityService() {
                 delay(step.ms.takeIf { it > 0 } ?: 800)
                 true
             }
+            "pagebg" -> {
+                val app = applicationContext as com.flerty.wikiflerty.App
+                withContext(Dispatchers.Main) {
+                    val kit = com.flerty.wikiflerty.ui.AppStyle.kit.id
+                    val pick = com.flerty.wikiflerty.ui.PageBackgrounds.forKit(kit).firstOrNull()?.id.orEmpty()
+                    android.util.Log.i(TAG, "pagebg kit=$kit pick=$pick")
+                    app.style.update { it.withTune(kit, it.tune(kit).copy(pageBg = pick)) }
+                }
+                delay(step.ms.takeIf { it > 0 } ?: 600)
+                true
+            }
             "handle" -> {
                 val p = com.flerty.wikiflerty.reader.StudioProbe.end ?: return false
                 val k = resources.displayMetrics.density
