@@ -491,6 +491,10 @@ class Community(private val app: App) {
             .onFailure { put(m) }
     }
 
+    suspend fun reactQuote(q: DayQuote, kind: String): Result<Msg> = withContext(Dispatchers.IO) {
+        runCatching { parseMsg(account.chat("react", base().put("room", q.room).put("id", q.id).put("kind", kind)).getJSONObject("msg")) }
+    }
+
     suspend fun report(m: Msg, reason: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching { account.chat("report", base().put("room", m.room).put("id", m.id).put("reason", reason)); Unit }
     }

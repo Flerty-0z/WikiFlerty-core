@@ -607,9 +607,19 @@ fun BookSheet(
         if (rereadAsk) RereadConfirm(app, book) { rereadAsk = false }
 
         androidx.activity.compose.BackHandler(enabled = showStats) { showStats = false }
+        val statsViewport = LocalRevealViewport.current
+        val mainScroll = remember { intArrayOf(0) }
+        val statsSeen = remember { booleanArrayOf(false) }
+        LaunchedEffect(showStats) {
+            val sc = statsViewport?.scroll ?: return@LaunchedEffect
+            if (showStats) {
+                statsSeen[0] = true
+                sc.scrollTo(0)
+            } else if (statsSeen[0]) sc.scrollTo(mainScroll[0])
+        }
         androidx.compose.animation.AnimatedContent(
             targetState = showStats,
-            transitionSpec = { Rise.swap() },
+            transitionSpec = { androidx.compose.animation.ContentTransform(androidx.compose.animation.EnterTransition.None, androidx.compose.animation.ExitTransition.None) },
             label = "book-sheet",
         ) { stats ->
             Column(Modifier.then(riseIn()), verticalArrangement = smoothSpacedBy(12.dp)) {
@@ -619,7 +629,7 @@ fun BookSheet(
                     BookMainContent(app, book, onRead = {
                         readAfter[0] = true
                         close()
-                    }, onStats = { showStats = true }, onRate = { rating = true }, onDelete = { confirmDelete = true }, onEdit = { editPaper = true }, onOpenBook = openOther, inReader = inReader)
+                    }, onStats = { mainScroll[0] = statsViewport?.scroll?.value ?: 0; showStats = true }, onRate = { rating = true }, onDelete = { confirmDelete = true }, onEdit = { editPaper = true }, onOpenBook = openOther, inReader = inReader)
                 }
             }
         }

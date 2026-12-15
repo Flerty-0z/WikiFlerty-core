@@ -3957,6 +3957,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         turnForward = forward
         turnKind = animation
         turnProgress = 0f
+        decorTurn = pageDecorOn()
+        snapshot.elevation = if (decorTurn) 0f else 16 * resources.displayMetrics.density
         snapshot.animate().setListener(null).cancel()
         snapshot.setImageBitmap(bitmap)
         snapshot.alpha = 1f
@@ -3977,7 +3979,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (incoming(animation, forward)) {
             preRasterPages()
             navContainer.outlineProvider = ViewOutlineProvider.BOUNDS
-            navContainer.elevation = if (snapBare) 0f else 18 * resources.displayMetrics.density
+            navContainer.elevation = if (decorTurn) 0f else 18 * resources.displayMetrics.density
         }
         snapshot.visibility = View.VISIBLE
         ui.pageTurning = true
@@ -4216,9 +4218,17 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             } else snapshot.translationX = w * p
             else -> snapshot.translationX = (if (forward) -w else w) * p
         }
-        if (snapBare && turnKind != PageAnimation.Fade) {
-            snapshot.alpha = (1f - p / 0.55f).coerceIn(0f, 1f)
-            navContainer.alpha = ((p - 0.35f) / 0.65f).coerceIn(0f, 1f)
+        if (decorTurn) {
+            if (!snapBare) {
+                snapshot.translationX = 0f
+                snapshot.rotationY = 0f
+                snapshot.scaleX = 1f
+                snapshot.scaleY = 1f
+            }
+            if (turnKind != PageAnimation.Fade) {
+                snapshot.alpha = (1f - p / 0.5f).coerceIn(0f, 1f)
+                navContainer.alpha = ((p - 0.45f) / 0.55f).coerceIn(0f, 1f)
+            }
         }
     }
 
@@ -4277,6 +4287,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 return@capturePage
             }
             curl.paper = settings.pageTheme.background.toInt()
+            snapshot.elevation = if (pageDecorOn()) 0f else 16 * resources.displayMetrics.density
             snapshot.setImageBitmap(bitmap)
             snapshot.alpha = 1f
             snapshot.rotationY = 0f
@@ -4661,6 +4672,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 return@capturePage
             }
             if (animation == PageAnimation.Curl) {
+                snapshot.elevation = if (pageDecorOn()) 0f else 16 * resources.displayMetrics.density
                 snapshot.setImageBitmap(bitmap)
                 snapshot.alpha = 1f
                 snapshot.rotationY = 0f
@@ -4816,6 +4828,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private var snapCut = 0
     private var snapBare = false
+    private var decorTurn = false
 
     private fun bareTurns() = pageDecorOn() && !settings.scroll && settings.animation != PageAnimation.Curl && settings.animation != PageAnimation.Fade && settings.animation != PageAnimation.None
 

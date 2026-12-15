@@ -1474,40 +1474,21 @@ private fun StandingBook(book: Book, lean: Boolean, modifier: Modifier = Modifie
             .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.96f, onLongClick = if (LocalShelfDrag.current?.enabled == true) null else onClick, onClick = onClick)
             .semantics { contentDescription = book.title },
     ) {
-        val arrive = celebrationRun(if (book.id in LocalShelfArrivals.current) 1 else 0, 1800, 350, FeedbackSound.FxShelf)
-        val p = arrive.value
+        val arriving = book.id in LocalShelfArrivals.current
+        val settle = remember(book.id) { androidx.compose.animation.core.Animatable(if (arriving && Motion.enabled) 0f else 1f) }
+        androidx.compose.runtime.LaunchedEffect(arriving) {
+            if (arriving && settle.value < 1f) settle.animateTo(1f, Motion.tween(560, 160, androidx.compose.animation.core.FastOutSlowInEasing))
+        }
         Box(
-            Modifier
-                .warmBloom({ phase(p, 0f, 0.8f) })
-                .traceFrame({ if (p < 1f) p else 0f }, CelebrateGold, 6.dp)
-                .starTwinkle({ phase(p, 0.4f, 1f) }, reach = 0.8f)
-                .graphicsLayer {
-                    if (p < 1f) {
-                        val k = phase(p, 0.3f, 0.7f)
-                        alpha = k
-                        scaleX = 0.92f + 0.08f * k
-                        scaleY = 0.92f + 0.08f * k
-                    }
-                },
+            Modifier.graphicsLayer {
+                val k = settle.value
+                if (k < 1f) {
+                    alpha = k
+                    translationY = -14.dp.toPx() * (1f - k)
+                }
+            },
         ) {
             BookCover(book.id, BookWidth)
-            if (p > 0.55f && p < 1f) {
-                val k = phase(p, 0.55f, 0.68f)
-                Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 6.dp, y = (-4).dp)
-                        .graphicsLayer {
-                            val s = 0.4f + 0.6f * k + 0.2f * kotlin.math.sin(k * Math.PI.toFloat())
-                            scaleX = s
-                            scaleY = s
-                            rotationZ = 14f
-                            alpha = 1f - phase(p, 0.9f, 1f)
-                        }
-                        .background(AppColors.Accent, androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                        .padding(horizontal = 5.dp, vertical = 1.dp),
-                ) { Text(tr("новая"), color = AppColors.OnAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-            }
         }
     }
 }

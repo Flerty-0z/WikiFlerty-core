@@ -2083,20 +2083,79 @@ private fun SprintRing(fraction: Float, size: Dp) {
 
 @Composable
 private fun DayQuoteCard(q: Community.DayQuote) {
-    Column(
-        Modifier.fillMaxWidth().scrollReveal().clip(appCorner(18)).background(AppColors.Panel).border(1.dp, AppColors.PanelBorder, appCorner(18)).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(AppIcons.Quote, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-            Text(tr("Цитата дня"), color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            if (q.reacts > 0) {
-                Icon(AppIcons.Heart, null, tint = Color(0xFFE88A9A), modifier = Modifier.size(13.dp))
-                Text("${q.reacts}", color = AppColors.Muted, fontSize = 11.sp)
+    val context = LocalContext.current
+    val app = context.applicationContext as App
+    val scope = rememberCoroutineScope()
+    val me = app.account.state.collectAsStateWithLifecycle().value.login
+    var hearts by remember(q.id) { mutableStateOf(q.reacts) }
+    var liked by remember(q.id) { mutableStateOf(false) }
+    var marked by remember(q.id) { mutableStateOf(false) }
+    val shape = appCorner(18)
+    fun react(kind: String) {
+        if (me == null) return
+        if (kind == "heart") {
+            liked = !liked
+            hearts = (hearts + if (liked) 1 else -1).coerceAtLeast(0)
+        } else marked = !marked
+        scope.launch {
+            app.community.reactQuote(q, kind).onSuccess { m ->
+                val h = m.reacts["heart"].orEmpty()
+                hearts = h.size
+                liked = me in h
+                marked = me in m.reacts["mark"].orEmpty()
             }
         }
-        Text("«${q.text}»", color = AppColors.Text, fontSize = 15.sp, lineHeight = 22.sp, fontStyle = FontStyle.Italic, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
-        Text(listOf(q.book, q.author).filter { it.isNotBlank() }.joinToString(" · ") + tr(" — прислал(а) {0}", com.flerty.wikiflerty.sync.Names.of(q.login)), color = AppColors.Muted, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+    Column(Modifier.fillMaxWidth().scrollReveal().clip(shape).background(AppColors.Panel).border(1.dp, AppColors.PanelBorder, shape)) {
+        Column(
+            Modifier.fillMaxWidth().background(AppColors.Text.copy(alpha = 0.045f)).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(AppIcons.Quote, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
+                Text(tr("Цитата дня"), color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Text("«${q.text}»", color = AppColors.Text, fontSize = 19.sp, lineHeight = 26.sp, fontStyle = FontStyle.Italic)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(7.dp).background(AppColors.Accent, CircleShape))
+                Text(
+                    listOf(q.book, q.author).filter { it.isNotBlank() }.joinToString(" · "),
+                    color = AppColors.Muted,
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.PanelBorder))
+        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            LetterAvatar(q.login, 28.dp)
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(com.flerty.wikiflerty.sync.Names.of(q.login), color = AppColors.Text, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(tr("прислал(а) цитату"), color = AppColors.Faint, fontSize = 10.5.sp, maxLines = 1)
+            }
+            Row(
+                Modifier.height(40.dp).clip(appCorner(12)).liveClick(appCorner(12), sound = FeedbackSound.Tap, pressedScale = 0.9f, enabled = me != null) { react("heart") }.padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(if (liked) AppIcons.HeartFilled else AppIcons.Heart, null, tint = Color(0xFFE88A9A), modifier = Modifier.size(17.dp))
+                androidx.compose.animation.AnimatedContent(hearts, transitionSpec = { fadeIn(Motion.fade(160)).togetherWith(fadeOut(Motion.fade(120))) }, label = "quote-hearts") { n ->
+                    Text(if (n > 0) "$n" else "", color = AppColors.Text, fontSize = 12.5.sp)
+                }
+            }
+            Box(
+                Modifier.size(40.dp).clip(appCorner(12)).liveClick(appCorner(12), sound = FeedbackSound.Tap, pressedScale = 0.9f, enabled = me != null) { react("mark") },
+                contentAlignment = Alignment.Center,
+            ) { Icon(if (marked) AppIcons.BookmarkFilled else AppIcons.Bookmark, null, tint = Color(0xFF8FB4E0), modifier = Modifier.size(17.dp)) }
+            Box(
+                Modifier.size(40.dp).clip(appCorner(12)).liveClick(appCorner(12), sound = FeedbackSound.Open, pressedScale = 0.9f) {
+                    val body = "«${q.text}»" + listOf(q.book, q.author).filter { it.isNotBlank() }.joinToString(" · ").let { if (it.isBlank()) "" else "\n— $it" }
+                    shareText(context, body, tr("Цитата дня"))
+                },
+                contentAlignment = Alignment.Center,
+            ) { Icon(AppIcons.Share, null, tint = AppColors.Muted, modifier = Modifier.size(17.dp)) }
+        }
     }
 }
 

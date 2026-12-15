@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -254,6 +256,7 @@ internal fun ClubNotePage() {
                         modifier = Modifier.weight(1f), onOverflow = { if (it) long = true },
                     )
                 }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (long || open) {
                     Row(
                         Modifier.padding(start = 9.dp).clip(CircleShape)
@@ -271,12 +274,15 @@ internal fun ClubNotePage() {
                         Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = turn })
                     }
                 }
+                Spacer(Modifier.weight(1f))
+                if (note.loc.isNotBlank()) ToTextLink { ClubReaderNav.go?.invoke(note) }
+                }
             }
         }
         if (note.text.isNotBlank()) {
             com.flerty.wikiflerty.ui.FoldText(note.text, AppColors.Text, 15.sp, 22.sp, Modifier.fillMaxWidth().sheetReveal().fieldSurface(appCorner(16)).padding(14.dp))
         }
-        if (note.loc.isNotBlank()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { ToTextLink { ClubReaderNav.go?.invoke(note) } }
+        if (note.loc.isNotBlank() && note.excerpt.isBlank()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { ToTextLink { ClubReaderNav.go?.invoke(note) } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ClubReactions.forEach { (kind, pair) ->
                 val who = note.reacts[kind].orEmpty()
@@ -285,37 +291,53 @@ internal fun ClubNotePage() {
                 val bg by androidx.compose.animation.animateColorAsState(if (mine) pair.second.copy(alpha = 0.22f) else AppColors.Line.copy(alpha = 0.4f), Motion.tween(220), label = "react-bg")
                 val edge by androidx.compose.animation.animateColorAsState(if (mine) pair.second.copy(alpha = 0.6f) else AppColors.PanelBorder, Motion.tween(220), label = "react-edge")
                 Row(
-                    Modifier.height(36.dp)
+                    Modifier.height(38.dp).widthIn(min = 44.dp)
                         .countPop(who.size, listOf(pair.second, AppColors.Accent))
                         .liveClick(shape, sound = FeedbackSound.React, pressedScale = 0.88f) { scope.launch { app.clubs.react(club, note, kind) } }
                         .background(bg, shape)
                         .border(1.dp, edge, shape)
                         .padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
                 ) {
-                    Icon(pair.first, null, tint = pair.second, modifier = Modifier.size(15.dp))
+                    Icon(pair.first, null, tint = pair.second, modifier = Modifier.size(16.dp))
                     if (who.isNotEmpty()) Text(who.size.toString(), color = AppColors.Text, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
         if (note.replies.isNotEmpty()) {
-            Column(Modifier.fillMaxWidth().fieldSurface(appCorner(16)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(tr("Ответы · {0}", note.replies.size), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 note.replies.forEachIndexed { i, r ->
                     Row(Modifier.riseIn(r.id, i), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ClubAvatar(r.from, 26.dp)
-                        Column(Modifier.weight(1f)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(com.flerty.wikiflerty.sync.Names.of(r.from), color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                Text(ago(r.at), color = AppColors.Faint, fontSize = 11.sp)
-                            }
+                        ClubAvatar(r.from, 30.dp)
+                        Column(
+                            Modifier.weight(1f, fill = false)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 4.dp, topEnd = 14.dp, bottomEnd = 14.dp, bottomStart = 14.dp))
+                                .background(AppColors.Line.copy(alpha = 0.45f))
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
                             Text(r.text, color = AppColors.Text, fontSize = 14.sp, lineHeight = 20.sp)
+                            Text(com.flerty.wikiflerty.sync.Names.of(r.from) + " · " + ago(r.at), color = AppColors.Faint, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                     }
                 }
             }
         }
-        com.flerty.wikiflerty.ui.CardButton(tr("Ответить"), AppIcons.Reply, Modifier.fillMaxWidth()) { replying = true }
+        Row(
+            Modifier.padding(top = 4.dp).fillMaxWidth().height(48.dp).clip(CircleShape)
+                .liveClick(CircleShape, sound = FeedbackSound.Open, pressedScale = 0.98f) { replying = true }
+                .background(AppColors.Line.copy(alpha = 0.35f))
+                .border(1.dp, AppColors.PanelBorder, CircleShape)
+                .padding(start = 18.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(tr("Ответить…"), color = AppColors.Faint, fontSize = 14.sp, maxLines = 1, modifier = Modifier.weight(1f))
+            Box(Modifier.size(36.dp).clip(CircleShape).background(AppColors.Accent), contentAlignment = Alignment.Center) {
+                Icon(AppIcons.Send, null, tint = AppColors.OnAccent, modifier = Modifier.size(16.dp))
+            }
+        }
     }
     if (replying) {
         com.flerty.wikiflerty.ui.TextInputSheet(tr("Ответ"), "", tr("Твой ответ…"), onDismiss = { replying = false }, icon = AppIcons.Reply, maxLength = 1000, multiline = true, action = tr("Отправить")) { text ->

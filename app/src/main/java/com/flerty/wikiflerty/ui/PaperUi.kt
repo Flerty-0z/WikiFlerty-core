@@ -58,6 +58,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.animation.animateContentSize
@@ -170,31 +172,23 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
 
     AppSheet(onDismiss, title = if (book == null) tr("Бумажная книга") else tr("Изменить книгу")) {
         val close = sheetClose(onDismiss)
-        CoverFrame(
+        val picked = rememberUriBitmap(cover)
+        val hasFile = book != null && book.coverFileName != null && !removeCover
+        CoverHero(
+            coverFile = if (hasFile) app.library.coverFile(book!!) else null,
+            image = picked,
+            title = title,
+            author = author,
+            removable = picked != null || hasFile,
+            onRemove = { if (cover != null) cover = null else removeCover = true },
             onGallery = { pick.launch("image/*") },
             onCamera = camera,
             onSearch = {
                 if (title.isNotBlank()) searching = true
                 else android.widget.Toast.makeText(context, tr("Сначала укажи название"), android.widget.Toast.LENGTH_SHORT).show()
             },
-        ) {
-            Book3D(84.dp, 126.dp) {
-                Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(AppColors.Accent.copy(alpha = 0.35f), AppColors.Accent.copy(alpha = 0.12f)))), contentAlignment = Alignment.Center) {
-                    if (preview == null && !(book != null && book.coverFileName != null && !removeCover)) Icon(AppIcons.Book, null, tint = AppColors.Accent, modifier = Modifier.size(30.dp))
-                }
-                val img = preview
-                val hasFile = book != null && book.coverFileName != null && !removeCover
-                when {
-                    img != null -> androidx.compose.foundation.Image(img, null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSizeCompat())
-                    hasFile -> SmallCover(app.library.coverFile(book!!), Modifier.matchParentSizeCompat())
-                    else -> {}
-                }
-                CoverRemoveButton(img != null || hasFile, Modifier.align(Alignment.TopEnd)) {
-                    if (cover != null) cover = null else removeCover = true
-                }
-            }
-        }
-        BookFieldsFrame {
+        )
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PaperField(title, tr("Название"), AppIcons.Book) { editing = 0 }
             PaperField(author, tr("Автор"), AppIcons.Pencil) { editing = 1 }
             PaperField(pages, tr("Сколько страниц в книге"), AppIcons.Pages) { editing = 2 }
@@ -259,6 +253,56 @@ fun rememberCoverShot(onShot: (Uri) -> Unit): () -> Unit {
 }
 
 private fun Modifier.matchParentSizeCompat(): Modifier = this.fillMaxWidth().fillMaxHeight()
+
+@Composable
+internal fun rememberUriBitmap(uri: Uri?): android.graphics.Bitmap? {
+    val context = LocalContext.current
+    val bmp by produceState<android.graphics.Bitmap?>(null, uri) {
+        value = uri?.let { u ->
+            withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openInputStream(u)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 }) } }.getOrNull()
+            }
+        }
+    }
+    return bmp
+}
+
+@Composable
+internal fun CoverHero(
+    coverFile: File?,
+    image: android.graphics.Bitmap?,
+    title: String,
+    author: String,
+    removable: Boolean,
+    onRemove: () -> Unit,
+    onGallery: () -> Unit,
+    onCamera: () -> Unit,
+    onSearch: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth()) {
+            SpinBook(coverFile, title.ifBlank { tr("Название книги") }, author, AppColors.Accent, bookWidth = 104.dp, height = 214.dp, coverImage = image)
+            CoverRemoveButton(removable, Modifier.align(Alignment.TopEnd).padding(end = 8.dp, top = 4.dp), onRemove)
+        }
+        Row(Modifier.padding(top = 2.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            CoverRound(AppIcons.Image, tr("Из галереи"), onGallery)
+            CoverRound(AppIcons.Camera, tr("Сфотографировать"), onCamera)
+            CoverRound(AppIcons.Search, tr("Найти в интернете"), onSearch)
+        }
+    }
+}
+
+@Composable
+private fun CoverRound(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(52.dp)
+            .liveClick(CircleShape, sound = FeedbackSound.Open, pressedScale = 0.9f, onClick = onClick)
+            .fieldSurface(CircleShape)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(21.dp)) }
+}
 
 @Composable
 internal fun CoverFrame(onGallery: () -> Unit, onCamera: () -> Unit, onSearch: () -> Unit, cover: @Composable () -> Unit) {

@@ -3311,5 +3311,15 @@
 "Ещё {0}": "{0} more",
 "прочтение": "reading",
 "ещё не читал": "not read yet",
-"Все заметки дня": "All notes of the day"
+"Все заметки дня": "All notes of the day",
+"прислал(а) цитату": "shared the quote",
+"Ответы · {0}": "Replies · {0}",
+"Ответить…": "Reply…",
+"Первое прочтение": "First read",
+"Второе прочтение": "Second read",
+"Третье прочтение": "Third read",
+"Четвёртое прочтение": "Fourth read",
+"Пятое прочтение": "Fifth read",
+"Перечитываю": "Rereading",
+"с {0}": "since {0}"
 }

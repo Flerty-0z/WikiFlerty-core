@@ -70,23 +70,20 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
 
     AppSheet(onDismiss, title = tr("Изменить книгу")) {
         val close = sheetClose(onDismiss)
-        CoverFrame(onGallery = { pick.launch("image/*") }, onCamera = camera, onSearch = { searching = true }) {
-            Book3D(84.dp, 126.dp) {
-                val img = preview
-                val target: Any = img ?: if (hasFile && !removeCover) "file" else "generated"
-                androidx.compose.animation.Crossfade(target, animationSpec = Motion.fade(220), label = "edit-cover") { t ->
-                    when (t) {
-                        is ImageBitmap -> Image(t, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().fillMaxHeight())
-                        "file" -> SmallCover(app.library.coverFile(book), Modifier.fillMaxWidth().fillMaxHeight())
-                        else -> GeneratedCover(title, author, Modifier.fillMaxWidth().fillMaxHeight())
-                    }
-                }
-                CoverRemoveButton(target != "generated" || cover != null, Modifier.align(Alignment.TopEnd)) {
-                    if (cover != null) cover = null else removeCover = true
-                }
-            }
-        }
-        BookFieldsFrame {
+        val picked = rememberUriBitmap(cover)
+        val fileShown = hasFile && !removeCover
+        CoverHero(
+            coverFile = if (fileShown) app.library.coverFile(book) else null,
+            image = picked,
+            title = title,
+            author = author,
+            removable = picked != null || fileShown,
+            onRemove = { if (cover != null) cover = null else removeCover = true },
+            onGallery = { pick.launch("image/*") },
+            onCamera = camera,
+            onSearch = { searching = true },
+        )
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PaperField(title, tr("Название"), AppIcons.Book) { editing = 0 }
             PaperField(author, tr("Автор"), AppIcons.Pencil) { editing = 1 }
             DescriptionField(shownDescription) { editing = 2 }

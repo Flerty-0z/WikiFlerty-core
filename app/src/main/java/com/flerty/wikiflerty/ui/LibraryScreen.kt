@@ -1046,12 +1046,29 @@ private fun LibraryFilterSheet(
     AppSheet(onDismiss, title = tr("Показать")) {
         pages()
         val close = sheetClose(onDismiss)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val mixed = (counts["paper"] ?: 0) > 0 && (counts["ebook"] ?: 0) > 0
-            filters.filterNot { it.isPlank || it.id.startsWith(GenreFilterPrefix) }.filter { f -> mixed || f.id == selectedId || (f.id != "paper" && f.id != "ebook") }.forEach { f ->
-                FilterRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, f.id == selectedId, onEdit = null) {
-                    onSelect(f.id)
-                    close()
+            val base = filters.filterNot { it.isPlank || it.id.startsWith(GenreFilterPrefix) }
+            val kinds = base.filter { it.id == "paper" || it.id == "ebook" }.filter { mixed || it.id == selectedId }
+            val statuses = base.filterNot { it.id == "paper" || it.id == "ebook" }
+            statuses.chunked(4).forEach { group ->
+                Column(Modifier.fillMaxWidth().sheetReveal().fieldSurface(appCorner(18)).padding(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    group.forEach { f ->
+                        StatusRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, f.id == selectedId) {
+                            onSelect(f.id)
+                            close()
+                        }
+                    }
+                }
+            }
+            if (kinds.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().sheetReveal(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    kinds.forEach { f ->
+                        KindButton(f, counts[f.id] ?: 0, f.id == selectedId, Modifier.weight(1f)) {
+                            onSelect(f.id)
+                            close()
+                        }
+                    }
                 }
             }
         }
@@ -1090,6 +1107,60 @@ private fun LibraryFilterSheet(
         ) {
             SettingIcon(AppIcons.ShelfAdd)
             Text(tr("Новая полка"), color = AppColors.Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun StatusRow(filter: LibraryFilter, ids: List<String>, count: Int, selected: Boolean, onClick: () -> Unit) {
+    val shape = appCorner(14)
+    val bg by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent.copy(alpha = 0.14f) else Color.Transparent, Motion.fade(240), label = "status-bg")
+    val edge by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent.copy(alpha = 0.45f) else Color.Transparent, Motion.fade(240), label = "status-edge")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(54.dp)
+            .liveClick(shape, sound = FeedbackSound.Toggle, pressedScale = 0.98f, onClick = onClick)
+            .background(bg, shape)
+            .border(1.dp, edge, shape)
+            .padding(start = 14.dp, end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(filter.icon, null, tint = if (filter.id == "favorite") StarYellow else AppColors.Accent, modifier = Modifier.size(17.dp))
+        Text(
+            filter.title,
+            color = if (selected) AppColors.Accent else AppColors.Text,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (ids.isNotEmpty()) CoverStack(ids, 20.dp)
+        val pill by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent else AppColors.Line, Motion.fade(240), label = "status-pill")
+        Box(Modifier.heightIn(min = 24.dp).widthIn(min = 30.dp).background(pill, CircleShape).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
+            Text("$count", color = if (selected) AppColors.OnAccent else AppColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+@Composable
+private fun KindButton(filter: LibraryFilter, count: Int, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = appCorner(14)
+    Row(
+        modifier
+            .height(50.dp)
+            .liveClick(shape, sound = FeedbackSound.Toggle, pressedScale = 0.97f, onClick = onClick)
+            .fieldSurface(shape, selected = selected)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
+        Icon(filter.icon, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
+        Text(filter.title, color = if (selected) AppColors.Accent else AppColors.Text, fontSize = 13.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Box(Modifier.heightIn(min = 22.dp).widthIn(min = 26.dp).background(AppColors.Line, CircleShape).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+            Text("$count", color = AppColors.Muted, fontSize = 11.5.sp, maxLines = 1, softWrap = false)
         }
     }
 }
