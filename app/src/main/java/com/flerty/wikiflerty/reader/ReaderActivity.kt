@@ -2820,7 +2820,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                             bookArea.postDelayed({ applyPageBg() }, 900)
                         }
                         lastScrollLook = s.scroll
-                        if (veil) veilIn(if (heavy) 520 else 300)
+                        if (veil) veilIn(if (heavy) 400 else 220)
                         if (kitKey != lastKitLook) {
                             lastKitLook = kitKey
                             applyKitTexture()
