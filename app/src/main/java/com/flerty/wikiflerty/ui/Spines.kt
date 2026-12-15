@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -353,7 +355,7 @@ fun SpineCropDialog(uri: Uri, onRepick: () -> Unit, onDismiss: () -> Unit, onDon
 class SpinePick(val open: () -> Unit, val sheet: @Composable () -> Unit)
 
 @Composable
-fun rememberSpinePick(has: Boolean, onSpine: (Bitmap) -> Unit, onRemove: () -> Unit): SpinePick {
+fun rememberSpinePick(current: Bitmap?, onSpine: (Bitmap) -> Unit, onRemove: () -> Unit): SpinePick {
     var menu by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<Uri?>(null) }
     var fromCamera by remember { mutableStateOf(false) }
@@ -364,20 +366,30 @@ fun rememberSpinePick(has: Boolean, onSpine: (Bitmap) -> Unit, onRemove: () -> U
         if (menu) {
             AppSheet({ menu = false }, title = tr("Корешок")) {
                 val close = sheetClose { menu = false }
-                CoverButton(AppIcons.Image, tr("Из галереи"), Modifier.height(52.dp)) {
-                    fromCamera = false
-                    close()
-                    gallery.launch("image/*")
-                }
-                CoverButton(AppIcons.Camera, tr("Сфотографировать"), Modifier.height(52.dp)) {
-                    fromCamera = true
-                    close()
-                    camera()
-                }
-                if (has) {
-                    CoverButton(AppIcons.Trash, tr("Убрать корешок"), Modifier.height(52.dp)) {
+                SpinePreview(current)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SpineAction(AppIcons.Image, tr("Галерея"), Modifier.weight(1f)) {
+                        fromCamera = false
                         close()
-                        onRemove()
+                        gallery.launch("image/*")
+                    }
+                    SpineAction(AppIcons.Camera, tr("Камера"), Modifier.weight(1f)) {
+                        fromCamera = true
+                        close()
+                        camera()
+                    }
+                }
+                if (current != null) {
+                    Row(
+                        Modifier.fillMaxWidth().height(44.dp).liveClick(appCorner(14), sound = FeedbackSound.Trash, pressedScale = 0.97f) {
+                            close()
+                            onRemove()
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    ) {
+                        Icon(AppIcons.Trash, null, tint = AppColors.Bad, modifier = Modifier.size(17.dp))
+                        Text(tr("Убрать корешок"), color = AppColors.Bad, fontSize = 14.sp, maxLines = 1)
                     }
                 }
             }
@@ -387,6 +399,52 @@ fun rememberSpinePick(has: Boolean, onSpine: (Bitmap) -> Unit, onRemove: () -> U
                 picked = null
                 onSpine(bmp)
             }
+        }
+    }
+}
+
+@Composable
+private fun SpineAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+    val shape = appCorner(14)
+    Row(
+        modifier.height(52.dp).liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.97f, onClick = onClick).fieldSurface(shape),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
+    ) {
+        Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+        Text(label, color = AppColors.Text, fontSize = 14.5.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun SpinePreview(current: Bitmap?) {
+    val shape = appCorner(18)
+    val image = remember(current) { current?.asImageBitmap() }
+    val line = AppColors.Line
+    Row(
+        Modifier.fillMaxWidth().height(128.dp).fieldSurface(shape),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+    ) {
+        if (image != null) {
+            val ratio = (current!!.width.toFloat() / current.height).coerceIn(0.06f, 0.4f)
+            androidx.compose.foundation.Image(
+                image,
+                null,
+                contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                modifier = Modifier.height(100.dp).width((100f * ratio).dp).clip(appCorner(3)),
+            )
+        } else {
+            Box(Modifier.size(width = 18.dp, height = 100.dp).border(1.5.dp, line, appCorner(3)))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Box(Modifier.size(width = 150.dp, height = 22.dp).clip(appCorner(2)).background(Color(0xFF3F5A4A)))
+            if (image != null) {
+                DrawCanvas(Modifier.size(width = 160.dp, height = 24.dp).clip(appCorner(2))) { drawSpineRotated(image) }
+            } else {
+                Box(Modifier.size(width = 160.dp, height = 24.dp).border(1.5.dp, line, appCorner(2)))
+            }
+            Box(Modifier.size(width = 144.dp, height = 22.dp).clip(appCorner(2)).background(Color(0xFF6A4A3A)))
         }
     }
 }

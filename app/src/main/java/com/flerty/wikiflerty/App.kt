@@ -298,11 +298,11 @@ class App : Application() {
 
     suspend fun prepareReader(book: Book, startAt: Locator? = null): Result<Unit> {
         closeReader()
-        val publication = readium.open(library.bookFile(book)).getOrElse { return Result.failure(it) }
+        val publication = readium.open(library.bookFile(book), split = true).getOrElse { return Result.failure(it) }
         val saved = book.locatorJson?.let {
             runCatching { Locator.fromJSON(JSONObject(it)) }.getOrNull()
-        }
-        val locator = startAt ?: saved
+        }.let { com.flerty.wikiflerty.reader.ChapterSplit.fix(it) }
+        val locator = (startAt?.let { com.flerty.wikiflerty.reader.ChapterSplit.fix(it) }) ?: saved
         val start = locator?.let { if (it.locations.progression != null) it.copy(text = Locator.Text()) else it }
         val far = startAt != null && saved != null && book.progress > 0.0 &&
             (saved.href.toString().substringBefore('#') != startAt.href.toString().substringBefore('#') ||

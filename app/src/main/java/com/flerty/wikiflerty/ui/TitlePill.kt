@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val TitleIcons: List<Pair<List<String>, () -> ImageVector>> = listOf(
+    listOf(tr("корешок")) to { AppIcons.Spine },
     listOf(tr("аккаунт")) to { AppIcons.Person },
     listOf(tr("заморозк")) to { AppIcons.Snow },
     listOf(tr("тег")) to { AppIcons.Tag },

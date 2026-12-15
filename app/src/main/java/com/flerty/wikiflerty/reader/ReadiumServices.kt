@@ -35,7 +35,8 @@ class ReadiumServices(context: Context) {
         ),
     )
 
-    suspend fun open(file: File): Result<Publication> {
+    suspend fun open(file: File, split: Boolean = false): Result<Publication> {
+        if (split) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ChapterSplit.prepare(file) }
         val asset = assetRetriever.retrieve(file).getOrElse {
             return Result.failure(Exception(tr("Формат файла не распознан ({0})", it.message)))
         }
@@ -43,8 +44,12 @@ class ReadiumServices(context: Context) {
             asset,
             allowUserInteraction = false,
             onCreatePublication = {
-                container = UserFontsContainer(TransformingContainer(container, ::boot), appContext)
-                manifest = manifest.copy(readingOrder = manifest.readingOrder.map(::readable))
+                val parts = split && ChapterSplit.active.isNotEmpty()
+                container = UserFontsContainer(TransformingContainer(if (parts) ChapterSplit.container(container) else container, ::boot), appContext)
+                manifest = manifest.copy(
+                    readingOrder = (if (parts) ChapterSplit.readingOrder(manifest.readingOrder) else manifest.readingOrder).map(::readable),
+                    tableOfContents = if (parts) ChapterSplit.toc(manifest.tableOfContents) else manifest.tableOfContents,
+                )
                 servicesBuilder.contentServiceFactory = org.readium.r2.shared.publication.services.content.DefaultContentService.createFactory(
                     listOf(com.flerty.wikiflerty.tts.SafeContent),
                 )

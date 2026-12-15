@@ -449,6 +449,7 @@ private fun SignedIn(account: Account, state: Account.State) {
                     }
                 }
                 if (shown.isEmpty()) Text(tr("Ничего не нашлось"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
+                Column {
                 Ribbon(shown, key = { it.fp }, preview = 5, maxHeight = 340.dp, spacing = 8.dp) { _, b ->
                     CloudBookRow(b, b.fp in localFps, localIds[b.fp], b.fp in busyBooks, onDownload = { book ->
                         scope.launch {
@@ -458,10 +459,14 @@ private fun SignedIn(account: Account, state: Account.State) {
                         picked = if (b.fp in picked) picked - b.fp else picked + b.fp
                     }
                 }
-                com.flerty.wikiflerty.ui.Appear(picking && picked.isNotEmpty()) {
+                com.flerty.wikiflerty.ui.Appear(picking) {
                     val shape = appCorner(14)
+                    val ready = picked.isNotEmpty()
+                    val dim by androidx.compose.animation.core.animateFloatAsState(if (ready) 1f else 0.42f, Motion.tween(200), label = "cloud-drop")
                     Row(
-                        Modifier.fillMaxWidth().height(50.dp).liveClick(shape, sound = FeedbackSound.Trash, pressedScale = 0.97f) { if (dropBusy == 0) dropMany = true }
+                        Modifier.padding(top = 8.dp).fillMaxWidth().height(50.dp)
+                            .graphicsLayer { alpha = dim }
+                            .liveClick(shape, sound = FeedbackSound.Trash, pressedScale = 0.97f, enabled = ready) { if (dropBusy == 0) dropMany = true }
                             .border(1.dp, AppColors.Bad.copy(alpha = 0.5f), shape),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
@@ -469,6 +474,7 @@ private fun SignedIn(account: Account, state: Account.State) {
                         if (dropBusy > 0) KitSpinner(Modifier.size(18.dp), AppColors.Bad)
                         else ActionLabel(tr("Удалить из облака · {0}", picked.size), AppColors.Bad, fontSize = 14.sp, iconSize = 18.dp, icon = AppIcons.Trash)
                     }
+                }
                 }
             }
             if (state.books.isEmpty()) {

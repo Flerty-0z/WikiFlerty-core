@@ -249,14 +249,42 @@ fun AudioImportHost() {
     if (AudioNav.importing) {
         AppSheet(onDismiss = { AudioNav.importing = false }, title = tr("Аудиокнига")) {
             val close = sheetClose { AudioNav.importing = false }
-            Column(verticalArrangement = smoothSpacedBy(10.dp)) {
-                AudioChoice(AppIcons.Folder, tr("Папка"), tr("Все аудиофайлы из папки — по порядку")) {
-                    close()
-                    runCatching { folder.launch(null) }
+            var mode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(Modifier.fillMaxWidth().fieldSurface(appCorner(16)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(AppIcons.Folder to tr("Папка"), AppIcons.Headphones to tr("Файлы")).forEachIndexed { i, (icon, label) ->
+                        val on = mode == i
+                        val shape = appCorner(12)
+                        val bg by androidx.compose.animation.animateColorAsState(if (on) AppColors.Accent.copy(alpha = 0.16f) else Color.Transparent, Motion.fade(220), label = "audio-seg")
+                        val edge by androidx.compose.animation.animateColorAsState(if (on) AppColors.Accent.copy(alpha = 0.5f) else Color.Transparent, Motion.fade(220), label = "audio-seg-edge")
+                        val ink by androidx.compose.animation.animateColorAsState(if (on) AppColors.Accent else AppColors.Muted, Motion.fade(220), label = "audio-seg-ink")
+                        Row(
+                            Modifier.weight(1f).height(48.dp).liveClick(shape, sound = FeedbackSound.Toggle, pressedScale = 0.97f) { mode = i }
+                                .background(bg, shape).border(1.dp, edge, shape),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        ) {
+                            Icon(icon, null, tint = ink, modifier = Modifier.size(17.dp))
+                            Text(label, color = ink, fontSize = 14.5.sp, maxLines = 1)
+                        }
+                    }
                 }
-                AudioChoice(AppIcons.Headphones, tr("Файлы"), tr("MP3, M4B, M4A, OGG, FLAC — один или несколько")) {
-                    close()
-                    runCatching { files.launch(arrayOf("audio/*")) }
+                val shape = appCorner(16)
+                Box(
+                    Modifier.fillMaxWidth().height(54.dp)
+                        .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f) {
+                            close()
+                            if (mode == 0) runCatching { folder.launch(null) } else runCatching { files.launch(arrayOf("audio/*")) }
+                        }
+                        .background(AppColors.Accent, shape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    androidx.compose.animation.AnimatedContent(mode, transitionSpec = { fadeIn(Motion.fade(200)).togetherWith(fadeOut(Motion.fade(140))) }, label = "audio-go") { m ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Icon(if (m == 0) AppIcons.Folder else AppIcons.Headphones, null, tint = AppColors.OnAccent, modifier = Modifier.size(19.dp))
+                            Text(if (m == 0) tr("Выбрать папку") else tr("Выбрать файлы"), color = AppColors.OnAccent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        }
+                    }
                 }
             }
         }

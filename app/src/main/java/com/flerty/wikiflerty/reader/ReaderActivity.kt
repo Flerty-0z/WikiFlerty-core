@@ -363,7 +363,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             onOpen = { mark ->
                 ui.hideAll()
                 rememberReturn()
-                PdfLocators.toText(mark.locator, pdfMap)?.let { veiled { aim(it); navigator.go(it, animated = false); resyncListening() } }
+                ChapterSplit.fix(PdfLocators.toText(mark.locator, pdfMap))?.let { veiled { aim(it); navigator.go(it, animated = false); resyncListening() } }
             },
             onDelete = { mark -> lifecycleScope.launch { app.bookmarks.delete(listOf(mark.id)) } },
             onRename = { mark -> ui.nameMark = mark },
@@ -1370,7 +1370,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             onGoTo = { note ->
                 ui.hideAll()
                 rememberReturn()
-                PdfLocators.toText(note.locator, pdfMap)?.let { veiled { aim(it); navigator.go(it, animated = false) } }
+                ChapterSplit.fix(PdfLocators.toText(note.locator, pdfMap))?.let { veiled { aim(it); navigator.go(it, animated = false) } }
             },
             onSelectionNote = {
                 val selection = ui.selection
@@ -1516,7 +1516,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             ui.chapterMarks = baseMarks
         } else {
             val marks = custom.mapNotNull { c ->
-                val loc = runCatching { Locator.fromJSON(org.json.JSONObject(c.locator)) }.getOrNull() ?: return@mapNotNull null
+                val loc = ChapterSplit.fix(runCatching { Locator.fromJSON(org.json.JSONObject(c.locator)) }.getOrNull()) ?: return@mapNotNull null
                 val link = pub?.linkWithHref(loc.href) ?: Link(org.readium.r2.shared.publication.Href(loc.href))
                 ChapterMark(c.at.toFloat(), TocItem(c.title, 0, link, loc, c.id))
             }
@@ -1840,6 +1840,18 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             for (wait in longArrayOf(0L, 250L, 700L, 1500L)) {
                 delay(wait)
                 if (!::navigator.isInitialized) continue
+                val sig = injectSig()
+                if (wait > 0L) {
+                    val seen = runCatching { navigator.evaluateJavascript("window.__wfSig||''") }.getOrNull()?.trim('"')
+                    if (seen == sig) {
+                        if (wait == 700L) clearPageBacks(null)
+                        if (wait == 250L && revealOnLoad) {
+                            revealOnLoad = false
+                            veilIn(120)
+                        }
+                        continue
+                    }
+                }
                 runCatching { navigator.evaluateJavascript(selectionScript) }
                 runCatching { navigator.evaluateJavascript("window.__wfBionic && window.__wfBionic(${settings.bionic})") }
                 runCatching { navigator.evaluateJavascript("window.__wfInline && window.__wfInline(${settings.inlineNotes})") }
@@ -1854,10 +1866,16 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 if (wait == 0L || wait == 700L) applyComicMirror()
                 runCatching { navigator.evaluateJavascript(TextSelection.peopleCall(peopleNow, wordsShown())) }
                 applyColumns(settings)
+                runCatching { navigator.evaluateJavascript("window.__wfSig='" + sig + "'") }
                 if (wait == 0L) scheduleDual(650)
             }
         }
     }
+
+    private fun injectSig(): String = listOf(
+        settings.bionic, settings.inlineNotes, kitCall(), pageBgCall(), coverCss(), settings.scroll, settings.columns, settings.hyphens,
+        TextSelection.peopleCall(peopleNow, wordsShown()).hashCode(), selectionScript.length,
+    ).joinToString("|").hashCode().toUInt().toString(16)
 
     private var dualJob: Job? = null
     private var dualScan: DualScan? = null
@@ -3104,7 +3122,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private suspend fun showHighlights(notes: List<Note>) {
         val decorations = notes.mapNotNull { note ->
-            val locator = note.locator?.takeUnless { PdfLocators.isPage(it) } ?: return@mapNotNull null
+            val locator = ChapterSplit.fix(note.locator?.takeUnless { PdfLocators.isPage(it) }) ?: return@mapNotNull null
             Decoration(
                 id = note.id,
                 locator = locator,
@@ -3740,7 +3758,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             },
             onShare = { open, strokes -> shareIllustration(open, strokes) },
             onGoTo = { open ->
-                val locator = open.locatorJson?.let { runCatching { org.readium.r2.shared.publication.Locator.fromJSON(org.json.JSONObject(it)) }.getOrNull() }
+                val locator = ChapterSplit.fix(open.locatorJson?.let { runCatching { org.readium.r2.shared.publication.Locator.fromJSON(org.json.JSONObject(it)) }.getOrNull() })
                 ui.illustration = null
                 ui.hideAll()
                 if (locator != null) {
@@ -5168,7 +5186,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 ui.sheet = ReaderSheet.ClubNote
             }
             ClubReaderNav.go = { n ->
-                val at = runCatching { org.readium.r2.shared.publication.Locator.fromJSON(org.json.JSONObject(n.loc)) }.getOrNull()
+                val at = ChapterSplit.fix(runCatching { org.readium.r2.shared.publication.Locator.fromJSON(org.json.JSONObject(n.loc)) }.getOrNull())
                 if (at != null && ::navigator.isInitialized) {
                     ui.hideAll()
                     rememberReturn()
@@ -5247,7 +5265,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (!::navigator.isInitialized) return
         val me = app.clubs.me
         val decorations = st?.notes.orEmpty().filter { it.from != me && it.loc.isNotBlank() }.mapNotNull { n ->
-            val loc = runCatching { Locator.fromJSON(org.json.JSONObject(n.loc)) }.getOrNull() ?: return@mapNotNull null
+            val loc = ChapterSplit.fix(runCatching { Locator.fromJSON(org.json.JSONObject(n.loc)) }.getOrNull()) ?: return@mapNotNull null
             Decoration(id = "club-${n.id}", locator = loc, style = Decoration.Style.Underline(tint = com.flerty.wikiflerty.ui.clubColor(n.from).toArgb()))
         }
         navigator.applyDecorations(decorations, CLUB_GROUP)
@@ -5420,7 +5438,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val target = if (forward) base.copyWithLocations(progression = 0.0) else base.copyWithLocations(progression = 0.9999)
         aim(target)
         val targetHref = link.url().toString().substringBefore('#')
-        if (!bookKit || settings.animation == PageAnimation.None || com.flerty.wikiflerty.ui.Motion.ms(100) == 0) {
+        val samePart = ChapterSplit.sibling(navigator.currentLocator.value.href, link.url())
+        if (samePart || !bookKit || settings.animation == PageAnimation.None || com.flerty.wikiflerty.ui.Motion.ms(100) == 0) {
             lifecycleScope.launch {
                 navigator.go(target, animated = false)
                 resyncListening(byTurn = true)

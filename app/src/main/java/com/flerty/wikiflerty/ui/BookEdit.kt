@@ -76,7 +76,7 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
         val fileShown = hasFile && !removeCover
         val savedSpine = rememberSpine(book.id)
         val shownSpine = if (dropSpine) null else newSpine ?: savedSpine
-        val spinePick = rememberSpinePick(shownSpine != null, onSpine = { newSpine = it; dropSpine = false }, onRemove = { newSpine = null; dropSpine = true })
+        val spinePick = rememberSpinePick(shownSpine, onSpine = { newSpine = it; dropSpine = false }, onRemove = { newSpine = null; dropSpine = true })
         spinePick.sheet()
         CoverHero(
             spine = shownSpine,
