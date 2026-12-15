@@ -1,5 +1,8 @@
 package com.flerty.wikiflerty.data.convert
 
+import com.flerty.wikiflerty.scan
+import com.flerty.wikiflerty.swap
+
 import java.io.File
 
 class DrmException : Exception("Эта книга защищена DRM — её можно открыть только в приложении магазина, где она куплена")
@@ -374,7 +377,7 @@ object MobiConverter {
             return id
         }
         parts.forEach { p ->
-            p.body = link.replace(p.body) { m ->
+            p.body = link.swap(p.body) { m ->
                 val fid = base32(m.groupValues[1]) ?: return@replace m.value
                 val off = base32(m.groupValues[2]) ?: return@replace m.value
                 "#" + target(fid, off)
@@ -450,7 +453,7 @@ object MobiConverter {
             else -> {
                 val t = String(raw, latin)
                 val positions = HashMap<Int, MutableList<String>>()
-                Regex("(?i)filepos\\s*=\\s*[\"']?0*(\\d+)").findAll(t).forEach { m ->
+                Regex("(?i)filepos\\s*=\\s*[\"']?0*(\\d+)").scan(t).forEach { m ->
                     val pos = m.groupValues[1].toIntOrNull() ?: return@forEach
                     if (pos in 0..t.length) positions.getOrPut(pos) { mutableListOf() } += "fp$pos"
                 }

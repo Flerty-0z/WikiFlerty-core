@@ -1,5 +1,7 @@
 package com.flerty.wikiflerty.audio
 
+import com.flerty.wikiflerty.scan
+
 import com.flerty.wikiflerty.tr
 import android.content.Context
 import android.media.MediaCodec
@@ -245,7 +247,7 @@ object SyncAlign {
     fun sentences(text: String): List<IntRange> {
         val out = ArrayList<IntRange>()
         var start = 0
-        for (m in stop.findAll(text)) {
+        for (m in stop.scan(text)) {
             val head = text.substring(start, m.range.first + 1).trimEnd()
             if (abbr.containsMatchIn(head)) continue
             val end = m.range.last + 1

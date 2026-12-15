@@ -1,5 +1,7 @@
 package com.flerty.wikiflerty.data.convert
 
+import com.flerty.wikiflerty.scan
+
 object HtmlBlocks {
     private val drop = Regex("(?is)<!--.*?-->|<\\?.*?\\?>|<!\\[CDATA\\[.*?]]>|<(script|style|head|title|noscript|svg:svg|svg|template|iframe|object|button|select|form|nav)\\b[^>]*?(?:/>|>.*?</\\1\\s*>)")
     private val token = Regex("<(/?)([a-zA-Z][\\w:.-]*)((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>|([^<]+)|(<)")
@@ -166,7 +168,7 @@ object HtmlBlocks {
             line.add(s, bold > 0 || frameBold(), italic > 0 || frameItalic(), underline > 0 || frameUnderline(), sup > 0, sub > 0, link())
         }
 
-        token.findAll(clean).forEach { m ->
+        token.scan(clean).forEach { m ->
             val raw = m.groups[4]?.value
             if (raw != null) {
                 text(raw)

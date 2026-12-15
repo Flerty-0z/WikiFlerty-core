@@ -1,5 +1,8 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.scan
+import com.flerty.wikiflerty.swap
+
 import com.flerty.wikiflerty.data.convert.ChapterHeading
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,7 +23,7 @@ object ChapterFinder {
     private fun plain(html: String): String {
         var s = tagRx.replace(html, " ")
         if ('&' in s) {
-            s = numRefRx.replace(s) { m ->
+            s = numRefRx.swap(s) { m ->
                 val code = m.groupValues[2].toIntOrNull(if (m.groupValues[1].isEmpty()) 10 else 16)
                 code?.let { runCatching { String(Character.toChars(it)) }.getOrNull() } ?: " "
             }
@@ -47,7 +50,7 @@ object ChapterFinder {
             var acc = 0
             var last = bodyAt
             var index = 0
-            blockRx.findAll(html, bodyAt).forEach { m ->
+            blockRx.scan(html, bodyAt).forEach { m ->
                 acc += plain(html.substring(last, m.range.first)).length
                 val text = plain(m.groupValues[3])
                 if (text.isNotEmpty()) {

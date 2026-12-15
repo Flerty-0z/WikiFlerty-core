@@ -1,5 +1,8 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.scan
+import com.flerty.wikiflerty.swap
+
 import java.io.File
 import org.readium.r2.shared.publication.Href
 import org.readium.r2.shared.publication.Link
@@ -41,7 +44,7 @@ object ChapterSplit {
             val p = parts[k]
             var body = text.substring(p.start, p.end)
             if (ids.isNotEmpty()) {
-                body = LOCAL_HREF.replace(body) { m ->
+                body = LOCAL_HREF.swap(body) { m ->
                     val target = ids[m.groupValues[1]]
                     if (target == null || target == k) m.value else "href=\"" + fileName(target) + "#" + m.groupValues[1] + "\""
                 }
@@ -108,7 +111,7 @@ object ChapterSplit {
         val parts = ArrayList<Part>()
         var start = bodyStart
         var prefix = ""
-        for (m in TAG.findAll(text, bodyStart)) {
+        for (m in TAG.scan(text, bodyStart)) {
             if (m.range.first >= close) break
             val closing = m.groupValues[1] == "/"
             val name = m.groupValues[2].lowercase()
@@ -131,7 +134,7 @@ object ChapterSplit {
         if (parts.size < 2) return null
         val ids = HashMap<String, Int>()
         var k = 0
-        for (m in ID.findAll(text, bodyStart)) {
+        for (m in ID.scan(text, bodyStart)) {
             while (k < parts.size - 1 && m.range.first >= parts[k].end) k++
             ids[m.groupValues[1]] = k
         }

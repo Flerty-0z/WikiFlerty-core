@@ -1,5 +1,7 @@
 package com.flerty.wikiflerty.data.convert
 
+import com.flerty.wikiflerty.scan
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -130,7 +132,7 @@ object PdfTextConverter {
         var weighted = 0f
         var chars = 0
         var boldChars = 0
-        val matches = markerRegex.findAll(raw).toList()
+        val matches = markerRegex.scan(raw).toList()
         matches.forEachIndexed { i, m ->
             val segEnd = matches.getOrNull(i + 1)?.range?.first ?: raw.length
             val seg = raw.substring(m.range.last + 1, segEnd)

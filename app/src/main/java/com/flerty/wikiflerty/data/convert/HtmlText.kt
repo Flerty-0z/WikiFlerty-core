@@ -1,5 +1,7 @@
 package com.flerty.wikiflerty.data.convert
 
+import com.flerty.wikiflerty.swap
+
 class NotABookException : Exception("Это не файл книги, а страница сайта. Скачай книгу заново — на сайте выбери «Скачать» в формате FB2 или EPUB, а не «Читать онлайн»")
 
 object HtmlText {
@@ -21,7 +23,7 @@ object HtmlText {
         return head.startsWith("<!doctype html") || head.startsWith("<html") || (head.contains("<html") && (head.contains("<head") || head.contains("<body")))
     }
 
-    private fun unescape(s: String): String = entity.replace(s) { m ->
+    private fun unescape(s: String): String = entity.swap(s) { m ->
         val v = m.groupValues[1]
         when {
             v.startsWith("#x") || v.startsWith("#X") -> v.substring(2).toIntOrNull(16)?.let { runCatching { String(Character.toChars(it)) }.getOrNull() } ?: m.value

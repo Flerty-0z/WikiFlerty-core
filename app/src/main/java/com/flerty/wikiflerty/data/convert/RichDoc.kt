@@ -1,5 +1,7 @@
 package com.flerty.wikiflerty.data.convert
 
+import com.flerty.wikiflerty.swap
+
 import com.flerty.wikiflerty.data.convert.EpubBuilder.Companion.XHTML_END
 import com.flerty.wikiflerty.data.convert.EpubBuilder.Companion.esc
 import com.flerty.wikiflerty.data.convert.EpubBuilder.Companion.xhtmlHead
@@ -82,7 +84,7 @@ object Entities {
 
     fun unescape(s: String): String {
         if (s.indexOf('&') < 0) return s
-        return entity.replace(s) { m ->
+        return entity.swap(s) { m ->
             val v = m.groupValues[1]
             when {
                 v.startsWith("#x") || v.startsWith("#X") -> v.substring(2).toIntOrNull(16)?.let { code(it) } ?: m.value

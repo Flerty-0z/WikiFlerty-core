@@ -1,0 +1,106 @@
+{
+ "title": "Подсветка чтения вслух со сносками",
+ "note": "Проверка",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "pagebg",
+   "ms": 800
+  },
+  {
+   "do": "listenfirst",
+   "ms": 400
+  },
+  {
+   "do": "notes",
+   "text": "on",
+   "ms": 400
+  },
+  {
+   "do": "open",
+   "text": "Сноски под абзацем",
+   "after": 6000
+  },
+  {
+   "do": "swipe",
+   "x": 0.85,
+   "y": 0.55,
+   "x2": 0.15,
+   "y2": 0.55,
+   "ms": 450,
+   "after": 1800
+  },
+  {
+   "do": "swipe",
+   "x": 0.85,
+   "y": 0.55,
+   "x2": 0.15,
+   "y2": 0.55,
+   "ms": 450,
+   "after": 1800
+  },
+  {
+   "do": "swipe",
+   "x": 0.85,
+   "y": 0.55,
+   "x2": 0.15,
+   "y2": 0.55,
+   "ms": 450,
+   "after": 1800
+  },
+  {
+   "do": "longAt",
+   "x": 0.45,
+   "y": 0.3,
+   "ms": 900,
+   "after": 1400
+  },
+  {
+   "do": "tap",
+   "text": "Ещё",
+   "desc": true,
+   "exact": true,
+   "region": [
+    0,
+    0.05,
+    1,
+    0.95
+   ],
+   "timeout": 4000,
+   "after": 1200,
+   "scroll": 3,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Слушать отсюда",
+   "timeout": 5000,
+   "after": 9000
+  },
+  {
+   "do": "dump",
+   "text": "listening"
+  },
+  {
+   "do": "pause",
+   "ms": 12000
+  }
+ ]
+}

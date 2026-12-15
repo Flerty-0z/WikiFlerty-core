@@ -1,5 +1,7 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.scan
+
 import com.flerty.wikiflerty.tr
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
@@ -203,7 +205,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     val res = pub.get(link)
                     val bytes = res?.let { r -> runCatching { r.read().getOrNull() }.getOrNull().also { runCatching { r.close() } } }
                     val html = bytes?.toString(Charsets.UTF_8).orEmpty()
-                    val images = Regex("<(img|image)\\b", RegexOption.IGNORE_CASE).findAll(html).count()
+                    val images = Regex("<(img|image)\\b", RegexOption.IGNORE_CASE).scan(html).count()
                     val text = htmlToText(html).count { !it.isWhitespace() }
                     Weight(link.url().toString().substringBefore('#'), text, images)
                 }

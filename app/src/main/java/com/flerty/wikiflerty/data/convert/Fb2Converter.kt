@@ -1,5 +1,8 @@
 package com.flerty.wikiflerty.data.convert
 
+import com.flerty.wikiflerty.scan
+import com.flerty.wikiflerty.swap
+
 import android.util.Base64
 import android.util.Xml
 import com.flerty.wikiflerty.data.convert.EpubBuilder.Companion.XHTML_END
@@ -115,10 +118,10 @@ class Fb2Converter(private val identifier: String) {
         }
         val owner = HashMap<String, String>()
         val idPattern = Regex("""\sid="([^"]+)"""")
-        chapters.forEach { (href, body) -> idPattern.findAll(body).forEach { owner.putIfAbsent(it.groupValues[1], href) } }
+        chapters.forEach { (href, body) -> idPattern.scan(body).forEach { owner.putIfAbsent(it.groupValues[1], href) } }
         val linkPattern = Regex("""href="#([^"]+)" data-fb2-target="[^"]*"""")
         chapters.forEach { (href, body) ->
-            val html = linkPattern.replace(body) { m ->
+            val html = linkPattern.swap(body) { m ->
                 val target = m.groupValues[1]
                 val file = owner[EpubBuilder.unescape(target)] ?: owner[target]
                 if (file == null || file == href) "href=\"#$target\"" else "href=\"$file#$target\""

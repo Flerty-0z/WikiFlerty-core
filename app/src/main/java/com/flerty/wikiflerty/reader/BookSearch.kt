@@ -1,5 +1,7 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.swap
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -28,7 +30,7 @@ internal object HtmlText {
         "bdquo" to "„", "ldquo" to "“", "rdquo" to "”", "lsquo" to "‘", "rsquo" to "’", "shy" to "", "thinsp" to " ", "ensp" to " ", "emsp" to " ",
     )
 
-    private fun unescape(s: String): String = entity.replace(s) { m ->
+    private fun unescape(s: String): String = entity.swap(s) { m ->
         val v = m.groupValues[1]
         when {
             v.startsWith("#x") || v.startsWith("#X") -> v.substring(2).toIntOrNull(16)?.let { runCatching { String(Character.toChars(it)) }.getOrNull() } ?: m.value
