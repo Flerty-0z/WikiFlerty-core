@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -530,7 +531,7 @@ fun BookSheet(
         Box(Modifier.fillMaxWidth().zIndex(if (rateRun.value < 1f) 2f else 0f)) {
             val halo = aura?.firstOrNull()
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                SpinBook(coverFile, book.title, book.author, halo ?: AppColors.Accent, halo = halo)
+                SpinBook(coverFile, book.title, book.author, halo ?: AppColors.Accent, halo = halo, spineImage = rememberSpine(book.id))
                 Text(book.title, color = AppColors.Text, fontSize = 21.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 12.dp))
                 if (book.author.isNotBlank()) {
                     Box(
@@ -606,30 +607,53 @@ fun BookSheet(
         }
         if (rereadAsk) RereadConfirm(app, book) { rereadAsk = false }
 
-        androidx.activity.compose.BackHandler(enabled = showStats) { showStats = false }
         val statsViewport = LocalRevealViewport.current
+        val density = androidx.compose.ui.platform.LocalDensity.current
         val mainScroll = remember { intArrayOf(0) }
-        val statsSeen = remember { booleanArrayOf(false) }
-        LaunchedEffect(showStats) {
-            val sc = statsViewport?.scroll ?: return@LaunchedEffect
-            if (showStats) {
-                statsSeen[0] = true
-                sc.scrollTo(0)
-            } else if (statsSeen[0]) sc.scrollTo(mainScroll[0])
+        val bodyTop = remember { floatArrayOf(0f) }
+        val bodyAlpha = remember { androidx.compose.animation.core.Animatable(1f) }
+        val switchScope = rememberCoroutineScope()
+        val switching = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
+        val switchTo: (Boolean) -> Unit = { stats ->
+            if (stats != showStats) {
+                switching[0]?.cancel()
+                switching[0] = switchScope.launch {
+                    val sc = statsViewport?.scroll
+                    if (stats) mainScroll[0] = sc?.value ?: 0
+                    bodyAlpha.animateTo(0f, Motion.tween(110))
+                    showStats = stats
+                    androidx.compose.runtime.withFrameNanos { }
+                    androidx.compose.runtime.withFrameNanos { }
+                    if (sc != null) {
+                        val target = if (stats) (bodyTop[0] - with(density) { 6.dp.toPx() }).toInt().coerceAtLeast(0) else mainScroll[0]
+                        val goal = target.coerceIn(0, sc.maxValue)
+                        if (kotlin.math.abs(goal - sc.value) > 2) sc.animateScrollTo(goal, Motion.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                    }
+                    bodyAlpha.animateTo(1f, Motion.tween(240))
+                }
+            }
         }
-        androidx.compose.animation.AnimatedContent(
-            targetState = showStats,
-            transitionSpec = { androidx.compose.animation.ContentTransform(androidx.compose.animation.EnterTransition.None, androidx.compose.animation.ExitTransition.None) },
-            label = "book-sheet",
-        ) { stats ->
-            Column(Modifier.then(riseIn()), verticalArrangement = smoothSpacedBy(12.dp)) {
-                if (stats) {
-                    BookStatsContent(app, book, onBack = { showStats = false })
+        androidx.activity.compose.BackHandler(enabled = showStats) { switchTo(false) }
+        Box(
+            Modifier
+                .onGloballyPositioned { c ->
+                    val vp = statsViewport?.coords
+                    val sc = statsViewport?.scroll
+                    if (vp != null && vp.isAttached && sc != null) bodyTop[0] = c.positionInWindow().y - vp.positionInWindow().y + sc.value
+                }
+                .graphicsLayer {
+                    alpha = bodyAlpha.value
+                    translationY = (1f - bodyAlpha.value) * 14.dp.toPx()
+                },
+        ) {
+            Column(verticalArrangement = smoothSpacedBy(12.dp)) {
+                if (showStats) {
+                    BookStatsContent(app, book, onBack = { switchTo(false) })
                 } else {
                     BookMainContent(app, book, onRead = {
                         readAfter[0] = true
                         close()
-                    }, onStats = { mainScroll[0] = statsViewport?.scroll?.value ?: 0; showStats = true }, onRate = { rating = true }, onDelete = { confirmDelete = true }, onEdit = { editPaper = true }, onOpenBook = openOther, inReader = inReader)
+                    }, onStats = { switchTo(true) }, onRate = { rating = true }, onDelete = { confirmDelete = true }, onEdit = { editPaper = true }, onOpenBook = openOther, inReader = inReader)
                 }
             }
         }

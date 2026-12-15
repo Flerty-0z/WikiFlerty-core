@@ -53,6 +53,8 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
     var description by remember { mutableStateOf(book.customDescription) }
     var cover by remember { mutableStateOf<Uri?>(null) }
     var removeCover by remember { mutableStateOf(false) }
+    var newSpine by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var dropSpine by remember { mutableStateOf(false) }
     var editing by remember { mutableIntStateOf(-1) }
     var searching by remember { mutableStateOf(false) }
     val original by produceState("", book.id) { value = app.library.info(book).description }
@@ -72,7 +74,13 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
         val close = sheetClose(onDismiss)
         val picked = rememberUriBitmap(cover)
         val fileShown = hasFile && !removeCover
+        val savedSpine = rememberSpine(book.id)
+        val shownSpine = if (dropSpine) null else newSpine ?: savedSpine
+        val spinePick = rememberSpinePick(shownSpine != null, onSpine = { newSpine = it; dropSpine = false }, onRemove = { newSpine = null; dropSpine = true })
+        spinePick.sheet()
         CoverHero(
+            spine = shownSpine,
+            onSpine = spinePick.open,
             coverFile = if (fileShown) app.library.coverFile(book) else null,
             image = picked,
             title = title,
@@ -91,6 +99,8 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
         AppButton(tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth()) {
             if (title.isBlank()) return@AppButton
             val pickedCover = cover
+            val spineNow = newSpine
+            val spineDrop = dropSpine
             val changedInfo = title != book.title || author != book.author || (description != null && description != book.customDescription)
             app.appScope.launch {
                 if (changedInfo) app.library.editInfo(book.id, title, author, description ?: shownDescription)
@@ -99,6 +109,7 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
                     app.achievements.event("cover")
                 }
                 else if (removeCover && hasFile) app.library.removeCover(book.id)
+                if (spineNow != null) Spines.save(context, book.id, spineNow) else if (spineDrop) Spines.remove(context, book.id)
             }
             close()
         }

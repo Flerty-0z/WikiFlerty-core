@@ -5,6 +5,7 @@ import com.flerty.wikiflerty.App
 import com.flerty.wikiflerty.data.Book
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.withLock
@@ -247,8 +248,9 @@ class Clubs(private val app: App) {
                 hiddenEvents = j.optInt("hiddenEvents"),
             )
             upsert(st.club)
-            _open.value = st
-            st
+            val shown = if (wanted.isEmpty()) st else st.copy(notes = st.notes.map(::applyWanted))
+            _open.value = shown
+            shown
         }
     }
 
@@ -256,8 +258,9 @@ class Clubs(private val app: App) {
         _open.value = null
     }
 
-    private fun replaceNote(n: Note) {
+    private fun replaceNote(raw: Note) {
         val st = _open.value ?: return
+        val n = applyWanted(raw)
         _open.value = st.copy(notes = if (st.notes.any { it.id == n.id }) st.notes.map { if (it.id == n.id) n else it } else st.notes + n)
     }
 
@@ -290,18 +293,59 @@ class Clubs(private val app: App) {
         return n.copy(reacts = (n.reacts + (kind to next)).filterValues { it.isNotEmpty() })
     }
 
-    private val reactPending = java.util.concurrent.atomic.AtomicInteger(0)
+    private val wanted = java.util.concurrent.ConcurrentHashMap<Pair<Long, String>, Boolean>()
+    private val served = java.util.concurrent.ConcurrentHashMap<Pair<Long, String>, Boolean>()
+    private val reactJobs = java.util.concurrent.ConcurrentHashMap<Pair<Long, String>, kotlinx.coroutines.Job>()
 
-    suspend fun react(club: Club, note: Note, kind: String): Result<Note> {
+    private fun mineIn(n: Note, kind: String): Boolean = me != null && me in n.reacts[kind].orEmpty()
+
+    private fun withMine(n: Note, kind: String, on: Boolean): Note {
+        val login = me ?: return n
+        val list = n.reacts[kind].orEmpty()
+        if ((login in list) == on) return n
+        val next = if (on) list + login else list - login
+        return n.copy(reacts = (n.reacts + (kind to next)).filterValues { it.isNotEmpty() })
+    }
+
+    private fun applyWanted(n: Note): Note {
+        var out = n
+        wanted.forEach { (key, on) -> if (key.first == n.id) out = withMine(out, key.second, on) }
+        return out
+    }
+
+    fun react(club: Club, note: Note, kind: String) {
         val current = _open.value?.notes?.firstOrNull { it.id == note.id } ?: note
-        replaceNote(toggled(current, kind))
-        reactPending.incrementAndGet()
-        return withContext(Dispatchers.IO) {
-            reactLock.withLock {
-                val result = runCatching { parseNote(call("react") { put("club", club.id); put("id", note.id); put("kind", kind) }.getJSONObject("note")) }
-                val last = reactPending.decrementAndGet() == 0
-                result.onSuccess { fresh -> if (last) replaceNote(fresh) }
-                    .onFailure { _open.value?.notes?.firstOrNull { it.id == note.id }?.let { replaceNote(toggled(it, kind)) } }
+        val key = note.id to kind
+        served.putIfAbsent(key, mineIn(current, kind))
+        val want = !mineIn(current, kind)
+        wanted[key] = want
+        replaceNote(withMine(current, kind, want))
+        reactJobs[key]?.cancel()
+        reactJobs[key] = app.appScope.launch {
+            kotlinx.coroutines.delay(420)
+            withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
+                reactLock.withLock {
+                    val goal = wanted[key] ?: return@withLock
+                    if (served[key] == goal) {
+                        wanted.remove(key)
+                        served.remove(key)
+                        return@withLock
+                    }
+                    runCatching { parseNote(call("react") { put("club", club.id); put("id", note.id); put("kind", kind) }.getJSONObject("note")) }
+                        .onSuccess { fresh ->
+                            served[key] = mineIn(fresh, kind)
+                            if (wanted[key] == served[key] && reactJobs[key]?.isActive != true) {
+                                wanted.remove(key)
+                                served.remove(key)
+                            }
+                            replaceNote(fresh)
+                        }
+                        .onFailure {
+                            val back = served.remove(key)
+                            wanted.remove(key)
+                            if (back != null) _open.value?.notes?.firstOrNull { it.id == note.id }?.let { replaceNote(withMine(it, kind, back)) }
+                        }
+                }
             }
         }
     }

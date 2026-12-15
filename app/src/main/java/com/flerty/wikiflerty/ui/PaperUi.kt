@@ -120,6 +120,8 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
     var pages by remember { mutableStateOf(book?.positions?.takeIf { it > 0 }?.toString().orEmpty()) }
     var cover by remember { mutableStateOf<Uri?>(null) }
     var removeCover by remember { mutableStateOf(false) }
+    var newSpine by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var dropSpine by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) { cover = uri; removeCover = false } }
     val camera = rememberCoverShot { cover = it; removeCover = false }
     val preview by produceState<ImageBitmap?>(null, cover) {
@@ -174,7 +176,13 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
         val close = sheetClose(onDismiss)
         val picked = rememberUriBitmap(cover)
         val hasFile = book != null && book.coverFileName != null && !removeCover
+        val savedSpine = rememberSpine(book?.id)
+        val shownSpine = if (dropSpine) null else newSpine ?: savedSpine
+        val spinePick = rememberSpinePick(shownSpine != null, onSpine = { newSpine = it; dropSpine = false }, onRemove = { newSpine = null; dropSpine = true })
+        spinePick.sheet()
         CoverHero(
+            spine = shownSpine,
+            onSpine = spinePick.open,
             coverFile = if (hasFile) app.library.coverFile(book!!) else null,
             image = picked,
             title = title,
@@ -206,14 +214,19 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
         }
         AppButton(if (book == null) tr("Добавить на полку") else tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth()) {
             if (!ready) return@AppButton
+            val spineNow = newSpine
+            val spineDrop = dropSpine
             app.appScope.launch {
-                if (book == null) {
+                val id = if (book == null) {
                     val added = app.library.addPaper(title, author, total!!, cover)
                     if (facts.isNotEmpty()) app.library.editDetails(added.id, facts, emptyList())
+                    added.id
                 } else {
                     app.library.editPaper(book.id, title, author, total!!, cover)
                     if (cover == null && removeCover) app.library.removeCover(book.id)
+                    book.id
                 }
+                if (spineNow != null) Spines.save(context, id, spineNow) else if (spineDrop) Spines.remove(context, id)
             }
             close()
         }
@@ -278,16 +291,19 @@ internal fun CoverHero(
     onGallery: () -> Unit,
     onCamera: () -> Unit,
     onSearch: () -> Unit,
+    spine: android.graphics.Bitmap? = null,
+    onSpine: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth()) {
-            SpinBook(coverFile, title.ifBlank { tr("Название книги") }, author, AppColors.Accent, bookWidth = 104.dp, height = 214.dp, coverImage = image)
+            SpinBook(coverFile, title.ifBlank { tr("Название книги") }, author, AppColors.Accent, bookWidth = 104.dp, height = 214.dp, coverImage = image, spineImage = spine)
             CoverRemoveButton(removable, Modifier.align(Alignment.TopEnd).padding(end = 8.dp, top = 4.dp), onRemove)
         }
         Row(Modifier.padding(top = 2.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             CoverRound(AppIcons.Image, tr("Из галереи"), onGallery)
             CoverRound(AppIcons.Camera, tr("Сфотографировать"), onCamera)
             CoverRound(AppIcons.Search, tr("Найти в интернете"), onSearch)
+            if (onSpine != null) CoverRound(AppIcons.Spine, tr("Корешок"), onSpine)
         }
     }
 }

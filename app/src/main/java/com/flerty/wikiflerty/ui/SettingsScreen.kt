@@ -574,13 +574,7 @@ private fun CustomizationContent(header: @Composable () -> Unit) {
 
     revealItem(key = "motion") {
     SettingsGroup(tr("Анимации")) {
-        SettingSwitch(
-            tr("Анимации"),
-            style.animations,
-            hint = if (style.animations) tr("Плавные переходы окон и кнопок") else tr("Всё появляется мгновенно"),
-            icon = AppIcons.Animation,
-        ) { v -> store.update { it.copy(animations = v) } }
-        Appear(style.animations) {
+        Appear(true) {
             PickerRow(
                 label = tr("Скорость"),
                 icon = AppIcons.Speed,

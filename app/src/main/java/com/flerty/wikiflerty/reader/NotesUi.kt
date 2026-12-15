@@ -546,7 +546,7 @@ fun NoteEditor(
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Row(
                 Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 2.dp),
@@ -593,14 +593,17 @@ fun NoteEditor(
             }
             }
 
+            val shownEditing = remember { intArrayOf(-1) }
+            editing?.let { shownEditing[0] = it }
             AnimatedVisibility(
                 visible = editing != null,
-                enter = expandVertically(Motion.tween(260)) + fadeIn(Motion.fade(220)),
-                exit = shrinkVertically(Motion.tween(220)) + fadeOut(Motion.fade(160)),
+                enter = expandVertically(Motion.tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing), expandFrom = Alignment.Top, clip = true) + fadeIn(Motion.tween(240, 60)),
+                exit = shrinkVertically(Motion.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing), shrinkTowards = Alignment.Top, clip = true) + fadeOut(Motion.fade(160)),
             ) {
+                Box(Modifier.padding(top = 10.dp)) {
                 ColorSettings(
-                    isNew = editing == -1,
-                    canDelete = editing != null && editing != -1 && palette.size > 1,
+                    isNew = shownEditing[0] == -1,
+                    canDelete = shownEditing[0] != -1 && palette.size > 1,
                     hue = hue,
                     saturation = saturation,
                     brightness = brightness,
@@ -631,6 +634,7 @@ fun NoteEditor(
                         editing = null
                     },
                 )
+                }
             }
         }
 

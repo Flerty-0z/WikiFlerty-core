@@ -1687,7 +1687,6 @@ private fun AttachSheet(roomId: String, chapter: Pair<Int, String>?, thread: Pai
             note = { b -> b.author.takeIf { it.isNotBlank() } },
             single = true,
         )
-        HintNote(tr("Уйдут только название, автор и обложка — сам файл книги не передаётся"), AppIcons.Book)
         AppButton(tr("Отправить"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
             val b = books.firstOrNull { it.id == chosen } ?: return@AppButton
             scope.launch {
@@ -2089,20 +2088,18 @@ private fun DayQuoteCard(q: Community.DayQuote) {
     val me = app.account.state.collectAsStateWithLifecycle().value.login
     var hearts by remember(q.id) { mutableStateOf(q.reacts) }
     var liked by remember(q.id) { mutableStateOf(false) }
-    var marked by remember(q.id) { mutableStateOf(false) }
     val shape = appCorner(18)
     fun react(kind: String) {
         if (me == null) return
         if (kind == "heart") {
             liked = !liked
             hearts = (hearts + if (liked) 1 else -1).coerceAtLeast(0)
-        } else marked = !marked
+        }
         scope.launch {
             app.community.reactQuote(q, kind).onSuccess { m ->
                 val h = m.reacts["heart"].orEmpty()
                 hearts = h.size
                 liked = me in h
-                marked = me in m.reacts["mark"].orEmpty()
             }
         }
     }
@@ -2144,10 +2141,6 @@ private fun DayQuoteCard(q: Community.DayQuote) {
                     Text(if (n > 0) "$n" else "", color = AppColors.Text, fontSize = 12.5.sp)
                 }
             }
-            Box(
-                Modifier.size(40.dp).clip(appCorner(12)).liveClick(appCorner(12), sound = FeedbackSound.Tap, pressedScale = 0.9f, enabled = me != null) { react("mark") },
-                contentAlignment = Alignment.Center,
-            ) { Icon(if (marked) AppIcons.BookmarkFilled else AppIcons.Bookmark, null, tint = Color(0xFF8FB4E0), modifier = Modifier.size(17.dp)) }
             Box(
                 Modifier.size(40.dp).clip(appCorner(12)).liveClick(appCorner(12), sound = FeedbackSound.Open, pressedScale = 0.9f) {
                     val body = "«${q.text}»" + listOf(q.book, q.author).filter { it.isNotBlank() }.joinToString(" · ").let { if (it.isBlank()) "" else "\n— $it" }
@@ -2522,6 +2515,8 @@ private fun IdeasPage(state: Community.State, askRules: () -> Unit) {
     var adding by remember { mutableStateOf(false) }
     var managing by remember { mutableStateOf<Community.Idea?>(null) }
     var bumped by remember { mutableStateOf(0L to 0) }
+    val voteServed = remember { mutableMapOf<Long, Boolean>() }
+    val voteJobs = remember { mutableMapOf<Long, kotlinx.coroutines.Job>() }
     LaunchedEffect(Unit) { community.ideas().onSuccess { ideas = it }.onFailure { if (ideas == null) error = it.message } }
     val me = app.account.state.collectAsStateWithLifecycle().value.login
     LaunchedEffect(Unit) {
@@ -2572,8 +2567,30 @@ private fun IdeasPage(state: Community.State, askRules: () -> Unit) {
                                     if (me == null) return@IdeaCard
                                     feedback?.play(if (idea.voted) FeedbackSound.Uncheck else FeedbackSound.React)
                                     bumped = idea.id to (bumped.second + 1)
-                                    ideas = list.map { if (it.id == idea.id) it.copy(voted = !it.voted, votes = it.votes + if (it.voted) -1 else 1) else it }
-                                    scope.launch { community.idea("vote") { put("id", idea.id) }.onSuccess { ideas = it } }
+                                    val id = idea.id
+                                    val cur = ideas?.firstOrNull { it.id == id } ?: idea
+                                    voteServed.putIfAbsent(id, cur.voted)
+                                    ideas = ideas?.map { if (it.id == id) it.copy(voted = !it.voted, votes = it.votes + if (it.voted) -1 else 1) else it }
+                                    voteJobs[id]?.cancel()
+                                    voteJobs[id] = scope.launch {
+                                        val self = coroutineContext[kotlinx.coroutines.Job]
+                                        kotlinx.coroutines.delay(420)
+                                        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                                            val want = ideas?.firstOrNull { it.id == id }?.voted ?: return@withContext
+                                            if (voteServed[id] == want) {
+                                                voteServed.remove(id)
+                                                return@withContext
+                                            }
+                                            community.idea("vote") { put("id", id) }.onSuccess { fresh ->
+                                                val server = fresh.firstOrNull { it.id == id }
+                                                voteServed[id] = server?.voted ?: want
+                                                val local = ideas?.firstOrNull { it.id == id }
+                                                val pendingOther = voteJobs[id]?.let { it !== self && it.isActive } == true
+                                                ideas = fresh.map { f -> if (f.id == id && local != null && (pendingOther || local.voted != f.voted)) f.copy(voted = local.voted, votes = f.votes + (if (local.voted == f.voted) 0 else if (local.voted) 1 else -1)) else f }
+                                                if (!pendingOther && server?.voted == want) voteServed.remove(id)
+                                            }
+                                        }
+                                    }
                                 },
                                 onManage = { managing = idea },
                             )

@@ -2262,12 +2262,14 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         ui.person = null
         ui.translate = null
         ui.footnote = FootnoteInfo(cleaned, url)
+        app.feedback.play(FeedbackSound.Open)
     }
 
     private val tapListener = object : InputListener {
         override fun onTap(event: TapEvent): Boolean {
             if (ui.footnote != null) {
                 ui.footnote = null
+                app.feedback.play(FeedbackSound.Close)
                 return true
             }
             if (ui.person != null) {

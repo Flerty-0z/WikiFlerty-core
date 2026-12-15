@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
@@ -1537,7 +1538,10 @@ private fun LyingBook(book: Book, width: Dp, top: Boolean, pagesOut: Boolean, mo
 private class LyingSpec(val width: Dp, val top: Boolean, val pagesOut: Boolean)
 
 @Composable
-private fun LyingFace(book: Book, width: Dp, top: Boolean, pagesOut: Boolean, modifier: Modifier = Modifier) {
+private fun LyingFace(book: Book, width: Dp, top: Boolean, pagesOutRaw: Boolean, modifier: Modifier = Modifier) {
+    val spine = rememberSpine(book.id)
+    val spineImage = remember(spine) { spine?.asImageBitmap() }
+    val pagesOut = pagesOutRaw && spineImage == null
     val tones = rememberCoverTones(book)
     val main = tones[tones.size / 2]
     val board = 4.dp
@@ -1574,6 +1578,9 @@ private fun LyingFace(book: Book, width: Dp, top: Boolean, pagesOut: Boolean, mo
                         drawRect(main, size = androidx.compose.ui.geometry.Size(size.width, b))
                         drawRect(darken(main, 0.6f), Offset(0f, size.height - b), androidx.compose.ui.geometry.Size(size.width, b))
                         drawRect(darken(main, 0.75f), Offset(size.width - 4.dp.toPx(), 0f), androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height))
+                    } else if (spineImage != null) {
+                        drawSpineRotated(spineImage)
+                        drawRect(Brush.verticalGradient(0f to Color(0x26FFFFFF), 0.3f to Color(0x0AFFFFFF), 0.6f to Color(0x00000000), 1f to Color(0x4D000000)))
                     } else {
                         drawRect(Brush.horizontalGradient(tones))
                         drawRect(Brush.verticalGradient(0f to Color(0x30FFFFFF), 0.32f to Color(0x14FFFFFF), 0.55f to Color(0x00000000), 1f to Color(0x66000000)))

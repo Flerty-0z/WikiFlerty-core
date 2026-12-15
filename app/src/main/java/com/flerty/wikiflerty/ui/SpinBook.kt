@@ -120,6 +120,7 @@ fun SpinBook(
     height: Dp = 260.dp,
     halo: Color? = null,
     coverImage: Bitmap? = null,
+    spineImage: Bitmap? = null,
 ) {
     val tintArgb = tint.toArgb()
     val cover by produceState<Bitmap?>(null, coverFile, title, author, tintArgb, coverImage) {
@@ -127,7 +128,7 @@ fun SpinBook(
             coverFile?.takeIf { it.exists() }?.let { CoverCache.load(it, 480)?.asAndroidBitmap() } ?: fallbackCover(title, author, tintArgb)
         }
     }
-    val faces = remember(tintArgb) { listOf(spineBitmap(tintArgb), backBitmap(tintArgb), pagesBitmap(true), pagesBitmap(false)) }
+    val faces = remember(tintArgb, spineImage) { listOf(spineImage ?: spineBitmap(tintArgb), backBitmap(tintArgb), pagesBitmap(true), pagesBitmap(false)) }
     val rx = remember { Animatable(REST_X) }
     val ry = remember { Animatable(REST_Y) }
     val drag = remember { mutableStateOf(false) }
