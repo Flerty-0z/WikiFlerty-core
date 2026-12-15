@@ -481,7 +481,14 @@ class Community(private val app: App) {
             put(m.copy(reacts = (m.reacts + (kind to next)).filterValues { it.isNotEmpty() }))
             return@withContext Result.success(Unit)
         }
+        val me = account.state.value.login
+        if (me != null) {
+            val list = m.reacts[kind].orEmpty()
+            val next = if (me in list) list - me else list + me
+            put(m.copy(reacts = (m.reacts + (kind to next)).filterValues { it.isNotEmpty() }))
+        }
         runCatching { put(parseMsg(account.chat("react", base().put("room", m.room).put("id", m.id).put("kind", kind)).getJSONObject("msg"))) }
+            .onFailure { put(m) }
     }
 
     suspend fun report(m: Msg, reason: String): Result<Unit> = withContext(Dispatchers.IO) {

@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -280,8 +281,29 @@ class Clubs(private val app: App) {
         }
     }
 
-    suspend fun react(club: Club, note: Note, kind: String): Result<Note> = withContext(Dispatchers.IO) {
-        runCatching { parseNote(call("react") { put("club", club.id); put("id", note.id); put("kind", kind) }.getJSONObject("note")).also(::replaceNote) }
+    private val reactLock = kotlinx.coroutines.sync.Mutex()
+
+    private fun toggled(n: Note, kind: String): Note {
+        val login = me ?: return n
+        val list = n.reacts[kind].orEmpty()
+        val next = if (login in list) list - login else list + login
+        return n.copy(reacts = (n.reacts + (kind to next)).filterValues { it.isNotEmpty() })
+    }
+
+    private val reactPending = java.util.concurrent.atomic.AtomicInteger(0)
+
+    suspend fun react(club: Club, note: Note, kind: String): Result<Note> {
+        val current = _open.value?.notes?.firstOrNull { it.id == note.id } ?: note
+        replaceNote(toggled(current, kind))
+        reactPending.incrementAndGet()
+        return withContext(Dispatchers.IO) {
+            reactLock.withLock {
+                val result = runCatching { parseNote(call("react") { put("club", club.id); put("id", note.id); put("kind", kind) }.getJSONObject("note")) }
+                val last = reactPending.decrementAndGet() == 0
+                result.onSuccess { fresh -> if (last) replaceNote(fresh) }
+                    .onFailure { _open.value?.notes?.firstOrNull { it.id == note.id }?.let { replaceNote(toggled(it, kind)) } }
+            }
+        }
     }
 
     suspend fun reply(club: Club, note: Note, text: String): Result<Note> = withContext(Dispatchers.IO) {

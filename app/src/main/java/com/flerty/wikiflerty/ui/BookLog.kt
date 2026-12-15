@@ -328,9 +328,26 @@ private fun DayCard(day: LocalDate, d: LogDay?, notes: List<com.flerty.wikiflert
         }
         if (notes.isNotEmpty()) {
             var all by remember(day) { mutableStateOf(false) }
-            Column(Modifier.animateContentSize(Motion.tween(320)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                (if (all) notes else notes.take(3)).forEach { n -> key(n.id) { DayNote(n) } }
-                if (notes.size > 3) FoldToggle(all) { all = !all }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                notes.take(3).forEach { n -> key(n.id) { DayNote(n) } }
+                if (notes.size > 3) {
+                    val shape = appCorner(12)
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 40.dp).liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.97f) { all = true }.fieldSurface(shape).padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(AppIcons.Note, null, tint = AppColors.Accent, modifier = Modifier.size(15.dp))
+                        Text(tr("Все заметки дня"), color = AppColors.Text, fontSize = 13.5.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        Box(Modifier.clip(CircleShape).background(AppColors.AccentTint).padding(horizontal = 8.dp, vertical = 2.dp)) {
+                            Text("${notes.size}", color = AppColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
+                        Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(15.dp))
+                    }
+                }
+            }
+            if (all) AppSheet({ all = false }, title = dayTitle(day)) {
+                notes.forEach { n -> key(n.id) { DayNote(n) } }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

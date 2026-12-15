@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -199,15 +200,22 @@ internal fun PaperQuoteSheet(book: Book, note: Note?, page: Int, onDismiss: () -
             ) {
                 Icon(if (note != null) AppIcons.Trash else AppIcons.Close, if (note != null) tr("Удалить цитату") else tr("Отмена"), tint = if (note != null) AppColors.Bad else AppColors.Muted, modifier = Modifier.size(20.dp))
             }
-            AppButton(tr("Сохранить"), primary = true, modifier = Modifier.weight(1f)) {
-                if (text.isBlank()) return@AppButton
-                val label = pageLabel(at, chapter)
-                scope.launch {
-                    if (note != null) app.notes.rewrite(note.id, paperLocator(at, total), text, thought, label.ifBlank { null })
-                    else app.notes.create(book.id, paperLocator(at, total), text, thought, NoteColors.default, label.ifBlank { null })
-                }
-                close()
-            }
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(52.dp)
+                    .liveClick(side, sound = FeedbackSound.Confirm) {
+                        if (text.isBlank()) return@liveClick
+                        val label = pageLabel(at, chapter)
+                        scope.launch {
+                            if (note != null) app.notes.rewrite(note.id, paperLocator(at, total), text, thought, label.ifBlank { null })
+                            else app.notes.create(book.id, paperLocator(at, total), text, thought, NoteColors.default, label.ifBlank { null })
+                        }
+                        close()
+                    }
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(AppColors.AccentLight, AppColors.Accent))),
+                contentAlignment = Alignment.Center,
+            ) { ActionLabel(tr("Сохранить"), AppColors.OnAccent, icon = AppIcons.Check) }
         }
         if (confirm && note != null) {
             ConfirmSheet(
