@@ -308,6 +308,7 @@ class App : Application() {
             (saved.href.toString().substringBefore('#') != startAt.href.toString().substringBefore('#') ||
                 kotlin.math.abs((saved.locations.totalProgression ?: 0.0) - (startAt.locations.totalProgression ?: 0.0)) > 0.002)
         readerSession = ReaderSession(book.id, publication, start, book.lastReadAt, peekFrom = if (far) saved else null)
+        if (packageName.endsWith(".studio")) android.util.Log.i("WFStudio", "session ready")
         library.markOpened(book.id)
         return Result.success(Unit)
     }

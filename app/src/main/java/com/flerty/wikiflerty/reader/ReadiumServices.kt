@@ -19,6 +19,7 @@ import org.readium.r2.streamer.parser.DefaultPublicationParser
 
 class ReadiumServices(context: Context) {
     private val appContext: Context = context.applicationContext
+    private val probe = context.packageName.endsWith(".studio")
     private val httpClient = DefaultHttpClient()
 
     private val assetRetriever = AssetRetriever(
@@ -36,7 +37,9 @@ class ReadiumServices(context: Context) {
     )
 
     suspend fun open(file: File, split: Boolean = false): Result<Publication> {
+        val t0 = android.os.SystemClock.uptimeMillis()
         if (split) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ChapterSplit.prepare(file) }
+        if (probe) android.util.Log.i("WFStudio", "split ${android.os.SystemClock.uptimeMillis() - t0}ms parts=" + ChapterSplit.active.values.sumOf { it.parts.size })
         val asset = assetRetriever.retrieve(file).getOrElse {
             return Result.failure(Exception(tr("Формат файла не распознан ({0})", it.message)))
         }
@@ -58,6 +61,7 @@ class ReadiumServices(context: Context) {
             asset.close()
             return Result.failure(Exception(tr("Не удалось открыть книгу ({0})", it.message)))
         }
+        if (probe) android.util.Log.i("WFStudio", "opened ${android.os.SystemClock.uptimeMillis() - t0}ms")
         return Result.success(publication)
     }
 }
