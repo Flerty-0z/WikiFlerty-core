@@ -1031,9 +1031,9 @@ internal object TextSelection {
             if (document.getElementById("wf-fn-style")) return;
             var st = document.createElement("style");
             st.id = "wf-fn-style";
-            st.textContent = ".wf-fn{margin:.35em 0 .9em!important;font-size:.82em!important;line-height:1.38!important;text-indent:0!important;max-height:14em;overflow-y:auto}" +
+            st.textContent = ".wf-fn{display:block!important;margin:.35em 0 .9em!important;font-size:.82em!important;line-height:1.38!important;text-indent:0!important;max-height:14em;overflow-y:auto}" +
               ".wf-fn:before{content:'';display:block;width:30%;border-top:1px solid currentColor;opacity:.45;margin:0 0 .35em}" +
-              ".wf-fn-i{margin:.15em 0!important;text-indent:0!important;text-align:left!important;opacity:.88}" +
+              ".wf-fn-i{display:block!important;margin:.15em 0!important;text-indent:0!important;text-align:left!important;opacity:.88}" +
               ".wf-fn-i b{font-weight:700;margin-right:.3em}";
             (document.head || document.documentElement).appendChild(st);
           }
@@ -1043,16 +1043,16 @@ internal object TextSelection {
             var host = a.closest("p, li, dd, blockquote, h1, h2, h3, h4, h5, h6, td, div") || a.parentElement;
             if (!host || !host.parentNode || host.closest(".wf-fn")) return;
             var key = a.getAttribute("href") || "";
-            var next = host.nextElementSibling;
-            var box = next && next.classList && next.classList.contains("wf-fn") ? next : null;
+            var last = host.lastElementChild;
+            var box = last && last.classList && last.classList.contains("wf-fn") ? last : null;
             if (!box) {
-              box = document.createElement("div");
+              box = document.createElement("span");
               box.className = "wf-fn";
-              host.parentNode.insertBefore(box, host.nextSibling);
+              host.appendChild(box);
             }
             var items = box.querySelectorAll(".wf-fn-i");
             for (var i = 0; i < items.length; i++) if (items[i].getAttribute("data-k") === key) return;
-            var item = document.createElement("div");
+            var item = document.createElement("span");
             item.className = "wf-fn-i";
             item.setAttribute("data-k", key);
             var mark = (a.textContent || "").replace(/\s+/g, "").replace(/[\[\]()]/g, "");
