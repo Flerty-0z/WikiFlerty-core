@@ -1,6 +1,7 @@
 package com.flerty.wikiflerty.ui
 
 import android.content.Context
+import com.flerty.wikiflerty.tr
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -177,7 +178,7 @@ fun SpineCropDialog(uri: Uri, onRepick: () -> Unit, onDismiss: () -> Unit, onDon
     val source by produceState<Bitmap?>(null, decoded, turn) {
         val b = decoded
         value = if (b == null) null else withContext(Dispatchers.Default) {
-            var r = b
+            var r: Bitmap = b
             repeat(turn % 4) { r = rotated(r) }
             r
         }
