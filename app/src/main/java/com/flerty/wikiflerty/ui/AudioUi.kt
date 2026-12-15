@@ -1173,13 +1173,6 @@ private fun AudioSyncCard(book: Audiobook) {
         if (running) {
             AppButton(tr("Остановить"), primary = false, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Close) { app.audioSync.cancel(book.id) }
         } else {
-            if (!has) {
-                HintNote(
-                    if (com.flerty.wikiflerty.audio.AsrModel.ready(app)) tr("Телефон прослушает аудиокнигу без интернета и найдёт, где какое предложение. Это делается один раз.")
-                    else tr("Телефон прослушает аудиокнигу и найдёт, где какое предложение. Один раз скачается распознавание речи — {0} МБ, дальше всё без интернета.", com.flerty.wikiflerty.audio.AsrModel.SIZE_MB),
-                    AppIcons.Info,
-                )
-            }
             if (done && book.bookId != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(

@@ -178,10 +178,10 @@ fun StatsScreen(modifier: Modifier = Modifier) {
     androidx.compose.runtime.LaunchedEffect(statsServer) { if (!statsServer && achievements == 2) achievements = 0 }
     androidx.compose.animation.AnimatedContent(
         targetState = achievements,
-        transitionSpec = { Cascade.swap() },
+        transitionSpec = { Rise.swap() },
         label = "statsPage",
     ) { page ->
-        Box(Modifier.then(cascadeIn())) {
+        Box(Modifier.then(riseIn())) {
         when (page) {
             1 -> AchievementsPage(modifier) { achievements = 0 }
             2 -> StatsAccountPage(modifier) { achievements = 0 }

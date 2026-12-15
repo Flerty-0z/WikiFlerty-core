@@ -2466,7 +2466,12 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 v.systemGestureExclusionRects = listOf(Rect(0, top, edge, v.height), Rect(v.width - edge, top, v.width, v.height))
             }
         }
-        snapshot.outlineProvider = ViewOutlineProvider.BOUNDS
+        snapshot.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                val cut = snapCut
+                if (snapBare) outline.setEmpty() else outline.setRect(0, 0, view.width, if (cut in 1 until view.height) cut else view.height)
+            }
+        }
         snapshot.elevation = 16 * resources.displayMetrics.density
         pageZoom = PageZoomView(this).also { v ->
             v.onShown = {
@@ -3972,7 +3977,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (incoming(animation, forward)) {
             preRasterPages()
             navContainer.outlineProvider = ViewOutlineProvider.BOUNDS
-            navContainer.elevation = 18 * resources.displayMetrics.density
+            navContainer.elevation = if (snapBare) 0f else 18 * resources.displayMetrics.density
         }
         snapshot.visibility = View.VISIBLE
         ui.pageTurning = true
@@ -4189,6 +4194,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             } else {
                 navContainer.rotationY = -95f * (1f - p)
                 navContainer.alpha = 0.6f + 0.4f * p
+                if (snapBare) snapshot.alpha = 1f - p
             }
             PageAnimation.Depth -> if (forward) {
                 val k = 1f - 0.16f * p
@@ -4202,8 +4208,12 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 navContainer.scaleY = k
                 navContainer.alpha = p
                 navContainer.translationX = -w * 0.12f * (1f - p)
+                if (snapBare) snapshot.alpha = 1f - p
             }
-            PageAnimation.Cover -> if (forward) navContainer.translationX = w * (1f - p) else snapshot.translationX = w * p
+            PageAnimation.Cover -> if (forward) {
+                navContainer.translationX = w * (1f - p)
+                if (snapBare) snapshot.alpha = 1f - p
+            } else snapshot.translationX = w * p
             else -> snapshot.translationX = (if (forward) -w else w) * p
         }
     }
@@ -4800,27 +4810,46 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         copyPage(onReady)
     }
 
+    private var snapCut = 0
+    private var snapBare = false
+
+    private fun bareTurns() = pageDecorOn() && !settings.scroll && settings.animation != PageAnimation.Curl && settings.animation != PageAnimation.Fade && settings.animation != PageAnimation.None
+
+    private fun textLayer(): Bitmap? = runCatching {
+        val frame = findViewById<View>(R.id.page_frame) ?: return null
+        if (frame.width == 0 || frame.height == 0) return null
+        val b = Bitmap.createBitmap(bookArea.width, bookArea.height, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(b)
+        c.translate(frame.left.toFloat(), frame.top.toFloat())
+        frame.draw(c)
+        var seen = 0
+        val sx = maxOf(1, b.width / 36)
+        val sy = maxOf(1, b.height / 60)
+        var y = 0
+        while (y < b.height && seen < 6) {
+            var x = 0
+            while (x < b.width) {
+                if (android.graphics.Color.alpha(b.getPixel(x, y)) > 40) seen++
+                x += sx
+            }
+            y += sy
+        }
+        if (seen < 6) { b.recycle(); null } else b
+    }.getOrNull()
+
     private fun eraseFlag(bitmap: Bitmap, top: Int): Bitmap {
-        if (!settings.showFlag || settings.scroll) return bitmap
         val y = (ui.flagTop - top).roundToInt()
-        if (y <= 0 || y >= bitmap.height) return bitmap
+        val cut = !settings.scroll && settings.showFlag && y > 0 && y < bitmap.height
+        snapCut = if (cut && pageDecorOn()) y else 0
+        snapBare = false
+        snapshot.invalidateOutline()
+        if (!cut) return bitmap
         runCatching {
             val canvas = android.graphics.Canvas(bitmap)
-            val bg = findViewById<View>(R.id.page_bg_full)
-            if (pageDecorOn() && bg != null && bg.width > 0) {
-                val here = IntArray(2)
-                val there = IntArray(2)
-                bookArea.getLocationInWindow(here)
-                bg.getLocationInWindow(there)
-                canvas.save()
-                canvas.clipRect(0, y, bitmap.width, bitmap.height)
-                canvas.translate((there[0] - here[0]).toFloat(), (there[1] - top).toFloat())
-                bg.draw(canvas)
-                canvas.restore()
-            } else {
-                val paint = android.graphics.Paint().apply { color = settings.pageTheme.background.toInt() }
-                canvas.drawRect(0f, y.toFloat(), bitmap.width.toFloat(), bitmap.height.toFloat(), paint)
-            }
+            val paint = android.graphics.Paint()
+            if (pageDecorOn()) paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
+            else paint.color = settings.pageTheme.background.toInt()
+            canvas.drawRect(0f, y.toFloat(), bitmap.width.toFloat(), bitmap.height.toFloat(), paint)
         }
         return bitmap
     }
@@ -4830,6 +4859,17 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (view.width == 0 || view.height == 0) {
             onReady(null)
             return
+        }
+        snapBare = false
+        if (bareTurns()) {
+            val layer = textLayer()
+            if (layer != null) {
+                snapBare = true
+                snapCut = 0
+                snapshot.invalidateOutline()
+                onReady(layer)
+                return
+            }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
@@ -5340,7 +5380,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val page = settings.pageTheme
         val title = chapterTitle(link)
         capturePage { bitmap ->
-            shiftView.start(bitmap, title, forward, shiftKind(), page.background.toInt(), page.text.toInt(), pageAccent(), navContainer)
+            shiftView.start(bitmap, title, forward, shiftKind(), page.background.toInt(), page.text.toInt(), pageAccent(), navContainer, pageDecorOn())
             lifecycleScope.launch {
                 navigator.go(target, animated = false)
                 kotlinx.coroutines.withTimeoutOrNull(1800) {

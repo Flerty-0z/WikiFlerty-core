@@ -1,8 +1,8 @@
 package com.flerty.wikiflerty.reader
 
 import com.flerty.wikiflerty.ui.Pop
-import com.flerty.wikiflerty.ui.cascadeIn
-import com.flerty.wikiflerty.ui.cascadeEnter
+import com.flerty.wikiflerty.ui.riseIn
+import com.flerty.wikiflerty.ui.riseEnter
 import com.flerty.wikiflerty.tr
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.ui.layout.positionInRoot
@@ -778,10 +778,10 @@ fun ReaderOverlay(
                 AnimatedContent(
                     targetState = last[0],
                     contentKey = { if (it in NavSheets) ReaderSheet.Toc else it },
-                    transitionSpec = { com.flerty.wikiflerty.ui.Cascade.swap(snapSize = true) },
+                    transitionSpec = { com.flerty.wikiflerty.ui.Rise.swap(snapSize = true) },
                     label = "sheet",
                 ) { sheet ->
-                    Box(Modifier.cascadeEnter()) {
+                    Box(Modifier.riseEnter()) {
                     SheetContent(
                         tts = tts,
                         ttsActive = state.ttsActive,
@@ -1972,11 +1972,11 @@ private fun SheetContent(
         when (sheet) {
             ReaderSheet.Toc, ReaderSheet.Notes, ReaderSheet.Bookmarks, ReaderSheet.People, ReaderSheet.Gallery -> AnimatedContent(
                 targetState = sheet,
-                transitionSpec = { com.flerty.wikiflerty.ui.Cascade.swap(snapSize = true, clip = true) },
+                transitionSpec = { com.flerty.wikiflerty.ui.Rise.swap(snapSize = true, clip = true) },
                 modifier = Modifier.weight(1f, fill = false),
                 label = "nav",
             ) { tab ->
-                Box(Modifier.then(cascadeIn())) {
+                Box(Modifier.then(riseIn())) {
                 when (tab) {
                     ReaderSheet.Notes -> NotesWithClub(notes = notes, onOpen = noteActions.onGoTo, onEdit = onEditNote)
                     ReaderSheet.Bookmarks -> BookmarkList(bookmarks, bookmarkActions)

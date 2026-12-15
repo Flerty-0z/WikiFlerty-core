@@ -358,22 +358,22 @@ fun CommunityScreen(modifier: Modifier = Modifier, bottomInset: androidx.compose
         PageBar(CommunityNav.title, { if (!CommunityNav.back()) onExit() }, icon = AppIcons.Chat)
     }
     val onRooms = target == "rooms"
-    val roomsShown by androidx.compose.animation.core.animateFloatAsState(if (onRooms) 1f else 0f, if (onRooms) androidx.compose.animation.core.snap() else Motion.tween(Cascade.OUT), label = "rooms")
+    val roomsShown by androidx.compose.animation.core.animateFloatAsState(if (onRooms) 1f else 0f, if (onRooms) androidx.compose.animation.core.snap() else Motion.tween(Rise.OUT), label = "rooms")
     Box(Modifier.weight(1f).fillMaxWidth()) {
         Box(
             Modifier
                 .fillMaxSize()
                 .padding(bottom = bottomInset)
                 .graphicsLayer { alpha = roomsShown }
-                .cascadeEnter(onRooms, initial = false),
+                .riseEnter(onRooms, initial = false),
         ) { RoomsPage(state, account.login) }
         AnimatedContent(
             targetState = if (onRooms) "" else target,
-            transitionSpec = { Cascade.swap() },
+            transitionSpec = { Rise.swap() },
             label = "community",
             modifier = Modifier.fillMaxSize(),
         ) { page ->
-            Box(Modifier.fillMaxSize().then(cascadeIn())) {
+            Box(Modifier.fillMaxSize().then(riseIn())) {
             when {
                 page.isEmpty() -> Box(Modifier.fillMaxSize())
                 page == "mod" -> Box(Modifier.fillMaxSize().padding(bottom = bottomInset).then(CoverRooms)) { ModPage() }
@@ -2439,6 +2439,8 @@ private fun SprintPage(state: Community.State) {
     }
 }
 
+private var ideasCache: List<Community.Idea>? = null
+
 private val ideaStatus = mapOf(
     "new" to (tr("Новая") to AppIcons.Sparkle),
     "review" to (tr("Рассматриваю") to AppIcons.Eye),
@@ -2454,19 +2456,22 @@ private fun IdeasPage(state: Community.State, askRules: () -> Unit) {
     val scope = rememberCoroutineScope()
     val feedback = LocalFeedback.current
     var tab by remember { mutableStateOf(0) }
-    var ideas by remember { mutableStateOf<List<Community.Idea>?>(null) }
+    var ideas by remember { mutableStateOf(ideasCache) }
+    androidx.compose.runtime.SideEffect { ideas?.let { ideasCache = it } }
     var error by remember { mutableStateOf<String?>(null) }
     var filter by remember { mutableStateOf(0) }
     var adding by remember { mutableStateOf(false) }
     var managing by remember { mutableStateOf<Community.Idea?>(null) }
     var bumped by remember { mutableStateOf(0L to 0) }
-    LaunchedEffect(Unit) { community.ideas().onSuccess { ideas = it }.onFailure { error = it.message } }
+    LaunchedEffect(Unit) { community.ideas().onSuccess { ideas = it }.onFailure { if (ideas == null) error = it.message } }
     val me = app.account.state.collectAsStateWithLifecycle().value.login
-    LaunchedEffect(CommunityNav.ideaAdd) {
-        if (CommunityNav.ideaAdd) {
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { CommunityNav.ideaAdd }.collect { want ->
+            if (!want) return@collect
+            kotlinx.coroutines.delay(360)
             CommunityNav.ideaAdd = false
-            kotlinx.coroutines.delay(380)
-            if (me != null) adding = true
+            if (app.account.state.value.login == null) return@collect
+            if (!state.me.accepted) askRules() else adding = true
         }
     }
     Column(Modifier.fillMaxSize()) {
@@ -2757,6 +2762,8 @@ private fun HiddenWindows(keys: List<String>) {
 @Composable
 private fun IdeasBanner(room: Community.Room, unread: Boolean, canAdd: Boolean) {
     val shape = appCorner(18)
+    val bannerApp = LocalContext.current.applicationContext as App
+    LaunchedEffect(Unit) { if (ideasCache == null) bannerApp.community.ideas().onSuccess { ideasCache = it } }
     val open = {
         CommunityNav.roomTitle = room.title
         CommunityNav.room = room.id

@@ -121,11 +121,11 @@ fun SettingsScreen(modifier: Modifier = Modifier, onAbout: (() -> Unit)? = null)
 
     AnimatedContent(
         targetState = page,
-        transitionSpec = { Cascade.swap() },
+        transitionSpec = { Rise.swap() },
         label = "settings",
         modifier = modifier,
     ) { current ->
-        Box(Modifier.fillMaxSize().then(cascadeIn())) {
+        Box(Modifier.fillMaxSize().then(riseIn())) {
         if (current == SettingsPage.Custom) {
             CustomizationContent { PageHeader(current.title) { page = null } }
             return@Box

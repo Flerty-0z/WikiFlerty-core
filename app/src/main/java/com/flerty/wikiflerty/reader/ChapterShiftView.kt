@@ -80,8 +80,12 @@ class ChapterShiftView @JvmOverloads constructor(context: Context, attrs: Attrib
 
     val active: Boolean get() = visibility == VISIBLE
 
-    fun start(bitmap: Bitmap?, title: String, forward: Boolean, kind: Kind, background: Int, text: Int, accent: Int, page: View) {
+    private var pinned = false
+
+    fun start(bitmap: Bitmap?, title: String, forward: Boolean, kind: Kind, background: Int, text: Int, accent: Int, page: View, pinned: Boolean = false) {
         finish()
+        this.pinned = pinned
+        if (pinned) page.alpha = 0f
         this.kind = kind
         this.old = bitmap
         this.oldShader = bitmap?.let { BitmapShader(it, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
@@ -141,6 +145,7 @@ class ChapterShiftView @JvmOverloads constructor(context: Context, attrs: Attrib
             translationY = 0f
             scaleX = 1f
             scaleY = 1f
+            alpha = 1f
         }
         page = null
         old = null
@@ -194,6 +199,10 @@ class ChapterShiftView @JvmOverloads constructor(context: Context, attrs: Attrib
 
     private fun applyPage(v: Float) {
         val p = page ?: return
+        if (pinned) {
+            p.alpha = v
+            return
+        }
         val sign = if (forward) 1f else -1f
         val h = height.toFloat()
         val rest = 1f - v
@@ -331,6 +340,11 @@ class ChapterShiftView @JvmOverloads constructor(context: Context, attrs: Attrib
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
         prepareText(width)
+        if (pinned) {
+            drawPinned(canvas, w, h)
+            drawHold(canvas, w, h)
+            return
+        }
         when (kind) {
             Kind.Library -> drawLibrary(canvas, w, h)
             Kind.Zen -> drawZen(canvas, w, h)
@@ -340,6 +354,34 @@ class ChapterShiftView @JvmOverloads constructor(context: Context, attrs: Attrib
             Kind.Clay -> drawClay(canvas, w, h)
         }
         drawHold(canvas, w, h)
+    }
+
+    private fun drawPinned(canvas: Canvas, w: Float, h: Float) {
+        val b = old
+        if (!entering && b != null) {
+            bitmapPaint.alpha = (255 * (1f - exit)).toInt().coerceIn(0, 255)
+            rect.set(0f, 0f, w, h)
+            canvas.drawBitmap(b, null, rect, bitmapPaint)
+            bitmapPaint.alpha = 255
+        }
+        val t = if (entering) (1f - enter * 1.4f).coerceIn(0f, 1f) else titleIn()
+        if (t <= 0f) return
+        val cx = w / 2f
+        val cy = h * 0.44f
+        val lh = layoutText?.height?.toFloat() ?: 0f
+        val lineY = cy - lh / 2f - 26 * d
+        val reach = 74 * d * t
+        stroke.color = withAlpha(accent, 0.85f * t)
+        stroke.strokeWidth = 1.3f * d
+        canvas.drawLine(cx - 12 * d - reach, lineY, cx - 12 * d, lineY, stroke)
+        canvas.drawLine(cx + 12 * d, lineY, cx + 12 * d + reach, lineY, stroke)
+        fill.color = withAlpha(accent, t)
+        canvas.save()
+        canvas.rotate(45f, cx, lineY)
+        val s = 4.2f * d * t
+        canvas.drawRect(cx - s, lineY - s, cx + s, lineY + s, fill)
+        canvas.restore()
+        drawTitleText(canvas, cx, cy + (1f - t) * 10 * d, t)
     }
 
     private fun drawSnapshot(canvas: Canvas, w: Float, h: Float) {

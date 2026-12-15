@@ -101,6 +101,16 @@ import kotlinx.coroutines.flow.collectLatest
 import com.flerty.wikiflerty.reader.ReaderActivity
 import kotlin.math.roundToInt
 
+private fun navSlot(s: Section): Int = when (s) {
+    Section.Library -> 0
+    Section.Notes -> 1
+    Section.Catalogs -> 2
+    Section.Dictionary -> 3
+    Section.Stats -> 4
+    Section.Settings, Section.Community -> 5
+    Section.About -> 6
+}
+
 enum class Section(val title: String, val icon: ImageVector) {
     Library(tr("Библиотека"), AppIcons.Book),
     Notes(tr("Заметки"), AppIcons.Note),
@@ -188,7 +198,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
         }
     }
     LaunchedEffect(Unit) {
-        libraryViewModel.messages.collect { snackbar.showSnackbar(it) }
+        libraryViewModel.messages.collect { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
     }
     LaunchedEffect(ClubNav.openNote) {
         val (club, note) = ClubNav.openNote ?: return@LaunchedEffect
@@ -321,12 +331,17 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                     top = scaffoldPadding.calculateTopPadding(),
                     bottom = if (bottomNav) navInset else scaffoldPadding.calculateBottomPadding(),
                 )
+                val axisDensity = androidx.compose.ui.platform.LocalDensity.current
                 androidx.compose.animation.AnimatedContent(
                     targetState = section,
-                    transitionSpec = { Cascade.swap(snapSize = true) },
+                    transitionSpec = {
+                        val from = navSlot(initialState)
+                        val to = navSlot(targetState)
+                        if (from == to) Rise.full(axisDensity) else Rise.axis(if (to > from) 1 else -1, axisDensity)
+                    },
                     label = "section",
                 ) { current ->
-                Box(Modifier.fillMaxSize().then(cascadeIn())) {
+                Box(Modifier.fillMaxSize()) {
                 if (current == Section.Library) {
                     LibraryScreen(
                         viewModel = libraryViewModel,
