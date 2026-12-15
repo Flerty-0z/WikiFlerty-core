@@ -378,8 +378,8 @@ object MobiConverter {
         }
         parts.forEach { p ->
             p.body = link.swap(p.body) { m ->
-                val fid = base32(m.groupValues[1]) ?: return@replace m.value
-                val off = base32(m.groupValues[2]) ?: return@replace m.value
+                val fid = base32(m.groupValues[1]) ?: return@swap m.value
+                val off = base32(m.groupValues[2]) ?: return@swap m.value
                 "#" + target(fid, off)
             }
         }
