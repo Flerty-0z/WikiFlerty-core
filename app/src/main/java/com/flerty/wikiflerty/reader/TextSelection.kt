@@ -1046,13 +1046,13 @@ internal object TextSelection {
             var last = host.lastElementChild;
             var box = last && last.classList && last.classList.contains("wf-fn") ? last : null;
             if (!box) {
-              box = document.createElement("span");
+              box = document.createElement("div");
               box.className = "wf-fn";
               host.appendChild(box);
             }
             var items = box.querySelectorAll(".wf-fn-i");
             for (var i = 0; i < items.length; i++) if (items[i].getAttribute("data-k") === key) return;
-            var item = document.createElement("span");
+            var item = document.createElement("div");
             item.className = "wf-fn-i";
             item.setAttribute("data-k", key);
             var mark = (a.textContent || "").replace(/\s+/g, "").replace(/[\[\]()]/g, "");
