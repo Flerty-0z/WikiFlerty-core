@@ -4216,6 +4216,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             } else snapshot.translationX = w * p
             else -> snapshot.translationX = (if (forward) -w else w) * p
         }
+        if (snapBare && turnKind != PageAnimation.Fade) {
+            snapshot.alpha = (1f - p / 0.55f).coerceIn(0f, 1f)
+            navContainer.alpha = ((p - 0.35f) / 0.65f).coerceIn(0f, 1f)
+        }
     }
 
     private fun runTurn(to: Float, duration: Long, easing: android.animation.TimeInterpolator, delay: Long = 0, onEnd: () -> Unit) {
