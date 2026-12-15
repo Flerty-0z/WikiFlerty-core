@@ -1062,9 +1062,9 @@ private fun LibraryFilterSheet(
                 }
             }
             if (kinds.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth().sheetReveal(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().sheetReveal().fieldSurface(appCorner(18)).padding(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     kinds.forEach { f ->
-                        KindButton(f, counts[f.id] ?: 0, f.id == selectedId, Modifier.weight(1f)) {
+                        StatusRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, f.id == selectedId) {
                             onSelect(f.id)
                             close()
                         }

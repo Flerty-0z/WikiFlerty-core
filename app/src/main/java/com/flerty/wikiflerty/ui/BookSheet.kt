@@ -620,16 +620,14 @@ fun BookSheet(
                 switching[0] = switchScope.launch {
                     val sc = statsViewport?.scroll
                     if (stats) mainScroll[0] = sc?.value ?: 0
-                    bodyAlpha.animateTo(0f, Motion.tween(110))
+                    bodyAlpha.animateTo(0f, Motion.tween(70))
                     showStats = stats
-                    androidx.compose.runtime.withFrameNanos { }
                     androidx.compose.runtime.withFrameNanos { }
                     if (sc != null) {
                         val target = if (stats) (bodyTop[0] - with(density) { 6.dp.toPx() }).toInt().coerceAtLeast(0) else mainScroll[0]
-                        val goal = target.coerceIn(0, sc.maxValue)
-                        if (kotlin.math.abs(goal - sc.value) > 2) sc.animateScrollTo(goal, Motion.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                        sc.scrollTo(target.coerceIn(0, sc.maxValue))
                     }
-                    bodyAlpha.animateTo(1f, Motion.tween(240))
+                    bodyAlpha.animateTo(1f, Motion.tween(200))
                 }
             }
         }

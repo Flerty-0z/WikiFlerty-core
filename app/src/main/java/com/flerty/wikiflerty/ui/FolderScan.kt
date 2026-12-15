@@ -123,6 +123,13 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             tree = uri
+        } else if (tree == null) onDismiss()
+    }
+    val asked = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!asked.value) {
+            asked.value = true
+            runCatching { launcher.launch(null) }.onFailure { onDismiss() }
         }
     }
     LaunchedEffect(tree) {
@@ -137,6 +144,7 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
         stage = ScanStage.Found(folderLabel(t))
     }
 
+    if (stage == ScanStage.Pick) return
     AppSheet(onDismiss = onDismiss, title = tr("Найти книги")) {
         val close = sheetClose(onDismiss)
         when (val s = stage) {

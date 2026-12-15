@@ -363,8 +363,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             onOpen = { mark ->
                 ui.hideAll()
                 rememberReturn()
-                PdfLocators.toText(mark.locator, pdfMap)?.let { aim(it); navigator.go(it, animated = false) }
-                resyncListening()
+                PdfLocators.toText(mark.locator, pdfMap)?.let { veiled { aim(it); navigator.go(it, animated = false); resyncListening() } }
             },
             onDelete = { mark -> lifecycleScope.launch { app.bookmarks.delete(listOf(mark.id)) } },
             onRename = { mark -> ui.nameMark = mark },
@@ -1328,9 +1327,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             } ?: return@launch
             endSelection()
             rememberReturn()
-            aim(target)
-            navigator.go(target, animated = false)
-            resyncListening()
+            veiled {
+                aim(target)
+                navigator.go(target, animated = false)
+                resyncListening()
+            }
         }
     }
 
@@ -1369,7 +1370,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             onGoTo = { note ->
                 ui.hideAll()
                 rememberReturn()
-                PdfLocators.toText(note.locator, pdfMap)?.let { aim(it); navigator.go(it, animated = false) }
+                PdfLocators.toText(note.locator, pdfMap)?.let { veiled { aim(it); navigator.go(it, animated = false) } }
             },
             onSelectionNote = {
                 val selection = ui.selection
@@ -1621,6 +1622,30 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private var revealOnLoad = false
 
     private var veilToken = 0
+
+    private var jumpJob: Job? = null
+
+    private fun veiled(block: suspend () -> Unit) {
+        if (!::navigator.isInitialized) return
+        jumpJob?.cancel()
+        val job = lifecycleScope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+            val before = navigator.currentLocator.value
+            if (!com.flerty.wikiflerty.ui.Motion.enabled) {
+                block()
+                return@launch
+            }
+            try {
+                veilOut()
+                runCatching { block() }
+                kotlinx.coroutines.withTimeoutOrNull(900) { navigator.currentLocator.first { it != before } }
+                veilIn(140)
+            } finally {
+                if (bookArea.alpha < 1f) bookArea.postDelayed({ if (jumpJob?.isActive != true && bookArea.alpha < 1f) bookArea.animate().alpha(1f).setDuration(220).start() }, 1800)
+            }
+        }
+        jumpJob = job
+        job.start()
+    }
 
     private suspend fun veilOut() {
         veilToken++
@@ -2227,8 +2252,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         ui.panelsVisible = false
         endSelection()
         rememberReturn()
-        aim(hit.locator)
-        navigator.go(hit.locator, animated = false)
+        veiled {
+            aim(hit.locator)
+            navigator.go(hit.locator, animated = false)
+        }
         lifecycleScope.launch {
             navigator.applyDecorations(
                 listOf(Decoration("search-$index", hit.locator, Decoration.Style.Highlight(tint = selectionAccent(), isActive = true))),
@@ -2633,8 +2660,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                             val target = item.locator
                             val dest = target ?: session.publication.locatorFromLink(item.link)
                             rememberReturn()
-                            if (dest != null) { aim(dest); navigator.go(dest, animated = false) } else navigator.go(item.link, animated = false)
-                            resyncListening()
+                            veiled {
+                                if (dest != null) { aim(dest); navigator.go(dest, animated = false) } else navigator.go(item.link, animated = false)
+                                resyncListening()
+                            }
                         },
                         onBack = { finish() },
                         notes = notes,
@@ -2669,7 +2698,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         },
                         onFootnoteGo = { url ->
                             rememberReturn()
-                            lifecycleScope.launch {
+                            veiled {
                                 runCatching { navigator.evaluateJavascript("window.__wfGo && window.__wfGo(${org.json.JSONObject.quote(url)})") }
                             }
                         },
@@ -3716,8 +3745,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 ui.hideAll()
                 if (locator != null) {
                     rememberReturn()
-                    aim(locator)
-                    navigator.go(locator, animated = false)
+                    veiled {
+                        aim(locator)
+                        navigator.go(locator, animated = false)
+                    }
                 }
             },
         )
@@ -5141,7 +5172,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 if (at != null && ::navigator.isInitialized) {
                     ui.hideAll()
                     rememberReturn()
-                    lifecycleScope.launch {
+                    veiled {
                         aim(at)
                         navigator.go(at, animated = false)
                         resyncListening()
@@ -5312,7 +5343,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         peekHold = false
         ui.returnTo = null
         val target = if (back.locations.progression != null) back.copy(text = org.readium.r2.shared.publication.Locator.Text()) else back
-        lifecycleScope.launch {
+        veiled {
             aim(target)
             navigator.go(target, animated = false)
             resyncListening()
