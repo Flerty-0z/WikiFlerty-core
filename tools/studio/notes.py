@@ -7,7 +7,7 @@ paras = []
 for n in sorted(names):
     t = z.read(n).decode("utf-8", "ignore")
     paras += re.findall(r"<p[^>]*>(.*?)</p>", t, re.S)
-paras = [p for p in paras if len(re.sub(r"<[^>]+>", "", p)) > 120][:90]
+paras = [p for p in paras if len(re.sub(r"<[^>]+>", "", p)) > 40][:150]
 body, notes = [], []
 for i, p in enumerate(paras):
     if i % 2 == 1:

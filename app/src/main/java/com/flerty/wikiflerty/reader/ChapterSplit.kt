@@ -13,8 +13,8 @@ import org.readium.r2.shared.util.resource.InMemoryResource
 import org.readium.r2.shared.util.resource.Resource
 
 object ChapterSplit {
-    private const val LIMIT = 420_000
-    private const val PART = 120_000
+    private const val LIMIT = 240_000
+    private const val PART = 80_000
     private val BLOCKS = setOf("p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "section", "article", "pre", "hr", "table", "ul", "ol", "dl", "figure")
     private val WRAPPERS = setOf("div", "section", "article", "main", "span", "font", "center")
     private val VOID = setOf("br", "img", "hr", "meta", "link", "input", "col", "area", "base", "wbr", "source", "embed", "param", "track", "image")
