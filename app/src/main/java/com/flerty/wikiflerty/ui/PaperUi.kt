@@ -830,10 +830,10 @@ internal fun QuickChip(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-internal fun Stepper(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, value: Int, range: IntRange, step: Int = 1, onChange: (Int) -> Unit) {
+internal fun Stepper(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, value: Int, range: IntRange, step: Int = 1, onChange: (Int) -> Unit) {
     var text by remember(value) { mutableStateOf(value.toString()) }
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        SettingIcon(icon)
+        if (icon != null) SettingIcon(icon)
         Text(label, color = AppColors.Text, fontSize = 15.sp, maxLines = 1, modifier = Modifier.weight(1f))
         StepButton("−") { onChange((value - step).coerceIn(range)) }
         BasicTextField(

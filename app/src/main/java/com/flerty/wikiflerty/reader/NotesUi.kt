@@ -478,47 +478,43 @@ fun NoteEditor(
         val quoteBorder by animateColorAsState(Color(if (editing != null) edited else color), label = "quote")
         var quoteOpen by remember(draft.text) { mutableStateOf(false) }
         var quoteLong by remember(draft.text) { mutableStateOf(false) }
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.width(3.dp).fillMaxHeight().clip(appCorner(2)).background(quoteBorder))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                com.flerty.wikiflerty.ui.ExpandingText(
-                    draft.text,
-                    expanded = quoteOpen,
-                    lines = 3,
-                    color = AppColors.Text.copy(alpha = 0.88f),
-                    fontSize = 14.5.sp,
-                    lineHeight = 21.sp,
-                    modifier = Modifier.fillMaxWidth(),
-                    onOverflow = { if (it) quoteLong = true },
-                )
-                AnimatedVisibility(quoteLong, enter = fadeIn(Motion.fade(200)), exit = fadeOut(Motion.fade(140))) {
-                    val turn by androidx.compose.animation.core.animateFloatAsState(if (quoteOpen) 180f else 0f, Motion.tween(300), label = "quote-turn")
-                    Row(
-                        Modifier
-                            .liveClick(appCorner(10), sound = if (quoteOpen) FeedbackSound.Collapse else FeedbackSound.Expand, pressedScale = 0.95f) { quoteOpen = !quoteOpen }
-                            .padding(vertical = 4.dp, horizontal = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        Icon(AppIcons.Chevron, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = 90f + turn })
-                        androidx.compose.animation.AnimatedContent(quoteOpen, label = "quote-label") { open ->
-                            Text(if (open) tr("Свернуть") else tr("Развернуть"), color = AppColors.Accent, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val body = "«" + draft.text.trim() + "»" + if (text.isNotBlank()) "\n\n" + text.trim() else ""
+        val cardShape = appCorner(18)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(cardShape)
+                .background(quoteBorder.copy(alpha = 0.12f))
+                .border(1.dp, quoteBorder.copy(alpha = 0.5f), cardShape)
+                .padding(start = 14.dp, end = 8.dp, top = 14.dp, bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            com.flerty.wikiflerty.ui.ExpandingText(
+                "«" + draft.text.trim() + "»",
+                expanded = quoteOpen,
+                lines = 4,
+                color = AppColors.Text,
+                fontSize = 15.sp,
+                lineHeight = 22.sp,
+                modifier = Modifier.fillMaxWidth().padding(end = 6.dp),
+                onOverflow = { if (it) quoteLong = true },
+                fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
+            )
+            AnimatedVisibility(quoteLong, enter = fadeIn(Motion.fade(200)) + expandVertically(Motion.tween(260)), exit = fadeOut(Motion.fade(140)) + shrinkVertically(Motion.tween(220))) {
+                com.flerty.wikiflerty.ui.FoldToggle(quoteOpen) { quoteOpen = !quoteOpen }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val place = draft.locator?.title?.trim().orEmpty()
+                Text(place, color = AppColors.Faint, fontSize = 11.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                NoteIcon(AppIcons.Copy, tr("Скопировать"), FeedbackSound.Check) {
+                    val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("note", body))
+                    if (android.os.Build.VERSION.SDK_INT < 33) android.widget.Toast.makeText(context, tr("Скопировано"), android.widget.Toast.LENGTH_SHORT).show()
                 }
-            }
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val context = androidx.compose.ui.platform.LocalContext.current
-            val body = "«" + draft.text.trim() + "»" + if (text.isNotBlank()) "\n\n" + text.trim() else ""
-            NoteChip(tr("Скопировать"), AppIcons.Copy, FeedbackSound.Check) {
-                val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                cm.setPrimaryClip(android.content.ClipData.newPlainText("note", body))
-                if (android.os.Build.VERSION.SDK_INT < 33) android.widget.Toast.makeText(context, tr("Скопировано"), android.widget.Toast.LENGTH_SHORT).show()
-            }
-            NoteChip(tr("Поделиться"), AppIcons.Share, FeedbackSound.Open) {
-                com.flerty.wikiflerty.ui.shareText(context, body, tr("Цитата"))
+                NoteIcon(AppIcons.Share, tr("Поделиться"), FeedbackSound.Open) {
+                    com.flerty.wikiflerty.ui.shareText(context, body, tr("Цитата"))
+                }
             }
         }
 
@@ -551,8 +547,9 @@ fun NoteEditor(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Row(
-                Modifier.fillMaxWidth().fieldSurface(appCorner(20)).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp),
+                Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -593,6 +590,7 @@ fun NoteEditor(
                         }
                     }
                 }
+            }
             }
 
             AnimatedVisibility(
@@ -666,6 +664,14 @@ fun NoteEditor(
             }
         }
     }
+}
+
+@Composable
+private fun NoteIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, sound: FeedbackSound, onClick: () -> Unit) {
+    Box(
+        Modifier.size(38.dp).liveClick(CircleShape, sound = sound, pressedScale = 0.9f, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
 }
 
 @Composable

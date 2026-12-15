@@ -37,8 +37,8 @@ object Cascade {
     private const val STOPS = 14
 
     fun swap(snapSize: Boolean = false, clip: Boolean = false): ContentTransform {
-        val t = EnterTransition.None togetherWith fadeOut(tween(Motion.ms(OUT)))
-        return if (snapSize) t.using(SizeTransform(clip = clip) { _, _ -> snap() }) else t
+        val exit = fadeOut(tween(Motion.ms(OUT)))
+        return if (snapSize) ContentTransform(EnterTransition.None, exit, 0f, SizeTransform(clip = clip) { _, _ -> snap() }) else EnterTransition.None togetherWith exit
     }
 
     internal fun local(elapsed: Float, y: Float): Float {

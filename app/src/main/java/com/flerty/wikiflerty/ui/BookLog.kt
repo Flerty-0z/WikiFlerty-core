@@ -510,34 +510,64 @@ private fun ManualReadSheet(app: App, book: Book, start: LocalDate = LocalDate.n
 private fun RoundsCard(app: App, book: Book) {
     val days by app.stats.days.collectAsStateWithLifecycle()
     val now = remember(days, book.statsKey, book.roundSince) { StatsCalc.book(days, book.statsKey, book.roundSince) }
-    TabbedFrame(tr("Прочтения"), icon = AppIcons.Undo) {
-        Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            book.rounds.forEachIndexed { i, r ->
-                RoundLine(tr("Прочтение №{0}", i + 1), r.startedAt?.let { dayLabel(toDay(it)) }, r.finishedAt?.let { dayLabel(toDay(it)) }, r.ms, r.pages, r.rating, false)
+    val items = buildList {
+        book.rounds.forEach { r -> add(RoundItem(r.startedAt?.let { dayLabel(toDay(it)) }, r.finishedAt?.let { dayLabel(toDay(it)) }, r.ms, r.pages, r.rating, false)) }
+        add(RoundItem((book.startedAt?.let(::toDay) ?: now.firstDay)?.let(::dayLabel), null, now.ms, now.pages, null, true))
+    }
+    val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (items.size - 2).coerceAtLeast(0))
+    TabbedFrame(tr("Прочтения"), icon = AppIcons.Undo, inset = false) {
+        Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            androidx.compose.foundation.lazy.LazyRow(
+                state = list,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(list),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                items(items.size) { i -> RoundCard(i + 1, items[i], Modifier.fillParentMaxWidth(0.66f)) }
             }
-            RoundLine(tr("Прочтение №{0}", book.rounds.size + 1), (book.startedAt?.let(::toDay) ?: now.firstDay)?.let(::dayLabel), null, now.ms, now.pages, null, true)
+            if (items.size > 1) {
+                val active by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf {
+                    val info = list.layoutInfo
+                    val last = info.visibleItemsInfo.lastOrNull()
+                    if (last != null && last.index == items.size - 1 && last.offset + last.size <= info.viewportEndOffset + 2) items.size - 1 else list.firstVisibleItemIndex
+                } }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                    repeat(items.size) { i ->
+                        val on = i == active
+                        val w by androidx.compose.animation.core.animateDpAsState(if (on) 16.dp else 5.dp, Motion.tween(260), label = "round-dot")
+                        val c by androidx.compose.animation.animateColorAsState(if (on) AppColors.Accent else AppColors.Line, Motion.fade(220), label = "round-dot-c")
+                        Box(Modifier.size(width = w, height = 5.dp).clip(CircleShape).background(c))
+                    }
+                }
+            }
         }
     }
 }
 
+private class RoundItem(val from: String?, val to: String?, val ms: Long, val pages: Int, val rating: Float?, val current: Boolean)
+
 @Composable
-private fun RoundLine(title: String, from: String?, to: String?, ms: Long, pages: Int, rating: Float?, current: Boolean) {
-    val shape = appCorner(14)
+private fun RoundCard(n: Int, r: RoundItem, modifier: Modifier) {
+    val shape = appCorner(16)
     Column(
-        Modifier
-            .fillMaxWidth()
-            .then(if (current) Modifier.background(AppColors.AccentTint, shape).border(1.dp, AppColors.Accent.copy(alpha = 0.35f), shape) else Modifier.fieldSurface(shape))
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier
+            .then(if (r.current) Modifier.background(AppColors.AccentTint, shape).border(1.dp, AppColors.Accent.copy(alpha = 0.4f), shape) else Modifier.fieldSurface(shape))
+            .padding(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, color = if (current) AppColors.Accent else AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.weight(1f))
-            if (current) Text(tr("сейчас"), color = AppColors.Accent, fontSize = 12.sp, maxLines = 1)
-            rating?.let { Text("★ " + (if (it % 1f == 0f) it.toInt().toString() else it.toString()), color = AppColors.Warn, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("прочтение"), color = if (r.current) AppColors.Accent else AppColors.Faint, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f))
+            if (r.current) Text(tr("сейчас"), color = AppColors.Accent, fontSize = 12.sp, maxLines = 1)
+            r.rating?.let {
+                Icon(AppIcons.StarFilled, null, tint = AppColors.Warn, modifier = Modifier.size(13.dp))
+                Text(" " + (if (it % 1f == 0f) it.toInt().toString() else it.toString()), color = AppColors.Warn, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
         }
-        val dates = listOfNotNull(from, to).joinToString(" — ")
-        val speed = if (ms >= 60_000 && pages > 0) tr("{0} стр/ч", (pages / (ms / 3_600_000.0)).toInt()) else null
-        val line = listOfNotNull(dates.ifBlank { null }, if (ms > 0) StatsCalc.duration(ms) else null, speed).joinToString(" · ")
-        if (line.isNotBlank()) Text(line, color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 2)
+        Text("№$n", color = if (r.current) AppColors.Accent else AppColors.Text, fontSize = 38.sp, lineHeight = 42.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        val dates = listOfNotNull(r.from, r.to).distinct().joinToString(" — ").ifBlank { null }
+        Text(dates ?: "—", color = AppColors.Faint, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val speed = if (r.ms >= 60_000 && r.pages > 0) tr("{0} стр/ч", (r.pages / (r.ms / 3_600_000.0)).toInt()) else null
+        val line = listOfNotNull(if (r.ms > 0) StatsCalc.duration(r.ms) else tr("ещё не читал"), speed).joinToString(" · ")
+        Text(line, color = AppColors.Text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }
 }
