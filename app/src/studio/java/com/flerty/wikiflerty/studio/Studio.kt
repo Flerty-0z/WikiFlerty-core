@@ -145,7 +145,7 @@ object Studio {
         FrameProbe.start(app as android.app.Application)
         com.flerty.wikiflerty.tts.ReadAloud.trace = { line -> log("TTS $line") }
         if (scene == "ttsjump" || scene == "memsoak") (app as App).readerSettings.update { it.copy(ttsEngine = com.flerty.wikiflerty.tts.NeuralVoices.SILENT) }
-        if (scene == "community" || scene == "profilestats" || scene == "promo3" || scene == "promo5" || scene == "promo6") communityDemo(app as App)
+        if (scene == "community" || scene == "profilestats" || scene == "promo3" || scene == "promo5" || scene == "promo6" || scene == "promo8") communityDemo(app as App)
         if (scene == "family" || scene == "profilestats" || scene == "spots" || scene == "effects") familyDemo(app as App)
         val promo = scene.startsWith("promo")
         val club = scene == "clubjoin" || scene == "clubread" || scene == "promo" || scene == "promo2" || scene == "promo4" || scene == "promo5"
@@ -167,7 +167,7 @@ object Studio {
                 log("prepared books=${prepared.first} files=${prepared.second}")
                 com.flerty.wikiflerty.ui.clubSearchTrace = { log("CLUBSEARCH $it") }
                 if (promo) withContext(Dispatchers.IO) { promoDemo(app as App) }
-                if (scene == "promo5" || scene == "promo6") withContext(Dispatchers.IO) { runCatching { promo5Demo(app as App) }.onFailure { log("promo5 ${it.message}") } }
+                if (scene == "promo5" || scene == "promo6" || scene == "promo8") withContext(Dispatchers.IO) { runCatching { promo5Demo(app as App) }.onFailure { log("promo5 ${it.message}") } }
                 if (club) withContext(Dispatchers.IO) { ClubJoin.setup(app as App, clubScene, ::log) }
                 val scenario = scenario(app, scene) ?: error("no scenario $scene")
                 var driver = StudioDriver.instance
@@ -274,6 +274,26 @@ private suspend fun promo5Demo(app: App) {
         )
         quotes.forEach { (page, text, thought) ->
             app.notes.create(paper.id, com.flerty.wikiflerty.ui.paperLocator(page, 480), text, thought, com.flerty.wikiflerty.data.NoteColors.default, null)
+        }
+    }
+    val kd = lib.books.value.firstOrNull { it.title == "Капитанская дочка" }
+    if (kd != null && app.characters.characters.value.none { it.bookId == kd.id && it.name == "Пётр Гринёв" }) {
+        val ch = app.characters
+        val masha = ch.save(kd.id, null, "Маша Миронова", "Дочь коменданта Белогорской крепости")
+        ch.edit(masha.id) { it.copy(role = "Возлюбленная Петра", aliases = listOf("Марья Ивановна", "Маша")) }
+        val pug = ch.save(kd.id, null, "Пугачёв", "Предводитель восстания, «вожатый» из бурана")
+        ch.edit(pug.id) { it.copy(role = "Самозванец", aliases = listOf("Емельян Пугачёв", "вожатый")) }
+        val shv = ch.save(kd.id, null, "Швабрин", "Офицер, сосланный в крепость за дуэль")
+        ch.edit(shv.id) { it.copy(role = "Соперник Петра", aliases = listOf("Алексей Иванович")) }
+        val pg = ch.save(kd.id, null, "Пётр Гринёв", "Рассказчик, молодой офицер, едет служить в Оренбург")
+        ch.edit(pg.id) {
+            it.copy(
+                role = "Главный герой",
+                aliases = listOf("Петруша", "Гринёв", "Пётр Андреич"),
+                looks = "Семнадцать лет, недоросль, горячий и честный",
+                ties = "Савельич — верный дядька, спасает от беды\nМаша Миронова — любовь всей жизни\nПугачёв — враг, который помнит добро\nШвабрин — соперник и предатель\nБопре — бывший гувернёр",
+                quotes = listOf("Береги честь смолоду.", "Не приведи бог видеть русский бунт, бессмысленный и беспощадный!"),
+            )
         }
     }
     val finished = lib.books.value.firstOrNull { it.title.contains("Отцы и дети", true) }
