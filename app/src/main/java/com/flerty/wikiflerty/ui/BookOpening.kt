@@ -110,7 +110,7 @@ fun Modifier.openSource(bookId: String): Modifier = composed {
     }
 }
 
-private val Lift = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+private val Lift = CubicBezierEasing(0.3f, 0f, 0.15f, 1f)
 private val Swing = CubicBezierEasing(0.45f, 0f, 0.2f, 1f)
 
 @Composable
@@ -143,9 +143,11 @@ private fun OpeningDialog(o: BookOpening.Opening) {
     val rise = remember { Animatable(0f) }
     val gone = remember { Animatable(0f) }
     var waiting by remember { mutableStateOf(false) }
+    val window = remember { arrayOfNulls<android.view.Window>(1) }
     LaunchedEffect(o) {
+        repeat(2) { androidx.compose.runtime.withFrameNanos { } }
         launch {
-            rise.animateTo(1f, tween(460, easing = Lift)) {
+            rise.animateTo(1f, tween(520, easing = Lift)) {
                 BookOpening.recede = value
             }
         }
@@ -180,7 +182,8 @@ private fun OpeningDialog(o: BookOpening.Opening) {
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        DialogWindowSetup()
+        DialogWindowSetup(window)
+        androidx.compose.runtime.SideEffect { window[0]?.setWindowAnimations(0) }
         val density = LocalDensity.current
         Box(
             Modifier
