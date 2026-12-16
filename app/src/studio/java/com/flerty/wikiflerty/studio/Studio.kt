@@ -145,7 +145,7 @@ object Studio {
         FrameProbe.start(app as android.app.Application)
         com.flerty.wikiflerty.tts.ReadAloud.trace = { line -> log("TTS $line") }
         if (scene == "ttsjump" || scene == "memsoak") (app as App).readerSettings.update { it.copy(ttsEngine = com.flerty.wikiflerty.tts.NeuralVoices.SILENT) }
-        if (scene == "community" || scene == "profilestats" || scene == "promo3" || scene == "promo5") communityDemo(app as App)
+        if (scene == "community" || scene == "profilestats" || scene == "promo3" || scene == "promo5" || scene == "promo6") communityDemo(app as App)
         if (scene == "family" || scene == "profilestats" || scene == "spots" || scene == "effects") familyDemo(app as App)
         val promo = scene.startsWith("promo")
         val club = scene == "clubjoin" || scene == "clubread" || scene == "promo" || scene == "promo2" || scene == "promo4" || scene == "promo5"
@@ -167,7 +167,7 @@ object Studio {
                 log("prepared books=${prepared.first} files=${prepared.second}")
                 com.flerty.wikiflerty.ui.clubSearchTrace = { log("CLUBSEARCH $it") }
                 if (promo) withContext(Dispatchers.IO) { promoDemo(app as App) }
-                if (scene == "promo5") withContext(Dispatchers.IO) { runCatching { promo5Demo(app as App) }.onFailure { log("promo5 ${it.message}") } }
+                if (scene == "promo5" || scene == "promo6") withContext(Dispatchers.IO) { runCatching { promo5Demo(app as App) }.onFailure { log("promo5 ${it.message}") } }
                 if (club) withContext(Dispatchers.IO) { ClubJoin.setup(app as App, clubScene, ::log) }
                 val scenario = scenario(app, scene) ?: error("no scenario $scene")
                 var driver = StudioDriver.instance
@@ -261,6 +261,9 @@ private suspend fun promoDemo(app: App) {
 
 private suspend fun promo5Demo(app: App) {
     val lib = app.library
+    val until = SystemClock.uptimeMillis() + 15_000
+    while (lib.books.value.none { it.title.contains("Отцы и дети", true) } && SystemClock.uptimeMillis() < until) delay(250)
+    log("promo5 books=${lib.books.value.size}")
     if (lib.books.value.none { it.title == "Мастер и Маргарита" }) {
         val paper = lib.addPaper("Мастер и Маргарита", "Михаил Булгаков", 480, null)
         lib.setStatus(paper.id, com.flerty.wikiflerty.data.ReadStatus.Reading)
@@ -279,6 +282,7 @@ private suspend fun promo5Demo(app: App) {
         val now = System.currentTimeMillis()
         lib.reread(finished.id, com.flerty.wikiflerty.data.ReadRound(now - 400 * day, now - 380 * day, 6 * 3_600_000L, 288, 14, 4.5f))
         lib.reread(finished.id, com.flerty.wikiflerty.data.ReadRound(now - 60 * day, now - 41 * day, 5 * 3_600_000L + 1_800_000L, 288, 11, 5f))
+        log("promo5 rounds=${lib.books.value.firstOrNull { it.id == finished.id }?.rounds?.size}")
     }
 }
 
