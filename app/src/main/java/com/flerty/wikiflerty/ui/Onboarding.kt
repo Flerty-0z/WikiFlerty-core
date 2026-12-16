@@ -116,15 +116,22 @@ enum class NewsTarget { None, Stats, Custom, Library, LibraryView, Guide, Ai, Co
 
 class NewsItem(val group: String, val icon: ImageVector, val title: String, val text: String, val target: NewsTarget = NewsTarget.None, val query: String = "")
 
-const val NewsRelease = 946
+const val NewsRelease = 1014
 
 val WhatsNewItems = listOf(
-    NewsItem(tr("Библиотека"), AppIcons.People, tr("Читать вместе"), tr("Ты и друзья на одной дорожке чтения, без спойлеров")),
-    NewsItem(tr("Итоги"), AppIcons.Chart, tr("Итоги в нижней панели"), tr("И новый вход в аккаунт: книги на любом устройстве"), NewsTarget.Stats),
-    NewsItem(tr("Связь"), AppIcons.Cloud, tr("Без связи"), tr("Разделы, которым нужен сервер, прячутся и сами возвращаются")),
-    NewsItem(tr("ИИ-помощник"), AppIcons.Sparkle, tr("Модели и перевод"), tr("Помощник сам выберет рабочую модель, перевод — через нейросеть")),
-    NewsItem(tr("Настройки"), AppIcons.Options, tr("Сообщество и «О приложении»"), tr("Открываются как остальные страницы, панель на месте")),
-    NewsItem(tr("Исправления"), AppIcons.Check, tr("Фикс багов"), tr("Все форматы в окне добавления книг и другие исправления")),
+    NewsItem(tr("Чтение"), AppIcons.Book, tr("Открытие «Подъём»"), tr("Полка уходит вглубь, страница поднимается снизу")),
+    NewsItem(tr("Чтение"), AppIcons.Image, tr("Фото на фоне страницы"), tr("Любая картинка из галереи, фон не двигается при листании")),
+    NewsItem(tr("Чтение"), AppIcons.Select, tr("Выделение через «Далее»"), tr("На следующую страницу и главу с любой анимацией")),
+    NewsItem(tr("Чтение"), AppIcons.Timer, tr("Время по таймеру"), tr("Время и страницы считаются только с таймером")),
+    NewsItem(tr("Книга"), AppIcons.Undo, tr("Перечитывание"), tr("Новое прочтение с чистой статистикой, прошлое — в истории")),
+    NewsItem(tr("Книга"), AppIcons.Calendar, tr("История чтения"), tr("Календарь дней, ручное добавление, правка дат")),
+    NewsItem(tr("Книга"), AppIcons.Spine, tr("Корешки из фото"), tr("Отметь 4 угла — корешок появится на полке")),
+    NewsItem(tr("Книга"), AppIcons.Quote, tr("Цитаты бумажных книг"), tr("С номером страницы, во вкладке «Цитаты»")),
+    NewsItem(tr("Библиотека"), AppIcons.Flag, tr("Статус «Брошено»"), tr("И фильтр «Бумажные / Электронные»")),
+    NewsItem(tr("Читать вместе"), AppIcons.People, tr("Заметки участников"), tr("До твоего места в книге, без спойлеров")),
+    NewsItem(tr("Итоги"), AppIcons.Chart, tr("Итоги месяца"), tr("Книга и цитата месяца, можно отправить картинкой"), NewsTarget.Stats),
+    NewsItem(tr("Оформление"), AppIcons.Palette, tr("Новая иконка"), tr("«Корешки» во всех стилях"), NewsTarget.Custom),
+    NewsItem(tr("Исправления"), AppIcons.Check, tr("Фикс багов"), tr("Чтение вслух, «Открыть с помощью» и другие исправления")),
 )
 
 @Composable
@@ -219,6 +226,8 @@ fun WhatsNewSheet(items: List<NewsItem>, onDismiss: () -> Unit, onTarget: (NewsI
                 tr("Связь") -> AppIcons.Cloud
                 tr("Настройки") -> AppIcons.Options
                 tr("Исправления") -> AppIcons.Check
+                tr("Книга") -> AppIcons.Book
+                tr("Читать вместе") -> AppIcons.People
                 else -> AppIcons.Sparkle
             }
             TabbedFrame(group, icon = groupIcon, inset = false) {
