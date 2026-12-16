@@ -224,7 +224,7 @@ class StudioDriver : AccessibilityService() {
                 true
             }
             "carryold" -> {
-                com.flerty.wikiflerty.reader.ReaderActivity.carryOld = step.text == "on"
+                com.flerty.wikiflerty.reader.StudioFlags.carryOld = step.text == "on"
                 true
             }
             "listenfirst" -> {
