@@ -1059,6 +1059,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             if (studio) android.util.Log.i("WFStudio", "carry start sx=" + runCatching { navigator.evaluateJavascript("document.scrollingElement.scrollLeft") }.getOrNull())
             if (studio) runCatching { navigator.evaluateJavascript(TRACE_JS) }
             if (smooth) {
+                turnPre = { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.release ? window.__wfSel.release() : false") }
                 turnHold = { start ->
                     lifecycleScope.launch {
                         for (i in 0 until 5) {
@@ -1086,6 +1087,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
+    private var turnPre: (suspend () -> Unit)? = null
     private var turnHold: ((() -> Unit) -> Unit)? = null
     private var turnDone: (() -> Unit)? = null
 
@@ -3934,6 +3936,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         swipeReady = false
         resetTurnViews()
         if (shown) overlayHiddenAt = android.os.SystemClock.uptimeMillis()
+        turnPre = null
         turnHold = null
         turnFinished()
     }
@@ -3967,24 +3970,28 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             capturing = false
             if (bitmap == null) {
                 turning = false
-                go(forward, animated = false)
-                holdTurn { turnFinished() }
+                preGo {
+                    go(forward, animated = false)
+                    holdTurn { turnFinished() }
+                }
                 schedulePending()
                 return@capturePage
             }
             prepareTurn(bitmap, forward, animation)
-            val before = navigator.currentLocator.value
-            if (!go(forward, animated = false)) {
-                resetTurnViews()
-                pendingTurn = null
-                pendingCount = 0
-                turnHold = null
-                turnFinished()
-                return@capturePage
+            preGo {
+                val before = navigator.currentLocator.value
+                if (!go(forward, animated = false)) {
+                    resetTurnViews()
+                    pendingTurn = null
+                    pendingCount = 0
+                    turnHold = null
+                    turnFinished()
+                    return@preGo
+                }
+                val (duration, easing) = turnSpec(animation)
+                whenTurned(before) { holdTurn { runTurn(1f, duration, easing) { resetTurnViews(); turnFinished() } } }
+                schedulePending()
             }
-            val (duration, easing) = turnSpec(animation)
-            whenTurned(before) { holdTurn { runTurn(1f, duration, easing) { resetTurnViews(); turnFinished() } } }
-            schedulePending()
         }
     }
 
@@ -4382,8 +4389,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             capturing = false
             if (bitmap == null) {
                 turning = false
-                go(forward, animated = false)
-                holdTurn { turnFinished() }
+                preGo {
+                    go(forward, animated = false)
+                    holdTurn { turnFinished() }
+                }
                 schedulePending()
                 return@capturePage
             }
@@ -4394,13 +4403,25 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             snapshot.rotationY = 0f
             snapshot.visibility = View.VISIBLE
             ui.pageTurning = true
+            preGo { curlGo(bitmap, forward) }
+        }
+    }
+
+    private fun preGo(next: () -> Unit) {
+        val pre = turnPre
+        turnPre = null
+        if (pre == null) next() else lifecycleScope.launch { runCatching { pre() }; next() }
+    }
+
+    private fun curlGo(bitmap: Bitmap, forward: Boolean) {
+        run {
             if (!go(forward, animated = false)) {
                 hideSnapshot()
                 pendingTurn = null
                 pendingCount = 0
                 turnHold = null
                 turnFinished()
-                return@capturePage
+                return
             }
             val start = Runnable {
                 curlStart = null

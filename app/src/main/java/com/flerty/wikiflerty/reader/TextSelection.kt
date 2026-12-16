@@ -581,6 +581,13 @@ internal object TextSelection {
             "<path d='M5.2 9.2c.5-3 2.8-4.9 5.6-4.9 3.2 0 5.6 2 5.6 4.9 0 2.2-1.2 3.5-2.9 4.6-1.5 1-2 1.6-2 3.2v1' fill='none' stroke='#E5484D' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/>" +
             "<circle cx='11.5' cy='23.6' r='1.7' fill='#E5484D'/></svg>") + '")';
           var layer = null, pending = 0, sizes = new Map(), els = new Map(), shown = false, revealT = 0;
+          function release() {
+            st.programmatic = true;
+            try { window.getSelection().removeAllRanges(); } catch (e) {}
+            st.programmatic = false;
+            st.locked = null;
+            return true;
+          }
           function settle() {
             if (shown) return;
             clearTimeout(revealT);
@@ -1747,6 +1754,7 @@ internal object TextSelection {
           window.__wfSel = {
             carry: carry,
             land: land,
+            release: release,
             settle: settle,
             head: head,
             prepPage: prepPage,
