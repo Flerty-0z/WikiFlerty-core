@@ -1,5 +1,6 @@
 import html
 import json
+import re
 import os
 import sys
 import time
@@ -145,24 +146,60 @@ def keyboard(links=None):
     }
 
 
+def visible(t):
+    return len(html.unescape(re.sub(r"<[^>]+>", "", t)))
+
+
+head_text = f"<b>Ребята, {'вышел' if patch else 'вышло'} {kind} {version}</b>\u00a0{logo}"
+tail_text = (
+    f"<blockquote>Огромная просьба перед {'установкой' if patch else 'обновлением'} сделать «Резервную копию» {emoji('🛡')}\n\n"
+    f"{contact}</blockquote>"
+)
+blocks = [(f"<b>{html.escape(title)}</b>\n" if title else "") + "<blockquote>" + "\n".join(line(i) for i in rows) + "</blockquote>" for title, rows in sections] if any(title for title, _ in sections) else [body]
+parts = []
+current = head_text
+for b in blocks:
+    if visible(current + "\n\n" + b) > 3900:
+        parts.append(current)
+        current = b
+    else:
+        current = current + "\n\n" + b
+if visible(current + "\n\n" + tail_text) > 3900:
+    parts.append(current)
+    current = tail_text
+else:
+    current = current + "\n\n" + tail_text
+parts.append(current)
+if len(parts) > 1:
+    parts = [p + f"\n\n<i>{k + 1}/{len(parts)}</i>" for k, p in enumerate(parts)]
+
+
 def send(target):
-    params = {
-        "chat_id": target,
-        "text": text,
-        "parse_mode": "HTML",
-        "link_preview_options": json.dumps({"is_disabled": True}),
-        "reply_markup": json.dumps(keyboard(), ensure_ascii=False),
-    }
-    for attempt in range(4):
-        try:
-            r = call("sendMessage", params)
-            print("sent", target, r.get("ok"), r.get("description", ""))
-            if r.get("ok"):
-                return r["result"]["message_id"]
-        except Exception as e:
-            print("retry", attempt + 1, e)
-        time.sleep(10 * (attempt + 1))
-    return None
+    last = None
+    for k, part in enumerate(parts):
+        params = {
+            "chat_id": target,
+            "text": part,
+            "parse_mode": "HTML",
+            "link_preview_options": json.dumps({"is_disabled": True}),
+        }
+        if k == len(parts) - 1:
+            params["reply_markup"] = json.dumps(keyboard(), ensure_ascii=False)
+        ok = False
+        for attempt in range(4):
+            try:
+                r = call("sendMessage", params)
+                print("sent", target, k + 1, len(parts), r.get("ok"), r.get("description", ""))
+                if r.get("ok"):
+                    last = r["result"]["message_id"]
+                    ok = True
+                    break
+            except Exception as e:
+                print("retry", attempt + 1, e)
+            time.sleep(10 * (attempt + 1))
+        if not ok:
+            return None
+    return last
 
 
 if not send(chat):
@@ -193,7 +230,7 @@ wait = int(os.environ.get("WAIT_MINUTES") or "180")
 if channel and wait > 0:
     pending = call("getUpdates", {"offset": -1, "timeout": 0}).get("result", [])
     offset = pending[-1]["update_id"] + 1 if pending else 0
-    mark = f"{kind} {version}"
+    mark = f"{kind} {version}" if len(parts) == 1 else "Резервную копию"
     deadline = time.time() + wait * 60
     post_id = None
     files = {}
