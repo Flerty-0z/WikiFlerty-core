@@ -1,0 +1,142 @@
+{
+ "title": "Обход разделов",
+ "note": "Проверка",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Заметки",
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Словарь",
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Итоги",
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Полка",
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Одна большая глава",
+   "timeout": 5000,
+   "after": 2600
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Кастомизация",
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Звук и отклик",
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Аккаунт",
+   "timeout": 5000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Сообщество",
+   "timeout": 5000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Полка",
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "open",
+   "text": "Одна большая глава",
+   "after": 5000
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.45,
+   "after": 1800
+  },
+  {
+   "do": "dump",
+   "text": "reader"
+  },
+  {
+   "do": "pause",
+   "ms": 800
+  }
+ ]
+}
