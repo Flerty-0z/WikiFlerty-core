@@ -1,0 +1,104 @@
+{
+ "title": "Выделение через Далее",
+ "note": "Проверка",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "anim",
+   "text": "cover",
+   "ms": 400
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6000
+  },
+  {
+   "do": "tapAt",
+   "x": 0.93,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "dump",
+   "text": "after-tap1"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.93,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "dump",
+   "text": "after-tap2"
+  },
+  {
+   "do": "anim",
+   "text": "cover",
+   "ms": 400
+  },
+  {
+   "do": "longAt",
+   "x": 0.8,
+   "y": 0.884,
+   "ms": 900,
+   "after": 1400
+  },
+  {
+   "do": "tap",
+   "text": "Далее",
+   "timeout": 3000,
+   "after": 2600,
+   "optional": true
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.45,
+   "after": 900
+  },
+  {
+   "do": "anim",
+   "text": "curl",
+   "ms": 400
+  },
+  {
+   "do": "longAt",
+   "x": 0.8,
+   "y": 0.884,
+   "ms": 900,
+   "after": 1400
+  },
+  {
+   "do": "tap",
+   "text": "Далее",
+   "timeout": 3000,
+   "after": 2600,
+   "optional": true
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.45,
+   "after": 900
+  }
+ ]
+}
