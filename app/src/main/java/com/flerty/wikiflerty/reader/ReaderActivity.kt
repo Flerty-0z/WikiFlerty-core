@@ -1056,11 +1056,13 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             val ok = runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.carry ? window.__wfSel.carry($smooth) : false") }.getOrNull()
             if (ok?.contains("true") != true) return@launch
             ui.handles = null
+            if (studio) android.util.Log.i("WFStudio", "carry start sx=" + runCatching { navigator.evaluateJavascript("document.scrollingElement.scrollLeft") }.getOrNull())
             if (smooth) {
                 turnHold = { start ->
                     lifecycleScope.launch {
                         for (i in 0 until 5) {
                             val landed = runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.land ? window.__wfSel.land(true) : false") }.getOrNull()
+                            if (studio) android.util.Log.i("WFStudio", "carry land=$landed sx=" + runCatching { navigator.evaluateJavascript("document.scrollingElement.scrollLeft") }.getOrNull())
                             if (landed?.contains("true") == true) break
                             delay(40)
                         }
@@ -1070,6 +1072,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 turnDone = {
                     lifecycleScope.launch {
                         runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.settle ? window.__wfSel.settle() : false") }
+                        if (studio) android.util.Log.i("WFStudio", "carry done sx=" + runCatching { navigator.evaluateJavascript("document.scrollingElement.scrollLeft") }.getOrNull())
                         refreshSelection()
                     }
                 }
