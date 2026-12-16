@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -122,6 +123,16 @@ fun BookOpeningLayer() {
 private fun OpeningDialog(o: BookOpening.Opening) {
     val app = LocalContext.current.applicationContext as App
     val pageColor = remember { Color(app.readerSettings.settings.value.pageTheme.background) }
+    val photoDim = remember { app.readerSettings.settings.value.photoDim }
+    val photo by produceState<ImageBitmap?>(null) {
+        val st = app.readerSettings.settings.value
+        val file = java.io.File(app.filesDir, "page_photo.jpg")
+        if (st.photoBg != 0L && st.pageTheme != com.flerty.wikiflerty.reader.PageTheme.Ink && file.exists()) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { android.graphics.BitmapFactory.decodeFile(file.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 })?.asImageBitmap() }.getOrNull()
+            }
+        }
+    }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var launched by remember { mutableStateOf(false) }
     DisposableEffect(lifecycle, launched) {
@@ -192,7 +203,12 @@ private fun OpeningDialog(o: BookOpening.Opening) {
                         shadowElevation = 18f * (1f - k) * density.density
                     }
                     .background(pageColor),
-            )
+            ) {
+                photo?.let { pic ->
+                    Image(pic, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    Box(Modifier.fillMaxSize().background(pageColor.copy(alpha = photoDim)))
+                }
+            }
             if (waiting) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     KitSpinner(Modifier.size(26.dp), color = if (Color(app.readerSettings.settings.value.pageTheme.text).luminance() > 0.5f) Color.White.copy(alpha = 0.6f) else Color.Black.copy(alpha = 0.5f))

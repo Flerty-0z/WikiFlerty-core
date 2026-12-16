@@ -7,18 +7,18 @@ base = Image.new("RGB", (W, H))
 d = ImageDraw.Draw(base)
 for y in range(H):
     k = y / H
-    d.line([(0, y), (W, y)], fill=(int(28 + 30 * k), int(20 + 14 * k), int(30 + 10 * (1 - k))))
+    d.line([(0, y), (W, y)], fill=(int(30 + 90 * k), int(48 + 20 * k), int(92 - 30 * k)))
 glow = Image.new("RGB", (W, H), (0, 0, 0))
 g = ImageDraw.Draw(glow)
-warm = [(255, 190, 120), (255, 150, 90), (250, 210, 160), (210, 120, 150), (255, 230, 190)]
-for _ in range(38):
-    r = random.randint(40, 120)
+warm = [(255, 196, 120), (255, 160, 110), (250, 220, 170), (230, 130, 170), (150, 200, 255), (255, 235, 200)]
+for _ in range(46):
+    r = random.randint(50, 150)
     x = random.randint(-80, W + 80)
     y = int(H * (0.15 + 0.75 * random.random() ** 0.8))
     c = random.choice(warm)
-    a = random.uniform(0.12, 0.38)
+    a = random.uniform(0.25, 0.6)
     g.ellipse((x - r, y - r, x + r, y + r), fill=tuple(int(v * a) for v in c))
-glow = glow.filter(ImageFilter.GaussianBlur(9))
+glow = glow.filter(ImageFilter.GaussianBlur(22))
 sp = Image.new("RGB", (W, H), (0, 0, 0))
 sd = ImageDraw.Draw(sp)
 for _ in range(260):
