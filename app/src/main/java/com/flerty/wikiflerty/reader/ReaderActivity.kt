@@ -1079,6 +1079,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         refreshSelection()
                     }
                 }
+                kotlinx.coroutines.delay(90)
                 manualTurn(forward = true)
                 return@launch
             }
