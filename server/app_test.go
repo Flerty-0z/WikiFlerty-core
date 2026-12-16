@@ -470,7 +470,7 @@ func TestEmailReset(t *testing.T) {
 	}
 }
 
-func TestTrialPerDevice(t *testing.T) {
+func TestNoTrialOnRegister(t *testing.T) {
 	fs := fakeS3()
 	defer fs.Close()
 	s3 := &S3{Host: strings.TrimPrefix(fs.URL, "https://"), Region: "ru-3", Access: "a", Secret: "b", Client: fs.Client()}
@@ -481,22 +481,8 @@ func TestTrialPerDevice(t *testing.T) {
 	dev := strings.Repeat("ab", 32)
 	a := &client{t: t, srv: srv}
 	_, out := a.call("/v1/register", map[string]any{"login": "first", "password": "secret123", "sync": "ABCDE-FGHJK-MNPQR", "dev": dev})
-	acc := out["account"].(map[string]any)
-	if acc["plan"] != "plus" || acc["trial"] != true || acc["limit"].(float64) != float64(5*gb) {
-		t.Fatal("trial", acc)
-	}
-	if left := st.users["first"].Until - time.Now().UnixMilli(); left > trialPeriod.Milliseconds() || left < trialPeriod.Milliseconds()-60000 {
-		t.Fatal("period", left)
-	}
-	b := &client{t: t, srv: srv}
-	_, out = b.call("/v1/register", map[string]any{"login": "second", "password": "secret123", "sync": "ABCDE-FGHJK-MNPQX", "dev": dev})
 	if acc := out["account"].(map[string]any); acc["trial"] == true || acc["plan"] == "plus" {
-		t.Fatal("second trial", acc)
-	}
-	c := &client{t: t, srv: srv}
-	_, out = c.call("/v1/register", map[string]any{"login": "third", "password": "secret123", "sync": "ABCDE-FGHJK-MNPQY"})
-	if acc := out["account"].(map[string]any); acc["trial"] == true {
-		t.Fatal("no dev trial", acc)
+		t.Fatal("trial", acc)
 	}
 }
 

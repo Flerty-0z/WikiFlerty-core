@@ -129,7 +129,7 @@ fun SignIn(account: Account, onLater: (() -> Unit)? = null, onSigned: () -> Unit
     ) {
         ShelfSyncScene()
         Text(tr("Твоя полка — на любом устройстве"), color = AppColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
-        Text(tr("7 дней «Облако+» в подарок, потом 50 МБ бесплатно"), color = AppColors.Accent, fontSize = 12.sp, textAlign = TextAlign.Center)
+        Text(tr("50 МБ в облаке бесплатно"), color = AppColors.Accent, fontSize = 12.sp, textAlign = TextAlign.Center)
     }
     Column(
         Modifier.fillMaxWidth().fieldSurface(appCorner(20)).animateContentSize(Motion.tween(260)).padding(14.dp),

@@ -567,9 +567,6 @@ func (a *App) register(r *http.Request, ip string) (any, *apiError) {
 		Sync: b.Sync, Created: time.Now().UnixMilli(), Limit: freeLimit, Plan: "free",
 		Books: map[string]*BookRec{},
 	}
-	if a.trialFree(b.Dev) {
-		u.Paid, u.Until, u.Trial = "plus", time.Now().Add(trialPeriod).UnixMilli(), true
-	}
 	u.Hash = hashSecret(b.Password, u.Salt)
 	u.RHash = hashSecret(cleanCode(recovery), u.RSalt)
 	token, err := a.st.issue(u)
