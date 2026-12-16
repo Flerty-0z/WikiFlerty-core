@@ -223,6 +223,10 @@ class StudioDriver : AccessibilityService() {
                 delay(step.ms.takeIf { it > 0 } ?: 800)
                 true
             }
+            "carryold" -> {
+                com.flerty.wikiflerty.reader.ReaderActivity.carryOld = step.text == "on"
+                true
+            }
             "listenfirst" -> {
                 val app = applicationContext as com.flerty.wikiflerty.App
                 withContext(Dispatchers.Main) { app.readerSettings.update { it.copy(selectionMore = listOf("listen") + it.selectionMore.filter { x -> x != "listen" }) } }

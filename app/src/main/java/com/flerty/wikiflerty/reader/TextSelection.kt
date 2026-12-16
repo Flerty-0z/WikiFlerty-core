@@ -582,10 +582,7 @@ internal object TextSelection {
             "<circle cx='11.5' cy='23.6' r='1.7' fill='#E5484D'/></svg>") + '")';
           var layer = null, pending = 0, sizes = new Map(), els = new Map(), shown = false, revealT = 0;
           function release() {
-            st.programmatic = true;
-            try { window.getSelection().removeAllRanges(); } catch (e) {}
-            st.programmatic = false;
-            st.locked = null;
+            clearSelection();
             return true;
           }
           function settle() {

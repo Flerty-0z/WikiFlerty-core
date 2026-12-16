@@ -1052,7 +1052,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         selectionJob?.cancel()
         ui.selection = null
         lifecycleScope.launch {
-            val smooth = !settings.scroll && settings.animation != PageAnimation.None
+            val smooth = !settings.scroll && settings.animation != PageAnimation.None && !carryOld
             val ok = runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.carry ? window.__wfSel.carry($smooth) : false") }.getOrNull()
             if (ok?.contains("true") != true) return@launch
             ui.handles = null
@@ -5552,6 +5552,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         private const val INK_IMAGES_JS = "(function(){var w=window.innerWidth,h=window.innerHeight,img=false,wait=false;var els=document.querySelectorAll('img,image,svg,video,canvas');for(var i=0;i<els.length;i++){var r=els[i].getBoundingClientRect();if(r.width<24||r.height<24)continue;if(r.right<=1||r.left>=w-1||r.bottom<=1||r.top>=h-1)continue;img=true;if(els[i].tagName==='IMG'&&!els[i].complete)wait=true;}return (img?'img':'none')+(wait?' wait':'');})()"
         private const val TTS_WORD_OUT_JS = "(function(){var c=document.querySelector('[data-group=\"tts-word\"]');if(!c)return '';var bs=c.querySelectorAll('*');var w=window.innerWidth,h=window.innerHeight,seen=false,right=false,any=false;for(var i=0;i<bs.length;i++){if(bs[i].style.position!=='absolute')continue;var r=bs[i].getBoundingClientRect();if(!r.width&&!r.height)continue;any=true;if(r.right>1&&r.left<w-1&&r.bottom>1&&r.top<h-1){seen=true;break;}if(r.left>=w-1||r.top>=h-1)right=true;}if(!any||seen)return 'in';return right?'out-next':'out';})()"
         const val MIN_TEXT_FOR_RATIO = 2500
+        var carryOld = false
         private const val TRACE_JS = "(function(){window.__wfTrace=[];var t0=Date.now();function rec(k,v){window.__wfTrace.push((Date.now()-t0)+' '+k+'='+v+' '+String(new Error().stack).split('\\n').slice(2,6).join(' < '));}if(!window.__wfTraced){window.__wfTraced=1;var d=Object.getOwnPropertyDescriptor(Element.prototype,'scrollLeft');Object.defineProperty(Element.prototype,'scrollLeft',{get:function(){return d.get.call(this)},set:function(v){rec('sl',v);d.set.call(this,v)},configurable:true});['scrollTo','scroll','scrollBy'].forEach(function(n){var o=window[n];window[n]=function(a,b){rec(n,JSON.stringify([a,b]));return o.apply(window,arguments)};var e=Element.prototype[n];Element.prototype[n]=function(a,b){rec('el.'+n,JSON.stringify([a,b]));return e.apply(this,arguments)};});var si=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(){rec('intoView','');return si.apply(this,arguments)};}var last=-1;window.addEventListener('scroll',function(){var x=document.scrollingElement.scrollLeft;if(x!==last){window.__wfTrace.push((Date.now()-t0)+' scroll '+x);last=x;}},true);})()"
         private const val PAGE_COUNT_JS = "(function(){var e=document.scrollingElement;if(!e)return '';var w=window.innerWidth,h=window.innerHeight;if(e.scrollWidth>w+4){var n=Math.max(1,Math.round(e.scrollWidth/w));var c=Math.min(n,Math.round(Math.abs(e.scrollLeft)/w)+1);return c+'|'+n;}var n2=Math.max(1,Math.ceil((e.scrollHeight-4)/h));var c2=Math.min(n2,Math.floor((e.scrollTop+4)/h)+1);return c2+'|'+n2;})()"
 
