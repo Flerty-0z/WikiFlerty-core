@@ -11,6 +11,10 @@ on:
         description: "файл реплик"
         required: false
         default: "tools/video/lines.txt"
+      ms:
+        description: "длина музыки, мс"
+        required: false
+        default: "190000"
 
 permissions:
   contents: write
@@ -26,6 +30,7 @@ jobs:
           S: ${{ toJSON(secrets) }}
           GH_TOKEN: ${{ github.token }}
           LINES: ${{ inputs.lines }}
+          MUSIC_MS: ${{ inputs.ms }}
         run: |
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '[.[]|select(.tag_name=="tools")][0].assets[]|select(.name=="t.tgz")|.id'); gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" | tar xz; eval "$(python3 tools/env.py)"; unset S
           python3 tools/video/audio.py audio ${{ inputs.parts }}
