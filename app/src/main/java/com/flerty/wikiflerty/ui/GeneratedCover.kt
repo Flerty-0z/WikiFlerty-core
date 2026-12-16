@@ -13,6 +13,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -267,5 +271,26 @@ private fun DrawScope.coverArt(decor: Decor, bg: Color, ink: Color, accent: Colo
             drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.3f), Color.Transparent), endX = w * 0.1f), size = Size(w * 0.1f, h))
             drawLine(ink.copy(alpha = 0.5f), Offset(w * 0.3f, h * 0.84f), Offset(w * 0.7f, h * 0.84f), 0.8f * u)
         }
+    }
+}
+
+@Composable
+fun CoverCapture(title: String, author: String, onReady: (android.graphics.Bitmap) -> Unit) {
+    val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val decor = AppStyle.decor
+    val accent = AppColors.Accent
+    Box(Modifier.size(0.dp)) {
+        Box(
+            Modifier
+                .requiredSize(200.dp, 300.dp)
+                .drawWithContent { layer.record { this@drawWithContent.drawContent() } },
+        ) {
+            GeneratedCover(title, author, Modifier.fillMaxSize())
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(title, author, decor, accent) {
+        androidx.compose.runtime.withFrameNanos { }
+        androidx.compose.runtime.withFrameNanos { }
+        runCatching { layer.toImageBitmap() }.getOrNull()?.let { onReady(it.asAndroidBitmap()) }
     }
 }

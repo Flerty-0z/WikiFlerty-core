@@ -38,6 +38,16 @@ object CoverCache {
 
     fun peek(file: File?, maxWidth: Int = 420): ImageBitmap? = file?.let { latest.get("${it.path}:$maxWidth") }
 
+    fun peekNear(file: File?, maxWidth: Int = 420): ImageBitmap? {
+        file ?: return null
+        peek(file, maxWidth)?.let { return it }
+        for (w in intArrayOf(480, 420, 360, 320, 240, 200, 160)) {
+            if (w == maxWidth) continue
+            latest.get("${file.path}:$w")?.let { return it }
+        }
+        return null
+    }
+
     private val tones = LruCache<String, List<androidx.compose.ui.graphics.Color>>(400)
 
     fun peekTones(file: File?): List<androidx.compose.ui.graphics.Color>? = file?.let { tones.get(it.path) }
@@ -45,4 +55,13 @@ object CoverCache {
     fun putTones(file: File, value: List<androidx.compose.ui.graphics.Color>) {
         tones.put(file.path, value)
     }
+}
+
+@androidx.compose.runtime.Composable
+fun rememberCoverFade(ready: Boolean): androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
+    val a = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (ready) 1f else 0f) }
+    androidx.compose.runtime.LaunchedEffect(ready) {
+        if (ready) a.animateTo(1f, androidx.compose.animation.core.tween(Motion.ms(200)))
+    }
+    return a
 }

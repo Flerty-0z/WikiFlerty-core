@@ -122,9 +122,13 @@ fun SpinBook(
     coverImage: Bitmap? = null,
     spineImage: Bitmap? = null,
 ) {
-    val tintArgb = tint.toArgb()
-    val cover by produceState<Bitmap?>(null, coverFile, title, author, tintArgb, coverImage) {
-        value = coverImage ?: withContext(Dispatchers.IO) {
+    val hasFile = remember(coverFile) { coverFile?.exists() == true }
+    val generated = coverImage == null && !hasFile
+    val shelfTone = generatedCoverColor(title, author)
+    val tintArgb = (if (generated) shelfTone else tint).toArgb()
+    val made = remember(title, author) { mutableStateOf<Bitmap?>(null) }
+    val cover by produceState<Bitmap?>(null, coverFile, title, author, tintArgb, coverImage, made.value) {
+        value = coverImage ?: if (generated) made.value else withContext(Dispatchers.IO) {
             coverFile?.takeIf { it.exists() }?.let { CoverCache.load(it, 480)?.asAndroidBitmap() } ?: fallbackCover(title, author, tintArgb)
         }
     }
@@ -184,6 +188,7 @@ fun SpinBook(
                 }
             },
     ) {
+        if (generated) CoverCapture(title, author) { made.value = it }
         Canvas(Modifier.matchParentSize()) {
             val t = time.value
             val sway = if (drag.value || !motion) 0f else 1f

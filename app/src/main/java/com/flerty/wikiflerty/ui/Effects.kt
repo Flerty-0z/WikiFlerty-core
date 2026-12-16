@@ -321,8 +321,9 @@ private fun Modifier.revealCore(edgeDp: Float, liftDp: Float, delayMs: Int = 0, 
     val density = LocalDensity.current
     val edge = with(density) { edgeDp.dp.toPx() }
     val lift = with(density) { liftDp.dp.toPx() }
-    val enter = remember { Animatable(0f) }
-    val shown = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val calm = remember { android.os.SystemClock.uptimeMillis() < RevealClock.calmUntil }
+    val enter = remember { Animatable(if (calm) 1f else 0f) }
+    val shown = remember { androidx.compose.runtime.mutableStateOf(calm) }
     val fromAbove = remember { androidx.compose.runtime.mutableStateOf(false) }
     val exit = remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
     val away = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
@@ -365,6 +366,14 @@ private fun Modifier.revealCore(edgeDp: Float, liftDp: Float, delayMs: Int = 0, 
 }
 
 val LocalInReveal = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+object RevealClock {
+    @Volatile var calmUntil = 0L
+    fun calm(ms: Long = 520) {
+        val t = android.os.SystemClock.uptimeMillis() + ms
+        if (t > calmUntil) calmUntil = t
+    }
+}
 
 fun androidx.compose.foundation.lazy.LazyListScope.revealItem(key: Any, content: @Composable () -> Unit) {
     item(key = key) { Reveal(content) }

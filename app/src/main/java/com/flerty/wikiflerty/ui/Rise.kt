@@ -58,6 +58,7 @@ object Rise {
 fun Modifier.riseEnter(key: Any? = Unit, initial: Boolean = true): Modifier = composed {
     if (!Motion.enabled || Motion.ms(Rise.MOVE) == 0) return@composed Modifier
     val total = (Rise.DELAY + Rise.MOVE).toFloat()
+    remember { if (initial) RevealClock.calm() }
     val progress = remember { Animatable(if (initial) 0f else 1f) }
     val first = remember { booleanArrayOf(true) }
     LaunchedEffect(key) {

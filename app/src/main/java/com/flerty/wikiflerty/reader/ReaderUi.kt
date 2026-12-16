@@ -715,9 +715,13 @@ fun ReaderOverlay(
             exit = fadeOut(Motion.fade(200)) + slideOutVertically(Motion.tween(240, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { -it },
             modifier = Modifier.align(Alignment.TopCenter).onGloballyPositioned { state.topPanelBottom = it.boundsInWindow().bottom },
         ) {
+            val shelfApp = LocalContext.current.applicationContext as com.flerty.wikiflerty.App
+            val shelfBook = remember(bookId) { shelfApp.library.find(bookId) }
             TopPanel(
                 title = title,
                 cover = cover,
+                coverTitle = shelfBook?.title ?: title,
+                coverAuthor = shelfBook?.author.orEmpty(),
                 chapter = state.chapter,
                 progression = state.progression,
                 progressText = progressText,
@@ -1419,6 +1423,8 @@ private fun FlagOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSett
 internal fun TopPanel(
     title: String,
     cover: ImageBitmap?,
+    coverTitle: String = title,
+    coverAuthor: String = "",
     chapter: String?,
     progression: Double,
     progressText: String,
@@ -1475,7 +1481,7 @@ internal fun TopPanel(
                         if (cover != null) {
                             Image(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         } else {
-                            Text(title.take(1), color = AppColors.Text, fontFamily = FontFamily.Serif, fontSize = 16.sp)
+                            com.flerty.wikiflerty.ui.GeneratedCover(coverTitle, coverAuthor, Modifier.fillMaxSize())
                         }
                     }
                     Column(Modifier.weight(1f).padding(start = 10.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

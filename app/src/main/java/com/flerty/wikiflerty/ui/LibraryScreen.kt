@@ -1449,8 +1449,9 @@ private fun StatusBadge(book: Book, inPages: Boolean, compact: Boolean = false) 
 
 @Composable
 private fun rememberCover(file: File?): ImageBitmap? {
-    val cover by produceState(CoverCache.peek(file), file) {
-        value = file?.let { withContext(Dispatchers.IO) { CoverCache.load(it) } }
+    val first = remember(file) { CoverCache.peekNear(file) }
+    val cover by produceState(first, file) {
+        value = file?.let { withContext(Dispatchers.IO) { CoverCache.load(it) } } ?: value
     }
     return cover
 }
@@ -1458,9 +1459,10 @@ private fun rememberCover(file: File?): ImageBitmap? {
 @Composable
 private fun CoverBox(book: Book, file: File?, modifier: Modifier, small: Boolean = false, showStatus: Boolean = true, plaque: Boolean = false, inPages: Boolean = false, bare: Boolean = false, plain: Boolean = false) {
     val cover = rememberCover(file)
+    val fade = rememberCoverFade(remember(file) { CoverCache.peekNear(file) != null } || cover != null)
     Box(modifier.openSource(book.id).background(AppColors.Field), contentAlignment = Alignment.Center) {
         if (cover != null) {
-            Image(cover, book.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Image(cover, book.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = fade.value })
         } else if (androidx.compose.runtime.remember(file) { file == null || !file.exists() }) {
             GeneratedCover(book.title, book.author, Modifier.fillMaxSize())
         }

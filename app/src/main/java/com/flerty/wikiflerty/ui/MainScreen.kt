@@ -349,6 +349,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                     },
                     label = "section",
                 ) { current ->
+                remember(current) { RevealClock.calm() }
                 Box(Modifier.fillMaxSize()) {
                 if (current == Section.Library) {
                     LibraryScreen(

@@ -48,9 +48,11 @@ fun BookCover(bookId: String?, width: Dp, modifier: Modifier = Modifier, title: 
     val books by app.library.books.collectAsStateWithLifecycle()
     val book = remember(books, bookId) { app.library.find(bookId) }
     val file = remember(book) { book?.let { app.library.coverFile(it) } }
-    val cover by produceState(CoverCache.peek(file, 160), file) {
-        value = file?.let { withContext(Dispatchers.IO) { CoverCache.load(it, 160) } }
+    val first = remember(file) { CoverCache.peekNear(file, 160) }
+    val cover by produceState(first, file) {
+        value = file?.let { withContext(Dispatchers.IO) { CoverCache.load(it, 160) } } ?: value
     }
+    val fade = rememberCoverFade(first != null || cover != null)
     val coverShape = appCorner(6)
     Box(
         modifier
@@ -65,7 +67,7 @@ fun BookCover(bookId: String?, width: Dp, modifier: Modifier = Modifier, title: 
     ) {
         val image = cover
         when {
-            image != null -> Image(image, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            image != null -> Image(image, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = fade.value })
             book != null && androidx.compose.runtime.remember(file) { file == null || !file.exists() } -> GeneratedCover(book.title, book.author, Modifier.fillMaxSize())
             book != null -> Unit
             title != null && bookId?.startsWith("peer:") == true -> GeneratedCover(title, "", Modifier.fillMaxSize())

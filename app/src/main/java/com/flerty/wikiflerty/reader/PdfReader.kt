@@ -1376,6 +1376,7 @@ private fun PdfReaderScreen(host: PdfReaderActivity, state: PdfUiState) {
                 TopPanel(
                     title = state.title,
                     cover = cover,
+                    coverAuthor = state.author,
                     chapter = null,
                     progression = if (count > 1) state.page.toDouble() / (count - 1) else 0.0,
                     progressText = "${state.page + 1}/$count",
