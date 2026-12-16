@@ -157,7 +157,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private fun screensLayoutKey(): String {
         val s = settings
         val v = runCatching { navigator.publicationView }.getOrNull()
-        return listOf("b1", s.font, s.fontSize, s.lineHeight, s.margins, s.bold, s.columns, s.justify, s.hyphens, s.inlineNotes, s.scroll, (v?.width ?: 0) / 8, (v?.height ?: 0) / 8).joinToString("|")
+        return listOf("b1", s.font, s.fontSize, s.lineHeight, s.margins, s.bold, s.columns, s.justify, s.hyphens, s.scroll, (v?.width ?: 0) / 8, (v?.height ?: 0) / 8).joinToString("|")
     }
 
     private var fixedTotal = 0
@@ -946,7 +946,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private fun refreshBoot() {
         bootScript = runCatching {
-            userFontsJs() + "\n;" + selectionScript + "\n;" + DualTranslate.SCRIPT + "\n;window.__wfBionic && window.__wfBionic(${settings.bionic});\nwindow.__wfInline && window.__wfInline(${settings.inlineNotes});\n" + kitCall() + ";\n" + TextSelection.peopleCall(peopleNow, wordsShown())
+            userFontsJs() + "\n;" + selectionScript + "\n;" + DualTranslate.SCRIPT + "\n;window.__wfBionic && window.__wfBionic(${settings.bionic});\n" + kitCall() + ";\n" + TextSelection.peopleCall(peopleNow, wordsShown())
         }.getOrDefault("")
     }
 
@@ -1052,12 +1052,48 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         selectionJob?.cancel()
         ui.selection = null
         lifecycleScope.launch {
-            val ok = runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.carry ? window.__wfSel.carry() : false") }.getOrNull()
+            val smooth = !settings.scroll && settings.animation != PageAnimation.None
+            val ok = runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.carry ? window.__wfSel.carry($smooth) : false") }.getOrNull()
             if (ok?.contains("true") != true) return@launch
             ui.handles = null
+            if (smooth) {
+                turnHold = { start ->
+                    lifecycleScope.launch {
+                        for (i in 0 until 5) {
+                            val landed = runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.land ? window.__wfSel.land(true) : false") }.getOrNull()
+                            if (landed?.contains("true") == true) break
+                            delay(40)
+                        }
+                        bookArea.postOnAnimation { bookArea.postOnAnimation { start() } }
+                    }
+                }
+                turnDone = {
+                    lifecycleScope.launch {
+                        runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.settle ? window.__wfSel.settle() : false") }
+                        refreshSelection()
+                    }
+                }
+                manualTurn(forward = true)
+                return@launch
+            }
             kotlinx.coroutines.delay(60)
             manualTurn(forward = true)
         }
+    }
+
+    private var turnHold: ((() -> Unit) -> Unit)? = null
+    private var turnDone: (() -> Unit)? = null
+
+    private fun holdTurn(start: () -> Unit) {
+        val hold = turnHold
+        turnHold = null
+        if (hold == null) start() else hold(start)
+    }
+
+    private fun turnFinished() {
+        val done = turnDone
+        turnDone = null
+        done?.invoke()
     }
 
     private fun onHandleDrag(phase: Int, start: Boolean, x: Float, y: Float) {
@@ -1614,7 +1650,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private var lastColumnsScroll = false
     private var lastColumnsLayout = ""
     private var lastBionic: Boolean? = null
-    private var lastInline: Boolean? = null
     private var lastKitLook = ""
 
     private var lastScrollLook: Boolean? = null
@@ -1856,7 +1891,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 }
                 runCatching { navigator.evaluateJavascript(selectionScript) }
                 runCatching { navigator.evaluateJavascript("window.__wfBionic && window.__wfBionic(${settings.bionic})") }
-                runCatching { navigator.evaluateJavascript("window.__wfInline && window.__wfInline(${settings.inlineNotes})") }
                 runCatching { navigator.evaluateJavascript(kitCall()) }
                 runCatching { navigator.evaluateJavascript(pageBgCall()) }
                 if (wait == 0L || wait == 700L) clearPageBacks(null)
@@ -1875,7 +1909,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private fun injectSig(): String = listOf(
-        settings.bionic, settings.inlineNotes, kitCall(), pageBgCall(), coverCss(), settings.scroll, settings.columns, settings.hyphens,
+        settings.bionic, kitCall(), pageBgCall(), coverCss(), settings.scroll, settings.columns, settings.hyphens,
         TextSelection.peopleCall(peopleNow, wordsShown()).hashCode(), selectionScript.length,
     ).joinToString("|").hashCode().toUInt().toString(16)
 
@@ -2906,11 +2940,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         }
                         applyDual(s)
                         launch { runCatching { navigator.evaluateJavascript("window.__wfScroll=${s.scroll}") } }
-                        if (s.inlineNotes != lastInline) {
-                            val first = lastInline == null
-                            lastInline = s.inlineNotes
-                            if (!first) launch { runCatching { navigator.evaluateJavascript("window.__wfInline && window.__wfInline(${s.inlineNotes})") } }
-                        }
                         if (s.bionic != lastBionic) {
                             lastBionic = s.bionic
                             launch {
@@ -3900,6 +3929,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         swipeReady = false
         resetTurnViews()
         if (shown) overlayHiddenAt = android.os.SystemClock.uptimeMillis()
+        turnHold = null
+        turnFinished()
     }
 
     private fun schedulePending() {
@@ -3932,6 +3963,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             if (bitmap == null) {
                 turning = false
                 go(forward, animated = false)
+                holdTurn { turnFinished() }
                 schedulePending()
                 return@capturePage
             }
@@ -3941,10 +3973,12 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 resetTurnViews()
                 pendingTurn = null
                 pendingCount = 0
+                turnHold = null
+                turnFinished()
                 return@capturePage
             }
             val (duration, easing) = turnSpec(animation)
-            whenTurned(before) { runTurn(1f, duration, easing) { resetTurnViews() } }
+            whenTurned(before) { holdTurn { runTurn(1f, duration, easing) { resetTurnViews(); turnFinished() } } }
             schedulePending()
         }
     }
@@ -4344,6 +4378,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             if (bitmap == null) {
                 turning = false
                 go(forward, animated = false)
+                holdTurn { turnFinished() }
                 schedulePending()
                 return@capturePage
             }
@@ -4358,6 +4393,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 hideSnapshot()
                 pendingTurn = null
                 pendingCount = 0
+                turnHold = null
+                turnFinished()
                 return@capturePage
             }
             val start = Runnable {
@@ -4368,6 +4405,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 }) {
                     curl.hide()
                     turning = false
+                    turnFinished()
                     if (pendingCount > 0) {
                         bookArea.removeCallbacks(drainTurn)
                         drainPending()
@@ -4375,7 +4413,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 }
             }
             curlStart = start
-            curl.postDelayed(start, 60)
+            holdTurn { if (curlStart === start) curl.postDelayed(start, 60) }
             schedulePending()
         }
     }

@@ -230,10 +230,26 @@ fun SpeedReader(session: SpeedSession, onClose: (Int) -> Unit) {
                     Box(Modifier.width(2.dp).height(18.dp).background(AppColors.Accent.copy(alpha = 0.5f)))
                     val word = session.words.getOrNull(index).orEmpty()
                     val p = SpeedText.pivot(word)
-                    Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(word.take(p), color = AppColors.Text, fontSize = 40.sp, textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
-                        Text(word.getOrNull(p)?.toString().orEmpty(), color = AppColors.Accent, fontSize = 40.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                        Text(if (word.isEmpty()) "" else word.substring((p + 1).coerceAtMost(word.length)), color = AppColors.Text, fontSize = 40.sp, textAlign = TextAlign.Start, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
+                    val lineH = with(androidx.compose.ui.platform.LocalDensity.current) { (40.sp * 1.4f).toDp() }
+                    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp).height(lineH), contentAlignment = Alignment.Center) {
+                        val left = word.take(p)
+                        val mid = word.getOrNull(p)?.toString().orEmpty()
+                        val right = if (word.isEmpty()) "" else word.substring((p + 1).coerceAtMost(word.length))
+                        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                        val base = androidx.compose.material3.LocalTextStyle.current.merge(androidx.compose.ui.text.TextStyle(fontSize = 40.sp))
+                        val room = constraints.maxWidth.toFloat()
+                        val size = remember(word, room) {
+                            fun w(t: String, bold: Boolean) = if (t.isEmpty()) 0f else measurer.measure(t, if (bold) base.merge(androidx.compose.ui.text.TextStyle(fontWeight = FontWeight.Bold)) else base, softWrap = false, maxLines = 1).size.width.toFloat()
+                            val side = maxOf(w(left, false), w(right, false))
+                            val half = (room - w(mid, true)) / 2f
+                            val k = if (side <= half || side <= 0f) 1f else (half / side).coerceIn(0.36f, 1f)
+                            40f * k
+                        }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(left, color = AppColors.Text, fontSize = size.sp, textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
+                            Text(mid, color = AppColors.Accent, fontSize = size.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                            Text(right, color = AppColors.Text, fontSize = size.sp, textAlign = TextAlign.Start, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
+                        }
                     }
                     Box(Modifier.width(2.dp).height(18.dp).background(AppColors.Accent.copy(alpha = 0.5f)))
                     Spacer(Modifier.height(18.dp))

@@ -111,7 +111,7 @@ enum class SelectionButton(val id: String, val title: String) {
     companion object {
         fun of(id: String) = entries.firstOrNull { it.id == id }
         val defaults = listOf(Note, Marker, Translate, Dictionary, Ai)
-        val defaultMore = listOf(Quote, Chat, Person, Copy, Chapter, Listen)
+        val defaultMore = listOf(Quote, Chat, Person, Listen, Copy, Chapter)
         const val MAX = 5
     }
 }
@@ -132,7 +132,6 @@ data class ReaderSettings(
     val italic: Boolean = false,
     val justify: Boolean = true,
     val hyphens: Boolean = true,
-    val inlineNotes: Boolean = false,
     val photoBg: Long = 0L,
     val photoDim: Float = 0.72f,
     val columns: String = "auto",
@@ -240,7 +239,6 @@ data class ReaderSettings(
         put("italic", italic)
         put("justify", justify)
         put("hyphens", hyphens)
-        put("inlineNotes", inlineNotes)
         put("photoBg", photoBg)
         put("photoDim", photoDim.toDouble())
         put("columns", columns)
@@ -325,7 +323,6 @@ data class ReaderSettings(
                 italic = json.optBoolean("italic", d.italic),
                 justify = json.optBoolean("justify", d.justify),
                 hyphens = json.optBoolean("hyphens", d.hyphens),
-                inlineNotes = json.optBoolean("inlineNotes", d.inlineNotes),
                 photoBg = json.optLong("photoBg", d.photoBg),
                 photoDim = json.optDouble("photoDim", d.photoDim.toDouble()).toFloat().coerceIn(0f, 0.95f),
                 columns = json.optString("columns", d.columns).takeIf { it in listOf("auto", "1", "2") } ?: d.columns,
@@ -360,7 +357,7 @@ data class ReaderSettings(
                 } ?: d.selectionButtons,
                 selectionMore = json.optJSONArray("selectionMore")?.let { arr ->
                     (0 until arr.length()).mapNotNull { i -> arr.optString(i).takeIf { SelectionButton.of(it) != null } }
-                } ?: d.selectionMore,
+                }?.let { if (it == listOf("quote", "chat", "person", "copy", "chapter", "listen")) d.selectionMore else it } ?: d.selectionMore,
                 translateTo = json.optString("translateTo", d.translateTo).ifBlank { d.translateTo },
                 sounds = json.optBoolean("sounds", d.sounds),
                 soundVolume = json.optDouble("soundVolume", d.soundVolume).coerceIn(0.05, 1.0),
