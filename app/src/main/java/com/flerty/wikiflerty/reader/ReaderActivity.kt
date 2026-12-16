@@ -1059,10 +1059,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             if (studio) android.util.Log.i("WFStudio", "carry start sx=" + runCatching { navigator.evaluateJavascript("document.scrollingElement.scrollLeft") }.getOrNull())
             if (studio) runCatching { navigator.evaluateJavascript(TRACE_JS) }
             if (smooth) {
-                turnPre = {
-                    navigator.evaluateJavascript("window.__wfSel && window.__wfSel.release ? window.__wfSel.release() : false")
-                    delay(120)
-                }
                 turnDone = {
                     val wentAt = lastGoAt
                     lifecycleScope.launch {
@@ -1080,7 +1076,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         refreshSelection()
                     }
                 }
-                kotlinx.coroutines.delay(90)
+                runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.release ? window.__wfSel.release() : false") }
+                kotlinx.coroutines.delay(60)
                 manualTurn(forward = true)
                 return@launch
             }

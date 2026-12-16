@@ -76,12 +76,8 @@
    "after": 900
   },
   {
-   "do": "carryold",
-   "text": "on"
-  },
-  {
    "do": "anim",
-   "text": "cover",
+   "text": "curl",
    "ms": 400
   },
   {
