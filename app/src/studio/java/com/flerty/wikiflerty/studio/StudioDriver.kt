@@ -227,6 +227,16 @@ class StudioDriver : AccessibilityService() {
                 com.flerty.wikiflerty.reader.StudioFlags.carryOld = step.text == "on"
                 true
             }
+            "pagephoto" -> {
+                val app = applicationContext as com.flerty.wikiflerty.App
+                val ok = runCatching {
+                    assets.open("studio/page_photo.jpg").use { input -> java.io.File(filesDir, "page_photo.jpg").outputStream().use { input.copyTo(it) } }
+                }.isSuccess
+                if (ok) withContext(Dispatchers.Main) { app.readerSettings.update { it.copy(photoBg = System.currentTimeMillis()) } }
+                android.util.Log.i(TAG, "pagephoto $ok")
+                delay(step.ms.takeIf { it > 0 } ?: 500)
+                ok
+            }
             "listenfirst" -> {
                 val app = applicationContext as com.flerty.wikiflerty.App
                 withContext(Dispatchers.Main) { app.readerSettings.update { it.copy(selectionMore = listOf("listen") + it.selectionMore.filter { x -> x != "listen" }) } }

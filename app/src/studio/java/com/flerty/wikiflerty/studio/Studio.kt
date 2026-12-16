@@ -145,10 +145,10 @@ object Studio {
         FrameProbe.start(app as android.app.Application)
         com.flerty.wikiflerty.tts.ReadAloud.trace = { line -> log("TTS $line") }
         if (scene == "ttsjump" || scene == "memsoak") (app as App).readerSettings.update { it.copy(ttsEngine = com.flerty.wikiflerty.tts.NeuralVoices.SILENT) }
-        if (scene == "community" || scene == "profilestats" || scene == "promo3") communityDemo(app as App)
+        if (scene == "community" || scene == "profilestats" || scene == "promo3" || scene == "promo5") communityDemo(app as App)
         if (scene == "family" || scene == "profilestats" || scene == "spots" || scene == "effects") familyDemo(app as App)
         val promo = scene.startsWith("promo")
-        val club = scene == "clubjoin" || scene == "clubread" || scene == "promo" || scene == "promo2" || scene == "promo4"
+        val club = scene == "clubjoin" || scene == "clubread" || scene == "promo" || scene == "promo2" || scene == "promo4" || scene == "promo5"
         val clubScene = if (promo) "clubread" else scene
         if (scene == "effects" || promo) (app as App).getSharedPreferences("celebrations", 0).edit().putLong("medal-flash", 1L).putLong("cloud-limit-flerty", 1L).putLong("support-until-flerty", 1L).putStringSet("family-flerty", setOf("flerty", "mama_reads")).apply()
         val memory = scope.launch {
@@ -167,6 +167,7 @@ object Studio {
                 log("prepared books=${prepared.first} files=${prepared.second}")
                 com.flerty.wikiflerty.ui.clubSearchTrace = { log("CLUBSEARCH $it") }
                 if (promo) withContext(Dispatchers.IO) { promoDemo(app as App) }
+                if (scene == "promo5") withContext(Dispatchers.IO) { runCatching { promo5Demo(app as App) }.onFailure { log("promo5 ${it.message}") } }
                 if (club) withContext(Dispatchers.IO) { ClubJoin.setup(app as App, clubScene, ::log) }
                 val scenario = scenario(app, scene) ?: error("no scenario $scene")
                 var driver = StudioDriver.instance
@@ -256,6 +257,29 @@ private suspend fun promoDemo(app: App) {
     }
     app.stats.merge(days)
     app.stats.save()
+}
+
+private suspend fun promo5Demo(app: App) {
+    val lib = app.library
+    if (lib.books.value.none { it.title == "Мастер и Маргарита" }) {
+        val paper = lib.addPaper("Мастер и Маргарита", "Михаил Булгаков", 480, null)
+        lib.setStatus(paper.id, com.flerty.wikiflerty.data.ReadStatus.Reading)
+        val quotes = listOf(
+            Triple(31, "Никогда и ничего не просите! Никогда и ничего, и в особенности у тех, кто сильнее вас.", "Вот это про гордость"),
+            Triple(118, "Рукописи не горят.", ""),
+            Triple(204, "Тот, кто любит, должен разделять участь того, кого он любит.", "Перечитать эту главу"),
+        )
+        quotes.forEach { (page, text, thought) ->
+            app.notes.create(paper.id, com.flerty.wikiflerty.ui.paperLocator(page, 480), text, thought, com.flerty.wikiflerty.data.NoteColors.default, null)
+        }
+    }
+    val finished = lib.books.value.firstOrNull { it.title.contains("Отцы и дети", true) }
+    if (finished != null && finished.rounds.isEmpty()) {
+        val day = 86_400_000L
+        val now = System.currentTimeMillis()
+        lib.reread(finished.id, com.flerty.wikiflerty.data.ReadRound(now - 400 * day, now - 380 * day, 6 * 3_600_000L, 288, 14, 4.5f))
+        lib.reread(finished.id, com.flerty.wikiflerty.data.ReadRound(now - 60 * day, now - 41 * day, 5 * 3_600_000L + 1_800_000L, 288, 11, 5f))
+    }
 }
 
 private fun familyDemo(app: App) {

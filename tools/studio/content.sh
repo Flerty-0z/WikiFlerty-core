@@ -39,6 +39,8 @@ rm -f $A/library/03.epub $A/library/06.epub $A/library/08.epub
 python3 tools/studio/litres_like.py $A/library/01.epub $A/library/11.epub || true
 python3 tools/studio/onechapter.py $A/library/02.epub $A/library/20.epub || true
 python3 tools/studio/notes.py $A/library/02.epub $A/library/21.epub || true
+python3 tools/studio/pdfdemo.py $A/library/24.pdf || true
+python3 tools/studio/photo.py $A/page_photo.jpg || true
 cp tools/studio/scenarios/*.json $A/scenarios/
 python3 tools/studio/manga.py $A/library/95.cbz fonts/Oswald.ttf || true
 mkdir -p $A/audio

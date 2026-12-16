@@ -1,0 +1,395 @@
+{
+ "title": "Обзор: корешки",
+ "note": "Видео",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "after": 1600,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "зовёт читать вместе",
+   "timeout": 15000,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Принять",
+   "timeout": 5000,
+   "after": 2000
+  },
+  {
+   "do": "wait",
+   "text": "Лента клуба",
+   "timeout": 8000,
+   "after": 2000
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.45,
+   "ms": 700,
+   "after": 1800
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.45,
+   "ms": 700,
+   "after": 1800
+  },
+  {
+   "do": "backIf",
+   "text": "Лента клуба",
+   "after": 1000
+  },
+  {
+   "do": "backIf",
+   "text": "Читать вместе",
+   "after": 1000
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 4000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 5000,
+   "after": 1200,
+   "optional": true
+  },
+  {
+   "do": "tapAt",
+   "x": 0.93,
+   "y": 0.55,
+   "after": 1500
+  },
+  {
+   "do": "tapAt",
+   "x": 0.67,
+   "y": 0.476,
+   "after": 2800
+  },
+  {
+   "do": "tap",
+   "text": "Досье",
+   "timeout": 5000,
+   "after": 2800,
+   "optional": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.5,
+   "ms": 700,
+   "after": 1800
+  },
+  {
+   "do": "back",
+   "after": 1000
+  },
+  {
+   "do": "back",
+   "after": 1000
+  },
+  {
+   "do": "back",
+   "after": 1000
+  },
+  {
+   "do": "launch",
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "after": 1600,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "pagephoto",
+   "ms": 500
+  },
+  {
+   "do": "anim",
+   "text": "cover",
+   "ms": 400
+  },
+  {
+   "do": "tap",
+   "text": "Капитанская дочка",
+   "timeout": 5000,
+   "after": 2200
+  },
+  {
+   "do": "tap",
+   "text": "Продолжить|Читать",
+   "timeout": 5000,
+   "after": 4000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 5000,
+   "after": 1200,
+   "optional": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 380,
+   "after": 1300
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 380,
+   "after": 1300
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 380,
+   "after": 1300
+  },
+  {
+   "do": "anim",
+   "text": "curl",
+   "ms": 400
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 380,
+   "after": 1300
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 380,
+   "after": 1300
+  },
+  {
+   "do": "back",
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Отцы и дети",
+   "timeout": 5000,
+   "after": 2600
+  },
+  {
+   "do": "scrollTo",
+   "text": "Прочтения",
+   "after": 2600,
+   "y": 0.75,
+   "y2": 0.45,
+   "ms": 600
+  },
+  {
+   "do": "scrollTo",
+   "text": "История чтения",
+   "after": 2600,
+   "y": 0.75,
+   "y2": 0.45,
+   "ms": 600
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Мастер и Маргарита",
+   "timeout": 5000,
+   "after": 2800
+  },
+  {
+   "do": "tap",
+   "text": "Цитаты",
+   "timeout": 5000,
+   "after": 3000
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.75,
+   "x2": 0.5,
+   "y2": 0.5,
+   "ms": 700,
+   "after": 1800
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Итоги",
+   "timeout": 5000,
+   "after": 2000
+  },
+  {
+   "do": "scrollTo",
+   "text": "Итоги декабря",
+   "after": 1500,
+   "y": 0.75,
+   "y2": 0.45,
+   "ms": 600
+  },
+  {
+   "do": "tap",
+   "text": "Итоги декабря",
+   "timeout": 5000,
+   "after": 3500,
+   "optional": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.4,
+   "ms": 700,
+   "after": 2200
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Полка",
+   "timeout": 5000,
+   "after": 1500
+  },
+  {
+   "do": "open",
+   "text": "Атлас звёздного неба",
+   "after": 3500
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 5000,
+   "after": 1200,
+   "optional": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 380,
+   "after": 1300
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 380,
+   "after": 1300
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "timeout": 5000,
+   "after": 1600
+  },
+  {
+   "do": "tap",
+   "text": "Сообщество",
+   "timeout": 5000,
+   "after": 2000
+  },
+  {
+   "do": "tap",
+   "text": "Идеи для WikiFlerty",
+   "timeout": 5000,
+   "after": 3500
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.75,
+   "x2": 0.5,
+   "y2": 0.45,
+   "ms": 700,
+   "after": 2000
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Полка",
+   "timeout": 5000,
+   "after": 2500
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.45,
+   "ms": 700,
+   "after": 2500
+  },
+  {
+   "do": "pause",
+   "ms": 1500
+  }
+ ]
+}
