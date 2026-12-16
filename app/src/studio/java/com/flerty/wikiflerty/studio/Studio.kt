@@ -263,7 +263,7 @@ private suspend fun promo5Demo(app: App) {
     val lib = app.library
     val until = SystemClock.uptimeMillis() + 15_000
     while (lib.books.value.none { it.title.contains("Отцы и дети", true) } && SystemClock.uptimeMillis() < until) delay(250)
-    log("promo5 books=${lib.books.value.size}")
+    android.util.Log.i("WFStudio", "promo5 books=${lib.books.value.size}")
     if (lib.books.value.none { it.title == "Мастер и Маргарита" }) {
         val paper = lib.addPaper("Мастер и Маргарита", "Михаил Булгаков", 480, null)
         lib.setStatus(paper.id, com.flerty.wikiflerty.data.ReadStatus.Reading)
@@ -282,7 +282,7 @@ private suspend fun promo5Demo(app: App) {
         val now = System.currentTimeMillis()
         lib.reread(finished.id, com.flerty.wikiflerty.data.ReadRound(now - 400 * day, now - 380 * day, 6 * 3_600_000L, 288, 14, 4.5f))
         lib.reread(finished.id, com.flerty.wikiflerty.data.ReadRound(now - 60 * day, now - 41 * day, 5 * 3_600_000L + 1_800_000L, 288, 11, 5f))
-        log("promo5 rounds=${lib.books.value.firstOrNull { it.id == finished.id }?.rounds?.size}")
+        android.util.Log.i("WFStudio", "promo5 rounds=${lib.books.value.firstOrNull { it.id == finished.id }?.rounds?.size}")
     }
 }
 
