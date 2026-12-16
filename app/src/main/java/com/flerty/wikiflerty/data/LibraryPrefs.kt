@@ -86,7 +86,7 @@ data class LibraryPrefs(
             sort = LibrarySort.of(j.optString("sort")),
             descending = j.optBoolean("descending", true),
             view = if (j.has("shelvesDefault")) LibraryView.of(j.optString("view")) else LibraryView.Shelves,
-            coverSize = j.optInt("coverSize", 1).coerceIn(0, 2),
+            coverSize = j.optInt("coverSize", 1).coerceIn(1, 2),
             dailyGoalMinutes = j.optInt("dailyGoalMinutes", 0).coerceAtLeast(0),
             yearGoalBooks = j.optInt("yearGoalBooks", 0).coerceAtLeast(0),
             dailyGoalPages = j.optBoolean("dailyGoalPages", false),

@@ -269,7 +269,15 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
             DrawerTodayCard()
         },
     ) {
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                val p = BookOpening.recede
+                if (p > 0f) {
+                    scaleX = 1f - 0.06f * p
+                    scaleY = 1f - 0.06f * p
+                }
+            },
+        ) {
             AppBackground()
             val hasBackground = hasAppBackground
             ShelfEditor.Drive()

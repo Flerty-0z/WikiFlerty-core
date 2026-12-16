@@ -547,9 +547,9 @@ fun NoteEditor(
         }
 
         Column {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().fieldSurface(appCorner(20)).clip(appCorner(20)), contentAlignment = Alignment.Center) {
             Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 2.dp),
+                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

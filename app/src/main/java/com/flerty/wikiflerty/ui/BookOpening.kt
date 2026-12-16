@@ -59,6 +59,9 @@ object BookOpening {
     var active by mutableStateOf<Opening?>(null)
         private set
 
+    var recede by androidx.compose.runtime.mutableFloatStateOf(0f)
+        internal set
+
     internal fun place(id: String, token: Any, rect: Rect) {
         val map = sources.getOrPut(id) { LinkedHashMap() }
         map.remove(token)
@@ -91,7 +94,10 @@ object BookOpening {
     }
 
     internal fun clear(o: Opening) {
-        if (active === o) active = null
+        if (active === o) {
+            active = null
+            recede = 0f
+        }
     }
 }
 
@@ -123,17 +129,16 @@ private fun OpeningDialog(o: BookOpening.Opening) {
         lifecycle.addObserver(obs)
         onDispose { lifecycle.removeObserver(obs) }
     }
-    val cover by produceState<ImageBitmap?>(o.cover?.let { CoverCache.peek(it, 420) }, o.cover) {
-        if (value == null) value = o.cover?.let { withContext(Dispatchers.IO) { CoverCache.load(it, 420) } }
-    }
-    val lift = remember { Animatable(0f) }
-    val swing = remember { Animatable(0f) }
+    val rise = remember { Animatable(0f) }
     val gone = remember { Animatable(0f) }
     var waiting by remember { mutableStateOf(false) }
     LaunchedEffect(o) {
-        launch { lift.animateTo(1f, tween(420, easing = Lift)) }
+        launch {
+            rise.animateTo(1f, tween(460, easing = Lift)) {
+                BookOpening.recede = value
+            }
+        }
         delay(300)
-        swing.animateTo(1f, tween(620, easing = Swing))
         val waitStart = System.currentTimeMillis()
         while (o.launch == null && !o.failed) {
             val waited = System.currentTimeMillis() - waitStart
@@ -142,10 +147,12 @@ private fun OpeningDialog(o: BookOpening.Opening) {
             delay(16)
         }
         if (o.failed) {
-            gone.animateTo(1f, tween(220))
+            launch { rise.animateTo(0f, tween(260, easing = Swing)) { BookOpening.recede = value } }
+            gone.animateTo(1f, tween(260))
             BookOpening.clear(o)
             return@LaunchedEffect
         }
+        while (rise.isRunning) delay(16)
         o.launch?.invoke()
         launched = true
         delay(1600)
@@ -153,7 +160,8 @@ private fun OpeningDialog(o: BookOpening.Opening) {
     }
     LaunchedEffect(o.failed) {
         if (o.failed) {
-            gone.animateTo(1f, tween(220))
+            launch { rise.animateTo(0f, tween(260, easing = Swing)) { BookOpening.recede = value } }
+            gone.animateTo(1f, tween(260))
             BookOpening.clear(o)
         }
     }
@@ -163,36 +171,28 @@ private fun OpeningDialog(o: BookOpening.Opening) {
     ) {
         DialogWindowSetup()
         val density = LocalDensity.current
-        var origin by remember { mutableStateOf<Offset?>(null) }
         Box(
             Modifier
                 .fillMaxSize()
-                .onGloballyPositioned { origin = it.positionOnScreen() }
-                .graphicsLayer { alpha = 1f - gone.value },
-        ) {
-            val at = origin ?: return@Box
-            Box(
-                Modifier.fillMaxSize().drawBehind {
-                    val w = size.width
-                    val h = size.height
-                    val coverW = minOf(w * 0.58f, h * 0.58f / 1.5f)
-                    val coverH = coverW * 1.5f
-                    val target = Rect(Offset((w - coverW) / 2f, (h - coverH) / 2f), Size(coverW, coverH))
-                    val s = swing.value
-                    drawRect(Color.Black.copy(alpha = 0.42f * lift.value * (1f - s)))
-                    if (s > 0f) {
-                        val pageRect = lerp(target, Rect(0f, 0f, w, h), s * s)
-                        drawRect(pageColor, pageRect.topLeft, pageRect.size)
-                        val shade = (1f - s) * 0.35f
-                        drawRect(
-                            Brush.horizontalGradient(listOf(Color.Black.copy(alpha = shade), Color.Transparent), pageRect.left, pageRect.left + pageRect.width * 0.35f),
-                            pageRect.topLeft,
-                            pageRect.size,
-                        )
-                    }
+                .graphicsLayer { alpha = 1f - gone.value }
+                .drawBehind {
+                    val k = rise.value
+                    drawRect(Color.Black.copy(alpha = 0.6f * k))
                 },
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val k = rise.value
+                        translationY = size.height * 0.09f * (1f - k)
+                        alpha = (k / 0.65f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape((28f * (1f - k)).coerceAtLeast(0f).dp)
+                        clip = true
+                        shadowElevation = 18f * (1f - k) * density.density
+                    }
+                    .background(pageColor),
             )
-            CoverLeaf(o, cover, at, lift.value, swing.value)
             if (waiting) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     KitSpinner(Modifier.size(26.dp), color = if (Color(app.readerSettings.settings.value.pageTheme.text).luminance() > 0.5f) Color.White.copy(alpha = 0.6f) else Color.Black.copy(alpha = 0.5f))
@@ -203,52 +203,3 @@ private fun OpeningDialog(o: BookOpening.Opening) {
 }
 
 private fun Color.luminance(): Float = 0.299f * red + 0.587f * green + 0.114f * blue
-
-@Composable
-private fun CoverLeaf(o: BookOpening.Opening, cover: ImageBitmap?, origin: Offset, lift: Float, swing: Float) {
-    val density = LocalDensity.current
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-        val w = constraints.maxWidth.toFloat()
-        val h = constraints.maxHeight.toFloat()
-        val coverW = minOf(w * 0.58f, h * 0.58f / 1.5f)
-        val coverH = coverW * 1.5f
-        val target = Rect(Offset((w - coverW) / 2f, (h - coverH) / 2f), Size(coverW, coverH))
-        val start = o.from?.let { it.translate(-origin.x, -origin.y) } ?: Rect(target.center - Offset(coverW * 0.3f, coverH * 0.3f), Size(coverW * 0.6f, coverH * 0.6f))
-        val rect = lerp(start, target, lift)
-        val angle = -180f * swing
-        val back = angle < -90f
-        val fadeIn = (if (o.from == null) lift.coerceIn(0f, 1f) else 1f) * (1f - ((swing - 0.55f) / 0.35f).coerceIn(0f, 1f))
-        with(density) {
-            Box(
-                Modifier
-                    .graphicsLayer {
-                        translationX = rect.left
-                        translationY = rect.top
-                        transformOrigin = TransformOrigin(0f, 0.5f)
-                        rotationY = angle
-                        cameraDistance = 14f * this.density
-                        alpha = fadeIn
-                        shadowElevation = (6f + 18f * lift * (1f - swing)) * this.density
-                        shape = appCorner(6)
-                        clip = true
-                    }
-                    .size(rect.width.toDp(), rect.height.toDp()),
-            ) {
-                if (back) {
-                    Box(Modifier.fillMaxSize().background(Color(0xFF2A2219)))
-                } else if (cover != null) {
-                    Image(cover, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                } else {
-                    GeneratedCover(o.book.title, o.book.author, Modifier.fillMaxSize())
-                }
-                if (!back) {
-                    Box(
-                        Modifier.fillMaxSize().drawBehind {
-                            drawRect(Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.18f * swing), Color.Transparent, Color.Black.copy(alpha = 0.35f * swing))))
-                        },
-                    )
-                }
-            }
-        }
-    }
-}

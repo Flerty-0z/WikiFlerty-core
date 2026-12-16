@@ -1148,8 +1148,8 @@ fun LibraryViewSheet(
                                 else -> 2
                             },
                         ) { i -> app.libraryPrefs.update { it.copy(liveShelf = i > 0, shelfBehavior = i == 2) } }
-                        LibraryView.Grid -> SettingSegmented(tr("Размер обложек"), listOf(tr("Мелкие"), tr("Средние"), tr("Крупные")), prefs.coverSize) { i ->
-                            app.libraryPrefs.update { it.copy(coverSize = i) }
+                        LibraryView.Grid -> SettingSegmented(tr("Размер обложек"), listOf(tr("Мелкие"), tr("Крупные")), (prefs.coverSize - 1).coerceIn(0, 1)) { i ->
+                            app.libraryPrefs.update { it.copy(coverSize = i + 1) }
                         }
                         else -> Spacer(Modifier.height(0.dp))
                     }

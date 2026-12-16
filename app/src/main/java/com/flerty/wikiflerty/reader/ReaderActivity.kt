@@ -1077,6 +1077,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     }
                 }
                 kotlinx.coroutines.delay(60)
+                cleanCapture = true
                 manualTurn(forward = true)
                 return@launch
             }
@@ -4999,6 +5000,24 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         return bitmap
     }
 
+    private var cleanCapture = false
+
+    private fun drawPage(): Bitmap? = runCatching {
+        val area = bookArea
+        val b = Bitmap.createBitmap(area.width, area.height, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(b)
+        c.drawColor(settings.pageTheme.background.toInt())
+        val bg = findViewById<View>(R.id.page_bg_full)
+        if (bg != null && bg.visibility == View.VISIBLE && bg.width > 0) {
+            c.save()
+            c.translate((bg.left - area.left).toFloat(), (bg.top - area.top).toFloat())
+            bg.draw(c)
+            c.restore()
+        }
+        area.draw(c)
+        b
+    }.getOrNull()
+
     private fun copyPage(onReady: (Bitmap?) -> Unit) {
         val view = bookArea
         if (view.width == 0 || view.height == 0) {
@@ -5006,6 +5025,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             return
         }
         snapBare = false
+        val clean = cleanCapture && findViewById<View>(R.id.page_texture)?.visibility != View.VISIBLE
+        cleanCapture = false
         if (bareTurns()) {
             val layer = textLayer()
             if (layer != null) {
@@ -5013,6 +5034,13 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 snapCut = 0
                 snapshot.invalidateOutline()
                 onReady(layer)
+                return
+            }
+        }
+        if (clean) {
+            val drawn = drawPage()
+            if (drawn != null) {
+                onReady(drawn)
                 return
             }
         }
