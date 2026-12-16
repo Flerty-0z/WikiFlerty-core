@@ -1700,11 +1700,7 @@ internal object TextSelection {
             var e = ends();
             if (!e) return false;
             st.carry = { node: e.start.node, offset: e.start.offset, from: root.scrollLeft, until: Date.now() + 4000, quiet: !!keep };
-            if (keep) {
-              st.locked = null;
-              st.mode = null;
-              report(null, null);
-            } else clearSelection();
+            clearSelection();
             return true;
           }
           function land(quiet) {

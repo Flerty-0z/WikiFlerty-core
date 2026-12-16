@@ -1076,7 +1076,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         refreshSelection()
                     }
                 }
-                runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.release ? window.__wfSel.release() : false") }
                 kotlinx.coroutines.delay(60)
                 manualTurn(forward = true)
                 return@launch
