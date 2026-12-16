@@ -1083,6 +1083,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             }
             kotlinx.coroutines.delay(60)
             manualTurn(forward = true)
+            if (studio) {
+                delay(900)
+                android.util.Log.i("WFStudio", "carry old sx=" + runCatching { navigator.evaluateJavascript("document.scrollingElement.scrollLeft") }.getOrNull())
+                android.util.Log.i("WFStudio", "carry trace " + runCatching { navigator.evaluateJavascript("JSON.stringify(window.__wfTrace||[])") }.getOrNull())
+            }
         }
     }
 
