@@ -1,0 +1,259 @@
+{
+ "title": "Обзор: прочтения, герой, месяц",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Отцы и дети",
+   "desc": true,
+   "exact": true,
+   "region": [
+    0,
+    0.35,
+    1,
+    0.93
+   ],
+   "timeout": 6000,
+   "after": 2400
+  },
+  {
+   "do": "scrollTo",
+   "text": "Статистика книги",
+   "y": 0.78,
+   "y2": 0.5,
+   "optional": true,
+   "after": 800
+  },
+  {
+   "do": "tap",
+   "text": "Статистика книги",
+   "timeout": 3000,
+   "after": 2600
+  },
+  {
+   "do": "scrollTo",
+   "text": "Прочтения",
+   "y": 0.78,
+   "y2": 0.5,
+   "optional": true,
+   "after": 2600
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.7,
+   "x2": 0.5,
+   "y2": 0.52,
+   "ms": 700,
+   "after": 2000
+  },
+  {
+   "do": "scrollTo",
+   "text": "История чтения",
+   "y": 0.78,
+   "y2": 0.5,
+   "optional": true,
+   "after": 3000
+  },
+  {
+   "do": "dump",
+   "text": "log"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "backIf",
+   "text": "Статистика книги",
+   "after": 1200,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 5000,
+   "after": 800,
+   "optional": true
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 4000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Ещё",
+   "desc": true,
+   "exact": true,
+   "timeout": 3000,
+   "after": 2000
+  },
+  {
+   "do": "dump",
+   "text": "more"
+  },
+  {
+   "do": "tap",
+   "text": "Персонажи",
+   "timeout": 3000,
+   "after": 2600
+  },
+  {
+   "do": "tap",
+   "text": "Пётр Гринёв",
+   "timeout": 3000,
+   "after": 3200
+  },
+  {
+   "do": "tap",
+   "text": "Связи",
+   "exact": true,
+   "timeout": 3000,
+   "after": 3200
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.75,
+   "x2": 0.5,
+   "y2": 0.55,
+   "ms": 800,
+   "after": 2000
+  },
+  {
+   "do": "tap",
+   "text": "Цитаты",
+   "exact": true,
+   "timeout": 3000,
+   "after": 2600,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "hero"
+  },
+  {
+   "do": "back",
+   "after": 1300
+  },
+  {
+   "do": "back",
+   "after": 1300
+  },
+  {
+   "do": "back",
+   "after": 1300
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "backIf",
+   "text": "Береги честь",
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 8000,
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Итоги",
+   "exact": true,
+   "timeout": 5000,
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Итоги 2026",
+   "timeout": 5000,
+   "after": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Январь",
+   "exact": true,
+   "timeout": 70000,
+   "after": 1500
+  },
+  {
+   "do": "swipe",
+   "x": 0.85,
+   "y": 0.745,
+   "x2": 0.12,
+   "y2": 0.745,
+   "ms": 600,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Ноябрь",
+   "exact": true,
+   "timeout": 4000,
+   "after": 4000
+  },
+  {
+   "do": "dump",
+   "text": "month"
+  },
+  {
+   "do": "pause",
+   "ms": 14000
+  },
+  {
+   "do": "dump",
+   "text": "month2"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "pause",
+   "ms": 1000
+  }
+ ]
+}
