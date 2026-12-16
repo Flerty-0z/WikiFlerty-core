@@ -661,19 +661,9 @@ private fun DrawerLogo() {
             .padding(horizontal = 18.dp, vertical = 14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(48.dp)
-                    .clip(appCorner(14))
-                    .background(androidx.compose.ui.res.colorResource(com.flerty.wikiflerty.R.color.icon_background)),
-                contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.foundation.Image(
-                    androidx.compose.ui.res.painterResource(com.flerty.wikiflerty.R.drawable.ic_launcher_foreground),
-                    contentDescription = null,
-                    modifier = Modifier.requiredSize(60.dp),
-                )
-            }
+            val iconContext = androidx.compose.ui.platform.LocalContext.current
+            val iconStyle = remember { AppIconStyle.current(iconContext) }
+            AppIconPreview(iconStyle, 48.dp)
             Spacer(Modifier.width(14.dp))
             Column {
                 Text(

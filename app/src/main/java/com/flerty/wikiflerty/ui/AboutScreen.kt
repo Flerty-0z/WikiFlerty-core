@@ -83,12 +83,9 @@ fun AboutScreen(modifier: Modifier = Modifier, onExit: (() -> Unit)? = null) {
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                Modifier.size(56.dp).clip(appCorner(16)).background(colorResource(R.color.icon_background)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(70.dp))
-            }
+            val iconContext = androidx.compose.ui.platform.LocalContext.current
+            val iconStyle = remember { AppIconStyle.current(iconContext) }
+            AppIconPreview(iconStyle, 56.dp)
             Spacer(Modifier.width(14.dp))
             Column {
                 Text("WikiFlerty", color = AppColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)

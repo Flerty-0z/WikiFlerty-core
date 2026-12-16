@@ -16,7 +16,7 @@ enum class AppIconStyle(
     val ribbon: Long,
     val pixel: Boolean,
 ) {
-    Cream("cream", tr("Крем"), 0xFF15120F, 0xFF2A2018, 0xFFD9772A, 0xFFF2C38B, false),
+    Cream("cream", tr("Крем"), 0xFF2A2420, 0xFF1A1714, 0xFFF2E8DA, 0xFFD65C7C, false),
     Night("night", tr("Ночь"), 0xFF0A0D18, 0xFF161B2E, 0xFF8FB3FF, 0xFFC9D8FF, false),
     Neon("neon", tr("Неон"), 0xFF0E0F12, 0xFF16181D, 0xFFB6F35A, 0xFF5AF3E0, false),
     Ocean("ocean", tr("Океан"), 0xFF06283A, 0xFF0B4A5E, 0xFF6FE3F0, 0xFFFFFFFF, false),
@@ -29,12 +29,16 @@ enum class AppIconStyle(
     val alias: String get() = "com.flerty.wikiflerty.icon." + id.replaceFirstChar { it.uppercase() }
 
     companion object {
-        const val BOOK_LEFT = "M30,38 C38,35 46,35 52,39 L52,72 C46,68 38,68 30,71 Z"
-        const val BOOK_RIGHT = "M78,38 C70,35 62,35 56,39 L56,72 C62,68 70,68 78,71 Z"
-        const val RIBBON = "M61,37.2 L67,36.6 L67,52 L64,49 L61,52 Z"
-        const val PIXEL_LEFT = "M30,42 h6 v-2 h8 v-2 h8 v34 h-8 v-2 h-8 v2 h-6 z"
-        const val PIXEL_RIGHT = "M78,42 h-6 v-2 h-8 v-2 h-8 v34 h8 v-2 h8 v2 h6 z"
-        const val PIXEL_RIBBON = "M62,36 h6 v16 h-2 v-2 h-2 v2 h-2 z"
+        const val SPINE_A = "M31.6,40 L39.4,40 Q41,40 41,41.6 L41,72 L30,72 L30,41.6 Q30,40 31.6,40 Z"
+        const val SPINE_B = "M45.6,34 L55.4,34 Q57,34 57,35.6 L57,72 L44,72 L44,35.6 Q44,34 45.6,34 Z"
+        const val SPINE_C = "M68.65,36.59 L79.32,39.25 L70.85,73.21 L60.18,70.55 Z"
+        const val SHELF = "M28,74 L80,74 Q82,74 82,76 L82,76.5 Q82,78.5 80,78.5 L28,78.5 Q26,78.5 26,76.5 L26,76 Q26,74 28,74 Z"
+        const val BANDS = "M46.5,42 L54.5,42 L54.5,44.4 L46.5,44.4 Z M46.5,62 L54.5,62 L54.5,64.4 L46.5,64.4 Z"
+        const val PIXEL_A = "M30,40 h11 v32 h-11 z"
+        const val PIXEL_B = "M44,34 h13 v38 h-13 z"
+        const val PIXEL_C = "M60,40 h4 v-2 h7 v34 h-11 z"
+        const val PIXEL_SHELF = "M26,74 h56 v4 h-56 z"
+        const val PIXEL_BANDS = "M47,42 h7 v2 h-7 z M47,62 h7 v2 h-7 z"
 
         fun current(context: Context): AppIconStyle {
             val pm = context.packageManager
@@ -70,9 +74,9 @@ fun AppIconPreview(style: AppIconStyle, size: androidx.compose.ui.unit.Dp, modif
     val paths = androidx.compose.runtime.remember(style) {
         val parse = { d: String -> androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toPath() }
         if (style.pixel) {
-            listOf(parse(AppIconStyle.PIXEL_LEFT), parse(AppIconStyle.PIXEL_RIGHT), parse(AppIconStyle.PIXEL_RIBBON))
+            listOf(AppIconStyle.PIXEL_A, AppIconStyle.PIXEL_B, AppIconStyle.PIXEL_C, AppIconStyle.PIXEL_SHELF, AppIconStyle.PIXEL_BANDS).map(parse)
         } else {
-            listOf(parse(AppIconStyle.BOOK_LEFT), parse(AppIconStyle.BOOK_RIGHT), parse(AppIconStyle.RIBBON))
+            listOf(AppIconStyle.SPINE_A, AppIconStyle.SPINE_B, AppIconStyle.SPINE_C, AppIconStyle.SHELF, AppIconStyle.BANDS).map(parse)
         }
     }
     androidx.compose.foundation.Canvas(modifier.then(androidx.compose.ui.Modifier.size(size))) {
@@ -91,9 +95,12 @@ fun AppIconPreview(style: AppIconStyle, size: androidx.compose.ui.unit.Dp, modif
             translate(-16f * k, -16f * k)
             scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero)
         }) {
-            drawPath(paths[0], androidx.compose.ui.graphics.Color(style.book))
-            drawPath(paths[1], androidx.compose.ui.graphics.Color(style.book))
-            drawPath(paths[2], androidx.compose.ui.graphics.Color(style.ribbon))
+            val ink = androidx.compose.ui.graphics.Color(style.book)
+            drawPath(paths[0], ink)
+            drawPath(paths[1], androidx.compose.ui.graphics.Color(style.ribbon))
+            drawPath(paths[2], ink)
+            drawPath(paths[3], ink)
+            drawPath(paths[4], ink.copy(alpha = 0.55f))
         }
     }
 }

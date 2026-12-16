@@ -49,7 +49,7 @@ for name in [x.strip() for x in open(os.path.join(here, "packs.txt")).read().spl
             emoji_ids.setdefault(key, []).append(st["custom_emoji_id"])
 
 me = call("getMe").get("result", {}).get("username", "")
-logo_set = call("getStickerSet", {"name": f"wikiflerty_icons_by_{me}"}).get("result", {}).get("stickers", [])
+logo_set = call("getStickerSet", {"name": f"wikiflerty_icons2_by_{me}"}).get("result", {}).get("stickers", [])
 logo = f'<tg-emoji emoji-id="{logo_set[0]["custom_emoji_id"]}">\U0001F4D6</tg-emoji>' if logo_set else ""
 
 

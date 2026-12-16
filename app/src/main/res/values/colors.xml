@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="background">#101113</color>
-    <color name="icon_background">#1F2125</color>
-    <color name="icon_foreground">#8FB3FF</color>
+    <color name="icon_background">#221E1A</color>
+    <color name="icon_foreground">#F2E8DA</color>
+    <color name="icon_accent">#D65C7C</color>
     <color name="selection_accent">#8FB3FF</color>
     <color name="selection_highlight">#618FB3FF</color>
 </resources>

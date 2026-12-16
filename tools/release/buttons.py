@@ -19,7 +19,7 @@ def call(method, params=None):
 
 
 me = call("getMe")["result"]["username"]
-ids = [s["custom_emoji_id"] for s in call("getStickerSet", {"name": f"wikiflerty_icons_by_{me}"}).get("result", {}).get("stickers", [])] or [None, None]
+ids = [s["custom_emoji_id"] for s in call("getStickerSet", {"name": f"wikiflerty_icons2_by_{me}"}).get("result", {}).get("stickers", [])] or [None, None]
 url = "https://wikiflerty.ru/download"
 
 

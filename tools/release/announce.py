@@ -43,7 +43,7 @@ def call(method, params=None, files=None):
 def icons():
     try:
         me = call("getMe")["result"]["username"]
-        name = f"wikiflerty_icons_by_{me}"
+        name = f"wikiflerty_icons2_by_{me}"
         found = call("getStickerSet", {"name": name})
         if not found.get("ok"):
             here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "emoji")
