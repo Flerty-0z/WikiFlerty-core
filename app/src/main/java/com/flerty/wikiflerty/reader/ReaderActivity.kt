@@ -1059,20 +1059,21 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             if (studio) android.util.Log.i("WFStudio", "carry start sx=" + runCatching { navigator.evaluateJavascript("document.scrollingElement.scrollLeft") }.getOrNull())
             if (studio) runCatching { navigator.evaluateJavascript(TRACE_JS) }
             if (smooth) {
-                turnPre = { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.release ? window.__wfSel.release() : false") }
-                turnHold = { start ->
+                turnPre = {
+                    navigator.evaluateJavascript("window.__wfSel && window.__wfSel.release ? window.__wfSel.release() : false")
+                    delay(120)
+                }
+                turnDone = {
+                    val wentAt = lastGoAt
                     lifecycleScope.launch {
-                        for (i in 0 until 5) {
+                        val wait = 280L - (android.os.SystemClock.uptimeMillis() - wentAt)
+                        if (wait > 0) delay(wait)
+                        for (i in 0 until 6) {
                             val landed = runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.land ? window.__wfSel.land(true) : false") }.getOrNull()
                             if (studio) android.util.Log.i("WFStudio", "carry land=$landed sx=" + runCatching { navigator.evaluateJavascript("document.scrollingElement.scrollLeft") }.getOrNull())
                             if (landed?.contains("true") == true) break
-                            delay(40)
+                            delay(60)
                         }
-                        bookArea.postOnAnimation { bookArea.postOnAnimation { start() } }
-                    }
-                }
-                turnDone = {
-                    lifecycleScope.launch {
                         runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.settle ? window.__wfSel.settle() : false") }
                         if (studio) android.util.Log.i("WFStudio", "carry done sx=" + runCatching { navigator.evaluateJavascript("document.scrollingElement.scrollLeft") }.getOrNull())
                         if (studio) android.util.Log.i("WFStudio", "carry trace " + runCatching { navigator.evaluateJavascript("JSON.stringify(window.__wfTrace||[])") }.getOrNull())

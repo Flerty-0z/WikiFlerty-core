@@ -1702,8 +1702,7 @@ internal object TextSelection {
           function carry(keep) {
             var e = ends();
             if (!e) return false;
-            var w = window.innerWidth;
-            st.carry = { node: e.start.node, offset: e.start.offset, from: root.scrollLeft, until: Date.now() + 4000, quiet: !!keep, target: Math.min(root.scrollLeft + w, root.scrollWidth - w), armed: false };
+            st.carry = { node: e.start.node, offset: e.start.offset, from: root.scrollLeft, until: Date.now() + 4000, quiet: !!keep };
             if (keep) {
               st.locked = null;
               st.mode = null;
@@ -1733,8 +1732,6 @@ internal object TextSelection {
             return true;
           }
           function settle() {
-            var c = st.carry;
-            if (c && c.quiet && c.armed) st.pin = { x: c.target, until: Date.now() + 450 };
             st.carry = null;
             place();
             return !!ends();
@@ -1750,14 +1747,6 @@ internal object TextSelection {
             return true;
           }
           window.addEventListener("scroll", function () {
-            var c = st.carry;
-            if (c && c.quiet) {
-              if (Math.abs(root.scrollLeft - c.target) < 2) c.armed = true;
-              else if (c.armed) root.scrollLeft = c.target;
-            } else if (st.pin) {
-              if (Date.now() > st.pin.until) st.pin = null;
-              else if (Math.abs(root.scrollLeft - st.pin.x) >= 2) root.scrollLeft = st.pin.x;
-            }
             if (!st.carry) return;
             clearTimeout(st.carryTimer);
             st.carryTimer = setTimeout(land, 180);
