@@ -1,0 +1,55 @@
+name: Count
+
+on:
+  workflow_dispatch:
+    inputs:
+      key:
+        required: true
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Collect
+        env:
+          KEY: ${{ secrets.SELECTEL_S3_ACCESS }}
+          SECRET: ${{ secrets.SELECTEL_S3_SECRET }}
+        run: |
+          mkdir -p out/users out/orders
+          base=https://wikiflerty-books.s3.ru-3.storage.selcloud.ru
+          s3() { curl -sS --fail --max-time 30 --retry 3 --aws-sigv4 "aws:amz:ru-3:s3" --user "$KEY:$SECRET" -H "x-amz-content-sha256: UNSIGNED-PAYLOAD" "$@"; }
+          export -f s3; export KEY SECRET base
+          list() {
+            tok=""
+            while :; do
+              if [ -n "$tok" ]; then r=$(s3 "$base/?list-type=2&prefix=$1&max-keys=1000&continuation-token=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$tok")"); else r=$(s3 "$base/?list-type=2&prefix=$1&max-keys=1000"); fi
+              echo "$r" | grep -o '<Key>[^<]*' | sed 's/<Key>//'
+              echo "$r" | grep -q '<IsTruncated>true' || break
+              tok=$(echo "$r" | grep -o '<NextContinuationToken>[^<]*' | sed 's/<NextContinuationToken>//')
+            done
+          }
+          list users/ > out/user_keys.txt
+          list orders/ > out/order_keys.txt
+          s3 "$base/meta/stats.json" > out/stats.json || true
+          wc -l out/user_keys.txt out/order_keys.txt
+          grep '\.json$' out/order_keys.txt | xargs -P 16 -I{} bash -c 's3 "$base/{}" > "out/{}"' || true
+          grep '\.json$' out/user_keys.txt | xargs -P 24 -I{} bash -c 's3 "$base/{}" | python3 -c "
+          import json,sys
+          u=json.load(sys.stdin)
+          print(json.dumps({k:u.get(k) for k in (\"login\",\"created\",\"plan\",\"paid\",\"until\",\"email\",\"family\",\"members\",\"trial\",\"limit\")}|{\"used\":sum((b or {}).get(\"size\",0) for b in (u.get(\"books\") or {}).values()),\"nbooks\":len(u.get(\"books\") or {})}))
+          " > "out/{}"' || true
+          tar -cf got.tar out
+          echo "${{ inputs.key }}" | base64 -d > pub.pem
+          openssl rand -out k.bin 32
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in got.tar -out got.enc -pass file:k.bin
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -in k.bin -out k.enc
+          rm -rf out got.tar k.bin
+          echo "sealed $(stat -c %s got.enc)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sealed
+          path: |
+            got.enc
+            k.enc
+          retention-days: 1
