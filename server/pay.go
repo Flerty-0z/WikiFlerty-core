@@ -295,6 +295,9 @@ func receipt(p Plan, year bool) string {
 }
 
 func (a *App) payCreate(r *http.Request, u *User) (any, *apiError) {
+	if closing {
+		return nil, fail(410, "closed", "Оплата отключена: облако WikiFlerty закрывается 25 декабря")
+	}
 	var b struct {
 		Plan string `json:"plan"`
 		Year bool   `json:"year"`

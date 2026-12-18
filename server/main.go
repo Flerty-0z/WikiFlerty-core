@@ -145,6 +145,8 @@ func (l *Limiter) clear(key string) {
 	delete(l.fails, key)
 }
 
+var closing = true
+
 type apiError struct {
 	status int
 	code   string
@@ -538,6 +540,9 @@ func validPassword(p string) *apiError {
 }
 
 func (a *App) register(r *http.Request, ip string) (any, *apiError) {
+	if closing {
+		return nil, fail(410, "closed", "Регистрация закрыта: облако WikiFlerty закрывается 25 декабря")
+	}
 	if !a.limiter.allow("reg:"+ip, 5, time.Hour) {
 		return nil, fail(429, "slow", "Слишком много регистраций, попробуй позже")
 	}
