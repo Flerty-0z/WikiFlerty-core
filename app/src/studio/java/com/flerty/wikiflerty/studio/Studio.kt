@@ -150,6 +150,28 @@ object Studio {
         val promo = scene.startsWith("promo")
         val club = scene == "clubjoin" || scene == "clubread" || scene == "promo" || scene == "promo2" || scene == "promo4" || scene == "promo5"
         val clubScene = if (promo) "clubread" else scene
+        if (scene == "bigpdf") scope.launch(Dispatchers.IO) {
+            runCatching {
+                val a = app as App
+                val f = File(app.cacheDir, "big.pdf")
+                app.assets.open("studio/big/big.pdf").use { input -> f.outputStream().use { input.copyTo(it) } }
+                val t0 = SystemClock.uptimeMillis()
+                val r = a.library.import(Uri.fromFile(f))
+                log("BIGPDF import ${SystemClock.uptimeMillis() - t0}ms ok=${r.isSuccess} ${r.exceptionOrNull()?.message} file=${r.getOrNull()?.fileName}")
+                val b = r.getOrNull() ?: return@runCatching
+                val mapFile = com.flerty.wikiflerty.data.convert.PdfPageMap.file(app, b.id)
+                mapFile.writeText(org.json.JSONObject(mapFile.readText()).put("v", 3).toString())
+                log("BIGPDF needs=${a.library.needsPdfText(b)}")
+                val t1 = SystemClock.uptimeMillis()
+                val b2 = a.library.ensurePdfText(b)
+                log("BIGPDF rebuild ${SystemClock.uptimeMillis() - t1}ms file=${b2.fileName} needs=${a.library.needsPdfText(b2)}")
+                File(a.filesDir, "books/${b.id}.epub").writeText("broken")
+                log("BIGPDF broken needs=${a.library.needsPdfText(b2)}")
+                val t2 = SystemClock.uptimeMillis()
+                val b3 = a.library.ensurePdfText(b2)
+                log("BIGPDF repair ${SystemClock.uptimeMillis() - t2}ms file=${b3.fileName} needs=${a.library.needsPdfText(b3)}")
+            }.onFailure { log("BIGPDF fail $it") }
+        }
         if (scene == "effects" || promo) (app as App).getSharedPreferences("celebrations", 0).edit().putLong("medal-flash", 1L).putLong("cloud-limit-flerty", 1L).putLong("support-until-flerty", 1L).putStringSet("family-flerty", setOf("flerty", "mama_reads")).apply()
         val memory = scope.launch {
             val rt = Runtime.getRuntime()

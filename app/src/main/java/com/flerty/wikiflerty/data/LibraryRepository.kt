@@ -192,21 +192,45 @@ class LibraryRepository(
 
     private fun buildPdfText(id: String, pdf: File, fallbackTitle: String, identifier: String): com.flerty.wikiflerty.data.convert.PdfTextResult? {
         val epub = File(booksDir, "$id.epub")
+        val part = File(booksDir, "$id.epub.part")
+        part.delete()
         return try {
-            com.flerty.wikiflerty.data.convert.PdfTextConverter.convert(context, pdf, epub, fallbackTitle, identifier)?.also { result ->
+            com.flerty.wikiflerty.data.convert.PdfTextConverter.convert(context, pdf, part, fallbackTitle, identifier)?.takeIf { validEpub(part) }?.also { result ->
+                if (!part.renameTo(epub)) {
+                    part.copyTo(epub, overwrite = true)
+                    part.delete()
+                }
                 val mapFile = com.flerty.wikiflerty.data.convert.PdfPageMap.file(context, id)
                 mapFile.parentFile?.mkdirs()
-                mapFile.writeText(result.map.toJson().toString())
+                val tmp = File(mapFile.path + ".part")
+                tmp.writeText(result.map.toJson().toString())
+                if (!tmp.renameTo(mapFile)) { tmp.copyTo(mapFile, overwrite = true); tmp.delete() }
+                pdfFailMark(id).delete()
             } ?: run {
-                epub.delete()
+                part.delete()
+                markPdfFail(id)
                 null
             }
         } catch (e: Throwable) {
-            epub.delete()
+            part.delete()
             if (e is kotlinx.coroutines.CancellationException) throw e
+            markPdfFail(id)
             null
         }
     }
+
+    private fun pdfFailMark(id: String) = File(context.filesDir, "pdf_text/$id.fail")
+
+    private fun markPdfFail(id: String) {
+        runCatching { pdfFailMark(id).apply { parentFile?.mkdirs() }.writeText(com.flerty.wikiflerty.data.convert.PdfTextConverter.VERSION.toString()) }
+    }
+
+    private fun pdfFailed(id: String): Boolean =
+        runCatching { pdfFailMark(id).readText().trim().toInt() >= com.flerty.wikiflerty.data.convert.PdfTextConverter.VERSION }.getOrDefault(false)
+
+    private fun validEpub(file: File): Boolean = file.length() > 0 && runCatching {
+        java.util.zip.ZipFile(file).use { z -> z.getEntry("META-INF/container.xml") != null }
+    }.getOrDefault(false)
 
     private suspend fun importPdf(id: String, source: File, uri: Uri, hint: BookConverter.Hint? = null): Result<Book> {
         val file = File(booksDir, "$id.pdf")
@@ -269,8 +293,15 @@ class LibraryRepository(
     fun needsPdfText(book: Book): Boolean = when {
         !book.isPdf -> false
         !book.pdf -> true
-        book.pdfText -> (com.flerty.wikiflerty.data.convert.PdfPageMap.load(context, book.id)?.version ?: 0) < com.flerty.wikiflerty.data.convert.PdfTextConverter.VERSION
-        else -> false
+        book.pdfText -> {
+            val epub = bookFile(book)
+            when {
+                !validEpub(epub) -> pdfFile(book).exists()
+                pdfFailed(book.id) -> false
+                else -> (com.flerty.wikiflerty.data.convert.PdfPageMap.load(context, book.id)?.version ?: 0) < com.flerty.wikiflerty.data.convert.PdfTextConverter.VERSION
+            }
+        }
+        else -> pdfFile(book).exists() && !pdfFailed(book.id) && com.flerty.wikiflerty.data.convert.PdfPageMap.load(context, book.id) != null
     }
 
     suspend fun ensurePdfText(book: Book): Book = withContext(Dispatchers.IO) {
@@ -281,6 +312,10 @@ class LibraryRepository(
         val oldPage = book.locatorJson?.let { runCatching { Locator.fromJSON(JSONObject(it)) }.getOrNull() }
             ?.let { com.flerty.wikiflerty.reader.PdfLocators.pageOf(it, oldMap, oldMap?.pages ?: book.positions) }
         val text = buildPdfText(book.id, pdf, book.title, (book.fingerprint ?: book.id).take(24))
+        if (text == null && validEpub(File(booksDir, "${book.id}.epub")) && oldMap != null) {
+            update { list -> list.map { if (it.id == book.id) it.copy(pdf = true, fileName = "${book.id}.epub") else it } }
+            return@withContext _books.value.firstOrNull { it.id == book.id } ?: book
+        }
         val total = text?.map?.pages ?: book.positions
         val blankCover = book.coverFileName == "${book.id}.jpg" && runCatching {
             android.graphics.BitmapFactory.decodeFile(File(coversDir, "${book.id}.jpg").path)?.let { PdfSupport.isBlank(it) }

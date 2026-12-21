@@ -69,6 +69,7 @@ object PdfTextConverter {
     }
 
     const val VERSION = 4
+    private const val DEEP_PAGES = 500
 
     private class Stripper : PDFTextStripper() {
         init {
@@ -172,10 +173,20 @@ object PdfTextConverter {
             if (doc.isEncrypted) runCatching { doc.isAllSecurityToBeRemoved = true }
             val count = doc.numberOfPages
             if (count <= 0) return null
-            val writer = StringWriter()
-            Stripper().writeText(doc, writer)
-            val raw = writer.toString().split(PAGE).drop(1)
-            val pagesText = List(count) { i -> privateDigits(raw.getOrNull(i).orEmpty()).replace("\r", "").replace(Regex("(\\p{L})\u00AD\\s*\\n"), "$1-\n").replace("\u00AD", "") }
+            val stripper = Stripper()
+            val soft = Regex("(\\p{L})\u00AD\\s*\\n")
+            val pagesText = ArrayList<String>(count)
+            var from = 1
+            while (from <= count) {
+                val to = minOf(count, from + 39)
+                stripper.startPage = from
+                stripper.endPage = to
+                val writer = StringWriter()
+                stripper.writeText(doc, writer)
+                val raw = writer.toString().split(PAGE).drop(1)
+                for (i in 0..(to - from)) pagesText += privateDigits(raw.getOrNull(i).orEmpty()).replace("\r", "").replace(soft, "$1-\n").replace("\u00AD", "")
+                from = to + 1
+            }
             val totalChars = pagesText.sumOf { t -> t.replace(markerRegex, "").count { it.isLetterOrDigit() } }
             if (totalChars < count * 60 && totalChars < 4000) return null
             if (pictureBook(doc, pagesText)) return null
@@ -213,9 +224,10 @@ object PdfTextConverter {
 
             val emptyPages = pages.indices.filter { i -> pages[i].sumOf { b -> b.sumOf { it.text.length } } < 12 }.toSet()
             val images = renderImages(source, emptyPages.take(60))
-            val tables = runCatching { pageTables(doc, images.keys) }.getOrDefault(emptyMap())
+            val deep = count <= DEEP_PAGES
+            val tables = if (deep) runCatching { pageTables(doc, images.keys) }.getOrDefault(emptyMap()) else emptyMap()
             val tableShots = runCatching { renderTables(doc, source, tables) }.getOrDefault(emptyMap())
-            val figures = runCatching { pageFigures(doc, source, images.keys, tables) }.getOrDefault(emptyMap())
+            val figures = if (deep) runCatching { pageFigures(doc, source, images.keys, tables) }.getOrDefault(emptyMap()) else emptyMap()
 
             val items = mutableListOf<Item>()
             for (p in 0 until count) {
