@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.composed
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
@@ -75,7 +76,7 @@ internal object TranslatePicker {
 private val GrowEase = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private fun <T> grow() = androidx.compose.animation.core.tween<T>(Motion.ms(340), easing = GrowEase)
 
-private fun Modifier.bottomResize(): Modifier = androidx.compose.ui.composed {
+private fun Modifier.bottomResize(): Modifier = composed {
     val height = remember { androidx.compose.animation.core.Animatable(-1f) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val target = remember { floatArrayOf(-1f) }
