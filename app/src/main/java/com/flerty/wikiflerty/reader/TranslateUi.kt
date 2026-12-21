@@ -214,7 +214,7 @@ internal fun TranslatePopup(live: TranslateInfo, actions: TranslateActions, modi
                 }
             }
             AnimatedVisibility(
-                visible = info.result != null && !(info.word && info.result.empty),
+                visible = info.result?.let { !(info.word && it.empty) } == true,
                 enter = expandVertically(androidx.compose.animation.core.snap(), expandFrom = Alignment.Top) + fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(80))),
                 exit = shrinkVertically(androidx.compose.animation.core.snap(Motion.ms(140)), shrinkTowards = Alignment.Top) + fadeOut(Motion.fade(140)),
             ) {
