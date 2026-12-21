@@ -217,6 +217,7 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
             val arrive = celebrationRun(if (entry.id == arrivingId) arriveTrigger else 0, 1500, 280, FeedbackSound.FxWord)
             Column(
                 motionItem()
+                    .scrollReveal()
                     .graphicsLayer {
                         val p = arrive.value
                         if (p < 1f) {

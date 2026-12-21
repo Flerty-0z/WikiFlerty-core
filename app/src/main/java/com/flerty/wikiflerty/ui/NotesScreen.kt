@@ -203,7 +203,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
         }
         groups.forEach { (bookId, bookNotes) ->
             items(bookNotes.sortedBy { it.progression }, key = { it.id }) { note ->
-                Box(motionItem().then(if (note.id == firstId && penTrigger > 0) Modifier.penWrite({ pen.value }, AppColors.Accent) else Modifier)) {
+                Box(motionItem().scrollReveal().then(if (note.id == firstId && penTrigger > 0) Modifier.penWrite({ pen.value }, AppColors.Accent) else Modifier)) {
                     NoteCard(
                         note,
                         onOpen = { viewModel.openNote(note) },

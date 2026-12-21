@@ -1,0 +1,228 @@
+{
+ "title": "Проверка 21 декабря в",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Отцы и дети",
+   "desc": true,
+   "exact": true,
+   "region": [
+    0,
+    0.3,
+    1,
+    0.93
+   ],
+   "timeout": 6000,
+   "after": 2500,
+   "mark": "card"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.45,
+   "ms": 700,
+   "after": 900
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.45,
+   "ms": 700,
+   "after": 900
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.45,
+   "ms": 700,
+   "after": 900
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.45,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 700,
+   "after": 900
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.45,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 700,
+   "after": 900
+  },
+  {
+   "do": "scrollTo",
+   "text": "Статистика книги",
+   "y": 0.8,
+   "y2": 0.5,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tap",
+   "text": "Статистика книги",
+   "timeout": 3000,
+   "after": 2000,
+   "optional": true,
+   "mark": "stats"
+  },
+  {
+   "do": "scrollTo",
+   "text": "Добавить чтение вручную",
+   "y": 0.8,
+   "y2": 0.5,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tap",
+   "text": "Добавить чтение вручную",
+   "timeout": 3000,
+   "after": 2000,
+   "optional": true,
+   "mark": "manual"
+  },
+  {
+   "do": "dump",
+   "text": "manual"
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "back1"
+  },
+  {
+   "do": "dump",
+   "text": "back1"
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "back2"
+  },
+  {
+   "do": "dump",
+   "text": "back2"
+  },
+  {
+   "do": "back",
+   "after": 1600,
+   "mark": "back3"
+  },
+  {
+   "do": "tap",
+   "text": "Мастер и Маргарита",
+   "desc": true,
+   "exact": true,
+   "region": [
+    0,
+    0.2,
+    1,
+    0.93
+   ],
+   "timeout": 6000,
+   "after": 2500,
+   "optional": true,
+   "mark": "paper"
+  },
+  {
+   "do": "scrollTo",
+   "text": "Цитаты",
+   "y": 0.8,
+   "y2": 0.45,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tap",
+   "text": "Цитаты",
+   "timeout": 3000,
+   "after": 1800,
+   "optional": true,
+   "mark": "quotes"
+  },
+  {
+   "do": "tap",
+   "text": "Развернуть",
+   "timeout": 3000,
+   "after": 1500,
+   "optional": true,
+   "mark": "expand"
+  },
+  {
+   "do": "tap",
+   "text": "Свернуть",
+   "timeout": 3000,
+   "after": 1500,
+   "optional": true,
+   "mark": "collapse"
+  },
+  {
+   "do": "dump",
+   "text": "quotes"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Заметки",
+   "timeout": 3000,
+   "after": 2500,
+   "optional": true,
+   "mark": "notes"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 600,
+   "after": 1200
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.3,
+   "x2": 0.5,
+   "y2": 0.8,
+   "ms": 600,
+   "after": 1500
+  },
+  {
+   "do": "pause",
+   "ms": 1000
+  }
+ ]
+}

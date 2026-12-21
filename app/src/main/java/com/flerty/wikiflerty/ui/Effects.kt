@@ -317,11 +317,12 @@ fun Modifier.scrollReveal(delayMs: Int = 0): Modifier = composed {
 }
 
 @Composable
-private fun Modifier.revealCore(edgeDp: Float, liftDp: Float, delayMs: Int = 0, scaleFrom: Float = 0.95f): Modifier {
+private fun Modifier.revealCore(edgeDp: Float, liftDp: Float, delayMs: Int = 0, scaleFrom: Float = 0.95f, calmFirst: Boolean = false): Modifier {
     val density = LocalDensity.current
     val edge = with(density) { edgeDp.dp.toPx() }
     val lift = with(density) { liftDp.dp.toPx() }
-    val calm = remember { android.os.SystemClock.uptimeMillis() < RevealClock.calmUntil }
+    val calm = remember { calmFirst || android.os.SystemClock.uptimeMillis() < RevealClock.calmUntil }
+    val placed = remember { booleanArrayOf(false) }
     val enter = remember { Animatable(if (calm) 1f else 0f) }
     val shown = remember { androidx.compose.runtime.mutableStateOf(calm) }
     val fromAbove = remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -344,6 +345,10 @@ private fun Modifier.revealCore(edgeDp: Float, liftDp: Float, delayMs: Int = 0, 
             val h = c.size.height.toFloat()
             val visible = bounds.height > 0.5f && bounds.width > 0.5f
             val hiddenTop = (bounds.top - top).coerceAtLeast(0f)
+            if (!placed[0]) {
+                placed[0] = true
+                if (calmFirst && !visible) shown.value = false
+            }
             if (!shown.value && visible) {
                 fromAbove.value = hiddenTop > 1f
                 shown.value = true
@@ -482,11 +487,9 @@ fun Modifier.sheetReveal(): Modifier = composed {
         if (LocalInReveal.current) return@composed this
         return@composed revealCore(96f, 22f)
     }
+    if (LocalInReveal.current) return@composed this
     val age = remember { android.os.SystemClock.uptimeMillis() - viewport.since }
-    if (age < 260 || age > 700) return@composed this
-    val fade = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { fade.animateTo(1f, tween(Motion.ms(220), easing = androidx.compose.animation.core.LinearOutSlowInEasing)) }
-    this.graphicsLayer { alpha = fade.value }
+    revealCore(96f, 22f, calmFirst = age < 700)
 }
 
 @Composable
