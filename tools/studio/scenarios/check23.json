@@ -2,50 +2,363 @@
  "title": "Проверка 21 декабря, этап 1",
  "lenient": true,
  "steps": [
-  {"do": "launch", "fresh": true, "ms": 2500},
-  {"do": "tap", "text": "Позже", "timeout": 1500, "optional": true},
-  {"do": "wait", "text": "Моя полка", "timeout": 10000, "after": 2500},
-  {"do": "tap", "text": "Случайная книга", "desc": true, "timeout": 4000, "after": 1800, "mark": "random"},
-  {"do": "tap", "text": "Выбрать книгу", "timeout": 3000, "after": 3600, "optional": true, "mark": "spin"},
-  {"do": "dump", "text": "spin"},
-  {"do": "tap", "text": "Ещё раз", "timeout": 3000, "after": 3600, "optional": true, "mark": "spin2"},
-  {"do": "back", "after": 1500},
-  {"do": "tap", "text": "Все книги", "exact": true, "region": [0, 0, 1, 0.3], "timeout": 3000, "after": 2200, "optional": true, "mark": "show"},
-  {"do": "dump", "text": "show"},
-  {"do": "drag", "text": "Школьная классика", "exact": true, "x2": 0.5, "y2": 0.85, "ms": 1400, "hold": 700, "timeout": 3000, "optional": true, "after": 1800, "mark": "drag"},
-  {"do": "drag", "text": "Школьная классика", "exact": true, "x2": 0.5, "y2": 0.45, "ms": 1400, "hold": 700, "timeout": 3000, "optional": true, "after": 1800, "mark": "drag2"},
-  {"do": "back", "after": 1500},
-  {"do": "tap", "text": "Отцы и дети", "desc": true, "exact": true, "region": [0, 0.3, 1, 0.93], "timeout": 6000, "after": 2500, "optional": true, "mark": "card"},
-  {"do": "scrollTo", "text": "Оценка", "exact": true, "y": 0.8, "y2": 0.55, "optional": true, "after": 600},
-  {"do": "tap", "text": "Оценка", "exact": true, "timeout": 3000, "after": 2200, "optional": true, "mark": "rate"},
-  {"do": "dump", "text": "rate"},
-  {"do": "back", "after": 1500},
-  {"do": "scrollTo", "text": "Теги", "desc": true, "y": 0.8, "y2": 0.5, "optional": true, "after": 600},
-  {"do": "tap", "text": "Теги", "desc": true, "exact": true, "timeout": 3000, "after": 2000, "optional": true, "mark": "tags"},
-  {"do": "tap", "text": "Новый тег", "timeout": 3000, "after": 1800, "optional": true, "mark": "newtags"},
-  {"do": "dump", "text": "newtags"},
-  {"do": "tap", "text": "короткое", "timeout": 3000, "after": 1400, "optional": true, "mark": "chip1"},
-  {"do": "tap", "text": "любимое", "timeout": 3000, "after": 1400, "optional": true, "mark": "chip2"},
-  {"do": "dump", "text": "chips"},
-  {"do": "tap", "text": "короткое", "region": [0, 0.5, 1, 1], "timeout": 3000, "after": 1400, "optional": true, "mark": "chip3"},
-  {"do": "back", "after": 1400},
-  {"do": "back", "after": 1400},
-  {"do": "back", "after": 1600},
-  {"do": "tap", "text": "Мастер и Маргарита", "desc": true, "exact": true, "region": [0, 0.2, 1, 0.93], "timeout": 6000, "after": 2500, "optional": true, "mark": "paper"},
-  {"do": "scrollTo", "text": "Скорость", "y": 0.8, "y2": 0.55, "optional": true, "after": 1500, "mark": "progress"},
-  {"do": "dump", "text": "progress"},
-  {"do": "back", "after": 1500},
-  {"do": "open", "text": "Капитанская дочка", "after": 6000},
-  {"do": "tap", "text": "чтобы начать", "timeout": 1500, "optional": true, "after": 600},
-  {"do": "swipe", "x": 0.85, "y": 0.55, "x2": 0.15, "y2": 0.55, "ms": 450, "after": 2000},
-  {"do": "longAt", "x": 0.5, "y": 0.4, "ms": 900, "after": 1800, "mark": "select"},
-  {"do": "tap", "text": "В словарь", "desc": true, "timeout": 2500, "optional": true, "after": 4000, "mark": "dict"},
-  {"do": "tap", "text": "Перевод", "desc": true, "timeout": 2000, "optional": true, "after": 4000, "mark": "tr"},
-  {"do": "dump", "text": "dict"},
-  {"do": "tap", "text": "Русский", "timeout": 3000, "optional": true, "after": 1800, "mark": "langs"},
-  {"do": "tap", "text": "Английский", "exact": true, "timeout": 3000, "optional": true, "after": 5000, "mark": "en"},
-  {"do": "tap", "text": "Английский", "timeout": 3000, "optional": true, "after": 1800, "mark": "langs2"},
-  {"do": "tap", "text": "Русский", "exact": true, "timeout": 3000, "optional": true, "after": 5000, "mark": "ru"},
-  {"do": "pause", "ms": 1500}
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Случайная книга",
+   "desc": true,
+   "timeout": 4000,
+   "after": 1800,
+   "mark": "random"
+  },
+  {
+   "do": "tap",
+   "text": "Выбрать книгу",
+   "timeout": 3000,
+   "after": 3600,
+   "optional": true,
+   "mark": "spin"
+  },
+  {
+   "do": "dump",
+   "text": "spin"
+  },
+  {
+   "do": "tap",
+   "text": "Ещё раз",
+   "timeout": 3000,
+   "after": 3600,
+   "optional": true,
+   "mark": "spin2"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Все книги",
+   "exact": true,
+   "region": [
+    0,
+    0,
+    1,
+    0.3
+   ],
+   "timeout": 3000,
+   "after": 2200,
+   "optional": true,
+   "mark": "show"
+  },
+  {
+   "do": "dump",
+   "text": "show"
+  },
+  {
+   "do": "scrollTo",
+   "text": "Школьная классика",
+   "exact": true,
+   "y": 0.85,
+   "y2": 0.6,
+   "optional": true,
+   "after": 800
+  },
+  {
+   "do": "drag",
+   "text": "Школьная классика",
+   "exact": true,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 1400,
+   "hold": 700,
+   "timeout": 3000,
+   "optional": true,
+   "after": 1800,
+   "mark": "drag"
+  },
+  {
+   "do": "drag",
+   "text": "Школьная классика",
+   "exact": true,
+   "x2": 0.5,
+   "y2": 0.45,
+   "ms": 1400,
+   "hold": 700,
+   "timeout": 3000,
+   "optional": true,
+   "after": 1800,
+   "mark": "drag2"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Отцы и дети",
+   "desc": true,
+   "exact": true,
+   "region": [
+    0,
+    0.3,
+    1,
+    0.93
+   ],
+   "timeout": 6000,
+   "after": 2500,
+   "optional": true,
+   "mark": "card"
+  },
+  {
+   "do": "scrollTo",
+   "text": "Оценка",
+   "exact": true,
+   "y": 0.8,
+   "y2": 0.55,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tap",
+   "text": "Оценка",
+   "exact": true,
+   "timeout": 3000,
+   "after": 2200,
+   "optional": true,
+   "mark": "rate"
+  },
+  {
+   "do": "dump",
+   "text": "rate"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "scrollTo",
+   "text": "Теги",
+   "desc": true,
+   "y": 0.8,
+   "y2": 0.5,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tap",
+   "text": "Теги",
+   "desc": true,
+   "exact": true,
+   "timeout": 3000,
+   "after": 2000,
+   "optional": true,
+   "mark": "tags"
+  },
+  {
+   "do": "tap",
+   "text": "Новый тег",
+   "timeout": 3000,
+   "after": 1800,
+   "optional": true,
+   "mark": "newtags"
+  },
+  {
+   "do": "dump",
+   "text": "newtags"
+  },
+  {
+   "do": "tap",
+   "text": "короткое",
+   "timeout": 3000,
+   "after": 1400,
+   "optional": true,
+   "mark": "chip1"
+  },
+  {
+   "do": "tap",
+   "text": "любимое",
+   "timeout": 3000,
+   "after": 1400,
+   "optional": true,
+   "mark": "chip2"
+  },
+  {
+   "do": "dump",
+   "text": "chips"
+  },
+  {
+   "do": "tap",
+   "text": "короткое",
+   "region": [
+    0,
+    0.5,
+    1,
+    1
+   ],
+   "timeout": 3000,
+   "after": 1400,
+   "optional": true,
+   "mark": "chip3"
+  },
+  {
+   "do": "back",
+   "after": 1400
+  },
+  {
+   "do": "back",
+   "after": 1400
+  },
+  {
+   "do": "back",
+   "after": 1600
+  },
+  {
+   "do": "scrollTo",
+   "text": "Мастер и Маргарита",
+   "desc": true,
+   "exact": true,
+   "y": 0.8,
+   "y2": 0.5,
+   "optional": true,
+   "after": 800
+  },
+  {
+   "do": "tap",
+   "text": "Мастер и Маргарита",
+   "desc": true,
+   "exact": true,
+   "region": [
+    0,
+    0.2,
+    1,
+    0.93
+   ],
+   "timeout": 6000,
+   "after": 2500,
+   "optional": true,
+   "mark": "paper"
+  },
+  {
+   "do": "scrollTo",
+   "text": "Скорость",
+   "y": 0.8,
+   "y2": 0.55,
+   "optional": true,
+   "after": 1500,
+   "mark": "progress"
+  },
+  {
+   "do": "dump",
+   "text": "progress"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "swipe",
+   "x": 0.85,
+   "y": 0.55,
+   "x2": 0.15,
+   "y2": 0.55,
+   "ms": 450,
+   "after": 2000
+  },
+  {
+   "do": "longAt",
+   "x": 0.5,
+   "y": 0.4,
+   "ms": 900,
+   "after": 1800,
+   "mark": "select"
+  },
+  {
+   "do": "tap",
+   "text": "В словарь",
+   "desc": true,
+   "timeout": 2500,
+   "optional": true,
+   "after": 4000,
+   "mark": "dict"
+  },
+  {
+   "do": "tap",
+   "text": "Перевод",
+   "desc": true,
+   "timeout": 2000,
+   "optional": true,
+   "after": 4000,
+   "mark": "tr"
+  },
+  {
+   "do": "dump",
+   "text": "dict"
+  },
+  {
+   "do": "tap",
+   "text": "Русский",
+   "timeout": 3000,
+   "optional": true,
+   "after": 1800,
+   "mark": "langs"
+  },
+  {
+   "do": "tap",
+   "text": "Английский",
+   "exact": true,
+   "timeout": 3000,
+   "optional": true,
+   "after": 5000,
+   "mark": "en"
+  },
+  {
+   "do": "tap",
+   "text": "Английский",
+   "timeout": 3000,
+   "optional": true,
+   "after": 1800,
+   "mark": "langs2"
+  },
+  {
+   "do": "tap",
+   "text": "Русский",
+   "exact": true,
+   "timeout": 3000,
+   "optional": true,
+   "after": 5000,
+   "mark": "ru"
+  },
+  {
+   "do": "pause",
+   "ms": 1500
+  }
  ]
 }
