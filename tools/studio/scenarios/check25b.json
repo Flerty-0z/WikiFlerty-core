@@ -1,0 +1,138 @@
+{
+ "title": "Проверка бумажной и голосов",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Добавить книгу",
+   "desc": true,
+   "timeout": 3000,
+   "after": 1500,
+   "optional": true,
+   "mark": "fab"
+  },
+  {
+   "do": "tap",
+   "text": "Бумажная",
+   "exact": true,
+   "timeout": 3000,
+   "after": 2500,
+   "optional": true,
+   "mark": "papernew"
+  },
+  {
+   "do": "dump",
+   "text": "paper"
+  },
+  {
+   "do": "scrollTo",
+   "text": "Оригинал",
+   "y": 0.8,
+   "y2": 0.45,
+   "optional": true,
+   "after": 2000,
+   "mark": "paperfacts"
+  },
+  {
+   "do": "dump",
+   "text": "paper2"
+  },
+  {
+   "do": "back",
+   "after": 1400
+  },
+  {
+   "do": "backIf",
+   "text": "Бумажная книга",
+   "after": 1200
+  },
+  {
+   "do": "backIf",
+   "text": "Закрыть",
+   "after": 1200
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "exact": true,
+   "desc": true,
+   "after": 1200,
+   "x": 0.5,
+   "y": 0.5
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "exact": true,
+   "desc": true,
+   "timeout": 4000,
+   "after": 1800
+  },
+  {
+   "do": "scrollTo",
+   "text": "Чтение вслух",
+   "y": 0.8,
+   "y2": 0.5,
+   "optional": true,
+   "after": 800
+  },
+  {
+   "do": "tap",
+   "text": "Чтение вслух",
+   "timeout": 3000,
+   "optional": true,
+   "after": 3000,
+   "mark": "tts"
+  },
+  {
+   "do": "dump",
+   "text": "tts"
+  },
+  {
+   "do": "scrollTo",
+   "text": "Можно скачать",
+   "y": 0.8,
+   "y2": 0.5,
+   "optional": true,
+   "after": 2500,
+   "mark": "voices"
+  },
+  {
+   "do": "dump",
+   "text": "voices"
+  },
+  {
+   "do": "pause",
+   "ms": 4000
+  }
+ ]
+}
