@@ -127,16 +127,6 @@ internal fun PeopleList(people: List<BookCharacter>, focus: String?, onAdd: () -
                 Icon(AppIcons.Plus, null, tint = accentContent, modifier = Modifier.size(20.dp))
                 Text(tr("Добавить персонажа"), color = accentContent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(start = 10.dp))
             }
-            Box(
-                Modifier
-                    .size(52.dp)
-                    .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.94f, onClick = onFlag)
-                    .fieldSurface(shape)
-                    .semantics { contentDescription = tr("Флажок персонажа") },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(AppIcons.Flag, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
-            }
             }
         }
         if (people.isEmpty()) {

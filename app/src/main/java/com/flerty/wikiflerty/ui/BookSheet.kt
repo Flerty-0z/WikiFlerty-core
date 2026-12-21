@@ -145,7 +145,6 @@ fun sheetHeight(): androidx.compose.ui.unit.Dp = (androidx.compose.ui.platform.L
 fun sheetMaxHeight(): androidx.compose.ui.unit.Dp = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.75f).dp
 
 
-@Composable
 object LiveResize {
     var active = 0
 }

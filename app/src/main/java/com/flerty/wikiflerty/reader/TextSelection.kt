@@ -98,7 +98,9 @@ internal object TextSelection {
                 }
                 marks.put(org.json.JSONArray().put(list).put("w:" + e.id))
             }
-        val data = org.json.JSONObject().put("p", phrases).put("s", singles).put("w", marks)
+        val colors = org.json.JSONObject()
+        people.forEach { p -> if (p.color != 0L) colors.put(p.id, "rgb(${(p.color shr 16) and 0xFF}, ${(p.color shr 8) and 0xFF}, ${p.color and 0xFF})") }
+        val data = org.json.JSONObject().put("p", phrases).put("s", singles).put("w", marks).put("c", colors)
         return flagPrefix() + "window.__wfPeople && window.__wfPeople($data)"
     }
 
@@ -565,8 +567,13 @@ internal object TextSelection {
               "#wf-hero-flags i.q{background-image:" + qmark + "!important;transform-origin:50% 90%}";
             place();
           };
-          function flagImg() {
-            var c = window.__wfFlagColor || '__ACCENT__';
+          var flagImgs = {};
+          function flagFor(c) {
+            if (!flagImgs[c]) flagImgs[c] = flagImg(c);
+            return flagImgs[c];
+          }
+          function flagImg(own) {
+            var c = own || window.__wfFlagColor || '__ACCENT__';
             return 'url("data:image/svg+xml,' + encodeURIComponent(
             "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 30'>" +
             "<rect x='1' y='1' width='2.6' height='28' rx='1.3' fill='" + c + "'/>" +
@@ -627,6 +634,9 @@ internal object TextSelection {
               var made = !f;
               if (made) f = document.createElement("i");
               f.className = (q ? "q" : "") + (made && shown ? " n" : "");
+              var own = !q && window.__wfPeopleLast && window.__wfPeopleLast.c ? window.__wfPeopleLast.c[hits[i].id] : null;
+              if (own) { if (f.__wfOwn !== own) { f.style.setProperty("background-image", flagFor(own), "important"); f.__wfOwn = own; } }
+              else if (f.__wfOwn) { f.style.removeProperty("background-image"); f.__wfOwn = null; }
               used.set(tag, f);
               var e = b;
               if (q) for (var k = rs.length - 1; k >= 0; k--) if (rs[k].width > 0) { e = rs[k]; break; }

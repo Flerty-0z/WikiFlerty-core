@@ -66,7 +66,6 @@ class TranslateActions(
     val onClose: () -> Unit,
 )
 
-@Composable
 internal object TranslatePicker {
     var scroll = 0
 }

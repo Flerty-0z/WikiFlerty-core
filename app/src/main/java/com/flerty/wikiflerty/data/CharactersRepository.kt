@@ -43,6 +43,7 @@ data class BookCharacter(
     val books: List<String> = emptyList(),
     val avatarAt: Long = 0,
     val aliases: List<String> = emptyList(),
+    val color: Long = 0L,
 ) {
     fun knownAs(text: String): Boolean = name.equals(text, true) || aliases.any { it.equals(text, true) }
 
@@ -64,6 +65,7 @@ data class BookCharacter(
         put("books", JSONArray(books))
         put("avatarAt", avatarAt)
         put("aliases", JSONArray(aliases))
+        if (color != 0L) put("color", color)
     }
 
     companion object {
@@ -86,6 +88,7 @@ data class BookCharacter(
             books = strings(json, "books"),
             avatarAt = json.optLong("avatarAt"),
             aliases = strings(json, "aliases"),
+            color = json.optLong("color", 0L),
         )
     }
 }

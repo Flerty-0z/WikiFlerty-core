@@ -278,6 +278,7 @@ class ReaderUiState {
     var person by mutableStateOf<com.flerty.wikiflerty.data.BookCharacter?>(null)
     var word by mutableStateOf<com.flerty.wikiflerty.data.DictionaryEntry?>(null)
     var personDraft by mutableStateOf<PersonDraft?>(null)
+    var flagFor by mutableStateOf<String?>(null)
     var peopleFocus by mutableStateOf<String?>(null)
     var personAi by mutableStateOf<String?>(null)
     var personAiError by mutableStateOf<String?>(null)
@@ -1010,6 +1011,23 @@ fun ReaderOverlay(
 
     if (state.flagStyle) FlagSheet(settings, onSettingsChange, onDismiss = { state.flagStyle = false })
 
+    state.flagFor?.let { id ->
+        val p = people.firstOrNull { it.id == id }
+        if (p != null) {
+            androidx.compose.runtime.key(id) {
+                FlagColorSheet(
+                    settings,
+                    tr("Флажок · {0}", p.name),
+                    p.color,
+                    onPick = { v -> peopleActions?.onUpdate?.invoke(p.copy(color = v)) },
+                    onDismiss = {
+                        state.flagFor = null
+                        state.personDraft = PersonDraft(p.id, p.name, p.note)
+                    },
+                )
+            }
+        }
+    }
     val draft = state.personDraft
     if (draft != null && peopleActions != null) {
         val known = draft.id?.let { id -> people.firstOrNull { it.id == id } }

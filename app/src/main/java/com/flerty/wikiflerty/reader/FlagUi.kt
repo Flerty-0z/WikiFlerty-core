@@ -59,18 +59,27 @@ private val NAMES = listOf(tr("Гринёв"), tr("Пугачёв"), tr("Шва�
 
 @Composable
 fun FlagSheet(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> ReaderSettings) -> Unit, onDismiss: () -> Unit) {
+    FlagColorSheet(settings, tr("Флажок персонажа"), settings.heroFlag, onPick = { v -> onSettingsChange { it.copy(heroFlag = v) } }, onDismiss = onDismiss)
+}
+
+@androidx.compose.runtime.Composable
+fun FlagColorSheet(settings: ReaderSettings, title: String, value: Long, onPick: (Long) -> Unit = {}, onDone: (Long) -> Unit = {}, onDismiss: () -> Unit) {
     val accent = AppColors.Accent
     val palette = settings.noteColors
     var custom by remember { mutableStateOf(false) }
     var hue by remember { mutableFloatStateOf(30f) }
     var saturation by remember { mutableFloatStateOf(0.7f) }
     var brightness by remember { mutableFloatStateOf(0.9f) }
-    val chosen = settings.heroFlag
+    var chosen by remember { mutableStateOf(value) }
     val edited = hsvColor(hue, saturation, brightness)
     val shown = if (custom) edited else chosen
-    val flagColor by animateColorAsState(if (shown == 0L) accent else Color(shown), Motion.fade(220), label = "flag-color")
-    fun pick(value: Long) = onSettingsChange { it.copy(heroFlag = value) }
-    AppSheet(onDismiss, title = tr("Флажок персонажа")) {
+    val fallback = if (settings.heroFlag == 0L) accent else Color(settings.heroFlag)
+    val flagColor by animateColorAsState(if (shown == 0L) fallback else Color(shown), Motion.fade(220), label = "flag-color")
+    fun pick(v: Long) {
+        chosen = v
+        onPick(v)
+    }
+    AppSheet(onDismiss, title = title) {
         val close = sheetClose(onDismiss)
         FlagPreview(settings, flagColor)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -138,6 +147,7 @@ fun FlagSheet(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> R
         }
         AppButton(tr("Готово"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Confirm) {
             if (custom) pick(edited)
+            onDone(if (custom) edited else chosen)
             close()
         }
     }

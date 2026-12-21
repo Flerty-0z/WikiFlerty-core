@@ -1293,12 +1293,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     val saved = app.characters.save(bookId, draft.id, draft.name, draft.note)
                     if (ui.person?.id == saved.id) ui.person = saved
                     if (ui.sheet == ReaderSheet.People) ui.peopleFocus = saved.id
-                    val intro = getSharedPreferences("hero_flag", MODE_PRIVATE)
-                    if (!intro.getBoolean("shown", false)) {
-                        intro.edit().putBoolean("shown", true).apply()
-                        kotlinx.coroutines.delay(450)
-                        ui.flagStyle = true
-                    }
+
                 }
             },
             onDelete = { id ->
@@ -1492,7 +1487,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     } else if (name.isNotBlank()) {
                         lifecycleScope.launch {
                             val saved = app.characters.save(bookId, null, name, "")
-                            ui.personDraft = PersonDraft(saved.id, saved.name, saved.note)
+                            val used = peopleNow.map { it.color }.toSet() + settings.heroFlag
+                            val suggest = settings.noteColors.firstOrNull { it !in used } ?: 0L
+                            if (suggest != 0L) app.characters.edit(saved.id) { it.copy(color = suggest) }
+                            ui.flagFor = saved.id
                         }
                     }
                 }

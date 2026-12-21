@@ -166,36 +166,36 @@ private fun RoleChip(title: String, icon: ImageVector, selected: Boolean, onClic
 }
 
 @Composable
-private fun <T : Any> ChipLane(items: List<T>, key: (T) -> Any, state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(), chip: @Composable (T) -> Unit) {
+private fun <T : Any> ChipLane(list: List<T>, key: (T) -> Any, state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(), chip: @Composable (T) -> Unit) {
     androidx.compose.foundation.lazy.LazyRow(
         Modifier.fillMaxWidth().height(40.dp),
         state = state,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        items(items.size, key = { key(items[it]) }) { i ->
+        items(list.size, key = { key(list[it]) }) { i ->
             Box(
                 Modifier.animateItem(
                     fadeInSpec = androidx.compose.animation.core.tween(Motion.ms(240), Motion.ms(60)),
-                    placementSpec = androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 420f, visibilityThreshold = androidx.compose.ui.unit.IntOffset.VisibilityThreshold),
+                    placementSpec = androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 420f),
                     fadeOutSpec = androidx.compose.animation.core.tween(Motion.ms(140)),
                 ),
-            ) { chip(items[i]) }
+            ) { chip(list[i]) }
         }
     }
 }
 
 @Composable
-private fun SmallAction(icon: ImageVector, description: String, sound: FeedbackSound = FeedbackSound.Toggle, active: Boolean = false, onClick: () -> Unit) {
+private fun SmallAction(icon: ImageVector, description: String, sound: FeedbackSound = FeedbackSound.Toggle, active: Boolean = false, danger: Boolean = false, tint: Color? = null, onClick: () -> Unit) {
     val shape = appCorner(11)
     Box(
         Modifier
             .size(34.dp)
             .liveClick(shape, sound = sound, pressedScale = 0.86f, onClick = onClick)
             .then(if (active) Modifier.clip(shape).background(AppColors.AccentSoft) else Modifier)
-            .border(1.dp, if (active) AppColors.Accent.copy(alpha = 0.4f) else AppColors.PanelBorder, shape),
+            .border(1.dp, if (danger) AppColors.Bad.copy(alpha = 0.45f) else if (active) AppColors.Accent.copy(alpha = 0.4f) else AppColors.PanelBorder, shape),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, description, tint = if (active) AppColors.Accent else AppColors.Muted, modifier = Modifier.size(16.dp)) }
+    ) { Icon(icon, description, tint = tint ?: if (danger) AppColors.Bad else if (active) AppColors.Accent else AppColors.Muted, modifier = Modifier.size(16.dp)) }
 }
 
 @Composable
@@ -237,6 +237,8 @@ internal fun PersonProfileSheet(
     var field by remember { mutableStateOf<ProfileField?>(null) }
     var fateShown by remember(person.id) { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var flagging by remember { mutableStateOf(false) }
+    val readerSettings by app.readerSettings.settings.collectAsStateWithLifecycle()
     var linking by remember { mutableStateOf(false) }
     var customRole by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? -> if (uri != null) actions.onAvatar(person.id, uri) }
@@ -280,6 +282,13 @@ internal fun PersonProfileSheet(
                 }
                 Text(tr("ИИ"), color = accentContent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
+            val flagTint by androidx.compose.animation.animateColorAsState(
+                if (person.color != 0L) Color(person.color) else if (readerSettings.heroFlag != 0L) Color(readerSettings.heroFlag) else AppColors.Accent,
+                Motion.fade(240),
+                label = "person-flag",
+            )
+            SmallAction(AppIcons.Flag, tr("Цвет флажка"), FeedbackSound.Open, tint = flagTint) { flagging = true }
+            SmallAction(AppIcons.Trash, tr("Удалить персонажа"), FeedbackSound.Trash, danger = true) { confirmDelete = true }
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             SmallAction(AppIcons.Close, tr("Закрыть"), FeedbackSound.Close, onClick = close)
         }
@@ -443,12 +452,6 @@ internal fun PersonProfileSheet(
                                 ProfileButton(tr("Привязать книгу"), AppIcons.Plus) { linking = true }
                             }
                         }
-                        Row(
-                            Modifier.fillMaxWidth().padding(top = 4.dp).height(50.dp).liveClick(appCorner(14), sound = FeedbackSound.Trash, pressedScale = 0.97f) { confirmDelete = true }
-                                .border(1.dp, AppColors.Bad.copy(alpha = 0.45f), appCorner(14)),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                        ) { ActionLabel(tr("Удалить персонажа"), AppColors.Bad, fontSize = 13.sp, iconSize = 18.dp, icon = AppIcons.Trash) }
                     }
                     1 -> {
                         Column {
@@ -524,6 +527,15 @@ internal fun PersonProfileSheet(
                 series = (home ?: books.firstOrNull { it.id == homeBookId })?.series?.map { it.name.lowercase() }.orEmpty(),
                 onApply = { list -> actions.onUpdate(person.copy(books = (person.books + list.map { it.statsKey }).distinct())) },
                 onDismiss = { linking = false },
+            )
+        }
+        if (flagging) {
+            FlagColorSheet(
+                readerSettings,
+                tr("Флажок · {0}", person.name),
+                person.color,
+                onPick = { v -> actions.onUpdate(person.copy(color = v)) },
+                onDismiss = { flagging = false },
             )
         }
         if (confirmDelete) {
