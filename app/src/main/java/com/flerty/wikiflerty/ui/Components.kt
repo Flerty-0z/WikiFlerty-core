@@ -75,6 +75,11 @@ fun Modifier.hardShadow(shape: Shape, offset: Dp = 4.dp, color: Color = Color(0x
     }
     .padding(end = offset, bottom = offset)
 
+val kitCoverShadow: Boolean get() = when (AppStyle.kit.decor) {
+    Decor.Clay, Decor.Sea, Decor.Frost -> true
+    else -> false
+}
+
 fun Modifier.kitCover(shape: Shape): Modifier = when (AppStyle.kit.decor) {
     Decor.Comic -> this.hardShadow(shape, 4.dp).border(2.dp, Color(0xFF111111), shape)
     Decor.Library -> this.border(1.dp, Color(0xFFE0B04A).copy(alpha = 0.65f), shape)
@@ -129,8 +134,9 @@ fun Modifier.liveClick(
         .graphicsLayer {
             scaleX = scale
             scaleY = scale
+            this.shape = shape
+            clip = true
         }
-        .clip(shape)
         .focusProperties { canFocus = input.inputMode != androidx.compose.ui.input.InputMode.Touch }
         .then(
             if (onLongClick == null) {

@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -1466,12 +1467,12 @@ private fun StandingBook(book: Book, lean: Boolean, modifier: Modifier = Modifie
     Box(
         modifier
             .padding(start = if (lean) 14.dp else 0.dp)
-            .graphicsLayer {
-                if (lean) {
+            .then(
+                if (lean) Modifier.graphicsLayer {
                     transformOrigin = TransformOrigin(0f, 1f)
                     rotationZ = -7f
-                }
-            }
+                } else Modifier,
+            )
             .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.96f, onLongClick = if (LocalShelfDrag.current?.enabled == true) null else onClick, onClick = onClick)
             .semantics { contentDescription = book.title },
     ) {
@@ -1481,13 +1482,13 @@ private fun StandingBook(book: Book, lean: Boolean, modifier: Modifier = Modifie
             if (arriving && settle.value < 1f) settle.animateTo(1f, Motion.tween(560, 160, androidx.compose.animation.core.FastOutSlowInEasing))
         }
         Box(
-            Modifier.graphicsLayer {
+            if (arriving || settle.isRunning) Modifier.graphicsLayer {
                 val k = settle.value
                 if (k < 1f) {
                     alpha = k
                     translationY = -14.dp.toPx() * (1f - k)
                 }
-            },
+            } else Modifier,
         ) {
             if (PerfFlags.books) BookCover(book.id, BookWidth) else Box(Modifier.size(BookWidth, BookWidth * 1.5f))
         }
@@ -1636,6 +1637,7 @@ internal fun Plank(name: String?, highlighted: Boolean, onEdit: (() -> Unit)?) {
                 .height(20.dp)
                 .then(if (decor == Decor.Comic) Modifier.hardShadow(shape, 4.dp) else Modifier)
                 .then(if (onEdit != null) Modifier.liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.99f, onLongClick = onEdit, onClick = onEdit) else Modifier)
+                .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
                 .drawBehind {
                     drawPlankBoard(decor, light, accent, ink, wood, highlighted)
                 },
@@ -1678,14 +1680,29 @@ internal fun Plank(name: String?, highlighted: Boolean, onEdit: (() -> Unit)?) {
             val falling = (moment.season == Season.Autumn || moment.season == Season.Spring) && AppStyle.tune.particles
             val tick = throttledClock(falling, 3600, shelf = true)
             val motion = Motion.enabled
-            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(0.dp).then(if (falling) Modifier.graphicsLayer() else Modifier)) {
-                val ph = 20.dp.toPx()
-                translate(0f, -ph) {
-                    plankSeason(decor, moment.season, light, seed, ph)
-                    if (falling) {
+            if (falling) {
+                androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(0.dp).graphicsLayer()) {
+                    val ph = 20.dp.toPx()
+                    translate(0f, -ph) {
+                        plankSeason(decor, moment.season, light, seed, ph)
                         tick.value
                         plankFall(decor, moment.season, seed, SharedClock.shelfMillis(), motion)
                     }
+                }
+            } else {
+                androidx.compose.foundation.Canvas(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp)
+                        .layout { m, c ->
+                            val top = (20.dp + 12.dp).roundToPx()
+                            val full = top + 16.dp.roundToPx()
+                            val p = m.measure(c.copy(minHeight = full, maxHeight = full))
+                            layout(p.width, 0) { p.place(0, -top) }
+                        }
+                        .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen),
+                ) {
+                    translate(0f, 12.dp.toPx()) { plankSeason(decor, moment.season, light, seed, 20.dp.toPx()) }
                 }
             }
         }

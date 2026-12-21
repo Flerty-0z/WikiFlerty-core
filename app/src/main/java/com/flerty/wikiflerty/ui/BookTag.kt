@@ -57,8 +57,7 @@ fun BookCover(bookId: String?, width: Dp, modifier: Modifier = Modifier, title: 
     Box(
         modifier
             .size(width = width, height = width * 1.5f)
-            .then(if (PerfFlags.shadows) Modifier.shadow(4.dp, coverShape, ambientColor = Color(0x66503010), spotColor = Color(0x66503010)).kitCover(coverShape) else Modifier)
-            .clip(coverShape)
+            .then(if (kitCoverShadow) Modifier.kitCover(coverShape) else Modifier.shadow(4.dp, coverShape, ambientColor = Color(0x66503010), spotColor = Color(0x66503010)).kitCover(coverShape))
             .background(AppColors.Field)
             .background(AppColors.Accent.copy(alpha = 0.16f))
             .border(1.dp, AppColors.PanelBorder, coverShape),
@@ -66,7 +65,7 @@ fun BookCover(bookId: String?, width: Dp, modifier: Modifier = Modifier, title: 
     ) {
         val image = cover
         when {
-            image != null -> Image(image, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = fade.value })
+            image != null -> Image(image, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().then(if (fade.isRunning || fade.value < 1f) Modifier.graphicsLayer { alpha = fade.value } else Modifier))
             book != null && androidx.compose.runtime.remember(file) { file == null || !file.exists() } -> GeneratedCover(book.title, book.author, Modifier.fillMaxSize())
             book != null -> Unit
             title != null && bookId?.startsWith("peer:") == true -> GeneratedCover(title, "", Modifier.fillMaxSize())

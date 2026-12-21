@@ -123,7 +123,7 @@ fun KitBackdrop(decor: Decor, base: UiBase, accent: Color, modifier: Modifier = 
     val light = base.light
     Box(modifier) {
         if (staticLayer) {
-            Canvas(Modifier.fillMaxSize().graphicsLayer()) { kitStatic(decor, base, accent, fibers, measurer, season) }
+            Canvas(Modifier.fillMaxSize().graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)) { kitStatic(decor, base, accent, fibers, measurer, season) }
         }
         if (decor != Decor.None) {
             Canvas(Modifier.fillMaxSize().graphicsLayer()) {

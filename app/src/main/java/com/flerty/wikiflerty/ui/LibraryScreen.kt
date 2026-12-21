@@ -1516,7 +1516,7 @@ private fun CoverBox(book: Book, file: File?, modifier: Modifier, small: Boolean
     val fade = rememberCoverFade(remember(file) { CoverCache.peekNear(file) != null } || cover != null)
     Box(modifier.openSource(book.id).background(AppColors.Field), contentAlignment = Alignment.Center) {
         if (cover != null) {
-            Image(cover, book.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = fade.value })
+            Image(cover, book.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().then(if (fade.isRunning || fade.value < 1f) Modifier.graphicsLayer { alpha = fade.value } else Modifier))
         } else if (androidx.compose.runtime.remember(file) { file == null || !file.exists() }) {
             GeneratedCover(book.title, book.author, Modifier.fillMaxSize())
         }
@@ -1598,7 +1598,7 @@ private fun BookCard(book: Book, coverFile: File?, small: Boolean, inPages: Bool
         CoverBox(
             book,
             coverFile,
-            Modifier.fillMaxWidth().aspectRatio(2f / 3f).coverShadow(appCorner(10)).kitCover(appCorner(10)).clip(appCorner(10)),
+            Modifier.fillMaxWidth().aspectRatio(2f / 3f).then(if (kitCoverShadow) Modifier.kitCover(appCorner(10)) else Modifier.coverShadow(appCorner(10)).kitCover(appCorner(10))),
             small,
             plaque = true,
             inPages = inPages,
