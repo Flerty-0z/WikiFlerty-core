@@ -176,6 +176,23 @@ class StudioDriver : AccessibilityService() {
                 }
                 kit != null
             }
+            "tune" -> {
+                val app = applicationContext as com.flerty.wikiflerty.App
+                val j = step.json
+                withContext(Dispatchers.Main) {
+                    app.style.update { st ->
+                        val t = st.tune()
+                        st.withTune(st.kit, t.copy(
+                            props = j.optBoolean("props", t.props),
+                            particles = j.optBoolean("particles", t.particles),
+                            living = j.optBoolean("living", t.living),
+                            texture = j.optBoolean("texture", t.texture),
+                        ))
+                    }
+                }
+                delay(step.ms.takeIf { it > 0 } ?: 1500)
+                true
+            }
             "open" -> openBook(step.text.orEmpty())
             "wait" -> find(step) != null
             "gone" -> {
