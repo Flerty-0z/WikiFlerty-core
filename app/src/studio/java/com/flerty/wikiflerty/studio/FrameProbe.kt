@@ -107,6 +107,15 @@ object FrameProbe {
             .put("p99", "%.1f".format(pct(0.99)))
             .put("max", "%.1f".format(list.last() / 1_000_000.0))
             .put("deadline", "%.1f".format(dl / 1_000_000.0))
+            .put("worst", JSONObject().apply {
+                var wi = -1
+                var wv = -1L
+                for (q in split[0].indices) {
+                    val tot = (0 until KEYS.size).sumOf { k -> split[k][q] }
+                    if (tot > wv) { wv = tot; wi = q }
+                }
+                if (wi >= 0) KEYS.forEachIndexed { k, key -> put(key, "%.1f".format(split[k][wi] / 1_000_000.0)) }
+            })
             .put("parts", JSONObject().apply {
                 KEYS.forEachIndexed { q, k ->
                     val v = split[q].sorted()
