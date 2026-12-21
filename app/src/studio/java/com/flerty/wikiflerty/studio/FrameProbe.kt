@@ -15,6 +15,8 @@ object FrameProbe {
     private val at = LongArray(CAP)
     private val dur = LongArray(CAP)
     private val limit = LongArray(CAP)
+    private val KEYS = arrayOf("wait", "input", "anim", "layout", "draw", "sync", "cmd", "swap", "gpu")
+    private val parts = Array(KEYS.size) { LongArray(CAP) }
     private var count = 0
     private val lock = Any()
     private var started = false
@@ -48,6 +50,15 @@ object FrameProbe {
                 at[i] = vsync
                 dur[i] = total
                 limit[i] = deadline
+                parts[0][i] = m.getMetric(FrameMetrics.UNKNOWN_DELAY_DURATION)
+                parts[1][i] = m.getMetric(FrameMetrics.INPUT_HANDLING_DURATION)
+                parts[2][i] = m.getMetric(FrameMetrics.ANIMATION_DURATION)
+                parts[3][i] = m.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION)
+                parts[4][i] = m.getMetric(FrameMetrics.DRAW_DURATION)
+                parts[5][i] = m.getMetric(FrameMetrics.SYNC_DURATION)
+                parts[6][i] = m.getMetric(FrameMetrics.COMMAND_ISSUE_DURATION)
+                parts[7][i] = m.getMetric(FrameMetrics.SWAP_BUFFERS_DURATION)
+                parts[8][i] = if (Build.VERSION.SDK_INT >= 31) m.getMetric(FrameMetrics.GPU_DURATION) else 0L
                 count++
             }
         }
@@ -62,6 +73,7 @@ object FrameProbe {
 
     fun slice(fromNs: Long, toNs: Long): JSONObject? {
         val list = ArrayList<Long>()
+        val split = Array(KEYS.size) { ArrayList<Long>() }
         var slow = 0
         var jank = 0
         var frozen = 0
@@ -75,6 +87,7 @@ object FrameProbe {
                 if (t > toNs) continue
                 val d = dur[i]
                 list += d
+                for (q in KEYS.indices) split[q] += parts[q][i]
                 dl = limit[i]
                 if (d > limit[i]) slow++
                 if (d > limit[i] * 2) jank++
@@ -94,5 +107,11 @@ object FrameProbe {
             .put("p99", "%.1f".format(pct(0.99)))
             .put("max", "%.1f".format(list.last() / 1_000_000.0))
             .put("deadline", "%.1f".format(dl / 1_000_000.0))
+            .put("parts", JSONObject().apply {
+                KEYS.forEachIndexed { q, k ->
+                    val v = split[q].sorted()
+                    put(k, "%.1f/%.1f".format(v[(v.size - 1) / 2] / 1_000_000.0, v[((v.size - 1) * 0.9).toInt()] / 1_000_000.0))
+                }
+            })
     }
 }
