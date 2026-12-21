@@ -1489,7 +1489,7 @@ private fun StandingBook(book: Book, lean: Boolean, modifier: Modifier = Modifie
                 }
             },
         ) {
-            BookCover(book.id, BookWidth)
+            if (PerfFlags.books) BookCover(book.id, BookWidth) else Box(Modifier.size(BookWidth, BookWidth * 1.5f))
         }
     }
 }
@@ -1618,6 +1618,10 @@ private fun AddSlot(onClick: () -> Unit) {
 
 @Composable
 internal fun Plank(name: String?, highlighted: Boolean, onEdit: (() -> Unit)?) {
+    if (!PerfFlags.planks) {
+        Box(Modifier.fillMaxWidth().height(20.dp))
+        return
+    }
     val light = AppStyle.light
     val decor = AppStyle.kit.decor
     val accent = AppColors.Accent
@@ -1685,7 +1689,7 @@ internal fun Plank(name: String?, highlighted: Boolean, onEdit: (() -> Unit)?) {
                 }
             }
         }
-        if (decor == Decor.Frost) {
+        if (decor == Decor.Frost && PerfFlags.garland) {
             val garlandSeed = remember(name) { (name ?: "shelf").hashCode() }
             val twinkle = throttledClock(true, 3600, shelf = true)
             androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(20.dp).graphicsLayer()) {

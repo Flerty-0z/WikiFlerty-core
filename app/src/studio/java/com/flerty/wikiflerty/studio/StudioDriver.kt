@@ -176,6 +176,24 @@ class StudioDriver : AccessibilityService() {
                 }
                 kit != null
             }
+            "flag" -> {
+                val on = step.json.optBoolean("on", false)
+                withContext(Dispatchers.Main) {
+                    val f = com.flerty.wikiflerty.ui.PerfFlags
+                    step.text.orEmpty().split(',').forEach { k ->
+                        when (k.trim()) {
+                            "backdrop" -> f.backdrop = on
+                            "season" -> f.season = on
+                            "garland" -> f.garland = on
+                            "shadows" -> f.shadows = on
+                            "books" -> f.books = on
+                            "planks" -> f.planks = on
+                        }
+                    }
+                }
+                delay(step.ms.takeIf { it > 0 } ?: 1500)
+                true
+            }
             "tune" -> {
                 val app = applicationContext as com.flerty.wikiflerty.App
                 val j = step.json

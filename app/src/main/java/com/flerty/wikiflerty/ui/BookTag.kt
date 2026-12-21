@@ -57,8 +57,7 @@ fun BookCover(bookId: String?, width: Dp, modifier: Modifier = Modifier, title: 
     Box(
         modifier
             .size(width = width, height = width * 1.5f)
-            .shadow(4.dp, coverShape, ambientColor = Color(0x66503010), spotColor = Color(0x66503010))
-            .kitCover(coverShape)
+            .then(if (PerfFlags.shadows) Modifier.shadow(4.dp, coverShape, ambientColor = Color(0x66503010), spotColor = Color(0x66503010)).kitCover(coverShape) else Modifier)
             .clip(coverShape)
             .background(AppColors.Field)
             .background(AppColors.Accent.copy(alpha = 0.16f))
