@@ -1538,7 +1538,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     addChapter(title, selection.locator)
                 }
             },
-,
             onSelectionQuote = {
                 val selection = ui.selection
                 if (selection != null) {

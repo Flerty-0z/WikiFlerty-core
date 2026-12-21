@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -276,7 +277,7 @@ private fun QuoteField(value: String, hint: String, minHeight: Int, modifier: Mo
     )
 }
 
-fun Modifier.dashedFrame(color: androidx.compose.ui.graphics.Color, radius: androidx.compose.ui.unit.Dp = 6.dp): Modifier = androidx.compose.ui.draw.drawBehind {
+fun Modifier.dashedFrame(color: androidx.compose.ui.graphics.Color, radius: androidx.compose.ui.unit.Dp = 6.dp): Modifier = drawBehind {
     val w = 1.dp.toPx()
     drawRoundRect(
         color = color,
