@@ -329,7 +329,7 @@ class ChapterShiftView @JvmOverloads constructor(context: Context, attrs: Attrib
         layoutText = StaticLayout.Builder.obtain(shown, 0, shown.length, textPaint, inner)
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .setLineSpacing(0f, 1.12f)
-            .setMaxLines(3)
+            .setMaxLines(6)
             .setEllipsize(TextUtils.TruncateAt.END)
             .build()
     }

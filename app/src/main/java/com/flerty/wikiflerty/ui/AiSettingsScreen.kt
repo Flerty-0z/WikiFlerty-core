@@ -608,11 +608,10 @@ internal fun InputField(
 }
 
 @Composable
-internal fun ActionButton(text: String, enabled: Boolean, busy: Boolean, onClick: () -> Unit) {
+internal fun ActionButton(text: String, enabled: Boolean, busy: Boolean, modifier: Modifier = Modifier.fillMaxWidth(), onClick: () -> Unit) {
     val shape = appCorner(12)
     Box(
-        Modifier
-            .fillMaxWidth()
+        modifier
             .height(46.dp)
             .liveClick(shape, sound = FeedbackSound.Confirm, enabled = enabled && !busy, onClick = onClick)
             .background(if (enabled) AppColors.Accent else AppColors.Line),

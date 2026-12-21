@@ -148,6 +148,17 @@ fun sheetMaxHeight(): androidx.compose.ui.unit.Dp = (androidx.compose.ui.platfor
 
 object LiveResize {
     var active = 0
+
+    fun hold(scope: kotlinx.coroutines.CoroutineScope, ms: Int = 480) {
+        active++
+        scope.launch {
+            try {
+                kotlinx.coroutines.delay(Motion.ms(ms).toLong())
+            } finally {
+                active--
+            }
+        }
+    }
 }
 
 internal fun Modifier.sheetResize(): Modifier = composed {
@@ -653,7 +664,8 @@ fun BookSheet(
                 }
             }
         }
-        androidx.activity.compose.BackHandler(enabled = showStats) { switchTo(false) }
+        val sheetPages = LocalSheetPages.current
+        androidx.activity.compose.BackHandler(enabled = showStats && sheetPages?.stack?.none { !it.leaving } != false) { switchTo(false) }
         Box(
             Modifier
                 .onGloballyPositioned { c ->
@@ -868,6 +880,18 @@ private fun ColumnScope.BookMainContent(
     if (app.account.available && !book.paper) ServerGate { ClubRow(book) }
 
     if (!inReader) DeleteRow(tr("Удалить с телефона"), onDelete)
+}
+
+@Composable
+internal fun TrashSquare(label: String, height: androidx.compose.ui.unit.Dp = 44.dp, onClick: () -> Unit) {
+    val shape = appCorner(12)
+    Box(
+        Modifier
+            .size(width = height + 8.dp, height = height)
+            .liveClick(shape, sound = FeedbackSound.Trash, pressedScale = 0.9f, onClick = onClick)
+            .border(1.dp, Danger.copy(alpha = 0.45f), shape),
+        contentAlignment = Alignment.Center,
+    ) { Icon(AppIcons.Trash, label, tint = Danger, modifier = Modifier.size(19.dp)) }
 }
 
 @Composable
@@ -1447,22 +1471,13 @@ fun ShelfDialogView(dialog: ShelfDialog, shelves: List<String>, onDismiss: () ->
         )
         Appear(taken) { Text(tr("Такая полка уже есть"), color = Danger, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp)) }
         BookPickList(tr("Книги на полке"), books, chosen, onToggle = { b -> chosen = if (b.id in chosen) chosen - b.id else chosen + b.id })
-        AppButton(if (dialog is ShelfDialog.Create) tr("Создать полку") else tr("Применить"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
-            if (ready) {
-                save()
-                close()
-            }
-        }
-        if (dialog is ShelfDialog.Edit) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(44.dp)
-                    .liveClick(appCorner(12), sound = FeedbackSound.Trash) { confirmDelete = true }
-                    .border(1.dp, Danger.copy(alpha = 0.45f), appCorner(12)),
-                contentAlignment = Alignment.Center,
-            ) {
-                ActionLabel(tr("Удалить полку"), Danger, fontSize = 14.sp, iconSize = 21.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (dialog is ShelfDialog.Edit) TrashSquare(tr("Удалить полку")) { confirmDelete = true }
+            AppButton(if (dialog is ShelfDialog.Create) tr("Создать полку") else tr("Применить"), primary = true, modifier = Modifier.weight(1f), labeled = true) {
+                if (ready) {
+                    save()
+                    close()
+                }
             }
         }
         if (confirmDelete) {

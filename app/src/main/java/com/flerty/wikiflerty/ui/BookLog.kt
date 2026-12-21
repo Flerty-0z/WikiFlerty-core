@@ -466,19 +466,14 @@ private fun DayEditSheet(app: App, book: Book, d: LogDay, onDismiss: () -> Unit)
                 Stepper(tr("Страниц"), AppIcons.Pages, pages, 0..d.entry.pages) { pages = it }
             }
         }
-        AppButton(tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth()) {
-            val ms = if (minutes == maxMin) d.entry.ms else minutes * 60_000L
-            app.stats.setDay(d.day, book.statsKey, ms, pages)
-            close()
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            TrashSquare(tr("Удалить день")) { confirm = true }
+            AppButton(tr("Сохранить"), primary = true, modifier = Modifier.weight(1f)) {
+                val ms = if (minutes == maxMin) d.entry.ms else minutes * 60_000L
+                app.stats.setDay(d.day, book.statsKey, ms, pages)
+                close()
+            }
         }
-        Text(
-            tr("Удалить день"),
-            color = AppColors.Bad,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().liveClick(appCorner(8), sound = FeedbackSound.Close) { confirm = true }.padding(vertical = 8.dp),
-        )
         if (confirm) {
             ConfirmSheet(
                 title = tr("Удалить день?"),

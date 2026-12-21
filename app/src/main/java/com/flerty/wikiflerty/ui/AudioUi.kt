@@ -1113,125 +1113,48 @@ fun AudioContinueStrip(modifier: Modifier = Modifier) {
     val chapter = b.chapters.getOrNull(b.chapterAt(state.track, state.positionMs))
     val global = b.offsetOf(state.track) + state.positionMs
     val progress = if (b.totalMs > 0) (global.toFloat() / b.totalMs).coerceIn(0f, 1f) else 0f
-    Row(
-        modifier
-            .fillMaxWidth()
-            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f) { AudioNav.player = true }
-            .fieldSurface(shape)
-            .border(1.dp, AppColors.Accent.copy(alpha = 0.3f), shape)
-            .padding(9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
-    ) {
-        AudioCover(b.id, b.title, Modifier.size(56.dp), 9.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(b.title, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            MiniTimeline(b, global, chapter?.title.orEmpty())
-        }
-        Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
-            val ring by animateFloatAsState(progress, Motion.tween(300), label = "strip-ring")
-            val track = AppColors.Line
-            val accent = AppColors.Accent
-            androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
-                val st = 2.5.dp.toPx()
-                val inset = st / 2f
-                val arc = androidx.compose.ui.geometry.Size(size.width - st, size.height - st)
-                drawArc(track, 0f, 360f, false, androidx.compose.ui.geometry.Offset(inset, inset), arc, style = androidx.compose.ui.graphics.drawscope.Stroke(st))
-                drawArc(accent, -90f, 360f * ring, false, androidx.compose.ui.geometry.Offset(inset, inset), arc, style = androidx.compose.ui.graphics.drawscope.Stroke(st, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+    Box(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f) { AudioNav.player = true }
+                .fieldSurface(shape)
+                .border(1.dp, AppColors.Accent.copy(alpha = 0.3f), shape)
+                .padding(start = 9.dp, top = 9.dp, bottom = 9.dp, end = 24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(11.dp),
+        ) {
+            AudioCover(b.id, b.title, Modifier.size(56.dp), 9.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(b.title, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val left = ((b.totalMs - global).coerceAtLeast(0L) / b.speed.coerceAtLeast(0.25f)).toLong()
+                Text(
+                    if (chapter != null) tr("{0} · осталось {1}", chapter.title, leftText(left)) else tr("Осталось {0}", leftText(left)),
+                    color = AppColors.Muted,
+                    fontSize = 10.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                StaticWave(progress, b.id.hashCode(), Modifier.padding(top = 3.dp))
             }
-            PlayButton(state.playing, 40.dp) { app.audio.toggle() }
+            Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
+                val ring by animateFloatAsState(progress, Motion.tween(300), label = "strip-ring")
+                val track = AppColors.Line
+                val accent = AppColors.Accent
+                androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+                    val st = 2.5.dp.toPx()
+                    val inset = st / 2f
+                    val arc = androidx.compose.ui.geometry.Size(size.width - st, size.height - st)
+                    drawArc(track, 0f, 360f, false, androidx.compose.ui.geometry.Offset(inset, inset), arc, style = androidx.compose.ui.graphics.drawscope.Stroke(st))
+                    drawArc(accent, -90f, 360f * ring, false, androidx.compose.ui.geometry.Offset(inset, inset), arc, style = androidx.compose.ui.graphics.drawscope.Stroke(st, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                }
+                PlayButton(state.playing, 40.dp) { app.audio.toggle() }
+            }
         }
         Box(
-            Modifier.size(32.dp).liveClick(CircleShape, sound = FeedbackSound.Close, pressedScale = 0.86f) { app.audio.close() },
+            Modifier.align(Alignment.TopEnd).padding(3.dp).size(28.dp).liveClick(CircleShape, sound = FeedbackSound.Close, pressedScale = 0.86f) { app.audio.close() },
             contentAlignment = Alignment.Center,
-        ) { Icon(AppIcons.Close, tr("Закрыть плеер"), tint = AppColors.Faint, modifier = Modifier.size(15.dp)) }
-    }
-}
-
-@Composable
-private fun MiniTimeline(book: Audiobook, positionMs: Long, chapter: String) {
-    val palette = spinePalette()
-    val heights = remember(book.id, book.chapters, book.tracks) { spineHeights(book) }
-    val count = book.chapters.size.coerceAtLeast(1)
-    val starts = remember(book.id, book.chapters, book.tracks) { LongArray(count) { book.chapterStart(it) } }
-    val ends = remember(book.id, book.chapters, book.tracks) { LongArray(count) { book.chapterEnd(it) } }
-    val target = if (book.chapters.isEmpty()) (positionMs.toFloat() / book.totalMs.coerceAtLeast(1)).coerceIn(0f, 1f) else {
-        val i = starts.indexOfLast { it <= positionMs }.coerceIn(0, count - 1)
-        val f = ((positionMs - starts[i]).toFloat() / (ends[i] - starts[i]).coerceAtLeast(1)).coerceIn(0f, 1f)
-        ((i + f) / count).coerceIn(0f, 1f)
-    }
-    val head by animateFloatAsState(target, Motion.tween(220), label = "mini-head")
-    val accent = AppColors.Accent
-    val ink = AppColors.Text
-    val decor = AppStyle.kit.decor
-    val light = AppStyle.light
-    val wood = plankWood(decor, light)
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        AnimatedContent(chapter, transitionSpec = { fadeIn(Motion.fade(200)) togetherWith fadeOut(Motion.fade(140)) }, label = "mini-chapter") { t ->
-            Box(
-                Modifier.fillMaxWidth().height(22.dp)
-                    .background(AppColors.Field, appCorner(9))
-                    .border(1.dp, accent.copy(alpha = 0.5f), appCorner(9))
-                    .padding(horizontal = 9.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    t.ifBlank { book.title },
-                    color = AppColors.Text,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.basicMarquee(
-                        iterations = Int.MAX_VALUE,
-                        repeatDelayMillis = 1800,
-                        initialDelayMillis = 1800,
-                        spacing = androidx.compose.foundation.MarqueeSpacing(28.dp),
-                        velocity = 22.dp,
-                    ),
-                )
-            }
-        }
-        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(20.dp).padding(horizontal = 3.dp)) {
-            val sub = if (count < 18) (18 + count - 1) / count else 1
-            val n = count * sub
-            val gap = (if (n > 30) 1.5f else 2.5f).dp.toPx()
-            val w = ((size.width - gap * (n - 1)) / n).coerceAtLeast(1f)
-            val edge = head * size.width
-            val r = androidx.compose.ui.geometry.CornerRadius(minOf(w / 3f, 2.dp.toPx()))
-            for (k in 0 until n) {
-                val i = k / sub
-                val x = k * (w + gap)
-                val wobble = if (sub > 1) 0.8f + 0.2f * (((k * 7919 + i * 104729) % 97) / 96f) else 1f
-                val h = size.height * (heights.getOrNull(i) ?: 0.7f) * wobble
-                val tl = androidx.compose.ui.geometry.Offset(x, size.height - h)
-                val sz = androidx.compose.ui.geometry.Size(w, h)
-                val rest = palette[i % palette.size]
-                when {
-                    x + w <= edge -> drawRoundRect(accent, tl, sz, r)
-                    x >= edge -> drawRoundRect(rest, tl, sz, r, alpha = 0.85f)
-                    else -> {
-                        drawRoundRect(rest, tl, sz, r, alpha = 0.85f)
-                        clipRect(right = edge) { drawRoundRect(accent, tl, sz, r) }
-                    }
-                }
-            }
-            drawLine(ink, androidx.compose.ui.geometry.Offset(edge, 0f), androidx.compose.ui.geometry.Offset(edge, size.height), strokeWidth = 1.5.dp.toPx())
-        }
-        Box(Modifier.fillMaxWidth().height(12.dp)) {
-            Box(
-                Modifier.fillMaxWidth().height(7.dp).align(Alignment.Center).clip(appCorner(4))
-                    .drawBehind { drawPlankBoard(decor, light, accent, ink, wood, false) },
-            )
-            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.matchParentSize().padding(horizontal = 3.dp)) {
-                Box(
-                    Modifier
-                        .offset(x = maxWidth * head - 6.dp)
-                        .size(12.dp)
-                        .background(ink, CircleShape)
-                        .border(2.5.dp, accent.copy(alpha = 0.5f), CircleShape),
-                )
-            }
-        }
+        ) { Icon(AppIcons.Close, tr("Закрыть плеер"), tint = AppColors.Faint, modifier = Modifier.size(13.dp)) }
     }
 }
 

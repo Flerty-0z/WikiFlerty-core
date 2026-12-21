@@ -265,21 +265,24 @@ private fun SeriesLine(series: BookSeries, onClick: () -> Unit) {
 }
 
 @Composable
-private fun TagChip(text: String, icon: ImageVector?, onClick: () -> Unit) {
+private fun TagChip(text: String, icon: ImageVector?, selected: Boolean = false, onClick: () -> Unit) {
     val shape = appCorner(10)
+    val fill by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent.copy(alpha = 0.16f) else AppColors.Line.copy(alpha = 0.3f), Motion.fade(220), label = "tag-fill")
+    val edge by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent.copy(alpha = 0.6f) else AppColors.PanelBorder, Motion.fade(220), label = "tag-edge")
+    val ink by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent else AppColors.Text, Motion.fade(220), label = "tag-ink")
     Row(
         Modifier
             .height(32.dp)
             .liveClick(shape, sound = FeedbackSound.Toggle, pressedScale = 0.94f, onClick = onClick)
             .clip(shape)
-            .background(AppColors.Line.copy(alpha = 0.3f))
-            .border(1.dp, AppColors.PanelBorder, shape)
+            .background(fill)
+            .border(1.dp, edge, shape)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (icon != null) Icon(icon, null, tint = AppColors.Muted, modifier = Modifier.size(13.dp))
-        Text(text, color = AppColors.Text, fontSize = 12.5.sp, maxLines = 1, softWrap = false)
+        if (icon != null) Icon(icon, null, tint = if (selected) AppColors.Accent else AppColors.Muted, modifier = Modifier.size(13.dp))
+        Text(text, color = ink, fontSize = 12.5.sp, maxLines = 1, softWrap = false)
     }
 }
 
@@ -555,18 +558,19 @@ private fun SeriesEditSheet(draft: SeriesDraft, onRemove: () -> Unit, onDismiss:
     AppSheet(onDismiss, title = tr("Серия")) {
         val close = sheetClose(onDismiss)
         PaperField(draft.name, tr("Название серии"), AppIcons.Series) { naming = true }
-        val others = known.filter { !it.equals(draft.name.trim(), ignoreCase = true) }
-        if (others.isNotEmpty()) {
+        if (known.isNotEmpty()) {
             TabbedFrame(tr("Мои серии"), icon = AppIcons.Series) {
                 ChipsFold(Modifier.padding(vertical = 8.dp)) {
-                    others.forEach { n -> TagChip(n, AppIcons.Series) { draft.name = n } }
+                    known.forEach { n -> TagChip(n, AppIcons.Series, selected = n.equals(draft.name.trim(), ignoreCase = true)) { draft.name = n } }
                 }
             }
         }
-        AppButton(tr("Готово"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) { close() }
-        DeleteRow(tr("Убрать серию")) {
-            onRemove()
-            close()
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            TrashSquare(tr("Убрать серию")) {
+                onRemove()
+                close()
+            }
+            AppButton(tr("Готово"), primary = true, modifier = Modifier.weight(1f), labeled = true) { close() }
         }
         if (naming) {
             TextInputSheet(tr("Серия"), draft.name, tr("Название серии"), onDismiss = { naming = false }, icon = AppIcons.Series, maxLength = 120) { draft.name = it.trim() }
@@ -735,6 +739,7 @@ fun BookTagsSheet(book: Book, onDismiss: () -> Unit) {
             .filter { it.lowercase() !in have }.take(14)
     }
     fun save(tags: List<String>) {
+        LiveResize.hold(scope)
         scope.launch { app.library.setTags(book.id, tags) }
     }
     AppSheet(onDismiss, title = tr("Теги")) {
@@ -778,10 +783,10 @@ fun BookTagsSheet(book: Book, onDismiss: () -> Unit) {
         androidx.compose.animation.AnimatedVisibility(
             visible = popular.isNotEmpty(),
             enter = androidx.compose.animation.expandVertically(Motion.tween(300)) + androidx.compose.animation.fadeIn(Motion.fade(240)),
-            exit = androidx.compose.animation.shrinkVertically(Motion.tween(260)) + androidx.compose.animation.fadeOut(Motion.fade(160)),
+            exit = androidx.compose.animation.shrinkVertically(Motion.tween(300)) + androidx.compose.animation.fadeOut(Motion.fade(160)),
         ) {
             TabbedFrame(tr("Мои теги"), icon = AppIcons.Hash, inset = false) {
-                ChipsFold(Modifier.padding(vertical = 12.dp).animateContentSize(Motion.tween(260)), rowPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp)) {
+                ChipsFold(Modifier.padding(vertical = 12.dp).animateContentSize(Motion.tween(300)), rowPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp)) {
                     lastPopular[0].forEach { t -> androidx.compose.runtime.key(t) { InfoChip("#$t", AppIcons.Plus) { save(current.tags + t) } } }
                 }
             }

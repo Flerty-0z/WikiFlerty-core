@@ -217,36 +217,30 @@ private fun CatalogSheet(initial: OpdsCatalog?, onDismiss: () -> Unit, onRemove:
             AnimatedVisibility(error != null, enter = expandVertically(Motion.tween(220)) + fadeIn(Motion.fade(180)), exit = shrinkVertically(Motion.tween(180)) + fadeOut(Motion.fade(120))) {
                 HintNote(error.orEmpty(), AppIcons.Alert)
             }
-            AppButton(if (busy) tr("Проверяю…") else tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Add) {
-                if (busy) return@AppButton
-                val raw = url.trim()
-                if (raw.length < 4) {
-                    error = tr("Впиши адрес каталога")
-                    return@AppButton
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (initial != null) TrashSquare(tr("Удалить каталог"), onClick = onRemove)
+                AppButton(if (busy) tr("Проверяю…") else tr("Сохранить"), primary = true, modifier = Modifier.weight(1f), labeled = true, sound = FeedbackSound.Add) {
+                    if (busy) return@AppButton
+                    val raw = url.trim()
+                    if (raw.length < 4) {
+                        error = tr("Впиши адрес каталога")
+                        return@AppButton
+                    }
+                    val full = if (raw.startsWith("http://") || raw.startsWith("https://")) raw else "https://$raw"
+                    val draft = OpdsCatalog(initial?.id ?: java.util.UUID.randomUUID().toString(), name.trim(), full, if (login) user else "", if (login) pass else "")
+                    busy = true
+                    scope.launch {
+                        runCatching { app.opds.check(draft) }
+                            .onSuccess { feed ->
+                                val title = draft.title.ifBlank { feed.title.ifBlank { runCatching { java.net.URL(full).host }.getOrDefault(tr("Каталог")) } }
+                                app.opds.add(draft.copy(title = title.take(40)))
+                                feedCache.remove(full)
+                                close()
+                            }
+                            .onFailure { error = it.message ?: tr("Не удалось открыть каталог") }
+                        busy = false
+                    }
                 }
-                val full = if (raw.startsWith("http://") || raw.startsWith("https://")) raw else "https://$raw"
-                val draft = OpdsCatalog(initial?.id ?: java.util.UUID.randomUUID().toString(), name.trim(), full, if (login) user else "", if (login) pass else "")
-                busy = true
-                scope.launch {
-                    runCatching { app.opds.check(draft) }
-                        .onSuccess { feed ->
-                            val title = draft.title.ifBlank { feed.title.ifBlank { runCatching { java.net.URL(full).host }.getOrDefault(tr("Каталог")) } }
-                            app.opds.add(draft.copy(title = title.take(40)))
-                            feedCache.remove(full)
-                            close()
-                        }
-                        .onFailure { error = it.message ?: tr("Не удалось открыть каталог") }
-                    busy = false
-                }
-            }
-            if (initial != null) {
-                Text(
-                    tr("Удалить каталог"),
-                    color = AppColors.Bad,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).liveClick(appCorner(10), sound = FeedbackSound.Trash, onClick = onRemove).padding(horizontal = 12.dp, vertical = 6.dp),
-                )
             }
         }
     }

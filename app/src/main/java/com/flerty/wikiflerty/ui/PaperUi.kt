@@ -515,7 +515,7 @@ fun PaperMain(book: Book, onEdit: () -> Unit) {
             if (current > lastPage) grew++
             lastPage = current
         }
-        Column(Modifier.animateContentSize(Motion.tween(320)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.sheetResize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BookProgressBlock(current, total, fraction, grew, pace)
             SettingSegmented(null, listOf(tr("Сеансы"), if (quotes.isEmpty()) tr("Цитаты") else tr("Цитаты · {0}", quotes.size)), tab) { tab = it }
             AnimatedContent(
@@ -810,28 +810,21 @@ private fun SessionSheet(book: Book, form: SessionForm, onSaved: (Boolean) -> Un
         QuoteAddRow(if (fresh.isEmpty()) tr("Цитата из этого сеанса") else tr("Ещё цитата")) { quoting = true }
         if (quoting) PaperQuoteSheet(book, null, to) { quoting = false }
         quoteEdit?.let { q -> PaperQuoteSheet(book, q, q.paperPage()) { quoteEdit = null } }
-        AppButton(tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth()) {
-            if (!ok) return@AppButton
-            val ms = minutes * 60_000L
-            val existing = form.session
-            if (existing == null) {
-                feedback?.play(FeedbackSound.Success, view)
-                app.paper.add(book, from, to, start, ms, note)
-            } else {
-                app.paper.update(book, existing.copy(fromPage = from, toPage = to, startAt = start, durationMs = ms, note = note.trim()))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (form.session != null) TrashSquare(tr("Удалить сеанс")) { confirmDelete = true }
+            AppButton(tr("Сохранить"), primary = true, modifier = Modifier.weight(1f)) {
+                if (!ok) return@AppButton
+                val ms = minutes * 60_000L
+                val existing = form.session
+                if (existing == null) {
+                    feedback?.play(FeedbackSound.Success, view)
+                    app.paper.add(book, from, to, start, ms, note)
+                } else {
+                    app.paper.update(book, existing.copy(fromPage = from, toPage = to, startAt = start, durationMs = ms, note = note.trim()))
+                }
+                onSaved(to >= total && (form.session == null || form.session.toPage < total))
+                close()
             }
-            onSaved(to >= total && (form.session == null || form.session.toPage < total))
-            close()
-        }
-        if (form.session != null) {
-            Text(
-                tr("Удалить сеанс"),
-                color = AppColors.Bad,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().liveClick(appCorner(8), sound = FeedbackSound.Close) { confirmDelete = true }.padding(vertical = 8.dp),
-            )
         }
         if (pickDate) {
             val state = rememberDatePickerState(initialSelectedDateMillis = start + ZoneId.systemDefault().rules.getOffset(Instant.ofEpochMilli(start)).totalSeconds * 1000L)

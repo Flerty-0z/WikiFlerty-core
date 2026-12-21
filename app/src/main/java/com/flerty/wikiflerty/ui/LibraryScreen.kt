@@ -1088,30 +1088,31 @@ private fun LibraryFilterSheet(
             }
         }
         val shelves = filters.filter { it.isPlank }
-        TabbedFrame(tr("Полки"), icon = AppIcons.Shelf, trailing = { if (shelves.isNotEmpty()) CountBadge(shelves.size) }) {
-            if (shelves.isNotEmpty()) {
+        if (shelves.isNotEmpty()) {
+            TabbedFrame(tr("Полки"), icon = AppIcons.Shelf, trailing = { CountBadge(shelves.size) }) {
                 ShelfOrderList(shelves, onReorder, gapDp = 2) { f, mod ->
                     StatusRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, f.id == selectedId, modifier = mod, onEdit = { onEditShelf(f.id) }) {
                         onSelect(f.id)
                         close()
                     }
                 }
-                Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(1.dp).background(AppColors.Line.copy(alpha = 0.6f)))
             }
-            val shape = appCorner(14)
-            Row(
-                Modifier
-                    .padding(vertical = 6.dp)
-                    .fillMaxWidth()
-                    .height(54.dp)
-                    .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onNewShelf)
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SettingIcon(AppIcons.ShelfAdd)
-                Text(tr("Новая полка"), color = AppColors.Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            }
+        }
+        val shape = appCorner(18)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .sheetReveal()
+                .height(58.dp)
+                .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onNewShelf)
+                .fieldSurface(shape)
+                .border(1.dp, AppColors.Accent.copy(alpha = 0.35f), shape)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SettingIcon(AppIcons.ShelfAdd)
+            Text(tr("Новая полка"), color = AppColors.Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }
@@ -1133,25 +1134,29 @@ private fun StatusRow(filter: LibraryFilter, ids: List<String>, count: Int, sele
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(filter.icon, null, tint = if (filter.id == "favorite") StarYellow else AppColors.Accent, modifier = Modifier.size(17.dp))
-        Text(
-            filter.title,
-            color = if (selected) AppColors.Accent else AppColors.Text,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (onEdit != null) {
-            Box(
-                Modifier.size(32.dp).liveClick(CircleShape, sound = FeedbackSound.Edit, onClick = onEdit),
-                contentAlignment = Alignment.Center,
-            ) { Icon(AppIcons.Pencil, tr("Изменить"), tint = AppColors.Faint, modifier = Modifier.size(15.dp)) }
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(
+                filter.title,
+                color = if (selected) AppColors.Accent else AppColors.Text,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (onEdit != null) Text("$count", color = if (selected) AppColors.Accent else AppColors.Faint, fontSize = 11.5.sp, maxLines = 1, softWrap = false)
         }
         if (ids.isNotEmpty()) CoverStack(ids, 20.dp)
-        val pill by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent else AppColors.Line, Motion.fade(240), label = "status-pill")
-        Box(Modifier.heightIn(min = 24.dp).widthIn(min = 30.dp).background(pill, CircleShape).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
-            Text("$count", color = if (selected) AppColors.OnAccent else AppColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+        if (onEdit != null) {
+            Box(
+                Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Edit, pressedScale = 0.88f, onClick = onEdit).background(AppColors.Line, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Icon(AppIcons.Pencil, tr("Изменить"), tint = AppColors.Muted, modifier = Modifier.size(15.dp)) }
+        } else {
+            val pill by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent else AppColors.Line, Motion.fade(240), label = "status-pill")
+            Box(Modifier.heightIn(min = 24.dp).widthIn(min = 30.dp).background(pill, CircleShape).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
+                Text("$count", color = if (selected) AppColors.OnAccent else AppColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+            }
         }
     }
 }

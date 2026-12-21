@@ -949,13 +949,15 @@ private fun TieSheet(
         val taken = tieLines(person.ties).map { tieSplit(it).first.lowercase() }.toSet()
         circle.filter { c -> c.name.lowercase() !in taken || start?.person?.id == c.id }.sortedBy { it.name.lowercase() }
     }
-    val names = remember(name, pool) {
-        val q = name.trim()
+    var nameTyped by remember { mutableStateOf(false) }
+    var whatTyped by remember { mutableStateOf(false) }
+    val names = remember(name, pool, nameTyped) {
+        val q = if (nameTyped) name.trim() else ""
         val hit = if (q.isEmpty()) emptyList() else pool.filter { c -> c.name.contains(q, true) || c.aliases.any { it.contains(q, true) } }
         (hit + pool).distinctBy { it.id }.take(16)
     }
-    val presets = remember(what) {
-        val q = what.trim().lowercase()
+    val presets = remember(what, whatTyped) {
+        val q = if (whatTyped) what.trim().lowercase() else ""
         val hit = if (q.isEmpty()) emptyList() else tiePresets.filter { it.startsWith(q) }
         (hit + tiePresets).distinct()
     }
@@ -972,15 +974,15 @@ private fun TieSheet(
             ProfileButton(tr("Анкета · {0}", linked.name), AppIcons.Person) { open = linked.id; close() }
         }
         ProfileLabel(tr("Кто"))
-        TieField(name, tr("Имя персонажа"), focus) { name = it }
+        TieField(name, tr("Имя персонажа"), focus) { name = it; nameTyped = true }
         if (pool.isNotEmpty()) {
             val nameLane = androidx.compose.foundation.lazy.rememberLazyListState()
             androidx.compose.runtime.LaunchedEffect(name.trim().isEmpty()) { if (name.isEmpty()) nameLane.animateScrollToItem(0) }
-            ChipLane(names, { it.id }, nameLane) { c -> RoleChip(c.name, AppIcons.Person, other?.id == c.id) { name = c.name } }
+            ChipLane(names, { it.id }, nameLane) { c -> RoleChip(c.name, AppIcons.Person, other?.id == c.id) { name = c.name; nameTyped = false } }
         }
         ProfileLabel(tr("Кем приходится"))
-        TieField(what, tr("Например, друг")) { what = it; back = null }
-        ChipLane(presets, { it }) { p -> RoleChip(p, AppIcons.Plus, what.trim().equals(p, true)) { what = p; back = null } }
+        TieField(what, tr("Например, друг")) { what = it; back = null; whatTyped = true }
+        ChipLane(presets, { it }) { p -> RoleChip(p, AppIcons.Plus, what.trim().equals(p, true)) { what = p; back = null; whatTyped = false } }
         com.flerty.wikiflerty.ui.Gate(other != null && what.isNotBlank()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 androidx.compose.animation.AnimatedContent(
@@ -988,7 +990,7 @@ private fun TieSheet(
                     transitionSpec = { androidx.compose.animation.fadeIn(Motion.tween(220, 60)) togetherWith androidx.compose.animation.fadeOut(Motion.fade(120)) },
                     label = "tie-other",
                 ) { n -> ProfileLabel(tr("У {0} появится", n)) }
-                val shown = (listOf(reverse) + options).filter { it.isNotBlank() }.distinct()
+                val shown = (listOf(existing) + options + listOf(reverse)).filter { it.isNotBlank() }.distinct()
                 val first = person.name.split(' ').first()
                 ChipLane(shown.map { it to false } + listOf("" to true), { if (it.second) "\u0000none" else it.first }) { (o, none) ->
                     if (none) RoleChip(tr("Не добавлять"), AppIcons.Close, reverse.isBlank()) { back = "" }
@@ -996,17 +998,12 @@ private fun TieSheet(
                 }
             }
         }
-        ActionButton(if (start == null) tr("Добавить") else tr("Сохранить"), enabled = name.isNotBlank(), busy = false) {
-            onSave(name.trim(), what.trim(), other, if (other != null && what.isNotBlank()) reverse.trim() else "")
-            close()
-        }
-        if (onDelete != null) {
-            Row(
-                Modifier.fillMaxWidth().height(48.dp).liveClick(appCorner(14), sound = FeedbackSound.Trash, pressedScale = 0.97f) { onDelete(); close() }
-                    .border(1.dp, AppColors.Bad.copy(alpha = 0.45f), appCorner(14)),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) { ActionLabel(tr("Удалить связь"), AppColors.Bad, fontSize = 13.sp, iconSize = 18.dp, icon = AppIcons.Trash) }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onDelete != null) com.flerty.wikiflerty.ui.TrashSquare(tr("Удалить связь"), 46.dp) { onDelete(); close() }
+            ActionButton(if (start == null) tr("Добавить") else tr("Сохранить"), enabled = name.isNotBlank(), busy = false, modifier = Modifier.weight(1f)) {
+                onSave(name.trim(), what.trim(), other, if (other != null && what.isNotBlank()) reverse.trim() else "")
+                close()
+            }
         }
     }
 }
