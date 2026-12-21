@@ -215,6 +215,8 @@ private fun PiperVoiceList(selected: String, onSelect: (String) -> Unit) {
                         color = if (p != null) AppColors.Accent else AppColors.Faint,
                         fontSize = 12.sp,
                         maxLines = 1,
+                        softWrap = false,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                     val shownP by androidx.compose.animation.core.animateFloatAsState(
                         p ?: 1f,

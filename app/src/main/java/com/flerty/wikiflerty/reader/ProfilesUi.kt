@@ -339,3 +339,5 @@ private fun TimeChip(label: String, icon: ImageVector, minutes: Int, enabled: Bo
 }
 
 private fun Modifier.androidx_alpha(a: Float): Modifier = this.then(Modifier.graphicsLayer { alpha = a })
+
+private const val NEW = "\u0000new"
