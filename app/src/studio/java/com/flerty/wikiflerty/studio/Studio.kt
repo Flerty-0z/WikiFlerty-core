@@ -167,7 +167,7 @@ object Studio {
                 log("prepared books=${prepared.first} files=${prepared.second}")
                 com.flerty.wikiflerty.ui.clubSearchTrace = { log("CLUBSEARCH $it") }
                 if (promo) withContext(Dispatchers.IO) { promoDemo(app as App) }
-                if (scene == "promo5" || scene == "promo6" || scene == "promo8" || scene == "promo9" || scene == "backs") withContext(Dispatchers.IO) { runCatching { promo5Demo(app as App) }.onFailure { log("promo5 ${it.message}") } }
+                if (scene == "promo5" || scene == "promo6" || scene == "promo8" || scene == "promo9" || scene == "backs" || scene == "check21") withContext(Dispatchers.IO) { runCatching { promo5Demo(app as App) }.onFailure { log("promo5 ${it.message}") } }
                 if (club) withContext(Dispatchers.IO) { ClubJoin.setup(app as App, clubScene, ::log) }
                 val scenario = scenario(app, scene) ?: error("no scenario $scene")
                 var driver = StudioDriver.instance
@@ -274,6 +274,15 @@ private suspend fun promo5Demo(app: App) {
         )
         quotes.forEach { (page, text, thought) ->
             app.notes.create(paper.id, com.flerty.wikiflerty.ui.paperLocator(page, 480), text, thought, com.flerty.wikiflerty.data.NoteColors.default, null)
+        }
+    }
+    lib.books.value.firstOrNull { it.title == "Мастер и Маргарита" }?.let { mm ->
+        if (app.paper.sessions.value.none { it.bookId == mm.id }) {
+            val day = 86_400_000L
+            val now = System.currentTimeMillis()
+            listOf(Triple(5, 1, 18), Triple(4, 18, 52), Triple(2, 52, 61), Triple(1, 61, 90), Triple(0, 90, 104)).forEach { (ago, a, b) ->
+                app.paper.add(mm, a, b, now - ago * day - 3_600_000L, (b - a) * 90_000L, "")
+            }
         }
     }
     val kd = lib.books.value.firstOrNull { it.title == "Капитанская дочка" }
