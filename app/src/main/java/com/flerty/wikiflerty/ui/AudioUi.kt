@@ -1,5 +1,7 @@
 package com.flerty.wikiflerty.ui
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import com.flerty.wikiflerty.tr
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -1339,8 +1341,7 @@ private fun AudioBadge(playing: Boolean, size: Dp, modifier: Modifier = Modifier
 @Composable
 fun AudioGridCell(b: com.flerty.wikiflerty.audio.Audiobook, modifier: Modifier = Modifier) {
     val app = LocalContext.current.applicationContext as App
-    val state by app.audio.state.collectAsStateWithLifecycle()
-    val playing = state.bookId == b.id && state.playing
+    val playing by app.audio.state.pick(b.id) { it.bookId == b.id && it.playing }
     val shape = appCorner(10)
     Column(
         modifier
@@ -1390,7 +1391,7 @@ private fun StaticWave(progress: Float, seed: Int, modifier: Modifier = Modifier
 fun AudioListBlock(books: List<com.flerty.wikiflerty.audio.Audiobook>, modifier: Modifier = Modifier) {
     if (books.isEmpty()) return
     val app = LocalContext.current.applicationContext as App
-    val state by app.audio.state.collectAsStateWithLifecycle()
+    val state by app.audio.state.pick { it.copy(positionMs = 0, sleepAt = 0) }
     val current = books.firstOrNull { it.id == state.bookId } ?: books.maxByOrNull { it.lastPlayedAt ?: it.addedAt } ?: books.first()
     val others = books.filter { it.id != current.id }
     fun openPlayer(b: com.flerty.wikiflerty.audio.Audiobook) {
@@ -1473,3 +1474,9 @@ fun AudioListBlock(books: List<com.flerty.wikiflerty.audio.Audiobook>, modifier:
     }
 }
 
+
+@Composable
+internal fun <T, R> kotlinx.coroutines.flow.StateFlow<T>.pick(vararg keys: Any?, select: (T) -> R): androidx.compose.runtime.State<R> {
+    val flow = remember(this, *keys) { this.map { select(it) }.distinctUntilChanged() }
+    return flow.collectAsStateWithLifecycle(remember(this, *keys) { select(value) })
+}

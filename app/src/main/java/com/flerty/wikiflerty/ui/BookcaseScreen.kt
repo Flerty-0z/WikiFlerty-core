@@ -712,7 +712,7 @@ fun BookcaseView(
                         verticalArrangement = Arrangement.spacedBy(28.dp),
                     ) {
                         if (header != null) item(key = "header") { header() }
-                        itemsIndexed(list, key = { _, r -> r.key }) { index, row ->
+                        itemsIndexed(list, key = { _, r -> r.key }, contentType = { _, _ -> "shelf" }) { index, row ->
                             Box(
                                 Modifier.animateItem(
                                     fadeInSpec = null,
@@ -1674,7 +1674,7 @@ internal fun Plank(name: String?, highlighted: Boolean, onEdit: (() -> Unit)?) {
             val falling = (moment.season == Season.Autumn || moment.season == Season.Spring) && AppStyle.tune.particles
             val tick = throttledClock(falling, 3600, shelf = true)
             val motion = Motion.enabled
-            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(0.dp)) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(0.dp).then(if (falling) Modifier.graphicsLayer() else Modifier)) {
                 val ph = 20.dp.toPx()
                 translate(0f, -ph) {
                     plankSeason(decor, moment.season, light, seed, ph)
@@ -1688,7 +1688,7 @@ internal fun Plank(name: String?, highlighted: Boolean, onEdit: (() -> Unit)?) {
         if (decor == Decor.Frost) {
             val garlandSeed = remember(name) { (name ?: "shelf").hashCode() }
             val twinkle = throttledClock(true, 3600, shelf = true)
-            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(20.dp)) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(20.dp).graphicsLayer()) {
                 plankGarland(twinkle.value, garlandSeed, light)
             }
         }

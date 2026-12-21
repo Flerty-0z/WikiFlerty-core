@@ -411,8 +411,7 @@ fun LibraryScreen(
                     contentAlignment = Alignment.Center,
                 ) { Icon(AppIcons.Dice, tr("Случайная книга"), tint = AppColors.Text, modifier = Modifier.size(21.dp)) }
             }
-            val audioState by app.audio.state.collectAsStateWithLifecycle()
-            val listening = audioState.bookId != null
+            val listening by app.audio.state.pick { it.bookId != null }
             androidx.compose.animation.AnimatedVisibility(
                 visible = listening,
                 enter = androidx.compose.animation.expandVertically(Motion.tween(280)) + androidx.compose.animation.fadeIn(Motion.fade(240)),
@@ -557,7 +556,7 @@ fun LibraryScreen(
                         item(key = "audio-label", span = { GridItemSpan(maxLineSpan) }) {
                             LibrarySectionLabel(AppIcons.Headphones, tr("Аудиокниги"), audioShelf.size, Modifier.scrollReveal()) { AudioNav.importing = true }
                         }
-                        itemsIndexed(audioShelf, key = { _, a -> "audio:" + a.id }) { _, a ->
+                        itemsIndexed(audioShelf, key = { _, a -> "audio:" + a.id }, contentType = { _, _ -> "audio" }) { _, a ->
                             AudioGridCell(a, Modifier.scrollReveal())
                         }
                     } else {
@@ -580,7 +579,7 @@ fun LibraryScreen(
                         )
                     }
                 }
-                itemsIndexed(shown, key = { _, b -> b.id }) { index, book ->
+                itemsIndexed(shown, key = { _, b -> b.id }, contentType = { _, _ -> if (lgrid) "card" else "row" }) { index, book ->
                     Box(motionItem().riseIn(active.id + "|" + q.isEmpty(), index)) {
                         if (lgrid) {
                             BookCard(book, viewModel.coverFile(book), small = layout.small, inPages = prefs.progressInPages, onClick = { longPress(book) }, onLongClick = { longPress(book) })

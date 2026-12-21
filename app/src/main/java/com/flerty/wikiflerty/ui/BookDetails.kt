@@ -417,10 +417,12 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
             FactItem(icons[k] ?: AppIcons.Info, BookFacts.title(k), v, wide = k == BookFacts.Publisher || k == BookFacts.Translator || k == BookFacts.Original)
         }
     } + listOfNotNull(book.positions.takeIf { it > 0 && !book.paper }?.let { std ->
-        val screens = runCatching {
-            app.getSharedPreferences("reader_screens", android.content.Context.MODE_PRIVATE).getString(book.id, null)
-                ?.let { org.json.JSONObject(it).optInt("total", 0) } ?: 0
-        }.getOrDefault(0)
+        val screens = remember(book.id, std) {
+            runCatching {
+                app.getSharedPreferences("reader_screens", android.content.Context.MODE_PRIVATE).getString(book.id, null)
+                    ?.let { org.json.JSONObject(it).optInt("total", 0) } ?: 0
+            }.getOrDefault(0)
+        }
         val edit = { pagesEdit = true }
         when {
             book.pageCount > 0 -> FactItem(AppIcons.Pages, tr("Объём"), tr("{0} стр.", book.pageCount), wide = false, onClick = edit)

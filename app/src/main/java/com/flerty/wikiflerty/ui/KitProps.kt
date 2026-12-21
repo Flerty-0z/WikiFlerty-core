@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -71,7 +72,7 @@ fun ShelfProp(decor: Decor, index: Int, modifier: Modifier = Modifier) {
         }
     }
     val accent = AppColors.Accent
-    Canvas(modifier.size(PropWidth, PropHeight)) {
+    Canvas(modifier.size(PropWidth, PropHeight).graphicsLayer()) {
         val t = time.value
         val d = density
         val w = size.width
