@@ -1187,13 +1187,9 @@ fun LibraryViewSheet(
                     when (v) {
                         LibraryView.Shelves -> SettingSegmented(
                             tr("Полка"),
-                            listOf(tr("Обычная"), tr("С декором"), tr("Живая")),
-                            when {
-                                !prefs.liveShelf -> 0
-                                !prefs.shelfBehavior -> 1
-                                else -> 2
-                            },
-                        ) { i -> app.libraryPrefs.update { it.copy(liveShelf = i > 0, shelfBehavior = i == 2) } }
+                            listOf(tr("Обычная"), tr("Живая")),
+                            if (prefs.shelfBehavior) 1 else 0,
+                        ) { i -> app.libraryPrefs.update { it.copy(liveShelf = true, shelfBehavior = i == 1) } }
                         LibraryView.Grid -> SettingSegmented(tr("Размер обложек"), listOf(tr("Мелкие"), tr("Крупные")), (prefs.coverSize - 1).coerceIn(0, 1)) { i ->
                             app.libraryPrefs.update { it.copy(coverSize = i + 1) }
                         }
@@ -1210,7 +1206,7 @@ fun LibraryViewSheet(
                     ),
                     selectedId = if (prefs.progressInPages) "pages" else "percent",
                 ) { id -> app.libraryPrefs.update { it.copy(progressInPages = id == "pages") } }
-                Unfold(prefs.view == LibraryView.Shelves && prefs.liveShelf && propCount(AppStyle.kit.decor) > 0) {
+                Unfold(prefs.view == LibraryView.Shelves && propCount(AppStyle.kit.decor) > 0) {
                     Box(Modifier.padding(top = 10.dp)) {
                         ArrangeTile {
                             close()

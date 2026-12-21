@@ -890,9 +890,9 @@ fun ReaderOverlay(
             SearchNavBar(search, onReopen = { state.sheet = ReaderSheet.Search }, modifier = Modifier)
         }
         AnimatedVisibility(
-            visible = state.autoActive && !state.autoCollapsed && state.sheet == null && state.footnote == null && state.selection == null,
+            visible = state.autoActive && !state.autoCollapsed && state.sheet == null && state.footnote == null && state.selection == null && !state.panelsVisible,
             enter = fadeIn(Motion.fade(200)) + slideInVertically(Motion.tween(240)) { it / 2 } + androidx.compose.animation.expandVertically(Motion.tween(240), expandFrom = Alignment.Bottom),
-            exit = fadeOut(Motion.fade(160)) + androidx.compose.animation.shrinkVertically(Motion.tween(220), shrinkTowards = Alignment.Bottom),
+            exit = fadeOut(Motion.fade(160)) + slideOutVertically(Motion.tween(220)) { it } + androidx.compose.animation.shrinkVertically(Motion.tween(220), shrinkTowards = Alignment.Bottom),
         ) {
             AutoBar(
                 paused = state.autoPaused,
@@ -908,7 +908,7 @@ fun ReaderOverlay(
     }
 
     AnimatedVisibility(
-        visible = state.autoActive && state.autoCollapsed && state.sheet == null && state.footnote == null && state.selection == null,
+        visible = state.autoActive && state.autoCollapsed && state.sheet == null && state.footnote == null && state.selection == null && !state.panelsVisible,
         enter = fadeIn(Motion.fade(200)) + slideInHorizontally(Motion.tween(260)) { -it },
         exit = fadeOut(Motion.fade(160)) + slideOutHorizontally(Motion.tween(220)) { -it },
         modifier = Modifier.align(Alignment.BottomStart).windowInsetsPadding(WindowInsets.systemBars).padding(start = 16.dp, bottom = miniGap),

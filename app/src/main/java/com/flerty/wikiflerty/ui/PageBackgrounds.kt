@@ -1,5 +1,7 @@
 package com.flerty.wikiflerty.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.flerty.wikiflerty.tr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
@@ -307,8 +309,8 @@ private fun PageBgTile(title: String, bg: PageBg?, selected: Boolean, page: Long
         Modifier
             .width(width)
             .height(height)
+            .semantics { contentDescription = title }
             .liveClick(shape, sound = FeedbackSound.Toggle, pressedScale = 0.95f, onClick = onClick)
-            .clip(shape)
             .background(Color(page))
             .border(if (selected) 2.dp else 1.dp, edge, shape),
     ) {
@@ -327,29 +329,5 @@ private fun PageBgTile(title: String, bg: PageBg?, selected: Boolean, page: Long
         if (bg == null) {
             Icon(AppIcons.Close, null, tint = Color(text).copy(alpha = 0.4f), modifier = Modifier.align(Alignment.Center).size(18.dp))
         }
-        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-        val density = androidx.compose.ui.platform.LocalDensity.current
-        val weight = if (selected) FontWeight.Bold else FontWeight.Medium
-        val room = with(density) { (width - 12.dp).toPx() }
-        val nameSize = remember(title, width, selected) {
-            val longest = title.split(' ').maxByOrNull { it.length }.orEmpty()
-            var s = 10f
-            while (s > 6.5f && measurer.measure(longest, androidx.compose.ui.text.TextStyle(fontSize = s.sp, fontWeight = weight), softWrap = false).size.width > room) s -= 0.5f
-            s
-        }
-        Text(
-            title,
-            color = Color(text),
-            fontSize = nameSize.sp,
-            lineHeight = (nameSize + 2f).sp,
-            fontWeight = weight,
-            textAlign = TextAlign.Start,
-            maxLines = 2,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .background(Color(page).copy(alpha = 0.72f))
-                .padding(horizontal = 6.dp, vertical = 5.dp),
-        )
     }
 }

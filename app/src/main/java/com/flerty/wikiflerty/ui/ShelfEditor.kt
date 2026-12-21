@@ -385,7 +385,9 @@ private fun PropCarousel(decor: Decor, n: Int, stage: Int, placed: Map<Int, Int>
     val step = with(density) { 96.dp.toPx() }
     val itemW = 86.dp
     var lastTick by remember(decor) { mutableIntStateOf(0) }
-    val tick = kotlin.math.round(pos.value).toInt().coerceIn(0, (n - 1).coerceAtLeast(0))
+    val loop = n >= 5
+    fun wrap(i: Int): Int = if (n <= 0) 0 else ((i % n) + n) % n
+    val tick = if (loop) wrap(kotlin.math.round(pos.value).toInt()) else kotlin.math.round(pos.value).toInt().coerceIn(0, (n - 1).coerceAtLeast(0))
     if (tick != lastTick) {
         lastTick = tick
         androidx.compose.runtime.SideEffect {
@@ -394,7 +396,7 @@ private fun PropCarousel(decor: Decor, n: Int, stage: Int, placed: Map<Int, Int>
         }
     }
     fun settle(target: Float) {
-        scope.launch { pos.animateTo(target.coerceIn(0f, (n - 1).coerceAtLeast(0).toFloat()), androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 300f)) }
+        scope.launch { pos.animateTo(if (loop) target else target.coerceIn(0f, (n - 1).coerceAtLeast(0).toFloat()), androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 300f)) }
     }
     androidx.compose.foundation.layout.BoxWithConstraints(
         Modifier
@@ -434,22 +436,25 @@ private fun PropCarousel(decor: Decor, n: Int, stage: Int, placed: Map<Int, Int>
                         }
                         if (dragging) {
                             change.consume()
-                            cur = (cur - delta / step).coerceIn(-0.35f, (n - 1) + 0.35f)
+                            cur = if (loop) cur - delta / step else (cur - delta / step).coerceIn(-0.35f, (n - 1) + 0.35f)
                             scope.launch { pos.snapTo(cur) }
                         }
                     }
                 }
             },
     ) {
-        (0 until n).sortedByDescending { kotlin.math.abs(it - pos.value) }.forEach { kind ->
-            androidx.compose.runtime.key(kind) {
+        val centre = kotlin.math.round(pos.value).toInt()
+        val slots = if (loop) ((centre - 3)..(centre + 3)).toList() else (0 until n).toList()
+        slots.sortedByDescending { kotlin.math.abs(it - pos.value) }.forEach { slot ->
+            val kind = if (loop) wrap(slot) else slot
+            androidx.compose.runtime.key(slot) {
                 val count = placed[kind] ?: 0
                 Column(
                     Modifier
                         .align(Alignment.TopCenter)
                         .width(itemW)
                         .graphicsLayer {
-                            val d = kind - pos.value
+                            val d = slot - pos.value
                             val k = kotlin.math.min(1f, kotlin.math.abs(d))
                             translationX = d * step
                             alpha = (1f - 0.45f * k) * (1f - (kotlin.math.abs(d) - 2.2f).coerceIn(0f, 1f))
@@ -461,7 +466,7 @@ private fun PropCarousel(decor: Decor, n: Int, stage: Int, placed: Map<Int, Int>
                         kind,
                         stage,
                         Modifier.fillMaxWidth().height(80.dp).graphicsLayer {
-                            val k = kotlin.math.min(1f, kotlin.math.abs(kind - pos.value))
+                            val k = kotlin.math.min(1f, kotlin.math.abs(slot - pos.value))
                             val sc = 1f - 0.22f * k
                             scaleX = sc
                             scaleY = sc

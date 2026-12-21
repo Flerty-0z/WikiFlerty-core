@@ -751,29 +751,30 @@ fun NumberInputSheet(
             modifier = Modifier.padding(start = 4.dp),
         )
         val shape = appCorner(16)
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .liveClick(shape, sound = FeedbackSound.Confirm, enabled = ok) {
-                    if (onDoneUnit != null) onDoneUnit(value!!, unitIndex) else onDone(value!!)
-                    close()
-                }
-                .then(if (ok) Modifier.accentHighlight(shape) else Modifier.border(1.dp, AppColors.Line, shape)),
-            contentAlignment = Alignment.Center,
-        ) { ActionLabel(tr("Сохранить"), if (ok) accentContent else AppColors.Faint) }
-        if (onClear != null) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (onClear != null) {
+                Box(
+                    Modifier
+                        .size(width = 56.dp, height = 52.dp)
+                        .liveClick(shape, sound = FeedbackSound.Close) {
+                            onClear()
+                            close()
+                        }
+                        .border(1.dp, AppColors.Line, shape),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(AppIcons.Close, tr("Без цели"), tint = AppColors.Muted, modifier = Modifier.size(20.dp)) }
+            }
             Box(
                 Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .liveClick(shape, sound = FeedbackSound.Close) {
-                        onClear()
+                    .weight(1f)
+                    .height(52.dp)
+                    .liveClick(shape, sound = FeedbackSound.Confirm, enabled = ok) {
+                        if (onDoneUnit != null) onDoneUnit(value!!, unitIndex) else onDone(value!!)
                         close()
                     }
-                    .border(1.dp, AppColors.Line, shape),
+                    .then(if (ok) Modifier.accentHighlight(shape) else Modifier.border(1.dp, AppColors.Line, shape)),
                 contentAlignment = Alignment.Center,
-            ) { ActionLabel(tr("Без цели"), AppColors.Muted, fontSize = 14.sp, iconSize = 20.dp) }
+            ) { ActionLabel(tr("Сохранить"), if (ok) accentContent else AppColors.Faint) }
         }
     }
 }

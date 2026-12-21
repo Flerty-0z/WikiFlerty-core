@@ -141,56 +141,8 @@ internal fun ProfilesStrip(onOpen: (ReaderSheet) -> Unit) {
                 contentAlignment = Alignment.Center,
             ) { Icon(AppIcons.Plus, tr("Новый профиль"), tint = AppColors.Accent, modifier = Modifier.size(18.dp)) }
         }
-        SaveRow(active, dirty) { active?.let { app.profiles.saveCurrent(it.id) } }
     }
 }
-
-@Composable
-private fun SaveRow(active: ReadingProfile?, dirty: Boolean, onSave: () -> Unit) {
-    val on = dirty && active != null
-    val last = remember { arrayOf(active?.name.orEmpty()) }
-    if (active != null) last[0] = active.name
-    val pill by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, Motion.tween(240), label = "save-pill")
-    Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(1.dp).background(AppColors.Line.copy(alpha = 0.55f)))
-        Row(Modifier.fillMaxWidth().height(44.dp).padding(start = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.animation.Crossfade(on, animationSpec = Motion.fade(200), modifier = Modifier.weight(1f), label = "save-row") { show ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (show) Box(Modifier.size(8.dp).clip(CircleShape).background(AppColors.Accent))
-                    else Icon(AppIcons.Check, null, tint = AppColors.Faint, modifier = Modifier.size(14.dp))
-                    Text(
-                        if (show) tr("Изменено в «{0}»", last[0]) else if (active != null) tr("Профиль «{0}»", active.name) else tr("Профиль не выбран"),
-                        color = if (show) AppColors.Muted else AppColors.Faint,
-                        fontSize = 12.5.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            val shape = appCorner(12)
-            Row(
-                Modifier
-                    .graphicsLayer {
-                        alpha = pill
-                        val k = 0.9f + 0.1f * pill
-                        scaleX = k
-                        scaleY = k
-                    }
-                    .liveClick(shape, sound = FeedbackSound.Check, pressedScale = 0.94f, enabled = on, onClick = onSave)
-                    .background(AppColors.Accent.copy(alpha = 0.14f), shape)
-                    .border(1.dp, AppColors.Accent.copy(alpha = 0.55f), shape)
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp))
-                Text(tr("Сохранить"), color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            }
-        }
-    }
-}
-
-private const val NEW = "\u0000new"
 
 @Composable
 private fun ProfileChip(p: ReadingProfile, on: Boolean, dirty: Boolean, onLong: () -> Unit, onClick: () -> Unit) {

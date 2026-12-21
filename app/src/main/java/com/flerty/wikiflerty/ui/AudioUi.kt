@@ -1137,7 +1137,7 @@ fun AudioContinueStrip(modifier: Modifier = Modifier) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                StaticWave(progress, b.id.hashCode(), Modifier.padding(top = 3.dp))
+                MiniSpines(b, global, Modifier.padding(top = 3.dp))
             }
             Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
                 val ring by animateFloatAsState(progress, Motion.tween(300), label = "strip-ring")
@@ -1369,20 +1369,64 @@ fun AudioGridCell(b: com.flerty.wikiflerty.audio.Audiobook, modifier: Modifier =
 }
 
 @Composable
-private fun StaticWave(progress: Float, seed: Int, modifier: Modifier = Modifier) {
-    val bars = remember(seed) { waveHeights(seed, 36) }
-    val played = AppColors.Accent
-    val rest = AppColors.Line
-    androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(18.dp)) {
-        val n = bars.size
-        val gap = 2.dp.toPx()
-        val w = (size.width - gap * (n - 1)) / n
-        val edge = progress * size.width
-        val radius = androidx.compose.ui.geometry.CornerRadius(w / 2f, w / 2f)
-        for (i in 0 until n) {
-            val x = i * (w + gap)
-            val h = (size.height * bars[i]).coerceAtLeast(w)
-            drawRoundRect(if (x + w / 2f <= edge) played else rest, androidx.compose.ui.geometry.Offset(x, (size.height - h) / 2f), androidx.compose.ui.geometry.Size(w, h), radius)
+private fun MiniSpines(book: Audiobook, positionMs: Long, modifier: Modifier = Modifier) {
+    val palette = spinePalette()
+    val heights = remember(book.id, book.chapters, book.tracks) { spineHeights(book) }
+    val count = book.chapters.size.coerceAtLeast(1)
+    val starts = remember(book.id, book.chapters, book.tracks) { LongArray(count) { book.chapterStart(it) } }
+    val ends = remember(book.id, book.chapters, book.tracks) { LongArray(count) { book.chapterEnd(it) } }
+    val target = if (book.chapters.isEmpty()) (positionMs.toFloat() / book.totalMs.coerceAtLeast(1)).coerceIn(0f, 1f) else {
+        val i = starts.indexOfLast { it <= positionMs }.coerceIn(0, count - 1)
+        val f = ((positionMs - starts[i]).toFloat() / (ends[i] - starts[i]).coerceAtLeast(1)).coerceIn(0f, 1f)
+        ((i + f) / count).coerceIn(0f, 1f)
+    }
+    val head by animateFloatAsState(target, Motion.tween(220), label = "mini-head")
+    val accent = AppColors.Accent
+    val ink = AppColors.Text
+    val decor = AppStyle.kit.decor
+    val light = AppStyle.light
+    val wood = plankWood(decor, light)
+    Column(modifier.fillMaxWidth()) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(18.dp).padding(horizontal = 3.dp)) {
+            val sub = if (count < 18) (18 + count - 1) / count else 1
+            val n = count * sub
+            val gap = (if (n > 30) 1.5f else 2.5f).dp.toPx()
+            val w = ((size.width - gap * (n - 1)) / n).coerceAtLeast(1f)
+            val edge = head * size.width
+            val r = androidx.compose.ui.geometry.CornerRadius(minOf(w / 3f, 2.dp.toPx()))
+            for (k in 0 until n) {
+                val i = k / sub
+                val x = k * (w + gap)
+                val wobble = if (sub > 1) 0.8f + 0.2f * (((k * 7919 + i * 104729) % 97) / 96f) else 1f
+                val h = size.height * (heights.getOrNull(i) ?: 0.7f) * wobble
+                val tl = androidx.compose.ui.geometry.Offset(x, size.height - h)
+                val sz = androidx.compose.ui.geometry.Size(w, h)
+                val rest = palette[i % palette.size]
+                when {
+                    x + w <= edge -> drawRoundRect(accent, tl, sz, r)
+                    x >= edge -> drawRoundRect(rest, tl, sz, r, alpha = 0.85f)
+                    else -> {
+                        drawRoundRect(rest, tl, sz, r, alpha = 0.85f)
+                        clipRect(right = edge) { drawRoundRect(accent, tl, sz, r) }
+                    }
+                }
+            }
+            drawLine(ink, androidx.compose.ui.geometry.Offset(edge, 0f), androidx.compose.ui.geometry.Offset(edge, size.height), strokeWidth = 1.5.dp.toPx())
+        }
+        Box(Modifier.fillMaxWidth().height(12.dp)) {
+            Box(
+                Modifier.fillMaxWidth().height(7.dp).align(Alignment.Center).clip(appCorner(4))
+                    .drawBehind { drawPlankBoard(decor, light, accent, ink, wood, false) },
+            )
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.matchParentSize().padding(horizontal = 3.dp)) {
+                Box(
+                    Modifier
+                        .offset(x = maxWidth * head - 6.dp)
+                        .size(12.dp)
+                        .background(ink, CircleShape)
+                        .border(2.5.dp, accent.copy(alpha = 0.5f), CircleShape),
+                )
+            }
         }
     }
 }
@@ -1425,7 +1469,7 @@ fun AudioListBlock(books: List<com.flerty.wikiflerty.audio.Audiobook>, modifier:
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                StaticWave(current.progress, current.id.hashCode(), Modifier.padding(top = 3.dp))
+                MiniSpines(current, current.elapsedMs, Modifier.padding(top = 3.dp))
             }
             PlayButton(playing, 48.dp) { playPause(current) }
         }

@@ -15,6 +15,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.drawOutline
 
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 
 import androidx.compose.ui.draw.drawBehind
@@ -503,7 +504,7 @@ fun LibraryScreen(
                     onBook = { longPress(it) },
                     modifier = Modifier.fillMaxSize(),
                     animationKey = active.id + "|" + q,
-                    live = prefs.liveShelf,
+                    live = true,
                     behave = prefs.shelfBehavior,
                     stacks = active.id != ReadStatus.Finished.id,
                     onReorder = { book, _, ids ->
@@ -814,7 +815,7 @@ private fun RandomBookSheet(
             land()
         }
     }
-    val cardH = 186.dp
+    val cardH = 194.dp
     val raise by androidx.compose.animation.core.animateFloatAsState(
         if (reel != null) 1f else 0f,
         androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f),
@@ -897,11 +898,12 @@ private fun RandomBookSheet(
                     center?.title.orEmpty(),
                     color = if (spinning) AppColors.Muted else AppColors.Text,
                     fontSize = 14.sp,
+                    lineHeight = 18.sp,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = 6.dp),
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(44.dp).wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 24.dp),
                 )
             }
         },

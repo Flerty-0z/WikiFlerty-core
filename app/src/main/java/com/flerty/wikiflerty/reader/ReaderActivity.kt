@@ -891,6 +891,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private fun refreshSelection() {
+        if (carrying > android.os.SystemClock.uptimeMillis()) return
         selectionJob?.cancel()
         selectionJob = lifecycleScope.launch {
             val selection = navigator.currentSelection() ?: return@launch
@@ -947,7 +948,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private fun refreshBoot() {
         bootScript = runCatching {
-            userFontsJs() + "\n;" + selectionScript + "\n;" + DualTranslate.SCRIPT + "\n;window.__wfBionic && window.__wfBionic(${settings.bionic});\n" + kitCall() + ";\n" + TextSelection.peopleCall(peopleNow, wordsShown())
+            userFontsJs() + "\n;" + selectionScript + "\n;" + DualTranslate.SCRIPT + "\n;window.__wfBionic && window.__wfBionic(${settings.bionic});\n" + kitCall() + ";\n" + pageBgCall() + ";\n" + TextSelection.peopleCall(peopleNow, wordsShown())
         }.getOrDefault("")
     }
 
@@ -1045,6 +1046,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
+    private var carrying = 0L
+
     private fun selectionNextPage() {
         if (chapterEnd) {
             carryAcross()
@@ -1060,6 +1063,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             if (studio) android.util.Log.i("WFStudio", "carry start sx=" + runCatching { navigator.evaluateJavascript("document.scrollingElement.scrollLeft") }.getOrNull())
             if (studio) runCatching { navigator.evaluateJavascript(TRACE_JS) }
             if (smooth) {
+                carrying = android.os.SystemClock.uptimeMillis() + 2500
                 turnDone = {
                     val wentAt = lastGoAt
                     lifecycleScope.launch {
@@ -1074,6 +1078,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.settle ? window.__wfSel.settle() : false") }
                         if (studio) android.util.Log.i("WFStudio", "carry done sx=" + runCatching { navigator.evaluateJavascript("document.scrollingElement.scrollLeft") }.getOrNull())
                         if (studio) android.util.Log.i("WFStudio", "carry trace " + runCatching { navigator.evaluateJavascript("JSON.stringify(window.__wfTrace||[])") }.getOrNull())
+                        carrying = 0L
                         refreshSelection()
                     }
                 }
@@ -1138,6 +1143,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private fun onSelectionEvent(type: String) {
+        if (carrying > android.os.SystemClock.uptimeMillis() && (type == "start" || type == "drag" || type == "done" || type == "clear")) {
+            ui.selection = null
+            return
+        }
         when (type) {
             "start" -> {
                 navigator.publicationView.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
@@ -1863,6 +1872,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private fun applyPageBg() {
         pageBgTick.intValue++
+        refreshBoot()
         clearPageBacks(null)
         if (::bookArea.isInitialized) bookArea.postDelayed({ clearPageBacks(null) }, 450)
         if (!::navigator.isInitialized) return

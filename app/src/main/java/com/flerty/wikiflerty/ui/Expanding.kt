@@ -260,7 +260,14 @@ fun <T : Any> AnimatedItems(items: List<T>, key: (T) -> Any, gap: androidx.compo
     exiting.values.sortedBy { it.first }.forEach { (i, o) -> render.add(i.coerceAtMost(render.size), o) }
     val initial = first[0]
     androidx.compose.runtime.SideEffect { first[0] = false }
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) {
+    androidx.compose.foundation.layout.Column(
+        Modifier.fillMaxWidth().layout { m, c ->
+            val lead = gap.roundToPx()
+            val p = m.measure(c.copy(minHeight = 0, maxHeight = if (c.hasBoundedHeight) c.maxHeight + lead else c.maxHeight))
+            val h = (p.height - lead).coerceAtLeast(0)
+            layout(p.width, h.coerceIn(c.minHeight, if (c.hasBoundedHeight) c.maxHeight else Int.MAX_VALUE)) { p.place(0, -lead) }
+        },
+    ) {
         render.forEachIndexed { index, item ->
             val k = key(item)
             androidx.compose.runtime.key(k) {
@@ -276,7 +283,7 @@ fun <T : Any> AnimatedItems(items: List<T>, key: (T) -> Any, gap: androidx.compo
                     enter = androidx.compose.animation.expandVertically(tween(Motion.ms(300), easing = ExpandEase)) + androidx.compose.animation.fadeIn(tween(Motion.ms(240), delayMillis = Motion.ms(60))),
                     exit = androidx.compose.animation.shrinkVertically(tween(Motion.ms(260), easing = ExpandEase)) + androidx.compose.animation.fadeOut(tween(Motion.ms(160))),
                 ) {
-                    androidx.compose.foundation.layout.Box(Modifier.padding(top = if (index == 0) 0.dp else gap)) { content(item) }
+                    androidx.compose.foundation.layout.Box(Modifier.padding(top = gap)) { content(item) }
                 }
             }
         }
