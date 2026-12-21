@@ -1,6 +1,5 @@
 package com.flerty.wikiflerty.reader
 
-import kotlinx.coroutines.flow.first
 import com.flerty.wikiflerty.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -100,20 +99,22 @@ private fun Modifier.bottomResize(): Modifier = composed {
 internal fun TranslatePopup(live: TranslateInfo, actions: TranslateActions, modifier: Modifier) {
     var picking by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf(live) }
+    var closing by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(live) {
         val keep = live.loading && !info.loading && info.result != null && live.text == info.text
         if (keep) {
             info = info.copy(target = live.target)
             kotlinx.coroutines.delay(700)
+        } else if (closing && !live.loading) {
+            picking = false
+            closing = false
+            kotlinx.coroutines.delay(Motion.ms(140).toLong())
         }
         info = live
     }
-    var closing by remember { mutableStateOf(false) }
-    val liveNow = androidx.compose.runtime.rememberUpdatedState(live)
     androidx.compose.runtime.LaunchedEffect(closing) {
         if (!closing) return@LaunchedEffect
-        val began = kotlinx.coroutines.withTimeoutOrNull(250) { androidx.compose.runtime.snapshotFlow { liveNow.value.loading }.first { it } } != null
-        if (began) kotlinx.coroutines.withTimeoutOrNull(900) { androidx.compose.runtime.snapshotFlow { liveNow.value.loading }.first { !it } }
+        kotlinx.coroutines.delay(1200)
         picking = false
         closing = false
     }
