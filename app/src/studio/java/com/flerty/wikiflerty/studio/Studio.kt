@@ -277,7 +277,7 @@ private suspend fun promo5Demo(app: App) {
         }
     }
     lib.books.value.firstOrNull { it.title == "Мастер и Маргарита" }?.let { mm ->
-        if (app.paper.sessions.value.none { it.bookId == mm.id }) {
+        if (app.paper.sessions.value.isEmpty()) {
             val day = 86_400_000L
             val now = System.currentTimeMillis()
             listOf(Triple(5, 1, 18), Triple(4, 18, 52), Triple(2, 52, 61), Triple(1, 61, 90), Triple(0, 90, 104)).forEach { (ago, a, b) ->
