@@ -130,6 +130,7 @@ object AppIcons {
     val EdgeZones by lazy { icon("edge-zones", "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z", "M9 4v16M15 4v16") }
     val Forward by lazy { icon("forward", "M5 12h14", "M13 6l6 6-6 6") }
     val Spine by lazy { icon("spine", "M9 3h6v18H9z", "M9 7h6", "M9 17h6", "M12 10v4") }
+    val BookBack by lazy { icon("book_back", "M6 3h10a2 2 0 0 1 2 2v16H6z", "M18 3v18", "M9 8h6", "M9 11h6", "M9 14h4", "M9 18h2M12 18h1") }
     val Rotate by lazy { icon("rotate", "M20 12a8 8 0 1 1-2.4-5.7", "M20 4v5h-5") }
     val Fullscreen by lazy { icon("fullscreen", "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5") }
     val Bulb by lazy { icon("bulb", "M12 3a6 6 0 0 0-3.5 10.9V17h7v-3.1A6 6 0 0 0 12 3z", "M9.5 21h5") }

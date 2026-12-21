@@ -67,11 +67,14 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-object Spines {
-    private val versions = mutableStateMapOf<String, Int>()
-    private val cache = android.util.LruCache<String, Bitmap>(32)
+object Spines : FaceStore("spines")
+object Backs : FaceStore("backs")
 
-    private fun dir(context: Context): File = File(context.filesDir, "spines").apply { mkdirs() }
+open class FaceStore(private val folder: String) {
+    private val versions = mutableStateMapOf<String, Int>()
+    private val cache = android.util.LruCache<String, Bitmap>(24)
+
+    private fun dir(context: Context): File = File(context.filesDir, folder).apply { mkdirs() }
 
     fun file(context: Context, id: String): File = File(dir(context), "$id.jpg")
 
@@ -108,12 +111,18 @@ object Spines {
 }
 
 @Composable
-fun rememberSpine(id: String?): Bitmap? {
+fun rememberSpine(id: String?): Bitmap? = rememberFace(Spines, id)
+
+@Composable
+fun rememberBack(id: String?): Bitmap? = rememberFace(Backs, id)
+
+@Composable
+private fun rememberFace(store: FaceStore, id: String?): Bitmap? {
     val context = LocalContext.current
     if (id == null) return null
-    val v = Spines.version(id)
-    val bmp by produceState(Spines.peek(id), id, v) {
-        value = withContext(Dispatchers.IO) { Spines.load(context, id) }
+    val v = store.version(id)
+    val bmp by produceState(store.peek(id), id, v) {
+        value = withContext(Dispatchers.IO) { store.load(context, id) }
     }
     return bmp
 }
@@ -138,7 +147,7 @@ internal fun decodeOriented(context: Context, uri: Uri, maxSide: Int = 2200): Bi
 
 private fun rotated(bmp: Bitmap): Bitmap = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(90f) }, true)
 
-private fun warpSpine(src: Bitmap, q: FloatArray): Bitmap {
+private fun warpSpine(src: Bitmap, q: FloatArray, back: Boolean = false): Bitmap {
     fun d(a: Int, b: Int) = hypot(q[a * 2] - q[b * 2], q[a * 2 + 1] - q[b * 2 + 1])
     var w = (d(0, 1) + d(3, 2)) / 2f
     var h = (d(0, 3) + d(1, 2)) / 2f
@@ -152,10 +161,18 @@ private fun warpSpine(src: Bitmap, q: FloatArray): Bitmap {
         concat(m)
         drawBitmap(src, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
     }
-    return if (out.width > out.height) Bitmap.createBitmap(out, 0, 0, out.width, out.height, Matrix().apply { postRotate(-90f) }, true) else out
+    return if (!back && out.width > out.height) Bitmap.createBitmap(out, 0, 0, out.width, out.height, Matrix().apply { postRotate(-90f) }, true) else out
 }
 
-private fun startQuad(w: Float, h: Float): FloatArray {
+private fun startQuad(w: Float, h: Float, back: Boolean = false): FloatArray {
+    if (back) {
+        var bw = w * 0.7f
+        var bh = bw * 1.5f
+        if (bh > h * 0.86f) { bh = h * 0.86f; bw = bh / 1.5f }
+        val l = (w - bw) / 2f
+        val t = (h - bh) / 2f
+        return floatArrayOf(l, t, l + bw, t, l + bw, t + bh, l, t + bh)
+    }
     return if (h >= w) {
         val sw = w * 0.2f
         val sh = h * 0.76f
@@ -172,7 +189,7 @@ private fun startQuad(w: Float, h: Float): FloatArray {
 }
 
 @Composable
-fun SpineCropDialog(uri: Uri, onRepick: () -> Unit, onDismiss: () -> Unit, onDone: (Bitmap) -> Unit) {
+fun SpineCropDialog(uri: Uri, onRepick: () -> Unit, onDismiss: () -> Unit, back: Boolean = false, onDone: (Bitmap) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var turn by remember(uri) { mutableStateOf(0) }
@@ -185,7 +202,7 @@ fun SpineCropDialog(uri: Uri, onRepick: () -> Unit, onDismiss: () -> Unit, onDon
             r
         }
     }
-    var quad by remember(source) { mutableStateOf(source?.let { startQuad(it.width.toFloat(), it.height.toFloat()) }) }
+    var quad by remember(source) { mutableStateOf(source?.let { startQuad(it.width.toFloat(), it.height.toFloat(), back) }) }
     var busy by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(Color(0xFF0E0D0B))) {
@@ -193,7 +210,7 @@ fun SpineCropDialog(uri: Uri, onRepick: () -> Unit, onDismiss: () -> Unit, onDon
                 Box(Modifier.size(44.dp).liveClick(CircleShape, sound = FeedbackSound.Close, onClick = onDismiss), contentAlignment = Alignment.Center) {
                     Icon(AppIcons.Close, tr("Закрыть"), tint = Color.White, modifier = Modifier.size(20.dp))
                 }
-                Text(tr("Корешок"), color = Color.White, fontSize = 17.sp, modifier = Modifier.weight(1f).padding(start = 6.dp))
+                Text(if (back) tr("Задняя обложка") else tr("Корешок"), color = Color.White, fontSize = 17.sp, modifier = Modifier.weight(1f).padding(start = 6.dp))
                 Box(Modifier.size(44.dp).liveClick(CircleShape, sound = FeedbackSound.Toggle) { turn++ }, contentAlignment = Alignment.Center) {
                     Icon(AppIcons.Rotate, tr("Повернуть"), tint = Color.White, modifier = Modifier.size(20.dp))
                 }
@@ -335,7 +352,7 @@ fun SpineCropDialog(uri: Uri, onRepick: () -> Unit, onDismiss: () -> Unit, onDon
                             val q = quad ?: return@liveClick
                             busy = true
                             scope.launch {
-                                val out = withContext(Dispatchers.Default) { warpSpine(img, q) }
+                                val out = withContext(Dispatchers.Default) { warpSpine(img, q, back) }
                                 busy = false
                                 onDone(out)
                             }
@@ -355,7 +372,7 @@ fun SpineCropDialog(uri: Uri, onRepick: () -> Unit, onDismiss: () -> Unit, onDon
 class SpinePick(val open: () -> Unit, val sheet: @Composable () -> Unit)
 
 @Composable
-fun rememberSpinePick(current: Bitmap?, onSpine: (Bitmap) -> Unit, onRemove: () -> Unit): SpinePick {
+fun rememberSpinePick(current: Bitmap?, onSpine: (Bitmap) -> Unit, onRemove: () -> Unit, back: Boolean = false): SpinePick {
     var menu by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<Uri?>(null) }
     var fromCamera by remember { mutableStateOf(false) }
@@ -364,9 +381,9 @@ fun rememberSpinePick(current: Bitmap?, onSpine: (Bitmap) -> Unit, onRemove: () 
     val again = { if (fromCamera) camera() else gallery.launch("image/*") }
     return SpinePick(open = { menu = true }) {
         if (menu) {
-            AppSheet({ menu = false }, title = tr("Корешок")) {
+            AppSheet({ menu = false }, title = if (back) tr("Задняя обложка") else tr("Корешок")) {
                 val close = sheetClose { menu = false }
-                SpinePreview(current)
+                if (back) BackPreview(current) else SpinePreview(current)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     SpineAction(AppIcons.Image, tr("Галерея"), Modifier.weight(1f)) {
                         fromCamera = false
@@ -389,13 +406,13 @@ fun rememberSpinePick(current: Bitmap?, onSpine: (Bitmap) -> Unit, onRemove: () 
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     ) {
                         Icon(AppIcons.Trash, null, tint = AppColors.Bad, modifier = Modifier.size(17.dp))
-                        Text(tr("Убрать корешок"), color = AppColors.Bad, fontSize = 14.sp, maxLines = 1)
+                        Text(if (back) tr("Убрать заднюю обложку") else tr("Убрать корешок"), color = AppColors.Bad, fontSize = 14.sp, maxLines = 1)
                     }
                 }
             }
         }
         picked?.let { uri ->
-            SpineCropDialog(uri, onRepick = { picked = null; again() }, onDismiss = { picked = null }) { bmp ->
+            SpineCropDialog(uri, onRepick = { picked = null; again() }, onDismiss = { picked = null }, back = back) { bmp ->
                 picked = null
                 onSpine(bmp)
             }
@@ -413,6 +430,25 @@ private fun SpineAction(icon: androidx.compose.ui.graphics.vector.ImageVector, l
     ) {
         Icon(icon, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
         Text(label, color = AppColors.Text, fontSize = 14.5.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun BackPreview(current: Bitmap?) {
+    val shape = appCorner(18)
+    val image = remember(current) { current?.asImageBitmap() }
+    Box(Modifier.fillMaxWidth().height(150.dp).fieldSurface(shape), contentAlignment = Alignment.Center) {
+        if (image != null) {
+            val ratio = (current!!.width.toFloat() / current.height).coerceIn(0.4f, 1.2f)
+            androidx.compose.foundation.Image(
+                image,
+                null,
+                contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                modifier = Modifier.height(124.dp).width((124f * ratio).dp).clip(appCorner(4)),
+            )
+        } else {
+            Icon(AppIcons.BookBack, null, tint = AppColors.Faint, modifier = Modifier.size(54.dp))
+        }
     }
 }
 

@@ -55,6 +55,8 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
     var removeCover by remember { mutableStateOf(false) }
     var newSpine by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     var dropSpine by remember { mutableStateOf(false) }
+    var newBack by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var dropBack by remember { mutableStateOf(false) }
     var editing by remember { mutableIntStateOf(-1) }
     var searching by remember { mutableStateOf(false) }
     val original by produceState("", book.id) { value = app.library.info(book).description }
@@ -78,9 +80,15 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
         val shownSpine = if (dropSpine) null else newSpine ?: savedSpine
         val spinePick = rememberSpinePick(shownSpine, onSpine = { newSpine = it; dropSpine = false }, onRemove = { newSpine = null; dropSpine = true })
         spinePick.sheet()
+        val savedBack = rememberBack(book.id)
+        val shownBack = if (dropBack) null else newBack ?: savedBack
+        val backPick = rememberSpinePick(shownBack, onSpine = { newBack = it; dropBack = false }, onRemove = { newBack = null; dropBack = true }, back = true)
+        backPick.sheet()
         CoverHero(
             spine = shownSpine,
             onSpine = spinePick.open,
+            back = shownBack,
+            onBack = backPick.open,
             coverFile = if (fileShown) app.library.coverFile(book) else null,
             image = picked,
             title = title,
@@ -101,6 +109,8 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
             val pickedCover = cover
             val spineNow = newSpine
             val spineDrop = dropSpine
+            val backNow = newBack
+            val backDrop = dropBack
             val changedInfo = title != book.title || author != book.author || (description != null && description != book.customDescription)
             app.appScope.launch {
                 if (changedInfo) app.library.editInfo(book.id, title, author, description ?: shownDescription)
@@ -110,6 +120,7 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
                 }
                 else if (removeCover && hasFile) app.library.removeCover(book.id)
                 if (spineNow != null) Spines.save(context, book.id, spineNow) else if (spineDrop) Spines.remove(context, book.id)
+                if (backNow != null) Backs.save(context, book.id, backNow) else if (backDrop) Backs.remove(context, book.id)
             }
             close()
         }

@@ -122,6 +122,8 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
     var removeCover by remember { mutableStateOf(false) }
     var newSpine by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     var dropSpine by remember { mutableStateOf(false) }
+    var newBack by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var dropBack by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) { cover = uri; removeCover = false } }
     val camera = rememberCoverShot { cover = it; removeCover = false }
     val preview by produceState<ImageBitmap?>(null, cover) {
@@ -180,9 +182,15 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
         val shownSpine = if (dropSpine) null else newSpine ?: savedSpine
         val spinePick = rememberSpinePick(shownSpine, onSpine = { newSpine = it; dropSpine = false }, onRemove = { newSpine = null; dropSpine = true })
         spinePick.sheet()
+        val savedBack = rememberBack(book?.id)
+        val shownBack = if (dropBack) null else newBack ?: savedBack
+        val backPick = rememberSpinePick(shownBack, onSpine = { newBack = it; dropBack = false }, onRemove = { newBack = null; dropBack = true }, back = true)
+        backPick.sheet()
         CoverHero(
             spine = shownSpine,
             onSpine = spinePick.open,
+            back = shownBack,
+            onBack = backPick.open,
             coverFile = if (hasFile) app.library.coverFile(book!!) else null,
             image = picked,
             title = title,
@@ -216,6 +224,8 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
             if (!ready) return@AppButton
             val spineNow = newSpine
             val spineDrop = dropSpine
+            val backNow = newBack
+            val backDrop = dropBack
             app.appScope.launch {
                 val id = if (book == null) {
                     val added = app.library.addPaper(title, author, total!!, cover)
@@ -227,6 +237,7 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
                     book.id
                 }
                 if (spineNow != null) Spines.save(context, id, spineNow) else if (spineDrop) Spines.remove(context, id)
+                if (backNow != null) Backs.save(context, id, backNow) else if (backDrop) Backs.remove(context, id)
             }
             close()
         }
@@ -293,17 +304,20 @@ internal fun CoverHero(
     onSearch: () -> Unit,
     spine: android.graphics.Bitmap? = null,
     onSpine: (() -> Unit)? = null,
+    back: android.graphics.Bitmap? = null,
+    onBack: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth()) {
-            SpinBook(coverFile, title.ifBlank { tr("Название книги") }, author, AppColors.Accent, bookWidth = 104.dp, height = 214.dp, coverImage = image, spineImage = spine)
+            SpinBook(coverFile, title.ifBlank { tr("Название книги") }, author, AppColors.Accent, bookWidth = 104.dp, height = 214.dp, coverImage = image, spineImage = spine, backImage = back)
             CoverRemoveButton(removable, Modifier.align(Alignment.TopEnd).padding(end = 8.dp, top = 4.dp), onRemove)
         }
-        Row(Modifier.padding(top = 2.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        Row(Modifier.padding(top = 2.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CoverRound(AppIcons.Image, tr("Из галереи"), onGallery)
             CoverRound(AppIcons.Camera, tr("Сфотографировать"), onCamera)
             CoverRound(AppIcons.Search, tr("Найти в интернете"), onSearch)
             if (onSpine != null) CoverRound(AppIcons.Spine, tr("Корешок"), onSpine)
+            if (onBack != null) CoverRound(AppIcons.BookBack, tr("Задняя обложка"), onBack)
         }
     }
 }
@@ -516,10 +530,16 @@ fun PaperMain(book: Book, onEdit: () -> Unit) {
             ) { page ->
                 if (page == 0) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AddSessionCard { form = SessionForm(null, current, current, System.currentTimeMillis(), 0L, fromStopwatch = false) }
-                        val groups = remember(sessions) { sessions.groupBy { it.day }.toList() }
+                        val today = LocalDate.now()
+                        val week = remember(sessions, today) { (6 downTo 0).map { d -> val day = today.minusDays(d.toLong()); sessions.filter { it.day == day }.sumOf { it.pages }.toLong() } }
+                        DayBars(week, today, height = 150.dp) { it.toString() }
+                        val groups = remember(sessions, today) {
+                            val g = sessions.groupBy { it.day }.toList()
+                            (if (g.none { it.first == today }) g + (today to emptyList()) else g).sortedByDescending { it.first }
+                        }
+                        val add = { form = SessionForm(null, current, current, System.currentTimeMillis(), 0L, fromStopwatch = false) }
                         Ribbon(groups, key = { it.first }, preview = 4, maxHeight = 420.dp, spacing = 12.dp) { index, (day, list) ->
-                            DayCard(day, list, total, quotesByDay[day] ?: 0, Modifier.riseIn(day.toString(), index), onQuotes = { tab = 1 }) { s ->
+                            DayCard(day, list, total, quotesByDay[day] ?: 0, Modifier.riseIn(day.toString(), index), onQuotes = { tab = 1 }, onAdd = if (day == today) add else null) { s ->
                                 form = SessionForm(s, s.fromPage, s.toPage, s.startAt, s.durationMs, fromStopwatch = false)
                             }
                         }
@@ -551,31 +571,6 @@ data class SessionForm(
     val durationMs: Long,
     val fromStopwatch: Boolean,
 )
-
-@Composable
-private fun AddSessionCard(onClick: () -> Unit) {
-    val shape = appCorner(16)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onClick)
-            .background(AppColors.AccentTint, shape)
-            .border(1.dp, AppColors.Accent.copy(alpha = 0.4f), shape)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(dayLabel(LocalDate.now()), color = AppColors.Faint, fontSize = 12.sp, maxLines = 1)
-        Row(
-            Modifier.fillMaxWidth().clip(CircleShape).background(AppColors.Accent.copy(alpha = 0.16f)).border(1.dp, AppColors.Accent.copy(alpha = 0.45f), CircleShape).padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-        ) {
-            Icon(AppIcons.Plus, null, tint = AppColors.Accent, modifier = Modifier.size(14.dp))
-            FitText(tr("Добавить сеанс"), AppColors.Accent, 13.5.sp, weight = FontWeight.Bold)
-        }
-        FitText(tr("Сколько прочитано?"), AppColors.Muted, 12.5.sp)
-    }
-}
 
 @Composable
 internal fun RollingClock(text: String, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.TextUnit = 44.sp) {
@@ -667,7 +662,7 @@ internal fun SessionPill(icon: androidx.compose.ui.graphics.vector.ImageVector, 
 }
 
 @Composable
-private fun DayCard(day: LocalDate, list: List<PaperSession>, total: Int, quotes: Int, modifier: Modifier = Modifier, onQuotes: () -> Unit = {}, onEdit: (PaperSession) -> Unit) {
+private fun DayCard(day: LocalDate, list: List<PaperSession>, total: Int, quotes: Int, modifier: Modifier = Modifier, onQuotes: () -> Unit = {}, onAdd: (() -> Unit)? = null, onEdit: (PaperSession) -> Unit) {
     val pages = list.sumOf { it.pages }
     val ms = list.sumOf { it.durationMs }
     Column(modifier.fillMaxWidth().fieldSurface(appCorner(16))) {
@@ -675,13 +670,28 @@ private fun DayCard(day: LocalDate, list: List<PaperSession>, total: Int, quotes
             FitText(dayTitle(day), AppColors.Text, 14.sp, Modifier.weight(1f).padding(end = 8.dp), weight = FontWeight.ExtraBold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (quotes > 0) SessionPill(AppIcons.Quote, quotes.toString(), Modifier.liveClick(CircleShape, sound = FeedbackSound.Open, pressedScale = 0.92f, onClick = onQuotes))
-                SessionPill(AppIcons.Pages, tr("+{0} стр.", pages))
+                if (list.isNotEmpty()) SessionPill(AppIcons.Pages, tr("+{0} стр.", pages))
                 if (ms >= 60_000) SessionPill(AppIcons.Clock, StatsCalc.duration(ms))
             }
         }
         list.forEach { s ->
             Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.PanelBorder))
             SessionRow(s, total) { onEdit(s) }
+        }
+        if (onAdd != null) {
+            Row(
+                Modifier
+                    .padding(start = 12.dp, end = 12.dp, top = if (list.isEmpty()) 0.dp else 6.dp, bottom = 12.dp)
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .liveClick(CircleShape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onAdd)
+                    .border(1.dp, AppColors.Accent.copy(alpha = 0.5f), CircleShape),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            ) {
+                Icon(AppIcons.Plus, null, tint = AppColors.Accent, modifier = Modifier.size(15.dp))
+                FitText(tr("Добавить сеанс"), AppColors.Accent, 13.5.sp, weight = FontWeight.Bold)
+            }
         }
     }
 }

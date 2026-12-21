@@ -728,9 +728,12 @@ fun MinutesCard(perDay: Map<LocalDate, DayEntry>, today: LocalDate) {
 
 
 @Composable
-private fun MinutesBars(values: List<Long>, today: LocalDate) {
+private fun MinutesBars(values: List<Long>, today: LocalDate) = DayBars(values, today) { "${it / 60_000}" }
+
+@Composable
+internal fun DayBars(values: List<Long>, today: LocalDate, height: androidx.compose.ui.unit.Dp = 184.dp, label: (Long) -> String) {
     val max = values.maxOrNull()?.takeIf { it > 0 } ?: 1L
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(184.dp)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(height)) {
         val track = maxHeight - 56.dp
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             values.forEachIndexed { i, v ->
@@ -757,7 +760,7 @@ private fun MinutesBars(values: List<Long>, today: LocalDate) {
                             Modifier.fillMaxWidth().height(26.dp).graphicsLayer { alpha = (g / target.coerceAtLeast(0.01f)).coerceIn(0f, 1f) },
                             contentAlignment = Alignment.Center,
                         ) {
-                            FitText("${v / 60_000}", if (last) AppColors.Accent else AppColors.Text, 12.sp, Modifier.padding(horizontal = 3.dp), weight = FontWeight.ExtraBold)
+                            FitText(label(v), if (last) AppColors.Accent else AppColors.Text, 12.sp, Modifier.padding(horizontal = 3.dp), weight = FontWeight.ExtraBold)
                         }
                         Box(
                             Modifier

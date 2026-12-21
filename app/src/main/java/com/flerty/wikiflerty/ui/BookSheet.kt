@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.rememberScrollState
@@ -552,7 +553,7 @@ fun BookSheet(
         Box(Modifier.fillMaxWidth().zIndex(if (rateRun.value < 1f) 2f else 0f)) {
             val halo = aura?.firstOrNull()
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                SpinBook(coverFile, book.title, book.author, halo ?: AppColors.Accent, halo = halo, spineImage = rememberSpine(book.id))
+                SpinBook(coverFile, book.title, book.author, halo ?: AppColors.Accent, halo = halo, spineImage = rememberSpine(book.id), backImage = rememberBack(book.id))
                 Text(book.title, color = AppColors.Text, fontSize = 21.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 12.dp))
                 if (book.author.isNotBlank()) {
                     Box(
@@ -1067,8 +1068,8 @@ fun LibraryViewSheet(
     val context = LocalContext.current
     val app = context.applicationContext as App
     val books by app.library.books.collectAsStateWithLifecycle()
-    val dups by androidx.compose.runtime.produceState(Duplicates.peek(books) ?: 0, books) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Duplicates.count(context, books) }
+    val dupGroups by androidx.compose.runtime.produceState(emptyList<List<Book>>(), books) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Duplicates.find(context, books) }
     }
     AppSheet(onDismiss, title = tr("Вид и сортировка")) {
         pages()
@@ -1199,10 +1200,61 @@ fun LibraryViewSheet(
                 }
             }
         }
-        SettingsNavRow(AppIcons.Copy, tr("Дубликаты"), if (dups > 0) tr("Повторов: {0} — можно объединить", dups) else tr("Повторов не нашлось")) {
-            onDuplicates()
-            close()
+        val keptGroups = remember { arrayOf(emptyList<List<Book>>()) }
+        if (dupGroups.isNotEmpty()) keptGroups[0] = dupGroups
+        Unfold(dupGroups.isNotEmpty()) {
+            DuplicatesCard(keptGroups[0]) {
+                onDuplicates()
+                close()
+            }
         }
+    }
+}
+
+@Composable
+private fun DuplicatesCard(groups: List<List<Book>>, onOpen: () -> Unit) {
+    if (groups.isEmpty()) return
+    val app = LocalContext.current.applicationContext as App
+    val first = groups.first()
+    val shape = appCorner(18)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .sheetReveal()
+            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onOpen)
+            .fieldSurface(shape)
+            .border(1.dp, AppColors.Accent.copy(alpha = 0.4f), shape)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.size(width = 58.dp, height = 62.dp)) {
+            first.take(2).reversed().forEachIndexed { i, b ->
+                SmallCover(
+                    app.library.coverFile(b),
+                    Modifier.offset(x = (14 * (1 - i)).dp, y = (6 * (1 - i)).dp).size(width = 38.dp, height = 56.dp),
+                    maxWidth = 120,
+                    title = b.title,
+                    author = b.author,
+                )
+            }
+            Box(
+                Modifier.align(Alignment.TopEnd).size(20.dp).background(AppColors.Accent, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Text(first.size.toString(), color = AppColors.OnAccent, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(tr("Дубликаты · {0}", groups.size), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(
+                if (groups.size > 1) tr("{0} ×{1} и ещё {2}", first.first().title, first.size, groups.size - 1) else tr("{0} ×{1}", first.first().title, first.size),
+                color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        val pill = appCorner(14)
+        Box(
+            Modifier.height(40.dp).background(AppColors.Accent, pill).padding(horizontal = 16.dp),
+            contentAlignment = Alignment.Center,
+        ) { Text(tr("Открыть"), color = AppColors.OnAccent, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
     }
 }
 

@@ -141,6 +141,7 @@ fun SpinBook(
     halo: Color? = null,
     coverImage: Bitmap? = null,
     spineImage: Bitmap? = null,
+    backImage: Bitmap? = null,
 ) {
     val hasFile = remember(coverFile) { coverFile?.exists() == true }
     val generated = coverImage == null && !hasFile
@@ -152,7 +153,7 @@ fun SpinBook(
             coverFile?.takeIf { it.exists() }?.let { CoverCache.load(it, 480)?.asAndroidBitmap() } ?: fallbackCover(title, author, tintArgb)
         }
     }
-    val faces = remember(tintArgb, spineImage, cover) { listOf(spineImage ?: spineBitmap(tintArgb), backBitmap(tintArgb, spineImage, cover), pagesBitmap(true), pagesBitmap(false)) }
+    val faces = remember(tintArgb, spineImage, backImage, cover) { listOf(spineImage ?: spineBitmap(tintArgb), backImage ?: backBitmap(tintArgb, spineImage, cover), pagesBitmap(true), pagesBitmap(false)) }
     val rx = remember { Animatable(REST_X) }
     val ry = remember { Animatable(REST_Y) }
     val drag = remember { mutableStateOf(false) }

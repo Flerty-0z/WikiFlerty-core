@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -461,7 +462,7 @@ private fun IceButton(label: String, modifier: Modifier, gradient: Boolean = fal
 }
 
 @Composable
-fun BoxScope.StreakRescue() {
+fun BoxScope.StreakRescue(bottom: androidx.compose.ui.unit.Dp = 16.dp, system: Boolean = true) {
     val app = LocalContext.current.applicationContext as App
     val days by app.stats.days.collectAsStateWithLifecycle()
     val freezes by app.streakFreeze.freezes.collectAsStateWithLifecycle()
@@ -484,40 +485,52 @@ fun BoxScope.StreakRescue() {
     }
     AnimatedVisibility(
         visible = visible && show,
-        enter = fadeIn(Motion.fade(260)) + scaleIn(Motion.tween(320), initialScale = 0.9f),
-        exit = fadeOut(Motion.fade(180)),
-        modifier = Modifier.align(Alignment.TopCenter).padding(top = 90.dp, start = 16.dp, end = 16.dp),
+        enter = fadeIn(Motion.fade(260)) + androidx.compose.animation.slideInVertically(Motion.tween(360)) { it / 2 + 40 },
+        exit = fadeOut(Motion.fade(180)) + androidx.compose.animation.slideOutVertically(Motion.tween(240)) { it / 2 + 40 },
+        modifier = Modifier.align(Alignment.BottomCenter).then(if (system) Modifier.navigationBarsPadding() else Modifier).padding(bottom = bottom, start = 12.dp, end = 12.dp),
     ) {
-        val shape = appCorner(22)
-        Column(
+        val shape = appCorner(20)
+        Row(
             Modifier
                 .fillMaxWidth()
-                .panelSurface(shape, elevation = 16.dp)
-                .border(1.dp, IceColor.copy(alpha = 0.5f), shape)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .panelSurface(shape, elevation = 14.dp)
+                .border(1.dp, IceColor.copy(alpha = 0.35f), shape)
+                .padding(start = 10.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(AppIcons.Fire, null, tint = AppColors.Accent, modifier = Modifier.size(30.dp))
-                Icon(AppIcons.Snow, null, tint = IceColor, modifier = Modifier.size(30.dp))
-            }
-            Text(tr("Спасти серию в {0}?", StatsCalc.days(streak)), color = AppColors.Text, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            HintNote(tr("Вчера ты не читал. Заморозь вчерашний день — серия сохранится. Следующая заморозка будет через 30 дней."), AppIcons.Snow)
-            Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IceButton(tr("Спасти"), Modifier.weight(1f)) {
-                    app.streakFreeze.add(today.minusDays(1), 1)
-                    dismiss()
+            val tile = appCorner(12)
+            Box(
+                Modifier.size(44.dp).background(IceColor.copy(alpha = 0.14f), tile).border(1.dp, IceColor.copy(alpha = 0.35f), tile),
+                contentAlignment = Alignment.Center,
+            ) { Icon(AppIcons.Snow, null, tint = IceColor, modifier = Modifier.size(22.dp)) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Icon(AppIcons.Fire, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
+                    Text(StatsCalc.days(streak), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                 }
-                val shape2 = appCorner(16)
-                Box(
-                    Modifier
-                        .height(52.dp)
-                        .liveClick(shape2, sound = FeedbackSound.Close) { dismiss() }
-                        .border(1.dp, AppColors.Line, shape2)
-                        .padding(horizontal = 18.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Text(tr("Не надо"), color = AppColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                Text(tr("вчера без чтения"), color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            val pill = appCorner(14)
+            Row(
+                Modifier
+                    .height(42.dp)
+                    .liveClick(pill, sound = FeedbackSound.Toggle) {
+                        app.streakFreeze.add(today.minusDays(1), 1)
+                        dismiss()
+                    }
+                    .background(IceColor, pill)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                Icon(AppIcons.Snow, null, tint = IceDeep, modifier = Modifier.size(16.dp))
+                Text(tr("Спасти"), color = IceDeep, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            }
+            Box(
+                Modifier.size(40.dp).liveClick(CircleShape, sound = FeedbackSound.Close, pressedScale = 0.86f) { dismiss() },
+                contentAlignment = Alignment.Center,
+            ) { Icon(AppIcons.Close, tr("Не надо"), tint = AppColors.Faint, modifier = Modifier.size(16.dp)) }
         }
     }
 }

@@ -443,7 +443,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                 }
             }
             StartupPrompts()
-            StreakRescue()
+            StreakRescue(if (bottomNav) navInset + 34.dp else 90.dp, system = !bottomNav)
             AchievementToast()
         }
     }

@@ -3,7 +3,6 @@ package com.flerty.wikiflerty.reader
 import com.flerty.wikiflerty.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -71,6 +70,7 @@ internal object TranslatePicker {
 }
 
 private val GrowEase = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
+private fun <T> grow() = androidx.compose.animation.core.tween<T>(Motion.ms(340), easing = GrowEase)
 
 @Composable
 internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modifier: Modifier) {
@@ -85,8 +85,7 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
             .widthIn(max = 640.dp)
             .fillMaxWidth()
             .panelSurface(appCorner(22), elevation = 18.dp)
-            .padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 14.dp)
-            .animateContentSize(androidx.compose.animation.core.tween(Motion.ms(340), easing = GrowEase)),
+            .padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -116,8 +115,8 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
         }
         AnimatedVisibility(
             visible = picking,
-            enter = expandVertically(androidx.compose.animation.core.snap()) + fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(80))),
-            exit = shrinkVertically(androidx.compose.animation.core.snap(Motion.ms(120))) + fadeOut(Motion.fade(120)),
+            enter = expandVertically(grow(), expandFrom = Alignment.Top) + fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(80))),
+            exit = shrinkVertically(grow(), shrinkTowards = Alignment.Top) + fadeOut(Motion.fade(140)),
         ) {
             Row(
                 Modifier.padding(end = 10.dp).horizontalScroll(pickScroll),
@@ -156,7 +155,7 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
         }
         AnimatedContent(
             targetState = state,
-            transitionSpec = { (fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(60))) togetherWith fadeOut(Motion.fade(120))) using androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.snap() } },
+            transitionSpec = { (fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(60))) togetherWith fadeOut(Motion.fade(120))) using androidx.compose.animation.SizeTransform(clip = true) { _, _ -> grow() } },
             label = "translate",
         ) { s ->
             when (s) {
@@ -184,8 +183,8 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
         }
         AnimatedVisibility(
             visible = info.result != null && !(info.word && info.result.empty),
-            enter = expandVertically(androidx.compose.animation.core.snap()) + fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(80))),
-            exit = shrinkVertically(androidx.compose.animation.core.snap(Motion.ms(120))) + fadeOut(Motion.fade(120)),
+            enter = expandVertically(grow(), expandFrom = Alignment.Top) + fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(80))),
+            exit = shrinkVertically(grow(), shrinkTowards = Alignment.Top) + fadeOut(Motion.fade(140)),
         ) {
             Row(Modifier.padding(end = 10.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val shape = appCorner(16)

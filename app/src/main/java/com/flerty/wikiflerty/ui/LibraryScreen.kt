@@ -875,17 +875,19 @@ private fun RandomBookSheet(
         },
     ) {
         val close = sheetClose(onDismiss)
-        FilterRow(all, coversFor[all.id].orEmpty(), left[all.id] ?: 0, selected = false, onEdit = null, checked = everything) {
-            everything = !everything
-            picked = if (everything) names.toSet() else emptySet()
-            reel = null
+        Column(Modifier.fillMaxWidth().sheetReveal().fieldSurface(appCorner(18)).padding(4.dp)) {
+            StatusRow(all, coversFor[all.id].orEmpty(), left[all.id] ?: 0, everything, sound = if (everything) FeedbackSound.Uncheck else FeedbackSound.Check) {
+                everything = !everything
+                picked = if (everything) names.toSet() else emptySet()
+                reel = null
+            }
         }
         if (shelves.isNotEmpty()) {
             TabbedFrame(tr("Полки"), icon = AppIcons.Shelf, trailing = { CountBadge(shelves.size) }) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     shelves.forEach { f ->
                         val on = everything || f.title in picked
-                        FilterRow(f, coversFor[f.id].orEmpty(), left[f.id] ?: 0, selected = false, onEdit = null, checked = on) {
+                        StatusRow(f, coversFor[f.id].orEmpty(), left[f.id] ?: 0, on, sound = if (on) FeedbackSound.Uncheck else FeedbackSound.Check) {
                             val next = if (everything) names.toSet() - f.title else if (on) picked - f.title else picked + f.title
                             everything = next.size == names.size
                             picked = next
@@ -1086,43 +1088,44 @@ private fun LibraryFilterSheet(
             }
         }
         val shelves = filters.filter { it.isPlank }
-        if (shelves.isNotEmpty()) {
-            TabbedFrame(tr("Полки"), icon = AppIcons.Shelf, trailing = { CountBadge(shelves.size) }) {
-                ShelfOrderList(shelves, onReorder) { f, mod ->
-                    FilterRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, f.id == selectedId, onEdit = { onEditShelf(f.id) }, modifier = mod) {
+        TabbedFrame(tr("Полки"), icon = AppIcons.Shelf, trailing = { if (shelves.isNotEmpty()) CountBadge(shelves.size) }) {
+            if (shelves.isNotEmpty()) {
+                ShelfOrderList(shelves, onReorder, gapDp = 2) { f, mod ->
+                    StatusRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, f.id == selectedId, modifier = mod, onEdit = { onEditShelf(f.id) }) {
                         onSelect(f.id)
                         close()
                     }
                 }
+                Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(1.dp).background(AppColors.Line.copy(alpha = 0.6f)))
             }
-        }
-        val shape = appCorner(14)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 54.dp)
-                .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onNewShelf)
-                .border(1.dp, AppColors.Accent.copy(alpha = 0.4f), shape)
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SettingIcon(AppIcons.ShelfAdd)
-            Text(tr("Новая полка"), color = AppColors.Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            val shape = appCorner(14)
+            Row(
+                Modifier
+                    .padding(vertical = 6.dp)
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onNewShelf)
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SettingIcon(AppIcons.ShelfAdd)
+                Text(tr("Новая полка"), color = AppColors.Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
         }
     }
 }
 
 @Composable
-private fun StatusRow(filter: LibraryFilter, ids: List<String>, count: Int, selected: Boolean, onClick: () -> Unit) {
+private fun StatusRow(filter: LibraryFilter, ids: List<String>, count: Int, selected: Boolean, modifier: Modifier = Modifier, sound: FeedbackSound = FeedbackSound.Toggle, onEdit: (() -> Unit)? = null, onClick: () -> Unit) {
     val shape = appCorner(14)
     val bg by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent.copy(alpha = 0.14f) else Color.Transparent, Motion.fade(240), label = "status-bg")
     val edge by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent.copy(alpha = 0.45f) else Color.Transparent, Motion.fade(240), label = "status-edge")
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .height(54.dp)
-            .liveClick(shape, sound = FeedbackSound.Toggle, pressedScale = 0.98f, onClick = onClick)
+            .liveClick(shape, sound = sound, pressedScale = 0.98f, onClick = onClick)
             .background(bg, shape)
             .border(1.dp, edge, shape)
             .padding(start = 14.dp, end = 10.dp),
@@ -1139,6 +1142,12 @@ private fun StatusRow(filter: LibraryFilter, ids: List<String>, count: Int, sele
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        if (onEdit != null) {
+            Box(
+                Modifier.size(32.dp).liveClick(CircleShape, sound = FeedbackSound.Edit, onClick = onEdit),
+                contentAlignment = Alignment.Center,
+            ) { Icon(AppIcons.Pencil, tr("Изменить"), tint = AppColors.Faint, modifier = Modifier.size(15.dp)) }
+        }
         if (ids.isNotEmpty()) CoverStack(ids, 20.dp)
         val pill by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent else AppColors.Line, Motion.fade(240), label = "status-pill")
         Box(Modifier.heightIn(min = 24.dp).widthIn(min = 30.dp).background(pill, CircleShape).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
@@ -1269,10 +1278,11 @@ private class OrderRow {
 private fun ShelfOrderList(
     shelves: List<LibraryFilter>,
     onReorder: (List<String>) -> Unit,
+    gapDp: Int = 8,
     row: @Composable (LibraryFilter, Modifier) -> Unit,
 ) {
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val gap = with(density) { 8.dp.toPx() }
+    val gap = with(density) { gapDp.dp.toPx() }
     val feedback = LocalFeedback.current
     val scope = rememberCoroutineScope()
     val order = remember { androidx.compose.runtime.mutableStateListOf<String>() }
@@ -1366,7 +1376,7 @@ private fun ShelfOrderList(
             if (lifted == id) lifted = null
         }
     }
-    Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(gapDp.dp)) {
         order.forEach { id ->
             val f = byId[id] ?: return@forEach
             androidx.compose.runtime.key(id) {
@@ -1388,6 +1398,7 @@ private fun ShelfOrderList(
                         shape = appCorner(14)
                         clip = false
                     }
+                    .then(if (lift > 0f) Modifier.background(AppColors.Panel.copy(alpha = lift), appCorner(14)) else Modifier)
                     .pointerInput(id) {
                         detectDragGesturesAfterLongPress(
                             onDragStart = {

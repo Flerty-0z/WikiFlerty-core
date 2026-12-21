@@ -629,6 +629,8 @@ class LibraryRepository(
         bookFile(book).delete()
         dropOriginal(book.fileName.substringBeforeLast('.'))
         coverFile(book)?.delete()
+        File(context.filesDir, "spines/${book.id}.jpg").delete()
+        File(context.filesDir, "backs/${book.id}.jpg").delete()
         if (book.isPdf) {
             pdfFile(book).delete()
             File(context.filesDir, "pdfmeta").listFiles()?.filter { it.name.startsWith(book.id) }?.forEach { it.delete() }
