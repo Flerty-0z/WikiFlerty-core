@@ -203,7 +203,7 @@ private fun ReadHistory(app: App, book: Book) {
     var month by remember(book.id) { mutableStateOf(list.firstOrNull()?.day?.let { java.time.YearMonth.from(it) } ?: last) }
     var picked by remember(book.id) { mutableStateOf(list.firstOrNull()?.day ?: today) }
     TabbedFrame(tr("История чтения"), icon = AppIcons.Calendar, inset = false) {
-        Column(Modifier.animateContentSize(Motion.tween(320)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AddReadCard { adding = picked }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val canBack = month > first
@@ -223,10 +223,26 @@ private fun ReadHistory(app: App, book: Book) {
                     Icon(AppIcons.Chevron, tr("Дальше"), tint = if (canNext) AppColors.Accent else AppColors.Faint.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
                 }
             }
-            MonthGrid(month, byDay, picked, today) { picked = it }
-            val sel = byDay[picked]
-            val dayNotes = remember(allNotes, picked) { allNotes.filter { it.bookId == book.id && it.day == picked }.sortedBy { it.createdAt } }
-            DayCard(picked, sel, dayNotes, onEdit = { sel?.let { edit = it } }, onDrop = { sel?.let { dropping = it } }, onAdd = { adding = picked })
+            androidx.compose.animation.AnimatedContent(
+                month,
+                transitionSpec = {
+                    androidx.compose.animation.fadeIn(Motion.tween(240, 80)).togetherWith(androidx.compose.animation.fadeOut(Motion.fade(120))) using
+                        androidx.compose.animation.SizeTransform(clip = false) { _, _ -> Motion.tween(320) }
+                },
+                label = "log-grid",
+            ) { m -> MonthGrid(m, byDay, picked, today) { picked = it } }
+            androidx.compose.animation.AnimatedContent(
+                picked,
+                transitionSpec = {
+                    androidx.compose.animation.fadeIn(Motion.tween(240, 80)).togetherWith(androidx.compose.animation.fadeOut(Motion.fade(120))) using
+                        androidx.compose.animation.SizeTransform(clip = false) { _, _ -> Motion.tween(320) }
+                },
+                label = "log-day",
+            ) { day ->
+                val sel = byDay[day]
+                val dayNotes = remember(allNotes, day) { allNotes.filter { it.bookId == book.id && it.day == day }.sortedBy { it.createdAt } }
+                DayCard(day, sel, dayNotes, onEdit = { sel?.let { edit = it } }, onDrop = { sel?.let { dropping = it } }, onAdd = { adding = day })
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally)) {
                 Icon(AppIcons.Forward, tr("Меньше"), tint = AppColors.Faint, modifier = Modifier.padding(end = 2.dp).size(13.dp).graphicsLayer { rotationZ = 90f })
                 listOf(0f, 0.3f, 0.52f, 0.78f, 1f).forEach { a -> Box(Modifier.size(10.dp).clip(appCorner(3)).background(if (a == 0f) AppColors.Line.copy(alpha = 0.7f) else AppColors.Accent.copy(alpha = a))) }

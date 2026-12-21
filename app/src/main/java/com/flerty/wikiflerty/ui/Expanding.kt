@@ -117,6 +117,8 @@ fun ExpandingText(
             return@LaunchedEffect
         }
         var prev = anim.value
+        LiveResize.active++
+        try {
         anim.animateTo(target, tween(Motion.ms(420), easing = ExpandEase)) {
             val v = value
             if (!expanded && v < prev) {
@@ -134,6 +136,9 @@ fun ExpandingText(
                 }
             }
             prev = v
+        }
+        } finally {
+            LiveResize.active--
         }
     }
     val fadePx = with(androidx.compose.ui.platform.LocalDensity.current) { 28.dp.toPx() }

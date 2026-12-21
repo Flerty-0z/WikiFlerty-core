@@ -46,6 +46,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -1818,20 +1819,35 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private val pageBgTick = androidx.compose.runtime.mutableIntStateOf(0)
 
+    private object PagePhotoCache {
+        private var key = 0L
+        private var pic: androidx.compose.ui.graphics.ImageBitmap? = null
+        fun get(k: Long) = if (k != 0L && k == key) pic else null
+        fun put(k: Long, p: androidx.compose.ui.graphics.ImageBitmap) {
+            key = k
+            pic = p
+        }
+    }
+
     private fun setupFullPageBg() {
         findViewById<ComposeView>(R.id.page_bg_full)?.setContent {
             pageBgTick.intValue
             val page = settings.pageTheme
             val photo = if (photoOn()) settings.photoBg else 0L
-            val shot by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, photo) {
-                value = if (photo == 0L) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val shot by androidx.compose.runtime.produceState(PagePhotoCache.get(photo), photo) {
+                if (value == null && photo != 0L) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     runCatching { android.graphics.BitmapFactory.decodeFile(java.io.File(filesDir, "page_photo.jpg").path)?.asImageBitmap() }.getOrNull()
-                }
+                }?.also { PagePhotoCache.put(photo, it) }
             }
             val bg = if (page == PageTheme.Ink || photo != 0L) null else com.flerty.wikiflerty.ui.PageBackgrounds.active()
             val pic = shot
+            val appear = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (com.flerty.wikiflerty.ui.Motion.enabled) 0f else 1f) }
+            val ready = (photo != 0L && pic != null) || bg != null
+            androidx.compose.runtime.LaunchedEffect(ready) {
+                if (ready) appear.animateTo(1f, androidx.compose.animation.core.tween(com.flerty.wikiflerty.ui.Motion.ms(420), easing = androidx.compose.animation.core.LinearOutSlowInEasing))
+            }
             if (photo != 0L && pic != null) {
-                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().graphicsLayer { alpha = appear.value }) {
                     androidx.compose.foundation.Image(pic, null, androidx.compose.ui.Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                     androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(page.background).copy(alpha = settings.photoDim)))
                 }
@@ -1840,7 +1856,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             }
             if (bg != null) {
                 val accent = pageAccent().toLong() and 0xFFFFFFFFL
-                androidx.compose.foundation.Canvas(androidx.compose.ui.Modifier.fillMaxSize()) {
+                androidx.compose.foundation.Canvas(androidx.compose.ui.Modifier.fillMaxSize().graphicsLayer { alpha = appear.value }) {
                     com.flerty.wikiflerty.ui.PageBackgrounds.draw(this, bg, page.text, accent, page.isLight, density)
                 }
             }

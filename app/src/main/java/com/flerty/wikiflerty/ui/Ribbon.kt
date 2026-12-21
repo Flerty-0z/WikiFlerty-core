@@ -87,7 +87,18 @@ fun <T> Ribbon(
     row: @Composable (index: Int, item: T) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
-    Column(modifier.fillMaxWidth().animateContentSize(Motion.tween(320))) {
+    var resizing by remember { mutableStateOf(false) }
+    val first = remember { booleanArrayOf(true) }
+    androidx.compose.runtime.LaunchedEffect(open) {
+        if (first[0]) {
+            first[0] = false
+            return@LaunchedEffect
+        }
+        resizing = true
+        kotlinx.coroutines.delay(Motion.ms(420).toLong())
+        resizing = false
+    }
+    Column(modifier.fillMaxWidth().then(if (resizing) Modifier.animateContentSize(Motion.tween(320)) else Modifier)) {
         if (!open || items.size <= preview) {
             Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
                 items.take(preview).forEachIndexed { i, item ->

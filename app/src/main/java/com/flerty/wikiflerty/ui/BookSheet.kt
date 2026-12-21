@@ -81,6 +81,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.launch
+import androidx.compose.ui.composed
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.animation.togetherWith
 
 private val Danger get() = AppColors.Bad
@@ -143,14 +146,33 @@ fun sheetMaxHeight(): androidx.compose.ui.unit.Dp = (androidx.compose.ui.platfor
 
 
 @Composable
-internal fun Modifier.sheetResize(): Modifier = this.animateContentSize(
-    if (!Motion.enabled) androidx.compose.animation.core.snap()
-    else androidx.compose.animation.core.spring(
-        dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
-        stiffness = (Motion.ms(1000) / 1000f).let { f -> 420f / (f * f).coerceAtLeast(0.05f) },
-        visibilityThreshold = androidx.compose.ui.unit.IntSize.VisibilityThreshold,
-    ),
-)
+object LiveResize {
+    var active = 0
+}
+
+internal fun Modifier.sheetResize(): Modifier = composed {
+    val height = remember { androidx.compose.animation.core.Animatable(-1f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val spec = remember {
+        androidx.compose.animation.core.spring(
+            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+            stiffness = (Motion.ms(1000) / 1000f).let { f -> 420f / (f * f).coerceAtLeast(0.05f) },
+            visibilityThreshold = 0.5f,
+        )
+    }
+    val target = remember { floatArrayOf(-1f) }
+    this.clipToBounds().layout { m, c ->
+        val p = m.measure(c)
+        val want = p.height.toFloat()
+        val follow = height.value < 0f || !Motion.enabled || LiveResize.active > 0
+        if (want != target[0]) {
+            target[0] = want
+            scope.launch { if (follow) height.snapTo(want) else height.animateTo(want, spec) }
+        }
+        val shown = if (follow || height.value < 0f) want else height.value
+        layout(p.width, kotlin.math.round(shown).toInt().coerceIn(c.minHeight, c.maxHeight)) { p.place(0, 0) }
+    }
+}
 
 @Composable
 private fun SheetStack(pages: SheetPages, max: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {

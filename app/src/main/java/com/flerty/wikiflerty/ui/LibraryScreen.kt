@@ -6,6 +6,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.zIndex
@@ -827,7 +828,7 @@ private fun RandomBookSheet(
                         alpha = if (raise < 0.02f) 0f else 1f
                         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
                     }
-                    .then(if (reel != null) Modifier.pointerInput(Unit) { androidx.compose.foundation.gestures.detectTapGestures { } } else Modifier)
+                    .then(if (reel != null) Modifier.pointerInput(Unit) { detectTapGestures { } } else Modifier)
                     .panelSurface(shape, elevation = 10.dp)
                     .drawWithContent {
                         drawContent()

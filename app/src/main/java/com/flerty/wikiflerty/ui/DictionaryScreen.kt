@@ -232,7 +232,6 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
                     .fillMaxWidth()
                     .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f) { openId = if (open) null else entry.id }
                     .fieldSurface(shape)
-                    .animateContentSize(Motion.tween(260))
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -250,21 +249,14 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
                     TagPill(badge, srsIcon(entry.srs), badgeColor, small = true)
                 }
                 val definition = remember(entry.definition) { markdown(entry.definition) }
-                if (open) {
-                    SelectionContainer {
-                        Text(definition, color = AppColors.Text, fontSize = 15.sp, lineHeight = 22.sp)
-                    }
-                } else {
-                    Text(
-                        definition,
-                        color = AppColors.Muted,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                SelectionContainer {
+                    ExpandingText(definition, open, 2, AppColors.Text.copy(alpha = 0.86f), 14.5.sp, 21.sp, Modifier.fillMaxWidth())
                 }
-                AnimatedVisibility(visible = open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                AnimatedVisibility(
+                    visible = open,
+                    enter = expandVertically(androidx.compose.animation.core.tween(Motion.ms(420), easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))) + fadeIn(androidx.compose.animation.core.tween(Motion.ms(260), Motion.ms(80))),
+                    exit = shrinkVertically(androidx.compose.animation.core.tween(Motion.ms(380), easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))) + fadeOut(androidx.compose.animation.core.tween(Motion.ms(160))),
+                ) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 4.dp)) {
                         if (entry.context.isNotBlank()) {
                             Text(

@@ -67,8 +67,19 @@ class TranslateActions(
 )
 
 @Composable
+internal object TranslatePicker {
+    var scroll = 0
+}
+
+private val GrowEase = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+@Composable
 internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modifier: Modifier) {
     var picking by remember { mutableStateOf(false) }
+    val pickScroll = rememberScrollState(TranslatePicker.scroll)
+    androidx.compose.runtime.LaunchedEffect(pickScroll) {
+        androidx.compose.runtime.snapshotFlow { pickScroll.value }.collect { TranslatePicker.scroll = it }
+    }
     Column(
         modifier
             .padding(horizontal = 12.dp)
@@ -76,7 +87,7 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
             .fillMaxWidth()
             .panelSurface(appCorner(22), elevation = 18.dp)
             .padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 14.dp)
-            .animateContentSize(Motion.tween(260)),
+            .animateContentSize(androidx.compose.animation.core.tween(Motion.ms(340), easing = GrowEase)),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -106,11 +117,11 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
         }
         AnimatedVisibility(
             visible = picking,
-            enter = expandVertically(Motion.tween(240)) + fadeIn(Motion.fade(200)),
-            exit = shrinkVertically(Motion.tween(200)) + fadeOut(Motion.fade(140)),
+            enter = expandVertically(androidx.compose.animation.core.snap()) + fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(80))),
+            exit = shrinkVertically(androidx.compose.animation.core.snap(Motion.ms(120))) + fadeOut(Motion.fade(120)),
         ) {
             Row(
-                Modifier.padding(end = 10.dp).horizontalScroll(rememberScrollState()),
+                Modifier.padding(end = 10.dp).horizontalScroll(pickScroll),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Translator.languages.forEach { lang ->
@@ -146,7 +157,7 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
         }
         AnimatedContent(
             targetState = state,
-            transitionSpec = { fadeIn(Motion.fade(220)) togetherWith fadeOut(Motion.fade(140)) },
+            transitionSpec = { (fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(60))) togetherWith fadeOut(Motion.fade(120))) using androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.snap() } },
             label = "translate",
         ) { s ->
             when (s) {
@@ -174,8 +185,8 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
         }
         AnimatedVisibility(
             visible = info.result != null && !(info.word && info.result.empty),
-            enter = expandVertically(Motion.tween(240)) + fadeIn(Motion.fade(200)),
-            exit = shrinkVertically(Motion.tween(200)) + fadeOut(Motion.fade(140)),
+            enter = expandVertically(androidx.compose.animation.core.snap()) + fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(80))),
+            exit = shrinkVertically(androidx.compose.animation.core.snap(Motion.ms(120))) + fadeOut(Motion.fade(120)),
         ) {
             Row(Modifier.padding(end = 10.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val shape = appCorner(16)

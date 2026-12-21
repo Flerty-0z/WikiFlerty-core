@@ -144,17 +144,44 @@ internal fun RoleBadge(role: String, modifier: Modifier = Modifier) {
 @Composable
 private fun RoleChip(title: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
     val shape = appCorner(13)
-    Row(
+    val on by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0f, Motion.tween(240), label = "role-chip")
+    val tint by androidx.compose.animation.animateColorAsState(if (selected) accentContent else AppColors.Muted, Motion.fade(240), label = "role-chip-icon")
+    val ink by androidx.compose.animation.animateColorAsState(if (selected) accentContent else AppColors.Text, Motion.fade(240), label = "role-chip-text")
+    Box(
         Modifier
             .heightIn(min = 36.dp)
             .liveClick(shape, sound = FeedbackSound.Toggle, pressedScale = 0.94f, onClick = onClick)
-            .then(if (selected) Modifier.accentHighlight(shape) else Modifier.fieldSurface(shape))
-            .padding(horizontal = 11.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .fieldSurface(shape),
     ) {
-        Icon(icon, null, tint = if (selected) accentContent else AppColors.Muted, modifier = Modifier.size(14.dp))
-        Text(title, color = if (selected) accentContent else AppColors.Text, fontSize = 13.sp, maxLines = 1)
+        Box(Modifier.matchParentSize().graphicsLayer { alpha = on }.accentHighlight(shape))
+        Row(
+            Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(icon, null, tint = tint, modifier = Modifier.size(14.dp))
+            Text(title, color = ink, fontSize = 13.sp, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun <T : Any> ChipLane(items: List<T>, key: (T) -> Any, state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(), chip: @Composable (T) -> Unit) {
+    androidx.compose.foundation.lazy.LazyRow(
+        Modifier.fillMaxWidth().height(40.dp),
+        state = state,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items(items.size, key = { key(items[it]) }) { i ->
+            Box(
+                Modifier.animateItem(
+                    fadeInSpec = androidx.compose.animation.core.tween(Motion.ms(240), Motion.ms(60)),
+                    placementSpec = androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 420f, visibilityThreshold = androidx.compose.ui.unit.IntOffset.VisibilityThreshold),
+                    fadeOutSpec = androidx.compose.animation.core.tween(Motion.ms(140)),
+                ),
+            ) { chip(items[i]) }
+        }
     }
 }
 
@@ -935,24 +962,25 @@ private fun TieSheet(
         ProfileLabel(tr("Кто"))
         TieField(name, tr("Имя персонажа"), focus) { name = it }
         if (pool.isNotEmpty()) {
-            val nameScroll = androidx.compose.foundation.rememberScrollState()
-            androidx.compose.runtime.LaunchedEffect(name.trim().isEmpty()) { if (name.isEmpty()) nameScroll.animateScrollTo(0) }
-            Row(Modifier.fillMaxWidth().height(40.dp).horizontalScroll(nameScroll), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                names.forEach { c -> androidx.compose.runtime.key(c.id) { RoleChip(c.name, AppIcons.Person, other?.id == c.id) { name = c.name } } }
-            }
+            val nameLane = androidx.compose.foundation.lazy.rememberLazyListState()
+            androidx.compose.runtime.LaunchedEffect(name.trim().isEmpty()) { if (name.isEmpty()) nameLane.animateScrollToItem(0) }
+            ChipLane(names, { it.id }, nameLane) { c -> RoleChip(c.name, AppIcons.Person, other?.id == c.id) { name = c.name } }
         }
         ProfileLabel(tr("Кем приходится"))
         TieField(what, tr("Например, друг")) { what = it; back = null }
-        Row(Modifier.fillMaxWidth().height(40.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            presets.forEach { p -> androidx.compose.runtime.key(p) { RoleChip(p, AppIcons.Plus, what.trim().equals(p, true)) { what = p; back = null } } }
-        }
+        ChipLane(presets, { it }) { p -> RoleChip(p, AppIcons.Plus, what.trim().equals(p, true)) { what = p; back = null } }
         com.flerty.wikiflerty.ui.Gate(other != null && what.isNotBlank()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ProfileLabel(tr("У {0} появится", other?.name.orEmpty()))
-                Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val shown = (listOf(reverse) + options).filter { it.isNotBlank() }.distinct()
-                    shown.forEach { o -> androidx.compose.runtime.key(o) { RoleChip("${person.name.split(' ').first()} — $o", AppIcons.Person, o == reverse && reverse.isNotBlank()) { back = o } } }
-                    RoleChip(tr("Не добавлять"), AppIcons.Close, reverse.isBlank()) { back = "" }
+                androidx.compose.animation.AnimatedContent(
+                    other?.name.orEmpty(),
+                    transitionSpec = { androidx.compose.animation.fadeIn(Motion.tween(220, 60)) togetherWith androidx.compose.animation.fadeOut(Motion.fade(120)) },
+                    label = "tie-other",
+                ) { n -> ProfileLabel(tr("У {0} появится", n)) }
+                val shown = (listOf(reverse) + options).filter { it.isNotBlank() }.distinct()
+                val first = person.name.split(' ').first()
+                ChipLane(shown.map { it to false } + listOf("" to true), { if (it.second) "\u0000none" else it.first }) { (o, none) ->
+                    if (none) RoleChip(tr("Не добавлять"), AppIcons.Close, reverse.isBlank()) { back = "" }
+                    else RoleChip("$first — $o", AppIcons.Person, o == reverse && reverse.isNotBlank()) { back = o }
                 }
             }
         }
