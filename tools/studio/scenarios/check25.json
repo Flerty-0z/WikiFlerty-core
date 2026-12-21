@@ -62,6 +62,11 @@
    "after": 1400
   },
   {
+   "do": "backIf",
+   "text": "Ещё серия",
+   "after": 1400
+  },
+  {
    "do": "tap",
    "text": "Изменить книгу",
    "desc": true,
