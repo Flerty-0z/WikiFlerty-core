@@ -15,19 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.flerty.wikiflerty.system.Links
-
-@Composable
-fun serverUp(): Boolean = Links.server.collectAsStateWithLifecycle().value
-
-@Composable
-fun netUp(): Boolean = Links.internet.collectAsStateWithLifecycle().value
-
-@Composable
-fun ServerGate(content: @Composable () -> Unit) = Gate(serverUp(), content)
-
-@Composable
-fun NetGate(content: @Composable () -> Unit) = Gate(netUp(), content)
 
 @Composable
 fun Gate(up: Boolean, content: @Composable () -> Unit) {
@@ -36,15 +23,6 @@ fun Gate(up: Boolean, content: @Composable () -> Unit) {
         enter = expandVertically(Motion.tween(460, easing = FastOutSlowInEasing), expandFrom = Alignment.Top) + fadeIn(Motion.tween(420, 40, easing = LinearOutSlowInEasing)),
         exit = shrinkVertically(Motion.tween(460, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top) + fadeOut(Motion.tween(320, easing = FastOutLinearInEasing)),
     ) { Column { content() } }
-}
-
-@Composable
-fun GateRow(up: Boolean, content: @Composable () -> Unit) {
-    AnimatedVisibility(
-        visible = up,
-        enter = expandHorizontally(Motion.tween(400, easing = FastOutSlowInEasing)) + fadeIn(Motion.tween(360, 40)),
-        exit = shrinkHorizontally(Motion.tween(400, easing = FastOutSlowInEasing)) + fadeOut(Motion.tween(280)),
-    ) { Row(verticalAlignment = Alignment.CenterVertically) { content() } }
 }
 
 fun smoothSpacedBy(space: androidx.compose.ui.unit.Dp): androidx.compose.foundation.layout.Arrangement.Vertical =

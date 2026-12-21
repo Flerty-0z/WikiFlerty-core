@@ -275,3 +275,14 @@ private fun QuoteField(value: String, hint: String, minHeight: Int, modifier: Mo
         },
     )
 }
+
+fun Modifier.dashedFrame(color: androidx.compose.ui.graphics.Color, radius: androidx.compose.ui.unit.Dp = 6.dp): Modifier = androidx.compose.ui.draw.drawBehind {
+    val w = 1.dp.toPx()
+    drawRoundRect(
+        color = color,
+        topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2),
+        size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius.toPx()),
+        style = androidx.compose.ui.graphics.drawscope.Stroke(width = w, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))),
+    )
+}

@@ -100,8 +100,6 @@ fun BackupContent() {
         }
     }
 
-    ServerGate { CloudBackupGroup() }
-
     OtherReadersGroup()
 
     AutoBackupGroup()
@@ -264,89 +262,6 @@ private fun OtherBookRow(m: com.flerty.wikiflerty.sync.OtherReaders.Match, found
             ).joinToString(" · ")
             if (extra.isNotBlank()) Text(extra, color = AppColors.Faint, fontSize = 11.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
-    }
-}
-
-private var cloudBackupsCache: List<com.flerty.wikiflerty.sync.Account.CloudBackup>? = null
-
-@Composable
-private fun CloudBackupGroup() {
-    val context = LocalContext.current
-    val app = context.applicationContext as App
-    val account = app.account
-    val state by account.state.collectAsStateWithLifecycle()
-    if (!account.available || !state.signedIn) return
-    val scope = rememberCoroutineScope()
-    var list by remember { mutableStateOf(cloudBackupsCache) }
-    var busy by remember { mutableStateOf(false) }
-    var asking by remember { mutableStateOf<com.flerty.wikiflerty.sync.Account.CloudBackup?>(null) }
-    fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
-    fun reload() = scope.launch { account.backups().onSuccess { cloudBackupsCache = it; list = it } }
-    LaunchedEffect(Unit) { reload() }
-    val day = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
-    val shown = remember { SimpleDateFormat("d MMMM", com.flerty.wikiflerty.Lang.locale) }
-    TabbedFrame(tr("Облачные копии"), icon = AppIcons.Cloud, trailing = { CountBadge(list?.size ?: 0) }) {
-        Column(Modifier.padding(vertical = 8.dp)) {
-            androidx.compose.animation.AnimatedVisibility(
-                visible = !list.isNullOrEmpty(),
-                enter = androidx.compose.animation.expandVertically(Motion.tween(320), expandFrom = Alignment.Top) + androidx.compose.animation.fadeIn(Motion.tween(260, 80)),
-                exit = androidx.compose.animation.shrinkVertically(Motion.tween(240)) + androidx.compose.animation.fadeOut(Motion.fade(160)),
-            ) {
-            Ribbon(list.orEmpty(), key = { it.day }, modifier = Modifier.padding(bottom = 8.dp), preview = 3, spacing = 8.dp) { _, b ->
-                val label = runCatching { shown.format(day.parse(b.day)!!) }.getOrDefault(b.day)
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(AppColors.Line.copy(alpha = 0.45f), appCorner(14))
-                        .border(1.dp, AppColors.PanelBorder, appCorner(14))
-                        .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SettingIcon(AppIcons.Calendar, 32.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(label, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text(cloudSize(b.size), color = AppColors.Faint, fontSize = 12.sp)
-                    }
-                    Box(
-                        Modifier.size(40.dp).liveClick(CircleShape, sound = FeedbackSound.Open) { asking = b },
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(AppIcons.Rotate, tr("Восстановить"), tint = AppColors.Accent, modifier = Modifier.size(19.dp)) }
-                }
-            }
-            }
-            val keep = account.state.collectAsStateWithLifecycle().value.backupKeep
-            Box(Modifier.padding(bottom = 8.dp)) {
-                HintNote(
-                    if (keep <= 3) tr("Бесплатно хранятся 3 последние копии — по одной за день. С тарифом: 30 дней в «Облако+», 90 дней в «Облако++» и «Семье».")
-                    else tr("Хранятся копии за последние {0} дней — по одной за день", keep),
-                    AppIcons.Calendar,
-                )
-            }
-            AppButton(if (busy) tr("Подожди…") else tr("Сохранить копию сейчас"), primary = false, modifier = Modifier.fillMaxWidth(), labeled = true, sound = FeedbackSound.Sync) {
-                if (busy) return@AppButton
-                busy = true
-                scope.launch {
-                    account.backupNow().onSuccess { toast(tr("Копия сохранена в облако")); reload() }.onFailure { toast(it.message ?: tr("Не получилось")) }
-                    busy = false
-                }
-            }
-        }
-    }
-    asking?.let { b ->
-        ConfirmSheet(
-            title = tr("Восстановить копию?"),
-            text = tr("Вернутся заметки, закладки, слова и персонажи из копии от {0}. То, что есть сейчас, не пропадёт.", runCatching { shown.format(day.parse(b.day)!!) }.getOrDefault(b.day)),
-            confirm = tr("Восстановить"),
-            danger = false,
-            sound = FeedbackSound.Undo,
-            onConfirm = {
-                scope.launch {
-                    account.restore(b.day).onSuccess { toast(it.describe()) }.onFailure { toast(it.message ?: tr("Не получилось")) }
-                }
-            },
-            onDismiss = { asking = null },
-        )
     }
 }
 

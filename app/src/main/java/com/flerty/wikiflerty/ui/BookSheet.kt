@@ -837,7 +837,6 @@ private fun ColumnScope.BookMainContent(
     if (book.paper) {
         PaperMain(book, onEdit)
         RateRow(book, onRate)
-        ServerGate { CommunityRating(book) }
         BookAboutCard(app, book, onOpenBook)
         BookStatsRow(app, book, onStats)
         DeleteRow(tr("Удалить книгу"), onDelete)
@@ -872,12 +871,9 @@ private fun ColumnScope.BookMainContent(
     ReadingWatchCard(book)
 
     RateRow(book, onRate)
-    ServerGate { CommunityRating(book) }
     BookAboutCard(app, book, onOpenBook)
 
     BookStatsRow(app, book, onStats)
-
-    if (app.account.available && !book.paper) ServerGate { ClubRow(book) }
 
     if (!inReader) DeleteRow(tr("Удалить с телефона"), onDelete)
 }

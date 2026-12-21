@@ -84,8 +84,6 @@ object SettingsNav {
     var open by mutableStateOf<String?>(null)
     var guideQuery by mutableStateOf("")
     var news by mutableStateOf(false)
-    var account by mutableStateOf(false)
-    var community by mutableStateOf(false)
     var library by mutableStateOf(false)
 }
 
@@ -112,7 +110,7 @@ object Tips {
     }.getOrDefault(0)
 }
 
-enum class NewsTarget { None, Stats, Custom, Library, LibraryView, Guide, Ai, Community }
+enum class NewsTarget { None, Stats, Custom, Library, LibraryView, Guide, Ai }
 
 class NewsItem(val group: String, val icon: ImageVector, val title: String, val text: String, val target: NewsTarget = NewsTarget.None, val query: String = "")
 
@@ -128,7 +126,6 @@ val WhatsNewItems = listOf(
     NewsItem(tr("Книга"), AppIcons.Spine, tr("Корешки из фото"), tr("Отметь 4 угла — корешок появится на полке")),
     NewsItem(tr("Книга"), AppIcons.Quote, tr("Цитаты бумажных книг"), tr("С номером страницы, во вкладке «Цитаты»")),
     NewsItem(tr("Библиотека"), AppIcons.Flag, tr("Статус «Брошено»"), tr("И фильтр «Бумажные / Электронные»")),
-    NewsItem(tr("Читать вместе"), AppIcons.People, tr("Заметки участников"), tr("До твоего места в книге, без спойлеров")),
     NewsItem(tr("Итоги"), AppIcons.Chart, tr("Итоги месяца"), tr("Книга и цитата месяца, можно отправить картинкой"), NewsTarget.Stats),
     NewsItem(tr("Оформление"), AppIcons.Palette, tr("Новая иконка"), tr("«Корешки» во всех стилях"), NewsTarget.Custom),
     NewsItem(tr("Исправления"), AppIcons.Check, tr("Фикс багов"), tr("Чтение вслух, «Открыть с помощью» и другие исправления")),
@@ -141,8 +138,6 @@ fun OnboardingHost(libraryEmpty: Boolean, onAddBook: () -> Unit, onTarget: (News
     var tourStart by remember { mutableStateOf(0) }
     var news by remember { mutableStateOf<List<NewsItem>>(emptyList()) }
     var inkAsk by remember { mutableStateOf(false) }
-    var welcome by remember { mutableStateOf(false) }
-    var addAfter by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         val code = Tips.versionCode(context)
         val seen = Tips.seenVersion(context)
@@ -179,11 +174,7 @@ fun OnboardingHost(libraryEmpty: Boolean, onAddBook: () -> Unit, onTarget: (News
             onDone = { add ->
                 Tips.markTour(context)
                 tour = false
-                val app = context.applicationContext as App
-                if (app.account.available && com.flerty.wikiflerty.system.Links.server.value && !app.account.state.value.signedIn) {
-                    addAfter = add
-                    welcome = true
-                } else if (add) onAddBook()
+                if (add) onAddBook()
             },
         )
     }
@@ -193,15 +184,6 @@ fun OnboardingHost(libraryEmpty: Boolean, onAddBook: () -> Unit, onTarget: (News
             SettingsNav.news = false
         }
     }
-    if (welcome) {
-        AccountWelcome {
-            welcome = false
-            if (addAfter) onAddBook()
-            addAfter = false
-        }
-    }
-    PlanActivatedHost()
-    GiftHost()
     if (news.isNotEmpty()) {
         WhatsNewSheet(news, onDismiss = { news = emptyList() }) { item ->
             news = emptyList()
@@ -358,7 +340,7 @@ private val TourTexts = listOf(
     tr("Живые полки") to tr("Предметы на полках растут, когда ты читаешь каждый день, и радуются каждой прочитанной книге."),
     tr("Как читать") to tr("Края экрана листают страницы, центр открывает меню: главы, заметки, шрифт и всё остальное."),
     tr("Зажми слово") to tr("Появится меню: заметка, маркер, перевод, толкование, персонаж и ИИ. Порядок кнопок настраивается."),
-    tr("И ещё много всего") to tr("Чтение вслух офлайн-голосами, ИИ-пересказ, синхронизация без регистрации, итоги года. Все подсказки — в Настройки → Подсказки."),
+    tr("И ещё много всего") to tr("Чтение вслух офлайн-голосами, ИИ-пересказ, резервная копия, итоги года. Все подсказки — в Настройки → Подсказки."),
 )
 
 @Composable
@@ -535,7 +517,7 @@ private fun PowerScene() {
     val items = listOf(
         AppIcons.Headphones to tr("Слушать"),
         AppIcons.Sparkle to tr("ИИ"),
-        AppIcons.Cloud to tr("Синхронизация"),
+        AppIcons.Backup to tr("Резервная копия"),
         AppIcons.Chart to tr("Итоги"),
     )
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -635,7 +617,6 @@ val GuideGroups = listOf(
             GuideEntry(AppIcons.Palette, tr("Шаблоны оформления"), tr("Настройки → Кастомизация"), tr("тема цвет стиль")),
             GuideEntry(AppIcons.Sun, tr("Время суток и сезоны"), tr("Настройки → Кастомизация, под шаблонами"), tr("снег осень ночь")),
             GuideEntry(AppIcons.Ereader, tr("Режим E-Ink"), tr("Настройки → Режим E-Ink: чёрное на белом, без анимаций, очистка экрана раз в несколько страниц"), tr("электронная книга читалка onyx pocketbook")),
-            GuideEntry(AppIcons.Cloud, tr("Аккаунт и синхронизация"), tr("Настройки → Аккаунт → Регистрация, на втором устройстве — Вход. Книги, прогресс и настройки перенесутся сами"), tr("телефон планшет перенос облако логин пароль код")),
             GuideEntry(AppIcons.Backup, tr("Резервная копия"), tr("Настройки → Резервная копия"), tr("экспорт файл")),
             GuideEntry(AppIcons.Calendar, tr("Итоги года"), tr("Статистика → «Итоги»"), tr("год статистика")),
         ),

@@ -174,8 +174,6 @@ fun StatsScreen(modifier: Modifier = Modifier) {
     var achievements by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     val app = LocalContext.current.applicationContext as App
     val mainList = androidx.compose.foundation.lazy.rememberLazyListState()
-    val statsServer = serverUp()
-    androidx.compose.runtime.LaunchedEffect(statsServer) { if (!statsServer && achievements == 2) achievements = 0 }
     androidx.compose.animation.AnimatedContent(
         targetState = achievements,
         transitionSpec = { Rise.swap() },
@@ -184,28 +182,9 @@ fun StatsScreen(modifier: Modifier = Modifier) {
         Box(Modifier.then(riseIn())) {
         when (page) {
             1 -> AchievementsPage(modifier) { achievements = 0 }
-            2 -> StatsAccountPage(modifier) { achievements = 0 }
-            else -> androidx.compose.runtime.CompositionLocalProvider(LocalOpenAccount provides { achievements = 2 }) { StatsMain(modifier, mainList) { achievements = 1 } }
+            else -> StatsMain(modifier, mainList) { achievements = 1 }
         }
         }
-    }
-}
-
-val LocalOpenAccount = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
-
-@Composable
-private fun StatsAccountPage(modifier: Modifier, onBack: () -> Unit) {
-    androidx.activity.compose.BackHandler(onBack = onBack)
-    val keep = androidx.compose.foundation.rememberScrollState()
-    Column(
-        modifier
-            .fillMaxSize()
-            .revealScroll(keep = keep)
-            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        PageBar(tr("Аккаунт"), onBack)
-        ServerGate { AccountContent() }
     }
 }
 
@@ -352,7 +331,6 @@ fun statsWindows(view: StatsView?, onAchievements: () -> Unit): List<Pair<String
     val shelfIds = remember(books, yearStart) { books.flatMap { b -> b.finishes.filter { it >= yearStart }.map { it to b.id } }.sortedBy { it.first }.map { it.second } }
 
     return buildList {
-        if (view == null && AppStyle.bottomNav) add("account" to @Composable { ServerGate { AccountCard() } })
         if (perDay.values.none { it.ms > 0 } && view == null) {
             add("empty" to @Composable {
                 Text(
@@ -410,67 +388,6 @@ fun statsWindows(view: StatsView?, onAchievements: () -> Unit): List<Pair<String
         if (shows(StatsView.TOP) && top.isNotEmpty()) add("top" to @Composable {
             SettingsGroup(tr("Итоги времени")) { TopTime(app, top) }
         })
-    }
-}
-
-@Composable
-private fun AccountCard() {
-    val app = LocalContext.current.applicationContext as App
-    val account by app.account.state.collectAsStateWithLifecycle()
-    val login = account.login
-    val shape = appCorner(20)
-    val openAccount = LocalOpenAccount.current
-    androidx.compose.runtime.LaunchedEffect(login) { if (login != null) app.account.refresh() }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f) { openAccount?.invoke() ?: run { SettingsNav.account = true } }
-            .fieldSurface(shape)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (login != null) AccountAvatarBox(52.dp) else DevicesArt()
-            Column(Modifier.weight(1f)) {
-                Text(
-                    login?.let { com.flerty.wikiflerty.sync.Names.of(it) } ?: tr("Войти в аккаунт"),
-                    color = AppColors.Text,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    if (login != null) "@$login · " + tr("облако") else tr("Читай на любом устройстве"),
-                    color = AppColors.Muted,
-                    fontSize = 12.5.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(18.dp))
-        }
-        if (login != null) {
-            val limit = account.limit.takeIf { it > 0 } ?: (500L shl 20)
-            val fraction = if (account.used > 0) (account.used.toFloat() / limit).coerceIn(0.02f, 1f) else 0f
-            val n = account.books.size
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(appCorner(14))
-                    .background(AppColors.Panel.copy(alpha = 0.55f))
-                    .border(1.dp, AppColors.PanelBorder, appCorner(14))
-                    .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                CloudShelf(fraction, height = 46.dp, free = "", seed = login.length % 12, stagger = 35)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RollingText("$n") { Text(it, color = AppColors.Muted, fontSize = 11.5.sp, maxLines = 1) }
-                    Text(" " + com.flerty.wikiflerty.Lang.plural(n, tr("книга"), tr("книги"), tr("книг")) + " " + tr("в облаке"), color = AppColors.Muted, fontSize = 11.5.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                    Text(tr("{0} из {1}", cloudSize(account.used), cloudSize(limit)), color = if (fraction > 0.92f) AppColors.Accent else AppColors.Good, fontSize = 11.5.sp, maxLines = 1)
-                }
-            }
-        }
     }
 }
 
@@ -862,31 +779,3 @@ private fun StatusStack(part: StatusPart, n: Int, index: Int, own: Boolean, modi
     }
 }
 
-@Composable
-private fun DevicesArt() {
-    val accent = AppColors.Accent
-    val line = AppColors.Faint
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        DeviceShape(13.dp, 22.dp, accent)
-        androidx.compose.foundation.Canvas(Modifier.width(18.dp).height(2.dp)) {
-            drawLine(
-                line,
-                start = androidx.compose.ui.geometry.Offset(0f, size.height / 2),
-                end = androidx.compose.ui.geometry.Offset(size.width, size.height / 2),
-                strokeWidth = 1.5.dp.toPx(),
-                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2.5.dp.toPx(), 2.dp.toPx())),
-            )
-        }
-        DeviceShape(20.dp, 25.dp, accent)
-    }
-}
-
-@Composable
-private fun DeviceShape(w: androidx.compose.ui.unit.Dp, h: androidx.compose.ui.unit.Dp, color: androidx.compose.ui.graphics.Color) {
-    Box(
-        Modifier.width(w).height(h).border(1.8.dp, color, appCorner(4)),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        Box(Modifier.padding(bottom = 3.dp).width(4.dp).height(1.8.dp).background(color, CircleShape))
-    }
-}

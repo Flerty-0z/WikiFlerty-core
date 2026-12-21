@@ -91,23 +91,16 @@ class App : Application() {
 
     val ai: AiManager by lazy { AiManager(this) }
     val opds: com.flerty.wikiflerty.data.OpdsStore by lazy { com.flerty.wikiflerty.data.OpdsStore(this) }
-    val reviews: com.flerty.wikiflerty.sync.Reviews by lazy { com.flerty.wikiflerty.sync.Reviews(this) }
-    val clubs: com.flerty.wikiflerty.sync.Clubs by lazy { com.flerty.wikiflerty.sync.Clubs(this) }
     val profiles: com.flerty.wikiflerty.reader.ReadingProfiles by lazy { com.flerty.wikiflerty.reader.ReadingProfiles(this) }
 
     val crashLog: com.flerty.wikiflerty.system.CrashLog by lazy { com.flerty.wikiflerty.system.CrashLog(this) }
 
     val autoBackup: com.flerty.wikiflerty.system.AutoBackup by lazy { com.flerty.wikiflerty.system.AutoBackup(this) }
-    val cloud: com.flerty.wikiflerty.sync.CloudSync by lazy { com.flerty.wikiflerty.sync.CloudSync(this) }
-    val account: com.flerty.wikiflerty.sync.Account by lazy { com.flerty.wikiflerty.sync.Account(this) }
-    val community: com.flerty.wikiflerty.sync.Community by lazy { com.flerty.wikiflerty.sync.Community(this) }
 
     fun syncedTitle(bookId: String?): String? {
         val fp = bookId?.takeIf { it.startsWith("fp:") }?.removePrefix("fp:") ?: return null
         return sync.store.state.value.foreignBooks.firstOrNull { it.fingerprint == fp }?.title?.takeIf { it.isNotBlank() }
     }
-
-    val updates: com.flerty.wikiflerty.system.Updates by lazy { com.flerty.wikiflerty.system.Updates(this) }
 
     val backgroundAudio: com.flerty.wikiflerty.system.BackgroundAudio by lazy { com.flerty.wikiflerty.system.BackgroundAudio(this) }
 
@@ -137,16 +130,6 @@ class App : Application() {
         val marks = early.async { com.flerty.wikiflerty.data.BookmarksRepository(this@App) }
         val people = early.async { com.flerty.wikiflerty.data.CharactersRepository(this@App) }
         val syncJob = early.async { SyncManager(this@App) }
-        early.launch { com.flerty.wikiflerty.system.Links.start(this@App) }
-        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
-            override fun onActivityStarted(activity: android.app.Activity) = account.screenShown()
-            override fun onActivityStopped(activity: android.app.Activity) = account.screenHidden()
-            override fun onActivityCreated(activity: android.app.Activity, state: android.os.Bundle?) = Unit
-            override fun onActivityResumed(activity: android.app.Activity) = Unit
-            override fun onActivityPaused(activity: android.app.Activity) = Unit
-            override fun onActivitySaveInstanceState(activity: android.app.Activity, state: android.os.Bundle) = Unit
-            override fun onActivityDestroyed(activity: android.app.Activity) = Unit
-        })
         com.flerty.wikiflerty.ui.EInk.init(this)
         streakFreeze
         Thread({ runCatching { com.flerty.wikiflerty.reader.FontCatalog.warm(this) }; runCatching { java.io.File(filesDir, "charmap").deleteRecursively(); java.io.File(filesDir, "pet.json").delete() } }, "font-warm").apply { priority = Thread.MIN_PRIORITY }.start()
@@ -172,46 +155,14 @@ class App : Application() {
             if (st.libraryChangedAt == 0L && lib.exists()) sync.store.update { it.copy(libraryChangedAt = lib.lastModified()) }
             if (st.flashcardsChangedAt == 0L && cards.exists()) sync.store.update { it.copy(flashcardsChangedAt = cards.lastModified()) }
         }
-        libraryPrefs.onChanged = {
-            sync.libraryChanged()
-            cloud.request(6_000)
-        }
+        libraryPrefs.onChanged = { sync.libraryChanged() }
         flashcards.onChanged = { sync.flashcardsChanged() }
-        account.start()
-        com.flerty.wikiflerty.sync.Push.init(this)
-        appScope.launch {
-            account.state.map { it.login }.distinctUntilChanged().collect {
-                if (it != null) com.flerty.wikiflerty.sync.Push.register(this@App)
-            }
-        }
-        runCatching { com.flerty.wikiflerty.system.CommunityNotify.schedule(this) }
         runCatching { com.flerty.wikiflerty.system.ReturnNotify.schedule(this) }
-        appScope.launch {
-            account.state.map { it.login to (it.plan to it.until) }.distinctUntilChanged().collect {
-                runCatching { com.flerty.wikiflerty.system.TariffNotify.schedule(this@App) }
-                runCatching { com.flerty.wikiflerty.system.TariffNotify.check(this@App) }
-            }
-        }
-        appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            kotlinx.coroutines.delay(6_000)
-            if (!crashLog.autoSend) return@launch
-            for (file in crashLog.unsent()) {
-                val text = runCatching { file.readText() }.getOrNull() ?: continue
-                if (account.sendCrash(crashLog.device(), Regex("Версия: ([0-9.]+)").find(text)?.groupValues?.get(1) ?: crashLog.appVersion(), text)) crashLog.markSent(file) else break
-            }
-        }
         com.flerty.wikiflerty.sync.Extras.watch(this) { sync.settingsChanged() }
-        style.onChanged = {
-            sync.settingsChanged()
-            appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                kotlinx.coroutines.delay(600)
-            }
-        }
+        style.onChanged = { sync.settingsChanged() }
         ai.store.onChanged = { sync.settingsChanged() }
         library.onBookAdded = { book ->
             Backup.onBookAdded(this, book)
-            cloud.request(1_000)
-            account.poke(5_000)
             if (libraryPrefs.prefs.value.autoInfo && !book.paper && (book.fact(com.flerty.wikiflerty.data.BookFacts.Genres).isBlank() || book.fact(com.flerty.wikiflerty.data.BookFacts.Publisher).isBlank())) {
                 appScope.launch {
                     autoInfoLock.withLock {
@@ -242,42 +193,20 @@ class App : Application() {
             kotlinx.coroutines.delay(20_000)
             autoBackup.runIfDue()
         }
-        appScope.launch {
-            kotlinx.coroutines.flow.merge(
-                bookmarks.bookmarks.drop(1).map { },
-                notes.notes.drop(1).map { },
-                characters.characters.drop(1).map { },
-                illustrations.items.drop(1).map { },
-                customToc.items.drop(1).map { },
-            ).collect { cloud.request(4_000) }
-        }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             private var started = 0
-            private var ticker: kotlinx.coroutines.Job? = null
             override fun onActivityStarted(activity: android.app.Activity) {
                 started++
                 if (started == 1) {
-                    cloud.request(2_500)
                     appScope.launch {
                         kotlinx.coroutines.delay(4_000)
                         com.flerty.wikiflerty.ui.AutoImport.run(this@App)
-                    }
-                    ticker?.cancel()
-                    ticker = appScope.launch {
-                        while (true) {
-                            kotlinx.coroutines.delay(10 * 60_000L)
-                            cloud.request(0, periodic = true)
-                        }
                     }
                 }
             }
             override fun onActivityStopped(activity: android.app.Activity) {
                 started = (started - 1).coerceAtLeast(0)
-                if (started == 0) {
-                    ticker?.cancel()
-                    appScope.launch(kotlinx.coroutines.Dispatchers.IO) { library.flush() }
-                    cloud.request(0)
-                }
+                if (started == 0) appScope.launch(kotlinx.coroutines.Dispatchers.IO) { library.flush() }
             }
             override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?) = Unit
             override fun onActivityResumed(activity: android.app.Activity) = Unit

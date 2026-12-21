@@ -107,7 +107,7 @@ private fun navSlot(s: Section): Int = when (s) {
     Section.Catalogs -> 2
     Section.Dictionary -> 3
     Section.Stats -> 4
-    Section.Settings, Section.Community -> 5
+    Section.Settings -> 5
     Section.About -> 6
 }
 
@@ -118,7 +118,6 @@ enum class Section(val title: String, val icon: ImageVector) {
     Stats(tr("Статистика"), AppIcons.Chart),
     Settings(tr("Настройки"), AppIcons.Options),
     About(tr("О приложении"), AppIcons.Info),
-    Community(tr("Сообщество"), AppIcons.Chat),
     Catalogs(tr("Каталоги"), AppIcons.Globe),
 }
 
@@ -128,33 +127,13 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var section by rememberSaveable { mutableStateOf(Section.Library) }
-    androidx.compose.runtime.LaunchedEffect(SettingsNav.account) {
-        if (SettingsNav.account) {
-            SettingsNav.open = "Sync"
-            section = Section.Settings
-            SettingsNav.account = false
-        }
-    }
     androidx.compose.runtime.LaunchedEffect(section) {
-        if (section != Section.Community) CommunityNav.roomsY = 0
-        if (section != Section.Settings && section != Section.Community && section != Section.About) SettingsNav.scrolls.clear()
+        if (section != Section.Settings && section != Section.About) SettingsNav.scrolls.clear()
     }
     androidx.compose.runtime.LaunchedEffect(SettingsNav.library) {
         if (SettingsNav.library) {
             section = Section.Library
             SettingsNav.library = false
-        }
-    }
-    val linkServer = serverUp()
-    androidx.compose.runtime.LaunchedEffect(linkServer) {
-        if (!linkServer && section == Section.Community) section = Section.Settings
-    }
-    androidx.compose.runtime.LaunchedEffect(SettingsNav.community) {
-        if (SettingsNav.community) {
-            CommunityNav.room = null
-            CommunityNav.mod = false
-            section = Section.Community
-            SettingsNav.community = false
         }
     }
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
@@ -200,14 +179,6 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
     LaunchedEffect(Unit) {
         libraryViewModel.messages.collect { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
     }
-    LaunchedEffect(ClubNav.openNote) {
-        val (club, note) = ClubNav.openNote ?: return@LaunchedEffect
-        ClubNav.openNote = null
-        val book = app.clubs.bookFor(club.id, club.book, club.title, club.author) ?: return@LaunchedEffect
-        val at = runCatching { org.readium.r2.shared.publication.Locator.fromJSON(org.json.JSONObject(note.loc)) }.getOrNull()
-        ClubNav.pendingNote = note.id
-        libraryViewModel.open(book, at)
-    }
     LaunchedEffect(AudioNav.openText) {
         val id = AudioNav.openText ?: return@LaunchedEffect
         AudioNav.openText = null
@@ -226,7 +197,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
         } else if (section == Section.Catalogs) {
             if (!OpdsNav.back()) section = Section.Library
         } else {
-            section = if (section == Section.Community) Section.Settings else Section.Library
+            section = Section.Library
         }
     }
 
@@ -250,7 +221,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
         drawer = {
             DrawerLogo()
             Spacer(Modifier.height(10.dp))
-            Section.entries.filter { it != Section.Community }.forEach { item ->
+            Section.entries.forEach { item ->
                 if (item == Section.Settings) {
                     Box(Modifier.padding(horizontal = 22.dp, vertical = 8.dp).fillMaxWidth().height(1.dp).background(AppColors.Line))
                 }
@@ -298,7 +269,6 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                             onBack = when (s) {
                                 Section.Settings -> { { section = Section.Library } }
                                 Section.About -> { { section = Section.Settings } }
-                                Section.Community -> { { if (!CommunityNav.back()) section = Section.Settings } }
                                 Section.Catalogs -> { { if (!OpdsNav.back()) section = Section.Library } }
                                 else -> null
                             },
@@ -309,11 +279,6 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                                     libraryControls.searchOpen = !libraryControls.searchOpen
                                 }
                                 HeaderButton(AppIcons.Options, tr("Настройки")) { section = Section.Settings }
-                            }
-                            if (s == Section.Settings) GateRow(serverUp()) { ReadingNow() }
-                            if (s == Section.Community) {
-                                CommunitySearchButton()
-                                CommunityOnline()
                             }
                         }
                         }
@@ -359,7 +324,7 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                         modifier = Modifier.fillMaxSize().padding(padding),
                     )
                 } else {
-                    Box(Modifier.fillMaxSize().padding(if (current == Section.Community) androidx.compose.foundation.layout.PaddingValues(top = padding.calculateTopPadding(), bottom = scaffoldPadding.calculateBottomPadding()) else padding), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
                         val modifier = Modifier.widthIn(max = 720.dp).fillMaxSize()
                         when (current) {
                             Section.Notes -> NotesScreen(libraryViewModel, modifier)
@@ -367,7 +332,6 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                             Section.Stats -> StatsScreen(modifier)
                             Section.Settings -> SettingsScreen(modifier, onAbout = if (bottomNav) { { section = Section.About } } else null)
                             Section.About -> AboutScreen(modifier) { section = Section.Settings }
-                            Section.Community -> CommunityScreen(modifier, bottomInset = if (bottomNav) navInset else 0.dp) { section = Section.Settings }
                             Section.Catalogs -> CatalogsScreen(modifier) { book -> libraryViewModel.open(book) }
                             Section.Library -> Unit
                         }
@@ -377,18 +341,11 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                 }
             }
             if (bottomNav) {
-                val hidden = section == Section.Community && CommunityNav.room != null
-                val shift by androidx.compose.animation.core.animateFloatAsState(
-                    if (hidden) 1f else 0f,
-                    Motion.tween(360, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-                    label = "communityNav",
-                )
                 Box(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .onSizeChanged { navPx = it.height }
-                        .graphicsLayer { translationY = shift * (size.height + 56.dp.toPx()) },
+                        .onSizeChanged { navPx = it.height },
                 ) {
                     BottomNav(section, false, onSelect = { section = it }, onAdd = { addMenu = true })
                 }
@@ -438,7 +395,6 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
                         SettingsNav.open = "Ai"
                         section = Section.Settings
                     }
-                    NewsTarget.Community -> SettingsNav.community = true
                     NewsTarget.None -> Unit
                 }
             }
@@ -961,7 +917,7 @@ private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -
 private fun sectionTitle(section: Section): String = when (section) {
     Section.Library -> tr("Моя полка")
     Section.Stats -> tr("Итоги")
-    Section.Community, Section.About -> tr("Настройки")
+    Section.About -> tr("Настройки")
     Section.Catalogs -> OpdsNav.title
     else -> section.title
 }

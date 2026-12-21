@@ -1243,7 +1243,6 @@ class PdfReaderActivity : ComponentActivity() {
     override fun onStop() {
         if (::state.isInitialized) flushProgress()
         super.onStop()
-        app.cloud.request(2_000)
     }
 
     override fun onDestroy() {

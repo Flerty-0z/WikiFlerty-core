@@ -115,7 +115,6 @@ class NoteActions(
     val onSelectionListen: () -> Unit = {},
     val onSelectionTranslate: () -> Unit = {},
     val onSelectionDictionary: () -> Unit = {},
-    val onSelectionChat: () -> Unit = {},
 )
 
 @Composable
@@ -221,20 +220,17 @@ private fun SelectionAction(button: SelectionButton, markerColor: Long, actions:
         SelectionButton.Copy -> actions.onSelectionCopy
         SelectionButton.Chapter -> actions.onSelectionChapter
         SelectionButton.Listen -> actions.onSelectionListen
-        SelectionButton.Chat -> actions.onSelectionChat
     }
-    val up = if (button == SelectionButton.Chat) com.flerty.wikiflerty.ui.serverUp() else true
-    com.flerty.wikiflerty.ui.GateRow(up) { MenuAction(
+    MenuAction(
         button.title,
         highlighted = button == SelectionButton.Ai || (button == SelectionButton.Marker && colorsOpen),
         sound = when (button) {
             SelectionButton.Marker -> FeedbackSound.Marker
             SelectionButton.Copy -> FeedbackSound.Copy
-            SelectionButton.Chat -> FeedbackSound.Share
             else -> FeedbackSound.Open
         },
         onClick = click,
-    ) { SelectionIcon(button, markerColor, if (button == SelectionButton.Ai) accentContent else AppColors.Text) } }
+    ) { SelectionIcon(button, markerColor, if (button == SelectionButton.Ai) accentContent else AppColors.Text) }
 }
 
 @Composable
@@ -257,7 +253,6 @@ internal fun SelectionIcon(button: SelectionButton, markerColor: Long, tint: Col
                 SelectionButton.Person -> AppIcons.Person
                 SelectionButton.Chapter -> AppIcons.Toc
                 SelectionButton.Listen -> AppIcons.Headphones
-                SelectionButton.Chat -> AppIcons.Chat
                 else -> AppIcons.Copy
             },
             null,
@@ -637,8 +632,6 @@ fun NoteEditor(
                 }
             }
         }
-
-        ClubNoteToggle(draft.id)
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val shape = appCorner(16)

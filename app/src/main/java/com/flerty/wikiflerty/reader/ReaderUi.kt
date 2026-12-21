@@ -174,7 +174,6 @@ enum class ReaderSheet(val title: String, val depth: Int) {
     Dual(tr("Двуязычное"), 1),
     Listen(tr("Чтение вслух"), 1),
     Profiles(tr("Профили чтения"), 1),
-    ClubNote(tr("Заметка клуба"), 0),
     Fonts(tr("Шрифт"), 2),
     Notes(tr("Заметки"), 0),
     Bookmarks(tr("Закладки"), 0),
@@ -712,7 +711,6 @@ fun ReaderOverlay(
                 }
                 QuickButton.AiHeroes -> state.sheet = if (ai.manager.current() == null) ReaderSheet.AiChapter else ReaderSheet.Heroes
                 QuickButton.AiHistory -> state.sheet = ReaderSheet.AiHistory
-                QuickButton.Discuss -> com.flerty.wikiflerty.ui.CommunityNav.readerDiscuss?.invoke()
                 QuickButton.Ambience -> state.sheet = ReaderSheet.Atmosphere
                 QuickButton.Profile -> {
                     ProfilesNav.editing = null
@@ -720,7 +718,7 @@ fun ReaderOverlay(
                 }
             }
         }
-        val extra = remember(settings.quickButtons) { QuickButton.entries.filter { it.id !in settings.quickButtons && it != QuickButton.Discuss } }
+        val extra = remember(settings.quickButtons) { QuickButton.entries.filter { it.id !in settings.quickButtons } }
 
         AnimatedVisibility(
             visible = state.panelsVisible,
@@ -1584,7 +1582,6 @@ internal fun TopPanel(
                         marks = marks.filter { it.item.depth == 0 }.map { it.at },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    ClubMarks(Modifier.fillMaxWidth().align(Alignment.Center))
                 }
                 Box(
                     Modifier.size(34.dp).liveClick(CircleShape, sound = FeedbackSound.Page, pressedScale = 0.85f) { onChapter(1) },
@@ -1849,7 +1846,6 @@ private fun quickIconVector(button: QuickButton): ImageVector = when (button) {
     QuickButton.AiTeacher -> AppIcons.Pencil
     QuickButton.AiHeroes -> AppIcons.Voice
     QuickButton.AiHistory -> AppIcons.Clock
-    QuickButton.Discuss -> AppIcons.Chat
     QuickButton.Ambience -> AppIcons.Fire
     QuickButton.Profile -> AppIcons.Sliders
 }
@@ -2014,7 +2010,7 @@ private fun SheetContent(
             ) { tab ->
                 Box(Modifier.then(riseIn())) {
                 when (tab) {
-                    ReaderSheet.Notes -> NotesWithClub(notes = notes, onOpen = noteActions.onGoTo, onEdit = onEditNote)
+                    ReaderSheet.Notes -> BookNotesList(notes = notes, onOpen = noteActions.onGoTo, onEdit = onEditNote)
                     ReaderSheet.Bookmarks -> BookmarkList(bookmarks, bookmarkActions)
                     ReaderSheet.Gallery -> if (illustrationActions != null) IllustrationGallery(illustrations, illustrationActions)
                     ReaderSheet.People -> PeopleList(
@@ -2080,7 +2076,6 @@ private fun SheetContent(
                 when (sheet) {
                     ReaderSheet.Options -> OptionsHome(onOpen)
                     ReaderSheet.Profiles -> ProfilesPage()
-                    ReaderSheet.ClubNote -> ClubNotePage()
                     ReaderSheet.Text -> OptionFrame { TextOptions(settings, fonts, onSettingsChange, onOpen) }
                     ReaderSheet.Scroll -> OptionFrame { ScrollOptions(settings, onSettingsChange, auto.onStart, auto.onSpeed, comicMode = comicMode, onComicMode = onComicMode) }
                     ReaderSheet.Theme -> OptionFrame {
@@ -2617,7 +2612,7 @@ private fun PanelOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSet
         Icon(AppIcons.Chevron, null, tint = AppColors.Faint, modifier = Modifier.padding(start = 6.dp).size(16.dp))
     }
     Group(tr("Кнопки панели")) {
-        QuickButtonList(QuickButton.entries.filter { !it.ai && it != QuickButton.Discuss }, settings, onSettingsChange)
+        QuickButtonList(QuickButton.entries.filter { !it.ai }, settings, onSettingsChange)
     }
     Group(tr("ИИ в панели"), icon = AppIcons.Sparkle) {
         QuickButtonList(QuickButton.entries.filter { it.ai }, settings, onSettingsChange)

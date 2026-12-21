@@ -52,7 +52,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flerty.wikiflerty.App
 import com.flerty.wikiflerty.R
 import com.flerty.wikiflerty.system.CrashLog
-import com.flerty.wikiflerty.system.UpdateState
 import kotlinx.coroutines.launch
 
 private val Good get() = AppColors.Good
@@ -65,7 +64,6 @@ fun AboutScreen(modifier: Modifier = Modifier, onExit: (() -> Unit)? = null) {
     val version = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
     }
-    val auto by app.updates.auto.collectAsStateWithLifecycle()
     val crashes by app.crashLog.entries.collectAsStateWithLifecycle()
 
     Column(
@@ -97,18 +95,6 @@ fun AboutScreen(modifier: Modifier = Modifier, onExit: (() -> Unit)? = null) {
         SupportTile { support = true }
         if (support) SupportSheet(app) { support = false }
 
-        run {
-            SettingsGroup(tr("Обновления")) {
-                UpdatePanel(app, Modifier.padding(vertical = 8.dp))
-                SettingSwitch(
-                    label = tr("Проверять автоматически"),
-                    checked = auto,
-                    hint = tr("При запуске, не чаще раза в 6 часов"),
-                    icon = AppIcons.Clock,
-                ) { app.updates.setAuto(it) }
-            }
-        }
-
         SettingsGroup(tr("Журнал сбоев")) {
             Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (crashes.isEmpty()) {
@@ -132,29 +118,14 @@ fun AboutScreen(modifier: Modifier = Modifier, onExit: (() -> Unit)? = null) {
                         AppButton(tr("Очистить"), primary = false, modifier = Modifier.weight(1f)) { app.crashLog.clear() }
                     }
                 }
-                var autoSend by remember { mutableStateOf(app.crashLog.autoSend) }
-                SettingSwitch(
-                    label = tr("Отправлять автоматически"),
-                    checked = autoSend,
-                    hint = tr("Только техническая информация, без книг и ключей"),
-                    icon = AppIcons.Send,
-                ) { v ->
-                    autoSend = v
-                    app.crashLog.autoSend = v
-                }
             }
         }
 
+        var privacy by remember { mutableStateOf(false) }
         SettingsGroup(null) {
-            SettingsNavRow(AppIcons.Lock, tr("Политика конфиденциальности"), tr("Какие данные хранятся и куда передаются"), framed = false) {
-                runCatching {
-                    context.startActivity(
-                        android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(PRIVACY_URL))
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }
-            }
+            SettingsNavRow(AppIcons.Lock, tr("Политика конфиденциальности"), tr("Какие данные хранятся и куда передаются"), framed = false) { privacy = true }
         }
+        if (privacy) PrivacySheet { privacy = false }
 
         Text(
             tr("Движок отображения книг: Readium (BSD-3)"),
@@ -162,81 +133,6 @@ fun AboutScreen(modifier: Modifier = Modifier, onExit: (() -> Unit)? = null) {
             fontSize = 12.sp,
             modifier = Modifier.padding(start = 4.dp),
         )
-    }
-}
-
-@Composable
-fun UpdatePanel(app: App, modifier: Modifier = Modifier, onLater: (() -> Unit)? = null) {
-    val scope = rememberCoroutineScope()
-    val state by app.updates.state.collectAsStateWithLifecycle()
-    val where = if (com.flerty.wikiflerty.system.Updates.IN_RUSTORE) tr("в RuStore") else tr("на сайте или в Telegram-канале")
-
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        val (title, subtitle, color) = when (val s = state) {
-            UpdateState.Idle -> Triple(tr("Проверить обновления"), tr("Узнать, вышла ли новая версия"), AppColors.Text)
-            UpdateState.Checking -> Triple(tr("Проверяю…"), tr("Секунду"), AppColors.Text)
-            UpdateState.UpToDate -> Triple(tr("Установлена последняя версия"), tr("Обновлений нет"), Good)
-            is UpdateState.Available -> Triple(tr("Вышла версия {0}", s.info.version), tr("Скачай её {0}", where), AppColors.Accent)
-            is UpdateState.Failed -> Triple(tr("Не получилось"), s.message, Bad)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SettingIcon(AppIcons.Rotate)
-            Column(Modifier.weight(1f)) {
-                Text(title, color = color, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, color = AppColors.Faint, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            if (state is UpdateState.Checking) {
-                com.flerty.wikiflerty.ui.KitSpinner(Modifier.size(18.dp), AppColors.Accent)
-            }
-        }
-        val notes = (state as? UpdateState.Available)?.info?.notes.orEmpty()
-        if (notes.isNotBlank()) {
-            Text(
-                notes,
-                color = AppColors.Muted,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                maxLines = 6,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(appCorner(12))
-                    .background(AppColors.Background.copy(alpha = 0.4f))
-                    .padding(10.dp),
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            when (state) {
-                UpdateState.Idle, UpdateState.UpToDate, is UpdateState.Failed -> {
-                    AppButton(tr("Проверить"), primary = true, modifier = Modifier.weight(1f)) {
-                        scope.launch { app.updates.check() }
-                    }
-                }
-                UpdateState.Checking -> Unit
-                is UpdateState.Available -> {
-                    if (com.flerty.wikiflerty.system.Updates.IN_RUSTORE) {
-                        AppButton("RuStore", primary = true, modifier = Modifier.weight(1f)) {
-                            app.updates.open(com.flerty.wikiflerty.system.Updates.RUSTORE)
-                        }
-                    }
-                    if (!com.flerty.wikiflerty.system.Updates.IN_RUSTORE) {
-                        val version = (state as UpdateState.Available).info.version
-                        AppButton(tr("Сайт"), primary = true, modifier = Modifier.weight(1f)) {
-                            app.updates.open(com.flerty.wikiflerty.system.Updates.site(version))
-                        }
-                    }
-                    AppButton("Telegram", primary = false, modifier = Modifier.weight(1f)) {
-                        app.updates.open(com.flerty.wikiflerty.system.Updates.TELEGRAM)
-                    }
-                }
-            }
-            if (onLater != null && state !is UpdateState.Available) {
-                AppButton(tr("Позже"), primary = false, modifier = Modifier.weight(0.6f), onClick = onLater)
-            }
-        }
-        if (onLater != null && state is UpdateState.Available) {
-            AppButton(tr("Позже"), primary = false, modifier = Modifier.fillMaxWidth(), onClick = onLater)
-        }
     }
 }
 
@@ -280,12 +176,7 @@ fun AppButton(text: String, primary: Boolean, modifier: Modifier = Modifier, lab
 fun StartupPrompts() {
     val context = LocalContext.current
     val app = context.applicationContext as App
-    val state by app.updates.state.collectAsStateWithLifecycle()
-    var crashPrompt by remember { mutableStateOf(app.crashLog.hasUnseen && !app.crashLog.autoSend) }
-    LaunchedEffect(Unit) { if (app.crashLog.autoSend) app.crashLog.markSeen() }
-    var updateDismissed by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) { app.updates.autoCheck() }
+    var crashPrompt by remember { mutableStateOf(app.crashLog.hasUnseen) }
 
     if (crashPrompt) {
         AppSheet(onDismiss = { crashPrompt = false; app.crashLog.markSeen() }, title = tr("Приложение закрылось с ошибкой")) {
@@ -303,18 +194,6 @@ fun StartupPrompts() {
                 }
             }
         }
-        return
-    }
-
-    val offered = (state as? UpdateState.Available)?.info?.code
-    if (offered != null && !updateDismissed && offered != app.updates.dismissedCode) {
-        val dismiss = {
-            updateDismissed = true
-            app.updates.dismissedCode = offered
-        }
-        AppSheet(onDismiss = dismiss, title = tr("Есть обновление")) {
-            UpdatePanel(app, onLater = sheetClose(dismiss))
-        }
     }
 }
 
@@ -328,7 +207,8 @@ fun shareText(context: Context, text: String, subject: String) {
     }
 }
 
-const val PRIVACY_URL = "https://wikiflerty.ru/privacy"
+const val TELEGRAM_URL = "https://t.me/wikiflerty"
+const val RUSTORE_URL = "https://www.rustore.ru/catalog/app/com.flerty.wikiflerty"
 
 const val DONATE_URL = "https://www.donationalerts.com/r/f1erty0z"
 
@@ -437,7 +317,7 @@ private fun SupportSheet(app: App, onDismiss: () -> Unit) {
                 .fillMaxWidth()
                 .height(52.dp)
                 .liveClick(appCorner(16), sound = FeedbackSound.Open, pressedScale = 0.97f) {
-                    app.updates.open(DONATE_URL)
+                    openLink(context, DONATE_URL)
                     close()
                 }
                 .background(AppColors.Accent, appCorner(16)),
@@ -451,11 +331,11 @@ private fun SupportSheet(app: App, onDismiss: () -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
                 Triple(AppIcons.Share, tr("Поделиться")) {
-                    shareText(context, tr("Попробуй WikiFlerty — читалка для книг: {0}", com.flerty.wikiflerty.system.Updates.TELEGRAM), "WikiFlerty")
+                    shareText(context, tr("Попробуй WikiFlerty — читалка для книг: {0}", TELEGRAM_URL), "WikiFlerty")
                     close()
                 },
                 Triple(AppIcons.Star, tr("Оценить")) {
-                    app.updates.open(com.flerty.wikiflerty.system.Updates.RUSTORE)
+                    openLink(context, RUSTORE_URL)
                     close()
                 },
             ).forEach { (icon, label, action) ->
@@ -467,6 +347,27 @@ private fun SupportSheet(app: App, onDismiss: () -> Unit) {
                         .fieldSurface(appCorner(16)),
                     contentAlignment = Alignment.Center,
                 ) { ActionLabel(label, AppColors.Accent, fontSize = 14.sp, iconSize = 21.dp, icon = icon) }
+            }
+        }
+    }
+}
+
+fun openLink(context: Context, url: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
+@Composable
+private fun PrivacySheet(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val parts = remember {
+        runCatching { context.assets.open("privacy.txt").bufferedReader().readText() }.getOrDefault("")
+            .split("\n\n").map { it.trim() }.filter { it.isNotEmpty() }
+    }
+    AppSheet(onDismiss, title = tr("Конфиденциальность")) {
+        Column(Modifier.fillMaxWidth().fieldSurface(appCorner(18)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            parts.forEach { p ->
+                if (p.startsWith("# ")) Text(p.removePrefix("# "), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                else Text(p, color = AppColors.Muted, fontSize = 13.sp, lineHeight = 19.sp)
             }
         }
     }

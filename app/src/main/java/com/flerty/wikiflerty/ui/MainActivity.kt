@@ -60,30 +60,6 @@ class MainActivity : ComponentActivity() {
             intent.setAction(null)
             return
         }
-        if (intent?.action == com.flerty.wikiflerty.system.TariffNotify.ACTION_OPEN) {
-            SettingsNav.account = true
-            intent.setAction(null)
-            return
-        }
-        if (intent?.action == com.flerty.wikiflerty.system.CommunityNotify.ACTION_OPEN && intent.getStringExtra(com.flerty.wikiflerty.system.CommunityNotify.EXTRA_ROOM)?.startsWith("club:") == true) {
-            ClubNav.pendingTitle = intent.getStringExtra("title")
-            intent.setAction(null)
-            return
-        }
-        if (intent?.action == com.flerty.wikiflerty.system.CommunityNotify.ACTION_OPEN) {
-            SettingsNav.community = true
-            intent.getStringExtra(com.flerty.wikiflerty.system.CommunityNotify.EXTRA_ROOM)?.let { CommunityNav.pendingRoom = it }
-            intent.getStringExtra("title")?.let { t -> CommunityNav.pendingThread = t to intent.getStringExtra("author").orEmpty() }
-            intent.setAction(null)
-            return
-        }
-        if (intent?.action == Intent.ACTION_VIEW && intent.data?.scheme == "wikiflerty") {
-            SettingsNav.account = true
-            val app = applicationContext as com.flerty.wikiflerty.App
-            app.appScope.launch { app.account.refresh() }
-            intent.setAction(null)
-            return
-        }
         if (intent != null && intent.action == ACTION_OPEN_BOOK) {
             intent.getStringExtra(EXTRA_BOOK_ID)?.let { libraryViewModel.openById(it) }
             intent.setAction(null)

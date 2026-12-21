@@ -93,7 +93,6 @@ private enum class SettingsPage(val title: String) {
     Ink(tr("Режим E-Ink")),
     Sound(tr("Звук и отклик")),
     Backup(tr("Резервная копия")),
-    Sync(tr("Аккаунт")),
     Guide(tr("Подсказки")),
 }
 
@@ -101,8 +100,6 @@ private enum class SettingsPage(val title: String) {
 fun SettingsScreen(modifier: Modifier = Modifier, onAbout: (() -> Unit)? = null) {
     var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     BackHandler(enabled = page != null) { page = null }
-    val pageServer = serverUp()
-    androidx.compose.runtime.LaunchedEffect(pageServer) { if (!pageServer && page == SettingsPage.Sync) page = null }
     var tour by remember { mutableStateOf(false) }
     if (tour) WelcomeTour { tour = false }
     val shown = remember { arrayOfNulls<SettingsPage>(1) }
@@ -148,7 +145,6 @@ fun SettingsScreen(modifier: Modifier = Modifier, onAbout: (() -> Unit)? = null)
                     SettingsPage.Ink -> InkContent()
                     SettingsPage.Sound -> SoundContent()
                     SettingsPage.Backup -> BackupContent()
-                    SettingsPage.Sync -> ServerGate { AccountContent() }
                     SettingsPage.Guide -> GuideContent { tour = true }
                 }
             }
@@ -160,14 +156,9 @@ fun SettingsScreen(modifier: Modifier = Modifier, onAbout: (() -> Unit)? = null)
 @Composable
 private fun SettingsHome(onAbout: (() -> Unit)?, onOpen: (SettingsPage) -> Unit) {
     val studioContext = LocalContext.current
-    val accountState by (studioContext.applicationContext as App).account.state.collectAsStateWithLifecycle()
-    val accountLogin = accountState.login
-    val server = serverUp()
     var languageSheet by remember { mutableStateOf(false) }
-    val accountRow = remember(accountLogin) { Triple(AppIcons.Person, tr("Аккаунт") to (accountLogin ?: tr("Вход, синхронизация и книги в облаке"))) { onOpen(SettingsPage.Sync) } }
     val rows = listOfNotNull<Triple<androidx.compose.ui.graphics.vector.ImageVector, Pair<String, String>, () -> Unit>>(
         if (com.flerty.wikiflerty.BuildConfig.BUILD_TYPE == "studio") Triple(AppIcons.Video, tr("Сценарий") to tr("Съёмка роликов")) { studioContext?.let { c -> runCatching { c.startActivity(android.content.Intent().setClassName(c, "com.flerty.wikiflerty.studio.StudioActivity")) } } } else null,
-        accountRow,
         Triple(AppIcons.Sparkle, tr("ИИ-помощник") to tr("Ключи, модели, перевод")) { onOpen(SettingsPage.Ai) },
         Triple(AppIcons.Theme, tr("Кастомизация") to tr("Цвета, форма, фон")) { onOpen(SettingsPage.Custom) },
         Triple(AppIcons.Globe, tr("Язык") to languageLabel(com.flerty.wikiflerty.Lang.choice)) { languageSheet = true },
@@ -185,25 +176,16 @@ private fun SettingsHome(onAbout: (() -> Unit)?, onOpen: (SettingsPage) -> Unit)
         if (idle) {
             Column(verticalArrangement = smoothSpacedBy(12.dp)) {
                 NewsShowcase { SettingsNav.news = true }
-                ServerGate { CommunityShowcase { SettingsNav.community = true } }
                 Column(Modifier.fillMaxWidth().scrollReveal().fieldSurface(appCorner(20))) {
                     rows.forEachIndexed { i, row ->
                         val (icon, text, action) = row
-                        if (row === accountRow) {
-                            Gate(server) {
-                                if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(AppColors.PanelBorder))
-                                SettingsNavRow(icon, text.first, text.second, framed = false, onClick = action)
-                                if (i == 0 && rows.size > 1) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(AppColors.PanelBorder))
-                            }
-                        } else {
-                            if (i > 0 && !(i == 1 && rows[0] === accountRow)) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(AppColors.PanelBorder))
-                            SettingsNavRow(icon, text.first, text.second, framed = false, onClick = action)
-                        }
+                        if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(AppColors.PanelBorder))
+                        SettingsNavRow(icon, text.first, text.second, framed = false, onClick = action)
                     }
                 }
             }
         } else {
-            val pages = rows.filter { row -> (row !== accountRow || server) && (row.second.first + " " + row.second.second).lowercase().contains(q) }
+            val pages = rows.filter { row -> (row.second.first + " " + row.second.second).lowercase().contains(q) }
             val found = GuideGroups.flatMap { g -> g.entries.map { g to it } }.filter { (_, e) -> (e.title + " " + e.how + " " + e.keys).lowercase().contains(q) }
             var limit by remember(q) { mutableStateOf(8) }
             Column(verticalArrangement = smoothSpacedBy(12.dp)) {

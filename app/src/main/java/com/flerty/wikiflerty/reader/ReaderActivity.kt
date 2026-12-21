@@ -1538,19 +1538,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     addChapter(title, selection.locator)
                 }
             },
-            onSelectionChat = {
-                val selection = ui.selection
-                if (selection != null) {
-                    endSelection()
-                    ui.panelsVisible = false
-                    com.flerty.wikiflerty.ui.ChatShare.quote = com.flerty.wikiflerty.sync.Community.Quote(
-                        selection.text.replace(Regex("\\s+"), " ").trim().take(600),
-                        bookTitle,
-                        bookAuthor,
-                        ui.chapter.orEmpty().take(60),
-                    )
-                }
-            },
+,
             onSelectionQuote = {
                 val selection = ui.selection
                 if (selection != null) {
@@ -2686,36 +2674,9 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val toc = flattenToc(session.publication.tableOfContents)
         baseToc = toc
         applyToc()
-        navigator.addDecorationListener(
-            CLUB_GROUP,
-            object : DecorableNavigator.Listener {
-                override fun onDecorationActivated(event: DecorableNavigator.OnActivatedEvent): Boolean {
-                    val id = event.decoration.id.removePrefix("club-").toLongOrNull() ?: return false
-                    ClubReaderNav.note = id
-                    ui.sheet = ReaderSheet.ClubNote
-                    app.feedback.play(FeedbackSound.Open)
-                    return true
-                }
-            },
-        )
-        lifecycleScope.launch { app.clubs.open.collect { showClubNotes(it) } }
-        lifecycleScope.launch { app.notes.notes.collect { ClubReaderNav.club?.let { syncClubNotes(it) } } }
-        startClub()
         var cover by mutableStateOf<ImageBitmap?>(null)
 
         if (!com.flerty.wikiflerty.ui.Tips.readerCoachDone(this)) ui.coach = true
-        com.flerty.wikiflerty.ui.CommunityNav.readerDiscuss = {
-            val room = app.community.bookRoom(bookTitle, bookAuthor)
-            app.community.rememberSpot(bookTitle, bookAuthor, (ui.progression * 100).toInt(), ui.chapter.orEmpty())
-            startActivity(
-                android.content.Intent(this, com.flerty.wikiflerty.ui.MainActivity::class.java)
-                    .setAction(com.flerty.wikiflerty.system.CommunityNotify.ACTION_OPEN)
-                    .putExtra(com.flerty.wikiflerty.system.CommunityNotify.EXTRA_ROOM, room)
-                    .putExtra("title", bookTitle)
-                    .putExtra("author", bookAuthor)
-                    .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            )
-        }
         findViewById<ComposeView>(R.id.reader_overlay).setContent {
             CompositionLocalProvider(LocalFeedback provides app.feedback) {
                 WikiFlertyTheme {
@@ -2793,7 +2754,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         },
                     )
                     com.flerty.wikiflerty.ui.AchievementToast()
-                    com.flerty.wikiflerty.ui.ChatShareHost()
                     if (rateBook) com.flerty.wikiflerty.ui.RatingSheet(session.bookId, celebrate = true, onOpenNext = { next -> rateBook = false; openNext(next.id) }) { rateBook = false }
                 }
             }
@@ -2880,7 +2840,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                             ui.position = locator.locations.position
                         }
                         ui.chapter = if (tocCustom.value) chapterFor(href, total) else locator.title?.takeIf { it.isNotBlank() } ?: chapterFor(href, total)
-                        if (bookTitle.isNotBlank()) app.community.rememberSpot(bookTitle, bookAuthor, ((total ?: ui.progression) * 100).toInt(), ui.chapter.orEmpty())
                         ui.currentHref = href
                         hasImages(href)
                         inkSurface()
@@ -5294,122 +5253,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 kotlinx.coroutines.delay(60_000)
             }
         }
-        if (::navigator.isInitialized && baseToc.isNotEmpty() && clubJob == null) startClub()
     }
 
     private var profileTicker: kotlinx.coroutines.Job? = null
-    private var clubJob: kotlinx.coroutines.Job? = null
-    private val clubLock = kotlinx.coroutines.sync.Mutex()
-
-    private fun clubChapter(title: String?): Int = baseToc.indexOfFirst { it.title == title }.coerceAtLeast(0)
-
-    private fun startClub() {
-        clubJob?.cancel()
-        clubJob = lifecycleScope.launch {
-            if (app.clubs.me == null) return@launch
-            app.clubs.refresh()
-            val club = app.clubs.clubFor(bookId, bookTitle, bookAuthor)
-            ClubReaderNav.club = club
-            ClubReaderNav.show = { id ->
-                ClubReaderNav.note = id
-                ui.sheet = ReaderSheet.ClubNote
-            }
-            ClubReaderNav.go = { n ->
-                val at = ChapterSplit.fix(runCatching { org.readium.r2.shared.publication.Locator.fromJSON(org.json.JSONObject(n.loc)) }.getOrNull())
-                if (at != null && ::navigator.isInitialized) {
-                    ui.hideAll()
-                    rememberReturn()
-                    veiled {
-                        aim(at)
-                        navigator.go(at, animated = false)
-                        resyncListening()
-                    }
-                }
-            }
-            if (club == null) {
-                app.clubs.closeBook()
-                return@launch
-            }
-            var sent = -1.0
-            var seen = -1L
-            var loaded = 0L
-            while (true) {
-                val p = ui.progression
-                if (kotlin.math.abs(p - sent) > 0.0005) {
-                    app.clubs.progress(club, p, clubChapter(ui.chapter), ui.chapter.orEmpty())
-                    sent = p
-                }
-                val pulse = app.community.pulse.value
-                val now = System.currentTimeMillis()
-                if (pulse != seen || now - loaded > 60_000) {
-                    seen = pulse
-                    loaded = now
-                    app.clubs.load(club, p)
-                    syncClubNotes(club)
-                    com.flerty.wikiflerty.ui.ClubNav.pendingNote?.let { id ->
-                        com.flerty.wikiflerty.ui.ClubNav.pendingNote = null
-                        if (ui.sheet == null) {
-                            ClubReaderNav.note = id
-                            ui.sheet = ReaderSheet.ClubNote
-                        }
-                    }
-                }
-                kotlinx.coroutines.delay(4_000)
-            }
-        }
-    }
-
-    private suspend fun syncClubNotes(club: com.flerty.wikiflerty.sync.Clubs.Club) {
-        if (!clubLock.tryLock()) return
-        try {
-            val st = app.clubs.open.value?.takeIf { it.club.id == club.id } ?: return
-            val me = app.clubs.me ?: return
-            val joined = app.clubs.joinedAt(club.id)
-            val mine = st.notes.filter { it.from == me }.associateBy { it.ref }
-            val local = app.notes.notes.value.filter { it.bookId == bookId }
-            val ids = local.map { it.id }.toSet()
-            for (n in local) {
-                val server = mine[n.id]
-                if (ClubReaderNav.nextHidden && server == null && n.createdAt > System.currentTimeMillis() - 120_000 && !app.clubs.isHidden(n.id)) {
-                    app.clubs.setHidden(n.id, true)
-                    ClubReaderNav.nextHidden = false
-                }
-                if (app.clubs.isHidden(n.id)) {
-                    if (server != null) app.clubs.unshare(club, n.id)
-                    continue
-                }
-                if (server == null && n.createdAt < joined) continue
-                val color = String.format("#%08X", n.color)
-                if (server == null || server.text != n.note.trim() || server.excerpt != n.text.trim().take(600) || server.color != color) {
-                    app.clubs.share(club, n.id, clubChapter(n.chapter), n.progression, n.locatorJson, n.text.trim(), n.note.trim(), color)
-                }
-            }
-            for (ref in mine.keys) if (ref.isNotBlank() && ref !in ids) app.clubs.unshare(club, ref)
-        } finally {
-            clubLock.unlock()
-        }
-    }
-
-    private suspend fun showClubNotes(st: com.flerty.wikiflerty.sync.Clubs.BookState?) {
-        if (!::navigator.isInitialized) return
-        val me = app.clubs.me
-        val decorations = st?.notes.orEmpty().filter { it.from != me && it.loc.isNotBlank() }.mapNotNull { n ->
-            val loc = ChapterSplit.fix(runCatching { Locator.fromJSON(org.json.JSONObject(n.loc)) }.getOrNull()) ?: return@mapNotNull null
-            Decoration(id = "club-${n.id}", locator = loc, style = Decoration.Style.Underline(tint = com.flerty.wikiflerty.ui.clubColor(n.from).toArgb()))
-        }
-        navigator.applyDecorations(decorations, CLUB_GROUP)
-    }
-
     override fun onPause() {
         profileTicker?.cancel()
-        clubJob?.cancel()
-        clubJob = null
-        ClubReaderNav.club?.let { c ->
-            val p = ui.progression
-            val ch = clubChapter(ui.chapter)
-            val t = ui.chapter.orEmpty()
-            app.appScope.launch { app.clubs.progress(c, p, ch, t) }
-        }
         if (::bookArea.isInitialized) bookArea.removeCallbacks(blankWatch)
         if (ui.autoActive && !ui.autoPaused) {
             ui.autoPaused = true
@@ -5429,7 +5277,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         flushProgress()
         saveReturnText()
         super.onStop()
-        app.cloud.request(2_000)
     }
 
     private var rotateJob: Job? = null
@@ -5452,15 +5299,9 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     override fun onDestroy() {
-        ClubReaderNav.go = null
         PdfViewNav.toPages = null
-        ClubReaderNav.show = null
         if (ReaderReveal.run != null) ReaderReveal.run = null
-        com.flerty.wikiflerty.ui.CommunityNav.readerDiscuss = null
         if (ReaderPageBg.changed === pageBgHook) ReaderPageBg.changed = null
-        ClubReaderNav.club = null
-        ClubReaderNav.note = null
-        app.clubs.closeBook()
         flushProgress()
         super.onDestroy()
         if (isFinishing && !restarting) {
@@ -5610,7 +5451,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
         const val NAVIGATOR_TAG = "navigator"
         const val NOTES_GROUP = "notes"
-        const val CLUB_GROUP = "club"
         const val TTS_GROUP = "tts"
         const val TTS_WORD_GROUP = "tts-word"
         const val AUDIO_GROUP = "audio"

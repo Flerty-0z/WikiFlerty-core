@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import androidx.compose.ui.graphics.compositeOver
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import com.flerty.wikiflerty.tr
@@ -1523,4 +1524,19 @@ fun AudioListBlock(books: List<com.flerty.wikiflerty.audio.Audiobook>, modifier:
 internal fun <T, R> kotlinx.coroutines.flow.StateFlow<T>.pick(vararg keys: Any?, select: (T) -> R): androidx.compose.runtime.State<R> {
     val flow = remember(this, *keys) { this.map { select(it) }.distinctUntilChanged() }
     return flow.collectAsStateWithLifecycle(remember(this, *keys) { select(value) })
+}
+
+fun syncSpineHeight(i: Int): Float = 0.5f + 0.5f * kotlin.math.abs(kotlin.math.sin(i * 1.9f))
+
+@Composable
+internal fun spinePalette(): List<androidx.compose.ui.graphics.Color> {
+    val panel = AppColors.Panel
+    return listOf(
+        AppColors.Accent,
+        AppColors.Text.copy(alpha = 0.32f).compositeOver(panel),
+        AppColors.Text.copy(alpha = 0.88f).compositeOver(panel),
+        AppColors.AccentDark,
+        AppColors.Text.copy(alpha = 0.5f).compositeOver(panel),
+        AppColors.Accent.copy(alpha = 0.7f).compositeOver(panel),
+    )
 }

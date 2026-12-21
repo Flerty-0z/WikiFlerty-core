@@ -52,7 +52,7 @@ object ReturnNotify {
     private fun pending(context: Context): PendingIntent = PendingIntent.getBroadcast(
         context,
         REQUEST,
-        Intent(context, CommunityReceiver::class.java).setAction(ACTION_CHECK),
+        Intent(context, ReturnReceiver::class.java).setAction(ACTION_CHECK),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
@@ -130,4 +130,18 @@ object ReturnNotify {
         ?.trim()
         ?.takeIf { it.length >= 20 }
         ?.let { if (it.length > 420) it.take(417).substringBeforeLast(' ') + "…" else it }
+}
+
+class ReturnReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != ReturnNotify.ACTION_CHECK) {
+            runCatching { ReturnNotify.schedule(context) }
+            return
+        }
+        val done = goAsync()
+        Thread {
+            runCatching { ReturnNotify.check(context) }
+            done.finish()
+        }.start()
+    }
 }

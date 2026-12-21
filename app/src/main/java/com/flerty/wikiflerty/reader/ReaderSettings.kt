@@ -82,7 +82,6 @@ enum class QuickButton(val id: String, val title: String, val ai: Boolean = fals
     AiTeacher("ai_teacher", tr("ИИ-Учитель"), ai = true),
     AiHeroes("ai_heroes", tr("Герои книги"), ai = true),
     AiHistory("ai_history", tr("История ИИ"), ai = true),
-    Discuss("discuss", tr("Обсуждение")),
     Ambience("ambience", tr("Атмосфера")),
     Profile("profile", tr("Профиль")),
     ;
@@ -105,7 +104,6 @@ enum class SelectionButton(val id: String, val title: String) {
     Copy("copy", tr("Копировать")),
     Chapter("chapter", tr("Глава")),
     Listen("listen", tr("Слушать отсюда")),
-    Chat("chat", tr("В чат")),
     ;
 
     companion object {
@@ -300,7 +298,7 @@ data class ReaderSettings(
         fun fromJson(json: JSONObject): ReaderSettings {
             val d = ReaderSettings()
             val quick = json.optJSONArray("quickButtons")?.let { arr ->
-                (0 until arr.length()).mapNotNull { i -> arr.optString(i).takeIf { QuickButton.of(it) != null && it != QuickButton.Discuss.id } }
+                (0 until arr.length()).mapNotNull { i -> arr.optString(i).takeIf { QuickButton.of(it) != null } }
             } ?: d.quickButtons
             val animation = when {
                 json.has("pageAnimation") -> json.optString("pageAnimation")

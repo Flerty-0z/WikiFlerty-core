@@ -146,11 +146,7 @@ object Studio {
         com.flerty.wikiflerty.tts.ReadAloud.trace = { line -> log("TTS $line") }
         if (scene == "check25" || scene == "check25b" || scene == "check26a") (app as App).readerSettings.update { it.copy(ttsEngine = com.flerty.wikiflerty.tts.NeuralVoices.PIPER) }
         if (scene == "ttsjump" || scene == "memsoak") (app as App).readerSettings.update { it.copy(ttsEngine = com.flerty.wikiflerty.tts.NeuralVoices.SILENT) }
-        if (scene == "community" || scene == "profilestats" || scene == "promo3" || scene == "promo5" || scene == "promo6" || scene == "promo8" || scene == "promo9") communityDemo(app as App)
-        if (scene == "family" || scene == "profilestats" || scene == "spots" || scene == "effects") familyDemo(app as App)
         val promo = scene.startsWith("promo")
-        val club = scene == "clubjoin" || scene == "clubread" || scene == "promo" || scene == "promo2" || scene == "promo4" || scene == "promo5"
-        val clubScene = if (promo) "clubread" else scene
         if (scene == "bigpdf") scope.launch(Dispatchers.IO) {
             runCatching {
                 val a = app as App
@@ -188,10 +184,8 @@ object Studio {
             runCatching {
                 val prepared = prepare(app)
                 log("prepared books=${prepared.first} files=${prepared.second}")
-                com.flerty.wikiflerty.ui.clubSearchTrace = { log("CLUBSEARCH $it") }
                 if (promo) withContext(Dispatchers.IO) { promoDemo(app as App) }
                 if (scene == "promo5" || scene == "promo6" || scene == "promo8" || scene == "promo9" || scene == "backs" || scene == "check21" || scene == "check21b" || scene == "check22" || scene == "check23" || scene == "check24" || scene == "check25" || scene == "check25b" || scene == "check26a") withContext(Dispatchers.IO) { runCatching { promo5Demo(app as App) }.onFailure { log("promo5 ${it.message}") } }
-                if (club) withContext(Dispatchers.IO) { ClubJoin.setup(app as App, clubScene, ::log) }
                 val scenario = scenario(app, scene) ?: error("no scenario $scene")
                 var driver = StudioDriver.instance
                 val end = SystemClock.uptimeMillis() + 20_000
@@ -222,7 +216,6 @@ object Studio {
                     if (driver.screen.isNotEmpty()) File(dir, "screen.txt").writeText(driver.screen)
                     log("result ok=$ok $message")
                     memory.cancel()
-                    if (club) kotlinx.coroutines.runBlocking(Dispatchers.IO) { ClubJoin.cleanup(app as App, ::log) }
                     if (scene == "memsoak") {
                         runCatching {
                             Runtime.getRuntime().gc()
@@ -338,117 +331,4 @@ private suspend fun promo5Demo(app: App) {
     }
 }
 
-private fun familyDemo(app: App) {
-    val now = System.currentTimeMillis()
-    val gb = 1L shl 30
-    val family = com.flerty.wikiflerty.sync.Account.Family(owner = "flerty", members = listOf("mama_reads", "danya"), seats = 4, active = true, until = now + 24L * 86_400_000, pool = 30 * gb, used = 7 * gb + 380L * (1L shl 20), usage = mapOf("flerty" to 4 * gb + 200L * (1L shl 20), "mama_reads" to 2 * gb + 100L * (1L shl 20), "danya" to gb + 80L * (1L shl 20)))
-    app.account.demo(
-        com.flerty.wikiflerty.sync.Account.State(
-            login = "flerty", used = 3 * gb + 120L * (1L shl 20), limit = 30 * gb - 4 * gb, plan = "family", until = now + 24L * 86_400_000,
-            base = 500L * (1L shl 20), payOn = true, shopOn = true, loaded = true, family = family, email = "reader@example.com", mailOn = true,
-        ),
-    )
-}
 
-private fun communityDemo(app: App) {
-    val now = System.currentTimeMillis()
-    fun m(i: Int, login: String, text: String, ago: Long, admin: Boolean = false, reading: String = "", reply: Pair<Int, String>? = null, quote: com.flerty.wikiflerty.sync.Community.Quote? = null, book: com.flerty.wikiflerty.sync.Community.BookRef? = null, reacts: Map<String, List<String>> = emptyMap()) =
-        com.flerty.wikiflerty.sync.Community.Msg((now - ago) * 1000 + i, i.toLong(), "general", login, admin, text, now - ago, reading, reply?.let { com.flerty.wikiflerty.sync.Community.Ref((now - 3_600_000L) * 1000 + it.first, it.second, "Кто дочитал «Дракулу»?") }, quote, book, reacts, false)
-    val msgs = listOf(
-        m(1, "lisa_reads", "Кто дочитал «Дракулу»? Концовка мне показалась слишком быстрой", 3_600_000, reading = "Дракула"),
-        m(2, "mark_t", "Согласен, но дневниковый формат держит до конца", 3_500_000, reading = "Три мушкетёра", reacts = mapOf("thumb" to listOf("a", "b", "c", "d"), "heart" to listOf("e", "f"))),
-        m(3, "f1erty0z", "Друзья, в чате можно делиться цитатами прямо из книги — выделите текст и нажмите «В чат»", 1_800_000, admin = true, reacts = mapOf("heart" to List(18) { "u$it" }, "flame" to List(7) { "v$it" })),
-        m(4, "lisa_reads", "Попробовала, красиво!", 1_200_000, reading = "Мастер и Маргарита", quote = com.flerty.wikiflerty.sync.Community.Quote("Рукописи не горят.", "Мастер и Маргарита", "М. Булгаков", "Глава 24"), reacts = mapOf("heart" to List(9) { "w$it" }, "mark" to listOf("x", "y", "z"))),
-        m(5, "flerty", "А мне посоветовали вот это, кто читал?", 240_000, reading = "Шерлок Холмс", book = com.flerty.wikiflerty.sync.Community.BookRef("Остров сокровищ", "Р. Л. Стивенсон", 3)),
-        m(6, "mark_t", "Дочитал, финал и правда быстрый, но мне зашло", 180_000, reading = "Три мушкетёра", reply = 1 to "lisa_reads"),
-        m(7, "danya", "Попробуй ещё «Убийство в Восточном экспрессе»", 120_000, reading = "Остров сокровищ"),
-    )
-    val rooms = listOf(
-        com.flerty.wikiflerty.sync.Community.Room("general", "Общий", "chat", 12, com.flerty.wikiflerty.sync.Community.Preview(msgs.last().id, "danya", msgs.last().text, msgs.last().at)),
-        com.flerty.wikiflerty.sync.Community.Room("reading", "Что читаю", "book", 5, com.flerty.wikiflerty.sync.Community.Preview(1, "mark_t", "Начал «Трёх мушкетёров», пока бодро", now - 1_500_000)),
-        com.flerty.wikiflerty.sync.Community.Room("advice", "Посоветуйте книгу", "search", 3, com.flerty.wikiflerty.sync.Community.Preview(2, "sova_night", "Что-то похожее на «Шерлока»?", now - 2_400_000)),
-        com.flerty.wikiflerty.sync.Community.Room("audio", "Аудиокниги", "head", 2, com.flerty.wikiflerty.sync.Community.Preview(3, "danya", "Слушаю «Остров сокровищ» на 1.25×", now - 5_400_000)),
-        com.flerty.wikiflerty.sync.Community.Room("comics", "Комиксы", "comic", 1, com.flerty.wikiflerty.sync.Community.Preview(4, "alex_k", "«Маленький Немо» — шедевр", now - 9_000_000)),
-        com.flerty.wikiflerty.sync.Community.Room("ideas", "Идеи для WikiFlerty", "bulb", 4, com.flerty.wikiflerty.sync.Community.Preview(5, "knigoman", "Тёмная тема для словаря", now - 20_000_000)),
-    )
-    val state = com.flerty.wikiflerty.sync.Community.State(
-        loaded = true, on = true, slow = 10, online = 24, rooms = rooms,
-        me = com.flerty.wikiflerty.sync.Community.Me(login = "flerty", accepted = true, admin = true, reports = 2, mentions = listOf(com.flerty.wikiflerty.sync.Community.Mention(9, "general", "mark_t", "@flerty отличная идея с цитатами", now - 300_000))),
-        pin = "Вышло большое обновление: сообщество, аудиокниги и комиксы. Пишите идеи в «Идеях»!",
-        latest = com.flerty.wikiflerty.sync.Community.Preview(msgs.last().id, "danya", msgs.last().text, msgs.last().at, "general", "Общий"),
-        goal = com.flerty.wikiflerty.sync.Community.Goal("2026-11", 100000, 62480, 412),
-        quote = com.flerty.wikiflerty.sync.Community.DayQuote(4, "general", "lisa_reads", "Рукописи не горят.", "Мастер и Маргарита", "М. Булгаков", 12),
-        sprint = com.flerty.wikiflerty.sync.Community.Sprint(77, "lisa_reads", now - 240_000, now + 1_260_000, 25, listOf(com.flerty.wikiflerty.sync.Community.Runner("lisa_reads", 14), com.flerty.wikiflerty.sync.Community.Runner("mark_t", 11), com.flerty.wikiflerty.sync.Community.Runner("danya", 6)), false, now, false),
-    )
-    val hide = setOf(com.flerty.wikiflerty.ui.StatsView.RATINGS, com.flerty.wikiflerty.ui.StatsView.THEMES)
-    val stats = runCatching { com.flerty.wikiflerty.ui.StatsView.parse("mark_t", com.flerty.wikiflerty.ui.StatsView.snapshot(app), hide) }.getOrNull()
-    val profiles = listOf(com.flerty.wikiflerty.sync.Community.Profile("mark_t", false, now - 20L * 86_400_000, "Три мушкетёра", 38, 47, 31, 212, app.achievements.unlocked.value.keys.take(4).toList(), stats = stats, hide = hide))
-    app.community.demo(state, com.flerty.wikiflerty.sync.Community.RoomView(msgs = msgs, loaded = true, online = 12, more = false), profiles)
-}
-
-
-private object ClubJoin {
-    private const val PASS = "studio-pass-1"
-    private var guest = ""
-    private val tokens = mutableListOf<String>()
-
-    private fun reg(app: App, login: String): String {
-        val sync = java.util.UUID.randomUUID().toString().replace("-", "")
-        val t = app.account.studioCall("register", JSONObject().put("login", login).put("password", PASS).put("sync", sync), null).getString("token")
-        tokens += t
-        return t
-    }
-
-    private fun loc(text: String, progression: Double) = JSONObject()
-        .put("href", "OEBPS/c1.xhtml").put("type", "application/xhtml+xml")
-        .put("locations", JSONObject().put("progression", progression).put("totalProgression", 0.001))
-        .put("text", JSONObject().put("highlight", text)).toString()
-
-    suspend fun setup(app: App, scene: String, log: (String) -> Unit) {
-        runCatching {
-            com.flerty.wikiflerty.data.OpdsStore.suggested.firstOrNull()?.let { c -> if (app.opds.catalogs.value.none { it.url == c.url }) app.opds.add(c) }
-            val tag = java.lang.Long.toString(System.currentTimeMillis() % 1_000_000L, 36)
-            guest = "studio_g$tag"
-            app.account.register(guest, PASS).getOrThrow()
-            log("club guest=$guest")
-            val host = reg(app, "lisa_$tag")
-            val book = app.library.books.value.firstOrNull { it.title.contains("Капитанская") }
-            val title = if (scene == "clubread" && book != null) book.title else "Pride and Prejudice"
-            val author = if (scene == "clubread" && book != null) book.author else "Jane Austen"
-            fun call(op: String, body: JSONObject, t: String) = app.account.studioCall("chat/club/$op", body, t)
-            val id = call("create", JSONObject().put("key", app.clubs.key(title, author)).put("title", title).put("author", author), host).getJSONObject("club").getString("id")
-            if (scene == "clubread") {
-                val mark = reg(app, "mark_$tag")
-                call("invite", JSONObject().put("club", id).put("login", "mark_$tag"), host)
-                call("answer", JSONObject().put("club", id).put("on", true), mark)
-                call("progress", JSONObject().put("club", id).put("p", 0.05).put("ch", 1).put("chTitle", "Сержант гвардии"), host)
-                call("progress", JSONObject().put("club", id).put("p", 0.42).put("ch", 6).put("chTitle", "Пугачёвщина"), host)
-                call("progress", JSONObject().put("club", id).put("p", 0.17).put("ch", 3).put("chTitle", "Крепость"), mark)
-                val n1 = call("note", JSONObject().put("club", id).put("ref", "s1").put("ch", 1).put("p", 0.001).put("loc", loc("Нас было девять человек детей.", 0.12))
-                    .put("excerpt", "Нас было девять человек детей. Все мои братья и сестры умерли во младенчестве.").put("text", "Одной фразой — и весь быт XVIII века").put("color", "#FFE0475F"), host).getJSONObject("note")
-                val n2 = call("note", JSONObject().put("club", id).put("ref", "s2").put("ch", 1).put("p", 0.002).put("loc", loc("С пятилетнего возраста отдан я был на руки стремянному Савельичу", 0.2))
-                    .put("excerpt", "С пятилетнего возраста отдан я был на руки стремянному Савельичу").put("text", "Савельич — лучший персонаж книги, спорим?").put("color", "#FF6E8EFF"), mark).getJSONObject("note")
-                call("react", JSONObject().put("club", id).put("id", n1.getLong("id")).put("kind", "heart"), mark)
-                call("react", JSONObject().put("club", id).put("id", n2.getLong("id")).put("kind", "flame"), host)
-                call("reply", JSONObject().put("club", id).put("id", n2.getLong("id")).put("text", "Согласна, без него Гринёв бы пропал"), host)
-                call("note", JSONObject().put("club", id).put("ref", "s3").put("ch", 5).put("p", 0.31).put("loc", "").put("excerpt", "Береги честь смолоду").put("text", "Вот тут меня пробрало").put("color", "#FFE0475F"), host)
-                call("note", JSONObject().put("club", id).put("ref", "s4").put("ch", 6).put("p", 0.4).put("loc", "").put("excerpt", "Пугачёв").put("text", "Не ожидала такого поворота").put("color", "#FFE0475F"), host)
-            }
-            call("invite", JSONObject().put("club", id).put("login", guest), host)
-            if (scene == "clubjoin") call("progress", JSONObject().put("club", id).put("p", 0.18).put("ch", 6).put("chTitle", "Chapter 7"), host)
-            app.clubs.refresh()
-            log("club ready id=$id invites=${app.clubs.invites.value.size}")
-            if (scene == "clubread") kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
-                log("CLUBSEARCH probe " + com.flerty.wikiflerty.ui.clubSearchProbe(app, "Pride and Prejudice", "Jane Austen"))
-                log("CLUBSEARCH probe2 " + com.flerty.wikiflerty.ui.clubSearchProbe(app, "Alice's Adventures in Wonderland", "Lewis Carroll"))
-            }
-        }.onFailure { log("club setup failed: $it") }
-    }
-
-    suspend fun cleanup(app: App, log: (String) -> Unit) {
-        tokens.forEach { t -> runCatching { app.account.studioCall("delete", JSONObject().put("password", PASS), t) }.onSuccess { log("club helper deleted") }.onFailure { log("club helper delete failed: $it") } }
-        if (guest.isNotEmpty() && app.account.state.value.login == guest) {
-            app.account.deleteAccount(PASS).onSuccess { log("club guest deleted") }.onFailure { log("club guest delete failed: $it") }
-        }
-    }
-}

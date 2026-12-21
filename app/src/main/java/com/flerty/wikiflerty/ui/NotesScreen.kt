@@ -334,3 +334,4 @@ private fun NotesKindCapsule(kind: Int, modifier: Modifier, onKind: (Int) -> Uni
         }
     }
 }
+const val COMMUNITY_NOTES = "community"

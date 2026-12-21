@@ -221,30 +221,6 @@ fun RatingSheet(bookId: String, celebrate: Boolean, onOpenNext: ((Book) -> Unit)
     val scope = rememberCoroutineScope()
     var rating by remember { mutableFloatStateOf(book.rating ?: 0f) }
     var review by remember { mutableStateOf(book.review) }
-    val account by app.account.state.collectAsStateWithLifecycle()
-    val shared by app.reviews.cache.collectAsStateWithLifecycle()
-    val shareKey = remember(book.title, book.author) { app.reviews.key(book) }
-    val mine = shared[shareKey]?.mine
-    var publish by remember(mine?.published) { mutableStateOf(mine?.published == true) }
-    var spoiler by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(account.login) { if (account.login != null) app.reviews.load(book) }
-    fun syncShared(r: Float?, text: String) {
-        if (account.login == null) return
-        val was = mine?.published == true
-        val wantPublish = publish && text.isNotBlank()
-        val spoil = spoiler
-        app.appScope.launch {
-            app.reviews.rate(book, r)
-            val result = when {
-                wantPublish -> app.reviews.publish(book, text.trim(), spoil)
-                was -> app.reviews.unpublish(book)
-                else -> null
-            }
-            result?.onFailure { e ->
-                withContext(Dispatchers.Main) { android.widget.Toast.makeText(context, e.message ?: tr("Не получилось"), android.widget.Toast.LENGTH_LONG).show() }
-            }
-        }
-    }
     var sharing by remember { mutableStateOf(false) }
 
     val feedback = LocalFeedback.current
@@ -321,25 +297,11 @@ fun RatingSheet(bookId: String, celebrate: Boolean, onOpenNext: ((Book) -> Unit)
                 }
             },
         )
-        if (account.login != null && app.account.available) ServerGate {
-            Appear(review.isNotBlank()) {
-                Column(Modifier.fillMaxWidth().fieldSurface(appCorner(16)).padding(horizontal = 4.dp, vertical = 2.dp)) {
-                    SettingSwitch(tr("Опубликовать в WikiFlerty"), publish, hint = tr("Отзыв увидят все читатели этой книги"), icon = AppIcons.People) { publish = it }
-                    Appear(publish) {
-                        Column {
-                            ListDivider()
-                            SettingSwitch(tr("Есть спойлеры"), spoiler, hint = null, icon = AppIcons.EyeOff) { spoiler = it }
-                        }
-                    }
-                }
-            }
-        }
         if (celebrate) {
             remember(books, book.id) { nextInSeries(books, book.copy(status = com.flerty.wikiflerty.data.ReadStatus.Finished)) }?.let { (next, s) ->
                 NextInSeriesCard(next, s, app.library.coverFile(next), onClick = onOpenNext?.let { go -> {
                     val r = rating.takeIf { it > 0f || review.isNotBlank() }
                     app.appScope.launch { app.library.setRating(book.id, r, review) }
-                    syncShared(rating.takeIf { it > 0f }, review)
                     go(next)
                 } })
             }
@@ -367,8 +329,7 @@ fun RatingSheet(bookId: String, celebrate: Boolean, onOpenNext: ((Book) -> Unit)
                     .liveClick(shape, sound = FeedbackSound.Confirm) {
                         val r = rating.takeIf { it > 0f || review.isNotBlank() }
                         app.appScope.launch { app.library.setRating(book.id, r, review) }
-                        syncShared(rating.takeIf { it > 0f }, review)
-                        close()
+                            close()
                     }
                     .accentHighlight(shape),
                 horizontalArrangement = Arrangement.Center,
