@@ -138,7 +138,7 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
 
     var editing by remember { mutableIntStateOf(-1) }
     var searching by remember { mutableStateOf(false) }
-    var facts by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    val details = rememberFactsDraft(book)
     var looking by remember { mutableStateOf<String?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val scan = rememberLauncherForActivityResult(com.journeyapps.barcodescanner.ScanContract()) { result ->
@@ -153,14 +153,14 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
             val found = com.flerty.wikiflerty.data.BookLookup.isbn(code)
             if (found == null) {
                 looking = null
-                facts = mapOf(com.flerty.wikiflerty.data.BookFacts.Isbn to code)
+                details.fill(mapOf(com.flerty.wikiflerty.data.BookFacts.Isbn to code))
                 android.widget.Toast.makeText(context, tr("Книга с ISBN {0} не нашлась — заполни вручную", code), android.widget.Toast.LENGTH_LONG).show()
                 return@launch
             }
             title = found.title
             author = found.author
             found.pages?.let { pages = it.toString() }
-            facts = found.facts
+            details.fill(found.facts)
             found.cover?.let { url ->
                 withContext(Dispatchers.IO) {
                     runCatching {
@@ -208,6 +208,7 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
             PaperField(title, tr("Название"), AppIcons.Book) { editing = 0 }
             PaperField(author, tr("Автор"), AppIcons.Pencil) { editing = 1 }
             PaperField(pages, tr("Сколько страниц в книге"), AppIcons.Pages) { editing = 2 }
+            FactsEditor(details)
         }
         if (book == null) {
             ScanRow(looking) {
@@ -229,11 +230,12 @@ fun PaperBookSheet(book: Book?, onDismiss: () -> Unit) {
             app.appScope.launch {
                 val id = if (book == null) {
                     val added = app.library.addPaper(title, author, total!!, cover)
-                    if (facts.isNotEmpty()) app.library.editDetails(added.id, facts, emptyList())
+                    if (details.changed()) details.save(app, added.id)
                     added.id
                 } else {
                     app.library.editPaper(book.id, title, author, total!!, cover)
                     if (cover == null && removeCover) app.library.removeCover(book.id)
+                    if (details.changed()) details.save(app, book.id)
                     book.id
                 }
                 if (spineNow != null) Spines.save(context, id, spineNow) else if (spineDrop) Spines.remove(context, id)

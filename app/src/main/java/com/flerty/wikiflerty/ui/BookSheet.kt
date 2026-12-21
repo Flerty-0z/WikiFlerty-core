@@ -449,7 +449,7 @@ private fun BookActionPanel(book: Book, onEdit: () -> Unit, onLookup: () -> Unit
         }
         Cell(AppIcons.Pencil, tr("Изменить книгу"), FeedbackSound.Edit, first = true, onClick = onEdit)
         Cell(AppIcons.Search, tr("Найти сведения"), FeedbackSound.Search, onClick = onLookup)
-        Cell(AppIcons.Info, tr("Сведения о книге"), FeedbackSound.Open, onClick = onDetails)
+        Cell(AppIcons.Series, tr("Серия"), FeedbackSound.Open, onClick = onDetails)
         Box(Modifier.width(1.dp).fillMaxHeight().background(line))
         FavoriteButton(book.favorite, Modifier.weight(1f).fillMaxHeight(), androidx.compose.ui.graphics.RectangleShape, onFavorite)
         if (!book.paper) Cell(AppIcons.Share, tr("Поделиться файлом"), FeedbackSound.Share) { shareBookFile(context, app, book) }
@@ -693,7 +693,7 @@ fun BookSheet(
         if (editPaper) PaperBookSheet(book) { editPaper = false }
         if (editInfo) BookEditSheet(book) { editInfo = false }
         if (lookup) BookLookupSheet(book) { lookup = false }
-        if (details) BookDetailsSheet(book) { details = false }
+        if (details) BookSeriesSheet(book) { details = false }
         if (confirmDelete) {
             ConfirmSheet(
                 title = tr("Удалить книгу?"),

@@ -393,7 +393,6 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
     val info by produceState<BookInfo?>(null, book.id, book.scan) { value = app.library.info(book) }
     val description = book.customDescription?.takeIf { it.isNotBlank() } ?: info?.description.orEmpty()
     var expanded by remember(book.id) { mutableStateOf(false) }
-    var editing by remember { mutableStateOf(false) }
     var lookup by remember { mutableStateOf(false) }
     var tagging by remember { mutableStateOf(false) }
     var genreEdit by remember { mutableStateOf(false) }
@@ -491,13 +490,12 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
             TagStrip(book.tags, hide = !finished && !reveal, onReveal = { reveal = true }, onOpen = { tagging = true })
         }
     }
-    if (editing) BookDetailsSheet(book) { editing = false }
     if (lookup) BookLookupSheet(book) { lookup = false }
     if (tagging) BookTagsSheet(book) { tagging = false }
     series?.let { s -> SeriesSheet(s.name, book.id, onOpenBook) { series = null } }
 }
 
-private class SeriesDraft(name: String, number: String) {
+internal class SeriesDraft(name: String, number: String) {
     var name by mutableStateOf(name)
     var number by mutableStateOf(number)
 }
@@ -580,73 +578,107 @@ private fun SeriesEditSheet(draft: SeriesDraft, onRemove: () -> Unit, onDismiss:
     }
 }
 
+internal class FactsDraft(book: Book?) {
+    val values = androidx.compose.runtime.mutableStateMapOf<String, String>().apply { FactKeys.forEach { put(it, book?.fact(it).orEmpty()) } }
+    val series = androidx.compose.runtime.mutableStateListOf<SeriesDraft>().apply { book?.series?.forEach { add(SeriesDraft(it.name, it.numberLabel.orEmpty())) } }
+    private val start = snapshot()
+    private val old = book?.series.orEmpty()
+    private val id = book?.id
+    fun facts(): Map<String, String> = FactKeys.associateWith { values[it].orEmpty() }
+    fun changed(): Boolean = snapshot() != start
+    private fun snapshot(): String = facts().toString() + series.joinToString("|") { it.name.trim() + "#" + it.number }
+    fun fill(found: Map<String, String>) { found.forEach { (k, v) -> if (k in FactKeys && v.isNotBlank()) values[k] = v } }
+    fun seriesList(all: List<Book>): List<BookSeries> = series.filter { it.name.isNotBlank() }.map { d ->
+        val n = d.name.trim()
+        val own = d.number.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 } ?: old.firstOrNull { it.name.equals(n, true) }?.number
+        val next = all.filter { it.id != id }.mapNotNull { b -> b.series.firstOrNull { it.name.equals(n, true) }?.number }.maxOrNull()?.let { kotlin.math.floor(it) + 1 }
+        BookSeries(n, own ?: next)
+    }
+    suspend fun save(app: App, bookId: String) {
+        app.library.editDetails(bookId, facts(), seriesList(app.library.books.value))
+    }
+}
+
+private val FactKeys = listOf(BookFacts.Publisher, BookFacts.Year, BookFacts.Language, BookFacts.Translator, BookFacts.Original, BookFacts.Isbn)
+
 @Composable
-fun BookDetailsSheet(book: Book, onDismiss: () -> Unit) {
-    val app = LocalContext.current.applicationContext as App
-    val keys = listOf(BookFacts.Publisher, BookFacts.Year, BookFacts.Language, BookFacts.Translator, BookFacts.Original, BookFacts.Isbn)
-    val icons = FactIcons
-    val values = remember { androidx.compose.runtime.mutableStateMapOf<String, String>().apply { keys.forEach { put(it, book.fact(it)) } } }
-    val series = remember { androidx.compose.runtime.mutableStateListOf<SeriesDraft>().apply { book.series.forEach { add(SeriesDraft(it.name, it.numberLabel.orEmpty())) } } }
+internal fun rememberFactsDraft(book: Book?): FactsDraft = remember(book?.id) { FactsDraft(book) }
+
+@Composable
+internal fun FactsEditor(draft: FactsDraft) {
     var field by remember { mutableStateOf<String?>(null) }
+    var seriesOpen by remember { mutableStateOf(false) }
+    val icons = FactIcons
+    val seriesText = draft.series.filter { it.name.isNotBlank() }.joinToString(", ") { d -> if (d.number.isNotBlank()) "${d.name.trim()} · №${d.number}" else d.name.trim() }
+    PaperField(seriesText, tr("Добавить серию"), AppIcons.Series) { seriesOpen = true }
+    PaperField(draft.values[BookFacts.Publisher].orEmpty(), BookFacts.title(BookFacts.Publisher), icons.getValue(BookFacts.Publisher)) { field = BookFacts.Publisher }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FactTile(BookFacts.Year, draft.values[BookFacts.Year].orEmpty(), Modifier.weight(1f)) { field = BookFacts.Year }
+        FactTile(BookFacts.Language, draft.values[BookFacts.Language].orEmpty(), Modifier.weight(1f)) { field = BookFacts.Language }
+    }
+    PaperField(draft.values[BookFacts.Isbn].orEmpty(), BookFacts.title(BookFacts.Isbn), icons.getValue(BookFacts.Isbn)) { field = BookFacts.Isbn }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FactTile(BookFacts.Translator, draft.values[BookFacts.Translator].orEmpty(), Modifier.weight(1f)) { field = BookFacts.Translator }
+        FactTile(BookFacts.Original, draft.values[BookFacts.Original].orEmpty(), Modifier.weight(1f)) { field = BookFacts.Original }
+    }
+    field?.let { k ->
+        TextInputSheet(BookFacts.title(k), draft.values[k].orEmpty(), BookFacts.title(k), onDismiss = { field = null }, icon = icons.getValue(k), number = k == BookFacts.Year, maxLength = 160) { draft.values[k] = it.trim() }
+    }
+    if (seriesOpen) SeriesListSheet(draft, onDismiss = { seriesOpen = false })
+}
+
+@Composable
+private fun FactTile(key: String, value: String, modifier: Modifier, onClick: () -> Unit) {
+    val shape = appCorner(16)
+    Row(
+        modifier.height(52.dp).liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onClick).fieldSurface(shape).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(FactIcons.getValue(key), null, tint = AppColors.Muted, modifier = Modifier.size(18.dp))
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Text(BookFacts.title(key), color = AppColors.Faint, fontSize = 10.5.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            androidx.compose.animation.Crossfade(value.isEmpty(), animationSpec = Motion.fade(200), label = "fact-tile") { empty ->
+                Text(if (empty) "—" else value, color = if (empty) AppColors.Faint else AppColors.Text, fontSize = 15.sp, lineHeight = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeriesListSheet(draft: FactsDraft, onDismiss: () -> Unit, onSave: (() -> Unit)? = null) {
     var open by remember { mutableStateOf<SeriesDraft?>(null) }
-    AppSheet(onDismiss, title = tr("Сведения о книге")) {
+    AppSheet(onDismiss, title = tr("Серия")) {
         val close = sheetClose(onDismiss)
-        TabbedFrame(tr("Серия"), icon = AppIcons.Series) {
-            Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                series.forEach { s -> SeriesEditRow(s) { open = s } }
-                CardButton(if (series.isEmpty()) tr("Добавить серию") else tr("Ещё серия"), AppIcons.Plus, Modifier.fillMaxWidth()) {
-                    val draft = SeriesDraft("", "")
-                    series.add(draft)
-                    open = draft
-                }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AnimatedItems(draft.series.toList(), key = { System.identityHashCode(it) }) { s -> SeriesEditRow(s) { open = s } }
+            CardButton(if (draft.series.isEmpty()) tr("Добавить серию") else tr("Ещё серия"), AppIcons.Plus, Modifier.fillMaxWidth()) {
+                val d = SeriesDraft("", "")
+                draft.series.add(d)
+                open = d
             }
         }
-        @Composable
-        fun fact(k: String, compact: Boolean = false, modifier: Modifier = Modifier) {
-            Box(modifier) { PaperField(values[k].orEmpty(), BookFacts.title(k), icons.getValue(k), pencil = !compact) { field = k } }
-        }
-        TabbedFrame(tr("Издание"), icon = AppIcons.Book) {
-            Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                fact(BookFacts.Publisher)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    fact(BookFacts.Year, compact = true, modifier = Modifier.weight(1f))
-                    fact(BookFacts.Isbn, compact = true, modifier = Modifier.weight(1.7f))
-                }
-            }
-        }
-        TabbedFrame(tr("Перевод"), icon = AppIcons.Translate) {
-            Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                fact(BookFacts.Language)
-                fact(BookFacts.Translator)
-                fact(BookFacts.Original)
-            }
-        }
-        AppButton(tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
-            val facts = keys.associateWith { values[it].orEmpty() }
-            val all = app.library.books.value
-            val list = series.filter { it.name.isNotBlank() }.map { d ->
-                val n = d.name.trim()
-                val own = d.number.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 } ?: book.series.firstOrNull { it.name.equals(n, true) }?.number
-                val next = all.filter { it.id != book.id }.mapNotNull { b -> b.series.firstOrNull { it.name.equals(n, true) }?.number }.maxOrNull()?.let { kotlin.math.floor(it) + 1 }
-                BookSeries(n, own ?: next)
-            }
-            app.appScope.launch { app.library.editDetails(book.id, facts, list) }
+        AppButton(if (onSave != null) tr("Сохранить") else tr("Готово"), primary = true, modifier = Modifier.fillMaxWidth(), labeled = true) {
+            onSave?.invoke()
             close()
         }
-        field?.let { k ->
-            TextInputSheet(BookFacts.title(k), values[k].orEmpty(), BookFacts.title(k), onDismiss = { field = null }, icon = icons.getValue(k), number = k == BookFacts.Year, maxLength = 160) { values[k] = it.trim() }
-        }
-        open?.let { draft ->
+        open?.let { d ->
             SeriesEditSheet(
-                draft,
-                onRemove = { series.remove(draft) },
+                d,
+                onRemove = { draft.series.remove(d) },
                 onDismiss = {
                     open = null
-                    if (draft.name.isBlank()) series.remove(draft)
+                    if (d.name.isBlank()) draft.series.remove(d)
                 },
             )
         }
     }
+}
+
+@Composable
+fun BookSeriesSheet(book: Book, onDismiss: () -> Unit) {
+    val app = LocalContext.current.applicationContext as App
+    val draft = rememberFactsDraft(book)
+    SeriesListSheet(draft, onDismiss, onSave = { app.appScope.launch { draft.save(app, book.id) } })
 }
 
 @Composable

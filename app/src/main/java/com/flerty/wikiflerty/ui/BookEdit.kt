@@ -59,6 +59,7 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
     var dropBack by remember { mutableStateOf(false) }
     var editing by remember { mutableIntStateOf(-1) }
     var searching by remember { mutableStateOf(false) }
+    val details = rememberFactsDraft(book)
     val original by produceState("", book.id) { value = app.library.info(book).description }
     val shownDescription = description ?: original
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) { cover = uri; removeCover = false } }
@@ -103,6 +104,7 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
             PaperField(title, tr("Название"), AppIcons.Book) { editing = 0 }
             PaperField(author, tr("Автор"), AppIcons.Pencil) { editing = 1 }
             DescriptionField(shownDescription) { editing = 2 }
+            FactsEditor(details)
         }
         AppButton(tr("Сохранить"), primary = true, modifier = Modifier.fillMaxWidth()) {
             if (title.isBlank()) return@AppButton
@@ -114,6 +116,7 @@ fun BookEditSheet(book: Book, onDismiss: () -> Unit) {
             val changedInfo = title != book.title || author != book.author || (description != null && description != book.customDescription)
             app.appScope.launch {
                 if (changedInfo) app.library.editInfo(book.id, title, author, description ?: shownDescription)
+                if (details.changed()) details.save(app, book.id)
                 if (pickedCover != null) {
                     app.library.setCover(book.id, pickedCover)
                     app.achievements.event("cover")

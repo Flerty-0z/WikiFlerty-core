@@ -184,83 +184,190 @@ private fun PiperVoiceList(selected: String, onSelect: (String) -> Unit) {
     androidx.compose.runtime.LaunchedEffect(Unit) {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.flerty.wikiflerty.tts.PiperVoices.refresh(context) }
     }
+    val sample = rememberVoiceSample()
     val current = NeuralVoices.voiceOrDefault(NeuralVoices.PIPER, selected)
-    Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(tr("Голос"), color = AppColors.Muted, fontSize = 12.5.sp, modifier = Modifier.padding(start = 2.dp, bottom = 4.dp))
-        com.flerty.wikiflerty.tts.PiperVoices.all.forEachIndexed { index, v ->
-            if (index > 0) com.flerty.wikiflerty.ui.ListDivider()
-            val has = v.id in installed
-            val p = progress[v.id]
-            val isSel = v.id == current
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 50.dp)
-                    .liveClick(appCorner(12), sound = FeedbackSound.Voice, pressedScale = 0.98f) {
-                        onSelect(v.id)
-                        if (!has && p == null) scope.launch { com.flerty.wikiflerty.tts.PiperVoices.download(context, v.id) }
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                com.flerty.wikiflerty.ui.SettingIcon(AppIcons.Voice)
-                Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
-                    val titleColor by androidx.compose.animation.animateColorAsState(if (isSel) AppColors.Accent else AppColors.Text, com.flerty.wikiflerty.ui.Motion.fade(220), label = "voice-title")
-                    Text(v.title, color = titleColor, fontSize = 15.sp, fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
-                    Text(
-                        when {
-                            p != null -> tr("Скачиваю… {0}%", (p * 100).toInt())
-                            has -> v.hint + tr(" · скачан")
-                            else -> v.hint + tr(" · {0} МБ", v.sizeMb)
-                        },
-                        color = if (p != null) AppColors.Accent else AppColors.Faint,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
-                    val shownP by androidx.compose.animation.core.animateFloatAsState(
-                        p ?: 1f,
-                        com.flerty.wikiflerty.ui.Motion.tween(420),
-                        label = "dl",
-                    )
-                    com.flerty.wikiflerty.ui.Appear(p != null) {
-                        Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(3.dp).clip(CircleShape).background(AppColors.Line)) {
-                            Box(Modifier.fillMaxWidth(shownP.coerceIn(0f, 1f)).height(3.dp).clip(CircleShape).background(AppColors.Accent))
-                        }
+    val all = com.flerty.wikiflerty.tts.PiperVoices.all
+    val here = all.filter { it.id in installed }
+    val rest = all.filter { it.id !in installed }
+    val size = rest.map { it.sizeMb }.distinct().singleOrNull()
+    @Composable
+    fun voice(v: com.flerty.wikiflerty.tts.PiperVoice) {
+        PiperVoiceRow(
+            v,
+            has = v.id in installed,
+            p = progress[v.id],
+            isSel = v.id == current,
+            playing = sample.playing == v.id,
+            onPlay = { sample.toggle(v.id) },
+            onSelect = {
+                onSelect(v.id)
+                if (v.id !in installed && progress[v.id] == null) scope.launch { com.flerty.wikiflerty.tts.PiperVoices.download(context, v.id) }
+            },
+        )
+    }
+    Column(Modifier.padding(vertical = 6.dp)) {
+        com.flerty.wikiflerty.ui.Appear(here.isNotEmpty()) {
+            Column {
+                VoiceGroupLabel(tr("На телефоне"))
+                com.flerty.wikiflerty.ui.AnimatedItems(here, key = { it.id }, gap = 2.dp) { voice(it) }
+            }
+        }
+        com.flerty.wikiflerty.ui.Appear(here.isNotEmpty() && rest.isNotEmpty()) {
+            com.flerty.wikiflerty.ui.ListDivider(Modifier.padding(vertical = 8.dp))
+        }
+        com.flerty.wikiflerty.ui.Appear(rest.isNotEmpty()) {
+            Column {
+                VoiceGroupLabel(if (size != null) tr("Можно скачать · {0} МБ каждый", size) else tr("Можно скачать"))
+                com.flerty.wikiflerty.ui.AnimatedItems(rest, key = { it.id }, gap = 2.dp) { voice(it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceGroupLabel(text: String) {
+    Text(
+        text.uppercase(),
+        color = AppColors.Faint,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 1.2.sp,
+        maxLines = 1,
+        softWrap = false,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        modifier = Modifier.padding(start = 2.dp, top = 4.dp, bottom = 6.dp),
+    )
+}
+
+@Composable
+private fun PlayRound(playing: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.padding(end = 4.dp).size(34.dp).liveClick(CircleShape, sound = FeedbackSound.Play, pressedScale = 0.9f, onClick = onClick).border(1.dp, AppColors.PanelBorder, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.animation.Crossfade(playing, animationSpec = com.flerty.wikiflerty.ui.Motion.fade(160), label = "sample-play") { on ->
+            Icon(if (on) AppIcons.Stop else AppIcons.Play, tr("Послушать"), tint = AppColors.Accent, modifier = Modifier.size(if (on) 13.dp else 15.dp))
+        }
+    }
+}
+
+private class VoiceSample(private val context: android.content.Context) {
+    var playing by androidx.compose.runtime.mutableStateOf<String?>(null)
+    private var player: android.media.MediaPlayer? = null
+    fun toggle(id: String) {
+        val was = playing
+        stop()
+        if (was == id) return
+        val parts = id.split('-')
+        if (parts.size < 3) return
+        val code = parts[0]
+        val url = "https://huggingface.co/rhasspy/piper-voices/resolve/main/${code.substringBefore('_')}/$code/${parts[1]}/${parts[2]}/samples/speaker_0.mp3"
+        playing = id
+        player = runCatching {
+            android.media.MediaPlayer().apply {
+                setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                setDataSource(url)
+                setOnPreparedListener { it.start() }
+                setOnCompletionListener { if (playing == id) stop() }
+                setOnErrorListener { _, _, _ ->
+                    if (playing == id) {
+                        stop()
+                        android.widget.Toast.makeText(context, tr("Не удалось загрузить образец"), android.widget.Toast.LENGTH_SHORT).show()
                     }
+                    true
                 }
-                val trail = when {
-                    has && !isSel -> 1
-                    !has && p == null -> 2
-                    else -> 0
-                }
-                androidx.compose.animation.AnimatedContent(
-                    trail,
-                    transitionSpec = {
-                        (androidx.compose.animation.fadeIn(com.flerty.wikiflerty.ui.Motion.tween(200, 40)) + androidx.compose.animation.scaleIn(com.flerty.wikiflerty.ui.Motion.tween(220), initialScale = 0.7f)) togetherWith
-                            (androidx.compose.animation.fadeOut(com.flerty.wikiflerty.ui.Motion.tween(120)) + androidx.compose.animation.scaleOut(com.flerty.wikiflerty.ui.Motion.tween(160), targetScale = 0.7f)) using
-                            androidx.compose.animation.SizeTransform(clip = false) { _, _ -> com.flerty.wikiflerty.ui.Motion.tween(220) }
-                    },
-                    contentAlignment = Alignment.Center,
-                    label = "voice-trail",
-                ) { t ->
-                    when (t) {
-                        1 -> Box(
-                            Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Trash) { com.flerty.wikiflerty.tts.PiperVoices.delete(context, v.id) },
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(AppIcons.Trash, tr("Удалить голос"), tint = AppColors.Faint, modifier = Modifier.size(17.dp)) }
-                        2 -> Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(AppIcons.Download, tr("Скачать"), tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
-                        else -> Spacer(Modifier.size(1.dp))
-                    }
-                }
-                Box(Modifier.padding(start = 6.dp).size(22.dp), contentAlignment = Alignment.Center) {
-                    androidx.compose.animation.AnimatedVisibility(
-                        isSel,
-                        enter = androidx.compose.animation.fadeIn(com.flerty.wikiflerty.ui.Motion.tween(200)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 600f), initialScale = 0.4f),
-                        exit = androidx.compose.animation.fadeOut(com.flerty.wikiflerty.ui.Motion.tween(140)) + androidx.compose.animation.scaleOut(com.flerty.wikiflerty.ui.Motion.tween(160), targetScale = 0.4f),
-                    ) { Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
+                prepareAsync()
+            }
+        }.getOrNull()
+        if (player == null) playing = null
+    }
+    fun stop() {
+        player?.let { p -> runCatching { p.stop() }; p.release() }
+        player = null
+        playing = null
+    }
+}
+
+@Composable
+private fun rememberVoiceSample(): VoiceSample {
+    val context = LocalContext.current
+    val sample = remember { VoiceSample(context.applicationContext) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { sample.stop() } }
+    return sample
+}
+
+@Composable
+private fun PiperVoiceRow(
+    v: com.flerty.wikiflerty.tts.PiperVoice,
+    has: Boolean,
+    p: Float?,
+    isSel: Boolean,
+    playing: Boolean,
+    onPlay: () -> Unit,
+    onSelect: () -> Unit,
+) {
+    val context = LocalContext.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 50.dp)
+            .liveClick(appCorner(12), sound = FeedbackSound.Voice, pressedScale = 0.98f, onClick = onSelect),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        com.flerty.wikiflerty.ui.SettingIcon(AppIcons.Voice)
+        Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
+            val titleColor by androidx.compose.animation.animateColorAsState(if (isSel) AppColors.Accent else AppColors.Text, com.flerty.wikiflerty.ui.Motion.fade(220), label = "voice-title")
+            Text(v.title, color = titleColor, fontSize = 15.sp, fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+            Text(
+                if (p != null) tr("Скачиваю… {0}%", (p * 100).toInt()) else v.hint,
+                color = if (p != null) AppColors.Accent else AppColors.Faint,
+                fontSize = 12.sp,
+                maxLines = 1,
+                softWrap = false,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            val shownP by androidx.compose.animation.core.animateFloatAsState(
+                p ?: 1f,
+                com.flerty.wikiflerty.ui.Motion.tween(420),
+                label = "dl",
+            )
+            com.flerty.wikiflerty.ui.Appear(p != null) {
+                Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(3.dp).clip(CircleShape).background(AppColors.Line)) {
+                    Box(Modifier.fillMaxWidth(shownP.coerceIn(0f, 1f)).height(3.dp).clip(CircleShape).background(AppColors.Accent))
                 }
             }
+        }
+        PlayRound(playing, onPlay)
+        val trail = when {
+            has && !isSel -> 1
+            !has && p == null -> 2
+            else -> 0
+        }
+        androidx.compose.animation.AnimatedContent(
+            trail,
+            transitionSpec = {
+                (androidx.compose.animation.fadeIn(com.flerty.wikiflerty.ui.Motion.tween(200, 40)) + androidx.compose.animation.scaleIn(com.flerty.wikiflerty.ui.Motion.tween(220), initialScale = 0.7f)) togetherWith
+                    (androidx.compose.animation.fadeOut(com.flerty.wikiflerty.ui.Motion.tween(120)) + androidx.compose.animation.scaleOut(com.flerty.wikiflerty.ui.Motion.tween(160), targetScale = 0.7f)) using
+                    androidx.compose.animation.SizeTransform(clip = false) { _, _ -> com.flerty.wikiflerty.ui.Motion.tween(220) }
+            },
+            contentAlignment = Alignment.Center,
+            label = "voice-trail",
+        ) { t ->
+            when (t) {
+                1 -> Box(
+                    Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Trash) { com.flerty.wikiflerty.tts.PiperVoices.delete(context, v.id) },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(AppIcons.Trash, tr("Удалить голос"), tint = AppColors.Faint, modifier = Modifier.size(17.dp)) }
+                2 -> Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(AppIcons.Download, tr("Скачать"), tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
+                else -> Spacer(Modifier.size(1.dp))
+            }
+        }
+        Box(Modifier.padding(start = 6.dp).size(22.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.animation.AnimatedVisibility(
+                isSel,
+                enter = androidx.compose.animation.fadeIn(com.flerty.wikiflerty.ui.Motion.tween(200)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 600f), initialScale = 0.4f),
+                exit = androidx.compose.animation.fadeOut(com.flerty.wikiflerty.ui.Motion.tween(140)) + androidx.compose.animation.scaleOut(com.flerty.wikiflerty.ui.Motion.tween(160), targetScale = 0.4f),
+            ) { Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
         }
     }
 }
