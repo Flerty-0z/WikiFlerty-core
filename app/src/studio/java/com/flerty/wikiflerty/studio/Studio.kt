@@ -189,7 +189,7 @@ object Studio {
                 log("prepared books=${prepared.first} files=${prepared.second}")
                 com.flerty.wikiflerty.ui.clubSearchTrace = { log("CLUBSEARCH $it") }
                 if (promo) withContext(Dispatchers.IO) { promoDemo(app as App) }
-                if (scene == "promo5" || scene == "promo6" || scene == "promo8" || scene == "promo9" || scene == "backs" || scene == "check21" || scene == "check21b" || scene == "check22") withContext(Dispatchers.IO) { runCatching { promo5Demo(app as App) }.onFailure { log("promo5 ${it.message}") } }
+                if (scene == "promo5" || scene == "promo6" || scene == "promo8" || scene == "promo9" || scene == "backs" || scene == "check21" || scene == "check21b" || scene == "check22" || scene == "check23") withContext(Dispatchers.IO) { runCatching { promo5Demo(app as App) }.onFailure { log("promo5 ${it.message}") } }
                 if (club) withContext(Dispatchers.IO) { ClubJoin.setup(app as App, clubScene, ::log) }
                 val scenario = scenario(app, scene) ?: error("no scenario $scene")
                 var driver = StudioDriver.instance
