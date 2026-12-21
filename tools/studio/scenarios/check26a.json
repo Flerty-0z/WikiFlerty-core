@@ -1,0 +1,192 @@
+{
+ "title": "Проверка полки и целей",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2000
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true,
+   "mark": "view"
+  },
+  {
+   "do": "scrollTo",
+   "text": "Расстановка",
+   "y": 0.8,
+   "y2": 0.55,
+   "optional": true,
+   "after": 800
+  },
+  {
+   "do": "tap",
+   "text": "Расстановка",
+   "timeout": 3000,
+   "optional": true,
+   "after": 2500,
+   "mark": "arrange"
+  },
+  {
+   "do": "swipe",
+   "x": 0.25,
+   "y": 0.87,
+   "x2": 0.75,
+   "y2": 0.87,
+   "ms": 350,
+   "after": 1300,
+   "mark": "loopR1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.25,
+   "y": 0.87,
+   "x2": 0.75,
+   "y2": 0.87,
+   "ms": 350,
+   "after": 1300,
+   "mark": "loopR2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.25,
+   "y": 0.87,
+   "x2": 0.75,
+   "y2": 0.87,
+   "ms": 350,
+   "after": 1300,
+   "mark": "loopR3"
+  },
+  {
+   "do": "dump",
+   "text": "arrange"
+  },
+  {
+   "do": "tap",
+   "text": "Готово",
+   "timeout": 3000,
+   "optional": true,
+   "after": 1500
+  },
+  {
+   "do": "backIf",
+   "text": "Вид и сортировка",
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Итоги",
+   "region": [
+    0,
+    0.9,
+    1,
+    1
+   ],
+   "timeout": 4000,
+   "after": 2500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "без цели",
+   "timeout": 3000,
+   "optional": true,
+   "after": 2500,
+   "mark": "goal"
+  },
+  {
+   "do": "dump",
+   "text": "goal"
+  },
+  {
+   "do": "back",
+   "after": 1400
+  },
+  {
+   "do": "tap",
+   "text": "Полка",
+   "region": [
+    0,
+    0.9,
+    1,
+    1
+   ],
+   "timeout": 4000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Отцы и дети",
+   "desc": true,
+   "exact": true,
+   "region": [
+    0,
+    0.3,
+    1,
+    0.93
+   ],
+   "timeout": 6000,
+   "after": 2500,
+   "optional": true
+  },
+  {
+   "do": "scrollTo",
+   "text": "Теги",
+   "desc": true,
+   "y": 0.8,
+   "y2": 0.5,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "tap",
+   "text": "Теги",
+   "desc": true,
+   "exact": true,
+   "timeout": 3000,
+   "after": 2000,
+   "optional": true,
+   "mark": "tags"
+  },
+  {
+   "do": "tap",
+   "text": "Убрать тег",
+   "desc": true,
+   "timeout": 3000,
+   "optional": true,
+   "after": 2000,
+   "mark": "del1"
+  },
+  {
+   "do": "tap",
+   "text": "Убрать тег",
+   "desc": true,
+   "timeout": 3000,
+   "optional": true,
+   "after": 2000,
+   "mark": "del2"
+  },
+  {
+   "do": "pause",
+   "ms": 1500
+  }
+ ]
+}

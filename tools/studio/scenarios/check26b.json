@@ -1,0 +1,140 @@
+{
+ "title": "Проверка главы и выделения",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1200
+  },
+  {
+   "do": "pagebg",
+   "ms": 800
+  },
+  {
+   "do": "anim",
+   "text": "fade",
+   "ms": 600
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 5000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "show",
+   "text": "Следующая глава",
+   "desc": true,
+   "after": 1000,
+   "x": 0.5,
+   "y": 0.5
+  },
+  {
+   "do": "tap",
+   "text": "Следующая глава",
+   "desc": true,
+   "timeout": 3000,
+   "after": 2500,
+   "optional": true,
+   "mark": "ch2"
+  },
+  {
+   "do": "show",
+   "text": "Следующая глава",
+   "desc": true,
+   "after": 1000,
+   "x": 0.5,
+   "y": 0.5
+  },
+  {
+   "do": "tap",
+   "text": "Следующая глава",
+   "desc": true,
+   "timeout": 3000,
+   "after": 2500,
+   "optional": true,
+   "mark": "ch3"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.1,
+   "y": 0.5,
+   "after": 1600,
+   "mark": "prevpage"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.9,
+   "y": 0.5,
+   "after": 1600,
+   "mark": "nextpage"
+  },
+  {
+   "do": "longAt",
+   "x": 0.8,
+   "y": 0.884,
+   "ms": 900,
+   "after": 1400,
+   "mark": "select"
+  },
+  {
+   "do": "tap",
+   "text": "Далее",
+   "timeout": 3000,
+   "after": 3000,
+   "optional": true,
+   "mark": "carry"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.45,
+   "after": 900
+  },
+  {
+   "do": "longAt",
+   "x": 0.8,
+   "y": 0.884,
+   "ms": 900,
+   "after": 1400,
+   "mark": "select2"
+  },
+  {
+   "do": "tap",
+   "text": "Далее",
+   "timeout": 3000,
+   "after": 3000,
+   "optional": true,
+   "mark": "carry2"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.45,
+   "after": 900
+  },
+  {
+   "do": "pause",
+   "ms": 1000
+  }
+ ]
+}
