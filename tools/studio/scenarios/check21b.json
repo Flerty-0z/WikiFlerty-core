@@ -1,0 +1,157 @@
+{
+ "title": "Проверка 21 декабря б",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Тестовая аудиокнига",
+   "timeout": 4000,
+   "after": 3000,
+   "optional": true,
+   "mark": "player"
+  },
+  {
+   "do": "tap",
+   "text": "Слушать",
+   "desc": true,
+   "timeout": 3000,
+   "after": 3000,
+   "optional": true
+  },
+  {
+   "do": "back",
+   "after": 2500,
+   "mark": "strip"
+  },
+  {
+   "do": "dump",
+   "text": "strip"
+  },
+  {
+   "do": "pause",
+   "ms": 4000
+  },
+  {
+   "do": "tap",
+   "text": "Пауза",
+   "desc": true,
+   "timeout": 3000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "swipe",
+   "x": 0.85,
+   "y": 0.55,
+   "x2": 0.15,
+   "y2": 0.55,
+   "ms": 450,
+   "after": 2000
+  },
+  {
+   "do": "longAt",
+   "x": 0.5,
+   "y": 0.4,
+   "ms": 900,
+   "after": 1800,
+   "mark": "select"
+  },
+  {
+   "do": "dump",
+   "text": "sel"
+  },
+  {
+   "do": "tap",
+   "text": "В словарь",
+   "desc": true,
+   "timeout": 2500,
+   "optional": true,
+   "after": 4000,
+   "mark": "dict"
+  },
+  {
+   "do": "tap",
+   "text": "Перевод",
+   "desc": true,
+   "timeout": 2000,
+   "optional": true,
+   "after": 4000,
+   "mark": "tr"
+  },
+  {
+   "do": "dump",
+   "text": "dict"
+  },
+  {
+   "do": "tap",
+   "text": "Русский",
+   "timeout": 3000,
+   "optional": true,
+   "after": 1800,
+   "mark": "langs"
+  },
+  {
+   "do": "tap",
+   "text": "Английский",
+   "exact": true,
+   "timeout": 3000,
+   "optional": true,
+   "after": 5000,
+   "mark": "en"
+  },
+  {
+   "do": "tap",
+   "text": "Английский",
+   "timeout": 3000,
+   "optional": true,
+   "after": 1800,
+   "mark": "langs2"
+  },
+  {
+   "do": "tap",
+   "text": "Русский",
+   "exact": true,
+   "timeout": 3000,
+   "optional": true,
+   "after": 5000,
+   "mark": "ru"
+  },
+  {
+   "do": "dump",
+   "text": "ru"
+  },
+  {
+   "do": "pause",
+   "ms": 1500
+  }
+ ]
+}
