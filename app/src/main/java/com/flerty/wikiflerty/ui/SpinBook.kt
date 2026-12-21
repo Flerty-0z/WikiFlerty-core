@@ -86,17 +86,21 @@ private fun spineBitmap(tint: Int): Bitmap = faceBitmap(40, 450) { c, w, h ->
     c.drawLine(0f, h * 0.92f, w.toFloat(), h * 0.92f, line)
 }
 
+private fun soft(b: Bitmap): Bitmap =
+    if (android.os.Build.VERSION.SDK_INT >= 26 && b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
+
 private fun backBitmap(tint: Int, spine: Bitmap? = null, cover: Bitmap? = null): Bitmap = faceBitmap(300, 450) { c, w, h ->
     val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     val source = spine ?: cover
     if (source != null && source.width > 1 && source.height > 1) {
         val small = runCatching {
-            if (spine != null) Bitmap.createScaledBitmap(spine, 3, 18, true)
+            val soft = soft(source)
+            if (spine != null) Bitmap.createScaledBitmap(soft, 3, 18, true)
             else {
                 val m = android.graphics.Matrix().apply { preScale(-1f, 1f) }
-                Bitmap.createBitmap(Bitmap.createScaledBitmap(cover!!, 8, 12, true), 0, 0, 8, 12, m, true)
+                Bitmap.createBitmap(Bitmap.createScaledBitmap(soft, 8, 12, true), 0, 0, 8, 12, m, true)
             }
-        }.getOrNull()
+        }.getOrNull()?.let { soft(it) }
         if (small != null) {
             c.drawBitmap(small, null, android.graphics.Rect(0, 0, w, h), p)
             val shade = Paint(Paint.ANTI_ALIAS_FLAG)
