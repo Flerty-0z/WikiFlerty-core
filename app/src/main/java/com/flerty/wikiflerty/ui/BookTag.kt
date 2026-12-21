@@ -43,14 +43,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun BookCover(bookId: String?, width: Dp, modifier: Modifier = Modifier, title: String? = null) {
+fun BookCover(bookId: String?, width: Dp, modifier: Modifier = Modifier, title: String? = null, px: Int = 160) {
     val app = LocalContext.current.applicationContext as App
     val books by app.library.books.collectAsStateWithLifecycle()
     val book = remember(books, bookId) { app.library.find(bookId) }
     val file = remember(book) { book?.let { app.library.coverFile(it) } }
-    val first = remember(file) { CoverCache.peekNear(file, 160) }
+    val first = remember(file) { CoverCache.peekNear(file, px) }
     val cover by produceState(first, file) {
-        value = file?.let { withContext(Dispatchers.IO) { CoverCache.load(it, 160) } } ?: value
+        value = file?.let { withContext(Dispatchers.IO) { CoverCache.load(it, px) } } ?: value
     }
     val fade = rememberCoverFade(first != null || cover != null)
     val coverShape = appCorner(6)

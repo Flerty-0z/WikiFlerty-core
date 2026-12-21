@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -72,6 +75,24 @@ internal object TranslatePicker {
 private val GrowEase = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private fun <T> grow() = androidx.compose.animation.core.tween<T>(Motion.ms(340), easing = GrowEase)
 
+private fun Modifier.bottomResize(): Modifier = androidx.compose.ui.composed {
+    val height = remember { androidx.compose.animation.core.Animatable(-1f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val target = remember { floatArrayOf(-1f) }
+    this.clipToBounds().layout { m, c ->
+        val p = m.measure(c.copy(minHeight = 0))
+        val want = p.height.toFloat()
+        val first = height.value < 0f
+        if (want != target[0]) {
+            target[0] = want
+            scope.launch { if (first || !Motion.enabled) height.snapTo(want) else height.animateTo(want, androidx.compose.animation.core.tween(Motion.ms(340), easing = GrowEase)) }
+        }
+        val shown = if (first) want else height.value
+        val h = kotlin.math.round(shown).toInt().coerceAtLeast(0)
+        layout(p.width, h) { p.place(0, h - p.height) }
+    }
+}
+
 @Composable
 internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modifier: Modifier) {
     var picking by remember { mutableStateOf(false) }
@@ -113,104 +134,106 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
             }
             RoundIconButton(AppIcons.Close, tr("Закрыть"), sound = FeedbackSound.Close, onClick = actions.onClose)
         }
-        AnimatedVisibility(
-            visible = picking,
-            enter = expandVertically(grow(), expandFrom = Alignment.Top) + fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(80))),
-            exit = shrinkVertically(grow(), shrinkTowards = Alignment.Top) + fadeOut(Motion.fade(140)),
-        ) {
-            Row(
-                Modifier.padding(end = 10.dp).horizontalScroll(pickScroll),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Column(Modifier.fillMaxWidth().bottomResize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AnimatedVisibility(
+                visible = picking,
+                enter = expandVertically(androidx.compose.animation.core.snap(), expandFrom = Alignment.Top) + fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(80))),
+                exit = shrinkVertically(androidx.compose.animation.core.snap(Motion.ms(140)), shrinkTowards = Alignment.Top) + fadeOut(Motion.fade(140)),
             ) {
-                Translator.languages.forEach { lang ->
-                    val selected = lang.code == info.target
-                    val shape = appCorner(12)
-                    Box(
-                        Modifier
-                            .height(36.dp)
-                            .liveClick(shape, sound = FeedbackSound.Toggle) {
-                                picking = false
-                                if (!selected) actions.onTarget(lang.code)
-                            }
-                            .fieldSurface(shape, selected = selected)
-                            .padding(horizontal = 12.dp),
-                        contentAlignment = Alignment.Center,
-                    ) { Text(lang.title, color = if (selected) AppColors.Accent else AppColors.Text, fontSize = 13.sp, maxLines = 1) }
-                }
-            }
-        }
-        Text(
-            info.text,
-            color = AppColors.Muted,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(end = 10.dp),
-        )
-        val state = when {
-            info.loading -> 0
-            info.result != null -> 1
-            else -> 2
-        }
-        AnimatedContent(
-            targetState = state,
-            transitionSpec = { (fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(60))) togetherWith fadeOut(Motion.fade(120))) using androidx.compose.animation.SizeTransform(clip = true) { _, _ -> grow() } },
-            label = "translate",
-        ) { s ->
-            when (s) {
-                0 -> Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.Center) {
-                    com.flerty.wikiflerty.ui.KitSpinner(Modifier.size(24.dp), AppColors.Accent)
-                }
-                1 -> {
-                    val result = info.result
-                    if (result != null) {
-                        Text(
-                            markdown(if (info.word) result.card().ifBlank { tr("Значение не найдено") } else result.text),
-                            color = AppColors.Text,
-                            fontSize = 16.sp,
-                            lineHeight = 23.sp,
-                            modifier = Modifier.padding(end = 10.dp).heightIn(max = 280.dp).revealScroll(),
-                        )
+                Row(
+                    Modifier.padding(end = 10.dp).horizontalScroll(pickScroll),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Translator.languages.forEach { lang ->
+                        val selected = lang.code == info.target
+                        val shape = appCorner(12)
+                        Box(
+                            Modifier
+                                .height(36.dp)
+                                .liveClick(shape, sound = FeedbackSound.Toggle) {
+                                    picking = false
+                                    if (!selected) actions.onTarget(lang.code)
+                                }
+                                .fieldSurface(shape, selected = selected)
+                                .padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) { Text(lang.title, color = if (selected) AppColors.Accent else AppColors.Text, fontSize = 13.sp, maxLines = 1) }
                     }
                 }
-                else -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 10.dp)) {
-                    Icon(AppIcons.Alert, null, tint = AppColors.Muted, modifier = Modifier.size(18.dp))
-                    Text(info.error ?: tr("Не удалось перевести"), color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 8.dp))
-                    RoundIconButton(AppIcons.Rotate, tr("Повторить"), sound = FeedbackSound.Go, onClick = actions.onRetry)
+            }
+            Text(
+                info.text,
+                color = AppColors.Muted,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(end = 10.dp),
+            )
+            val state = when {
+                info.loading -> 0
+                info.result != null -> 1
+                else -> 2
+            }
+            AnimatedContent(
+                targetState = state,
+                transitionSpec = { (fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(60))) togetherWith fadeOut(Motion.fade(120))) using androidx.compose.animation.SizeTransform(clip = true) { _, _ -> androidx.compose.animation.core.snap() } },
+                label = "translate",
+            ) { s ->
+                when (s) {
+                    0 -> Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.Center) {
+                        com.flerty.wikiflerty.ui.KitSpinner(Modifier.size(24.dp), AppColors.Accent)
+                    }
+                    1 -> {
+                        val result = info.result
+                        if (result != null) {
+                            Text(
+                                markdown(if (info.word) result.card().ifBlank { tr("Значение не найдено") } else result.text),
+                                color = AppColors.Text,
+                                fontSize = 16.sp,
+                                lineHeight = 23.sp,
+                                modifier = Modifier.padding(end = 10.dp).heightIn(max = 280.dp).revealScroll(),
+                            )
+                        }
+                    }
+                    else -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 10.dp)) {
+                        Icon(AppIcons.Alert, null, tint = AppColors.Muted, modifier = Modifier.size(18.dp))
+                        Text(info.error ?: tr("Не удалось перевести"), color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                        RoundIconButton(AppIcons.Rotate, tr("Повторить"), sound = FeedbackSound.Go, onClick = actions.onRetry)
+                    }
                 }
             }
-        }
-        AnimatedVisibility(
-            visible = info.result != null && !(info.word && info.result.empty),
-            enter = expandVertically(grow(), expandFrom = Alignment.Top) + fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(80))),
-            exit = shrinkVertically(grow(), shrinkTowards = Alignment.Top) + fadeOut(Motion.fade(140)),
-        ) {
-            Row(Modifier.padding(end = 10.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val shape = appCorner(16)
-                Box(
-                    Modifier
-                        .size(48.dp)
-                        .liveClick(shape, sound = FeedbackSound.Copy, onClick = actions.onCopy)
-                        .fieldSurface(shape),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.Copy, tr("Копировать"), tint = AppColors.Text, modifier = Modifier.size(20.dp)) }
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .liveClick(shape, sound = FeedbackSound.Add, enabled = !info.saved, onClick = actions.onSave)
-                        .then(if (info.saved) Modifier.fieldSurface(shape) else Modifier.accentHighlight(shape)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AnimatedContent(info.saved, transitionSpec = { fadeIn(Motion.fade(220)) togetherWith fadeOut(Motion.fade(140)) }, label = "saved") { saved ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (saved) {
-                                Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-                                Text(tr("В словаре"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                            } else {
-                                Icon(AppIcons.TextSize, null, tint = accentContent, modifier = Modifier.size(18.dp))
-                                Text(tr("В словарь"), color = accentContent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            AnimatedVisibility(
+                visible = info.result != null && !(info.word && info.result.empty),
+                enter = expandVertically(androidx.compose.animation.core.snap(), expandFrom = Alignment.Top) + fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(80))),
+                exit = shrinkVertically(androidx.compose.animation.core.snap(Motion.ms(140)), shrinkTowards = Alignment.Top) + fadeOut(Motion.fade(140)),
+            ) {
+                Row(Modifier.padding(end = 10.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val shape = appCorner(16)
+                    Box(
+                        Modifier
+                            .size(48.dp)
+                            .liveClick(shape, sound = FeedbackSound.Copy, onClick = actions.onCopy)
+                            .fieldSurface(shape),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(AppIcons.Copy, tr("Копировать"), tint = AppColors.Text, modifier = Modifier.size(20.dp)) }
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .liveClick(shape, sound = FeedbackSound.Add, enabled = !info.saved, onClick = actions.onSave)
+                            .then(if (info.saved) Modifier.fieldSurface(shape) else Modifier.accentHighlight(shape)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AnimatedContent(info.saved, transitionSpec = { fadeIn(Motion.fade(220)) togetherWith fadeOut(Motion.fade(140)) }, label = "saved") { saved ->
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (saved) {
+                                    Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+                                    Text(tr("В словаре"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                } else {
+                                    Icon(AppIcons.TextSize, null, tint = accentContent, modifier = Modifier.size(18.dp))
+                                    Text(tr("В словарь"), color = accentContent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                }
                             }
                         }
                     }

@@ -605,25 +605,45 @@ private fun BookProgressBlock(current: Int, total: Int, fraction: Float, grew: I
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FitText(tr("Прогресс книги"), AppColors.Muted, 12.5.sp, Modifier.weight(1f), weight = FontWeight.SemiBold)
-            Text(
-                "$current/$total · ${(fraction * 100).toInt()}%",
-                color = AppColors.Accent,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
-                modifier = Modifier.sparkBurst(grew, listOf(AppColors.AccentLight, AppColors.Accent, StarYellow), count = 10, reach = 1.4f),
-            )
+        Row(verticalAlignment = Alignment.Bottom) {
+            androidx.compose.animation.AnimatedContent(
+                current,
+                transitionSpec = {
+                    (androidx.compose.animation.slideInVertically(Motion.tween(320)) { it / 2 } + fadeIn(Motion.fade(220))) togetherWith
+                        (androidx.compose.animation.slideOutVertically(Motion.tween(260)) { -it / 2 } + fadeOut(Motion.fade(160)))
+                },
+                label = "paper-current",
+            ) { n ->
+                Text(
+                    "$n",
+                    color = AppColors.Accent,
+                    fontSize = 40.sp,
+                    lineHeight = 42.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    modifier = Modifier.sparkBurst(grew, listOf(AppColors.AccentLight, AppColors.Accent, StarYellow), count = 10, reach = 1.4f),
+                )
+            }
+            Text(tr("/ {0} стр.", total), color = AppColors.Muted, fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp).weight(1f))
+            Text("${(fraction * 100).toInt()}%", color = AppColors.Accent, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.align(Alignment.Top).padding(top = 4.dp))
         }
-        Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(AppColors.Line)) {
-            Box(
-                Modifier
-                    .fillMaxWidth(fraction)
-                    .fillMaxHeight()
-                    .clip(CircleShape)
-                    .background(Brush.horizontalGradient(listOf(AppColors.AccentLight, AppColors.Accent))),
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(AppColors.Line)) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(fraction)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(Brush.horizontalGradient(listOf(AppColors.AccentLight, AppColors.Accent))),
+                )
+            }
+            val faint = AppColors.Faint
+            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(5.dp)) {
+                for (k in 1..9) {
+                    val x = size.width * k / 10f
+                    drawLine(faint, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), strokeWidth = 1.2.dp.toPx())
+                }
+            }
         }
         if (done) {
             StatusPill(com.flerty.wikiflerty.data.ReadStatus.Finished, small = true, framed = true)

@@ -1216,34 +1216,46 @@ private fun TagInputSheet(all: List<String>, have: Set<String>, onDone: (List<St
         if (all.any { it.lowercase() !in have }) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(tr("Есть у тебя"), color = AppColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
-                val hintScroll = androidx.compose.foundation.rememberScrollState()
-                androidx.compose.runtime.LaunchedEffect(last) { hintScroll.animateScrollTo(0) }
-                Row(
-                    Modifier.fillMaxWidth().height(38.dp).horizontalScroll(hintScroll),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (hints.isEmpty()) Text(tr("Все твои теги уже здесь"), color = AppColors.Faint, fontSize = 13.sp, maxLines = 1)
-                    hints.forEach { h -> androidx.compose.runtime.key(h) { InfoChip("$mark$h", AppIcons.Plus) { pickHint(h) } } }
+                val hintLane = androidx.compose.foundation.lazy.rememberLazyListState()
+                androidx.compose.runtime.LaunchedEffect(last) { hintLane.animateScrollToItem(0) }
+                ChipFlowLane(if (hints.isEmpty()) listOf("") else hints, { it.ifEmpty { "\u0000none" } }, hintLane) { h ->
+                    if (h.isEmpty()) Text(tr("Все твои теги уже здесь"), color = AppColors.Faint, fontSize = 13.sp, maxLines = 1)
+                    else InfoChip("$mark$h", AppIcons.Plus) { pickHint(h) }
                 }
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(tr("Будет добавлено · {0}", ready.size), color = AppColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
-            val readyScroll = androidx.compose.foundation.rememberScrollState()
-            androidx.compose.runtime.LaunchedEffect(ready.size) { readyScroll.animateScrollTo(readyScroll.maxValue) }
-            Row(
-                Modifier.fillMaxWidth().height(38.dp).horizontalScroll(readyScroll),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (ready.isEmpty()) Text(tr("Пока ничего"), color = AppColors.Faint, fontSize = 13.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp))
-                ready.forEach { r -> androidx.compose.runtime.key(r.lowercase()) { InfoChip("$mark$r", accent = true) { } } }
+            val readyLane = androidx.compose.foundation.lazy.rememberLazyListState()
+            androidx.compose.runtime.LaunchedEffect(ready.size) { if (ready.isNotEmpty()) readyLane.animateScrollToItem(ready.size - 1) }
+            ChipFlowLane(if (ready.isEmpty()) listOf("") else ready, { it.lowercase().ifEmpty { "\u0000none" } }, readyLane) { r ->
+                if (r.isEmpty()) Text(tr("Пока ничего"), color = AppColors.Faint, fontSize = 13.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp))
+                else InfoChip("$mark$r", accent = true) { }
             }
         }
         ActionButton(if (ready.size > 1) tr("Добавить {0}", ready.size) else tr("Добавить"), enabled = ready.isNotEmpty(), busy = false) {
             onDone(ready)
             close()
+        }
+    }
+}
+
+@Composable
+internal fun <T : Any> ChipFlowLane(list: List<T>, key: (T) -> Any, state: androidx.compose.foundation.lazy.LazyListState, chip: @Composable (T) -> Unit) {
+    androidx.compose.foundation.lazy.LazyRow(
+        Modifier.fillMaxWidth().height(38.dp),
+        state = state,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items(list.size, key = { key(list[it]) }) { i ->
+            Box(
+                Modifier.animateItem(
+                    fadeInSpec = androidx.compose.animation.core.tween(Motion.ms(240), Motion.ms(60)),
+                    placementSpec = androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 420f),
+                    fadeOutSpec = androidx.compose.animation.core.tween(Motion.ms(140)),
+                ),
+            ) { chip(list[i]) }
         }
     }
 }

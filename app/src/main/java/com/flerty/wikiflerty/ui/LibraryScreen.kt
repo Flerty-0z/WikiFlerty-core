@@ -772,36 +772,50 @@ private fun RandomBookSheet(
             gleam.animateTo(1f, Motion.tween(720, 120, androidx.compose.animation.core.FastOutSlowInEasing))
         }
     }
+    var strip by remember { mutableStateOf(emptyList<Book>()) }
+    val pos = remember { androidx.compose.animation.core.Animatable(0f) }
     fun stop() {
         if (!spinning) return
         spinJob[0]?.cancel()
         spinJob[0] = null
         if (reel == null) reel = pool.randomOrNull()
+        scope.launch { pos.snapTo(strip.lastIndex.coerceAtLeast(0).toFloat()) }
         land()
     }
     fun spin() {
         if (pool.isEmpty() || spinning) return
         spinning = true
         persist()
+        val previous = reel
+        val final = pool.filter { it.id != previous?.id }.ifEmpty { pool }.random()
+        val head = strip.getOrNull(kotlin.math.round(pos.value).toInt())
+        val run = ArrayList<Book>()
+        var last: Book? = head
+        repeat(if (pool.size > 1) 16 else 0) {
+            val next = pool.filter { it.id != last?.id }.ifEmpty { pool }.random()
+            run += next
+            last = next
+        }
+        strip = listOfNotNull(head) + run + final
+        reel = final
         spinJob[0] = scope.launch {
-            val previous = reel
-            val final = pool.filter { it.id != previous?.id }.ifEmpty { pool }.random()
-            if (pool.size > 1) {
-                var last: Book? = previous
-                for (i in 0 until 13) {
-                    val next = pool.filter { it.id != last?.id }.ifEmpty { pool }.random()
-                    reel = next
-                    last = next
-                    feedback?.play(FeedbackSound.Tick, rate = 1.15f - i * 0.02f)
-                    kotlinx.coroutines.delay(55L + i * i * 3L)
+            pos.snapTo(0f)
+            var tick = 0
+            pos.animateTo(
+                strip.lastIndex.toFloat(),
+                androidx.compose.animation.core.tween(Motion.ms(if (strip.size > 2) 2100 else 300), easing = androidx.compose.animation.core.CubicBezierEasing(0.12f, 0.7f, 0.12f, 1f)),
+            ) {
+                val k = kotlin.math.round(value).toInt()
+                if (k != tick) {
+                    tick = k
+                    feedback?.play(FeedbackSound.Tick, rate = 1.2f - 0.3f * (k.toFloat() / strip.lastIndex.coerceAtLeast(1)))
                 }
             }
-            reel = final
             spinJob[0] = null
             land()
         }
     }
-    val cardH = 128.dp
+    val cardH = 186.dp
     val raise by androidx.compose.animation.core.animateFloatAsState(
         if (reel != null) 1f else 0f,
         androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f),
@@ -814,7 +828,6 @@ private fun RandomBookSheet(
         title = tr("Случайная книга"),
         aboveHeight = cardH + 14.dp,
         above = {
-            val shape = appCorner(20)
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
@@ -825,52 +838,72 @@ private fun RandomBookSheet(
                         val s = 0.94f + 0.06f * raise
                         scaleX = s
                         scaleY = s
-                        alpha = if (raise < 0.02f) 0f else 1f
+                        alpha = if (raise < 0.02f) 0f else raise.coerceAtMost(1f)
                         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
                     }
-                    .then(if (reel != null) Modifier.pointerInput(Unit) { detectTapGestures { } } else Modifier)
-                    .panelSurface(shape, elevation = 10.dp)
-                    .drawWithContent {
-                        drawContent()
-                        val g = gleam.value
-                        if (g in 0.001f..0.999f) {
-                            val band = size.width * 0.45f
-                            val x = -band + (size.width + band * 2) * g
-                            drawRect(
-                                androidx.compose.ui.graphics.Brush.linearGradient(
-                                    listOf(Color.Transparent, AppColors.Accent.copy(alpha = 0.22f), Color.White.copy(alpha = 0.16f), Color.Transparent),
-                                    start = androidx.compose.ui.geometry.Offset(x - band, 0f),
-                                    end = androidx.compose.ui.geometry.Offset(x + band, size.height),
-                                ),
-                            )
-                        }
-                    }
-                    .padding(12.dp),
+                    .then(if (reel != null) Modifier.pointerInput(Unit) { detectTapGestures { } } else Modifier),
             ) {
-                androidx.compose.animation.AnimatedContent(
-                    targetState = reel ?: shown[0],
-                    transitionSpec = {
-                        if (spinning) {
-                            (androidx.compose.animation.slideInVertically(Motion.tween(110)) { -it } + androidx.compose.animation.fadeIn(Motion.fade(90))) togetherWith
-                                (androidx.compose.animation.slideOutVertically(Motion.tween(110)) { it } + androidx.compose.animation.fadeOut(Motion.fade(90)))
-                        } else {
-                            (androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 380f)) { -it / 2 } + androidx.compose.animation.fadeIn(Motion.fade(160))) togetherWith
-                                (androidx.compose.animation.slideOutVertically(Motion.tween(140)) { it } + androidx.compose.animation.fadeOut(Motion.fade(120)))
-                        }
-                    },
-                    modifier = Modifier.clipToBounds().fillMaxSize(),
-                    label = "random-reel",
-                ) { book ->
-                    if (book != null) {
-                        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            CoverBox(book, coverFile(book), Modifier.size(width = 70.dp, height = 104.dp).clip(appCorner(8)), small = true, showStatus = false, bare = true, plain = true)
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(book.title, color = AppColors.Text, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                                if (book.author.isNotBlank()) Text(book.author, color = AppColors.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val items = strip.ifEmpty { listOfNotNull(shown[0]) }
+                val accent = AppColors.Accent
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(148.dp).clipToBounds()) {
+                    val spacing = 100.dp
+                    val mid = maxWidth / 2
+                    val p = if (strip.isEmpty()) 0f else pos.value
+                    val c = kotlin.math.floor(p).toInt()
+                    for (i in (c - 3)..(c + 4)) {
+                        val book = items.getOrNull(i) ?: continue
+                        val d = i - p
+                        val near = (1f - kotlin.math.abs(d)).coerceIn(0f, 1f)
+                        androidx.compose.runtime.key(i, book.id) {
+                            Box(
+                                Modifier
+                                    .align(Alignment.CenterStart)
+                                    .offset(x = mid - 42.dp + spacing * d)
+                                    .size(width = 84.dp, height = 126.dp)
+                                    .graphicsLayer {
+                                        val sc = 0.74f + 0.26f * near
+                                        scaleX = sc
+                                        scaleY = sc
+                                        alpha = 0.45f + 0.55f * near
+                                    },
+                            ) {
+                                CoverBox(book, coverFile(book), Modifier.fillMaxSize().clip(appCorner(8)), small = true, showStatus = false, bare = true, plain = true)
                             }
                         }
                     }
+                    val pop = gleam.value
+                    Box(
+                        Modifier
+                            .align(Alignment.Center)
+                            .size(width = 94.dp, height = 136.dp)
+                            .graphicsLayer {
+                                val b = 1f + 0.05f * kotlin.math.sin(Math.PI * pop).toFloat()
+                                scaleX = b
+                                scaleY = b
+                            }
+                            .border(2.dp, accent, appCorner(12)),
+                    )
                 }
+                androidx.compose.foundation.Canvas(Modifier.align(Alignment.TopCenter).size(width = 18.dp, height = 10.dp)) {
+                    val path = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(0f, 0f)
+                        lineTo(size.width, 0f)
+                        lineTo(size.width / 2f, size.height)
+                        close()
+                    }
+                    drawPath(path, accent)
+                }
+                val center = items.getOrNull(if (strip.isEmpty()) 0 else kotlin.math.round(pos.value).toInt())
+                Text(
+                    center?.title.orEmpty(),
+                    color = if (spinning) AppColors.Muted else AppColors.Text,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = 6.dp),
+                )
             }
         },
     ) {
@@ -1387,7 +1420,9 @@ private fun ShelfOrderList(
             androidx.compose.runtime.key(id) {
                 val state = remember(id) { rows.getOrPut(id) { OrderRow() } }
                 val active = dragging == id
-                val lift by androidx.compose.animation.core.animateFloatAsState(if (active) 1f else 0f, Motion.tween(180), label = "shelf-lift")
+                val lift by androidx.compose.animation.core.animateFloatAsState(if (active) 1f else 0f, androidx.compose.animation.core.tween(Motion.ms(260), easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "shelf-lift")
+                val liftShadow = with(density) { 18.dp.toPx() }
+                val liftRise = with(density) { 4.dp.toPx() }
                 val mod = Modifier
                     .zIndex(if (lifted == id) 2f else 0f)
                     .onGloballyPositioned {
@@ -1395,15 +1430,17 @@ private fun ShelfOrderList(
                         state.height = it.size.height.toFloat()
                     }
                     .graphicsLayer {
-                        translationY = if (active) offset.floatValue else state.shift.floatValue
-                        val sc = 1f + 0.03f * lift
+                        translationY = (if (active) offset.floatValue else state.shift.floatValue) - liftRise * lift
+                        val sc = 1f + 0.035f * lift
                         scaleX = sc
                         scaleY = sc
-                        shadowElevation = 16f * lift
-                        shape = appCorner(14)
+                        shadowElevation = liftShadow * lift
+                        ambientShadowColor = Color.Black.copy(alpha = 0.55f)
+                        spotShadowColor = Color.Black.copy(alpha = 0.65f)
+                        shape = appCorner(16)
                         clip = false
                     }
-                    .then(if (lift > 0f) Modifier.background(AppColors.Panel.copy(alpha = lift), appCorner(14)) else Modifier)
+                    .then(if (lift > 0.001f) Modifier.background(AppColors.Panel.copy(alpha = (lift * 4f).coerceAtMost(1f)), appCorner(16)) else Modifier)
                     .pointerInput(id) {
                         detectDragGesturesAfterLongPress(
                             onDragStart = {

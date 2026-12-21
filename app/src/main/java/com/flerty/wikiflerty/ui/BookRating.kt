@@ -25,6 +25,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -279,37 +280,33 @@ fun RatingSheet(bookId: String, celebrate: Boolean, onOpenNext: ((Book) -> Unit)
                     alpha = ((titlePop.value - 0.6f) / 0.4f).coerceIn(0f, 1f)
                 },
             )
-            Row(
-                Modifier.fillMaxWidth().fieldSurface(appCorner(16)).padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                BookCover(book.id, 46.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        book.title,
-                        color = AppColors.Text,
-                        fontSize = 16.sp,
-                        lineHeight = 21.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    val pages = book.positions.takeIf { it > 0 }?.let { "$it/$it" }
-                    val facts = listOfNotNull(book.author.takeIf { it.isNotBlank() }, pages, stats.ms.takeIf { it >= 60_000 }?.let { StatsCalc.duration(it) })
-                    if (facts.isNotEmpty()) {
-                        Text(facts.joinToString(" · "), color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+            Box(Modifier.padding(top = 2.dp)) {
+                BookCover(book.id, 132.dp, px = 480)
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .size(width = 132.dp, height = 40.dp)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
+                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6100D0B)))),
+                    contentAlignment = Alignment.Center,
+                ) { StarRating(rating, 20.dp, Modifier.padding(top = 6.dp), gap = 3.dp) { rating = it } }
             }
-            StarRating(rating, 42.dp, Modifier.padding(top = 12.dp), gap = 8.dp) { rating = it }
             Text(
-                if (rating > 0f) "${ratingText(rating)}/5" else tr("Нажми на звёзды"),
-                color = if (rating > 0f) AppColors.Accent else AppColors.Faint,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.padding(bottom = 6.dp),
+                book.title,
+                color = AppColors.Text,
+                fontSize = 15.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.padding(top = 10.dp, start = 8.dp, end = 8.dp),
             )
+            val pages = book.positions.takeIf { it > 0 }?.let { tr("{0} стр.", it) }
+            val facts = listOfNotNull(book.author.takeIf { it.isNotBlank() }, pages, stats.ms.takeIf { it >= 60_000 }?.let { StatsCalc.duration(it) })
+            if (facts.isNotEmpty()) {
+                Text(facts.joinToString(" · "), color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 8.dp))
+            }
         }
         BasicTextField(
             value = review,
