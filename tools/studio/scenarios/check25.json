@@ -1,0 +1,321 @@
+{
+ "title": "Проверка сведений и голосов",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Отцы и дети",
+   "desc": true,
+   "exact": true,
+   "region": [
+    0,
+    0.3,
+    1,
+    0.93
+   ],
+   "timeout": 6000,
+   "after": 2500,
+   "optional": true,
+   "mark": "card"
+  },
+  {
+   "do": "tap",
+   "text": "Серия",
+   "desc": true,
+   "exact": true,
+   "timeout": 3000,
+   "after": 2200,
+   "optional": true,
+   "mark": "series"
+  },
+  {
+   "do": "dump",
+   "text": "series"
+  },
+  {
+   "do": "tap",
+   "text": "Добавить серию",
+   "timeout": 3000,
+   "after": 2000,
+   "optional": true,
+   "mark": "seriesadd"
+  },
+  {
+   "do": "back",
+   "after": 1400
+  },
+  {
+   "do": "back",
+   "after": 1400
+  },
+  {
+   "do": "tap",
+   "text": "Изменить книгу",
+   "desc": true,
+   "exact": true,
+   "timeout": 3000,
+   "after": 2500,
+   "optional": true,
+   "mark": "edit"
+  },
+  {
+   "do": "scrollTo",
+   "text": "Переводчик",
+   "y": 0.8,
+   "y2": 0.45,
+   "optional": true,
+   "after": 1500,
+   "mark": "editfacts"
+  },
+  {
+   "do": "dump",
+   "text": "edit"
+  },
+  {
+   "do": "tap",
+   "text": "Год",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1800,
+   "optional": true,
+   "mark": "year"
+  },
+  {
+   "do": "back",
+   "after": 1400
+  },
+  {
+   "do": "tap",
+   "text": "Добавить серию",
+   "timeout": 3000,
+   "after": 2000,
+   "optional": true,
+   "mark": "editseries"
+  },
+  {
+   "do": "back",
+   "after": 1400
+  },
+  {
+   "do": "back",
+   "after": 1400
+  },
+  {
+   "do": "back",
+   "after": 1600
+  },
+  {
+   "do": "tap",
+   "text": "Бумажная",
+   "desc": true,
+   "timeout": 3000,
+   "optional": true,
+   "after": 2500,
+   "mark": "paperfab"
+  },
+  {
+   "do": "tap",
+   "text": "Бумажная",
+   "timeout": 3000,
+   "optional": true,
+   "after": 2500,
+   "mark": "papernew"
+  },
+  {
+   "do": "scrollTo",
+   "text": "Оригинал",
+   "y": 0.8,
+   "y2": 0.45,
+   "optional": true,
+   "after": 1500,
+   "mark": "paperfacts"
+  },
+  {
+   "do": "dump",
+   "text": "paper"
+  },
+  {
+   "do": "back",
+   "after": 1400
+  },
+  {
+   "do": "backIf",
+   "text": "Бумажная книга",
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "scrollTo",
+   "text": "Расстановка",
+   "y": 0.8,
+   "y2": 0.5,
+   "optional": true,
+   "after": 800
+  },
+  {
+   "do": "tap",
+   "text": "Расстановка",
+   "timeout": 3000,
+   "optional": true,
+   "after": 2500,
+   "mark": "arrange"
+  },
+  {
+   "do": "dump",
+   "text": "arrange"
+  },
+  {
+   "do": "swipe",
+   "x": 0.2,
+   "y": 0.86,
+   "x2": 0.8,
+   "y2": 0.86,
+   "ms": 300,
+   "after": 1400,
+   "mark": "loop1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.8,
+   "y": 0.86,
+   "x2": 0.2,
+   "y2": 0.86,
+   "ms": 300,
+   "after": 1400,
+   "mark": "loop2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.8,
+   "y": 0.86,
+   "x2": 0.2,
+   "y2": 0.86,
+   "ms": 300,
+   "after": 1400,
+   "mark": "loop3"
+  },
+  {
+   "do": "back",
+   "after": 1400
+  },
+  {
+   "do": "backIf",
+   "text": "Вид и сортировка",
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Итоги",
+   "timeout": 4000,
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "День",
+   "timeout": 3000,
+   "optional": true,
+   "after": 2200,
+   "mark": "goal"
+  },
+  {
+   "do": "dump",
+   "text": "goal"
+  },
+  {
+   "do": "back",
+   "after": 1400
+  },
+  {
+   "do": "tap",
+   "text": "Полка",
+   "timeout": 4000,
+   "after": 2000
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "exact": true,
+   "desc": true,
+   "after": 1200,
+   "x": 0.5,
+   "y": 0.5
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "exact": true,
+   "desc": true,
+   "timeout": 4000,
+   "after": 1800
+  },
+  {
+   "do": "scrollTo",
+   "text": "Чтение вслух",
+   "y": 0.8,
+   "y2": 0.5,
+   "optional": true,
+   "after": 800
+  },
+  {
+   "do": "tap",
+   "text": "Чтение вслух",
+   "timeout": 3000,
+   "optional": true,
+   "after": 2500,
+   "mark": "tts"
+  },
+  {
+   "do": "scrollTo",
+   "text": "Можно скачать",
+   "y": 0.8,
+   "y2": 0.5,
+   "optional": true,
+   "after": 1500,
+   "mark": "voices"
+  },
+  {
+   "do": "dump",
+   "text": "voices"
+  },
+  {
+   "do": "pause",
+   "ms": 1500
+  }
+ ]
+}

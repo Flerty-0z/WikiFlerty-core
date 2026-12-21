@@ -144,6 +144,7 @@ object Studio {
         }
         FrameProbe.start(app as android.app.Application)
         com.flerty.wikiflerty.tts.ReadAloud.trace = { line -> log("TTS $line") }
+        if (scene == "check25") (app as App).readerSettings.update { it.copy(ttsEngine = com.flerty.wikiflerty.tts.NeuralVoices.PIPER) }
         if (scene == "ttsjump" || scene == "memsoak") (app as App).readerSettings.update { it.copy(ttsEngine = com.flerty.wikiflerty.tts.NeuralVoices.SILENT) }
         if (scene == "community" || scene == "profilestats" || scene == "promo3" || scene == "promo5" || scene == "promo6" || scene == "promo8" || scene == "promo9") communityDemo(app as App)
         if (scene == "family" || scene == "profilestats" || scene == "spots" || scene == "effects") familyDemo(app as App)
