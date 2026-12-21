@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import kotlinx.coroutines.flow.first
 import com.flerty.wikiflerty.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -107,6 +108,15 @@ internal fun TranslatePopup(live: TranslateInfo, actions: TranslateActions, modi
         }
         info = live
     }
+    var closing by remember { mutableStateOf(false) }
+    val liveNow = androidx.compose.runtime.rememberUpdatedState(live)
+    androidx.compose.runtime.LaunchedEffect(closing) {
+        if (!closing) return@LaunchedEffect
+        val began = kotlinx.coroutines.withTimeoutOrNull(250) { androidx.compose.runtime.snapshotFlow { liveNow.value.loading }.first { it } } != null
+        if (began) kotlinx.coroutines.withTimeoutOrNull(900) { androidx.compose.runtime.snapshotFlow { liveNow.value.loading }.first { !it } }
+        picking = false
+        closing = false
+    }
     val stale = live.loading && !info.loading
     val dim by androidx.compose.animation.core.animateFloatAsState(if (stale) 0.45f else 1f, Motion.tween(220), label = "translate-stale")
     val pickScroll = rememberScrollState(TranslatePicker.scroll)
@@ -165,8 +175,11 @@ internal fun TranslatePopup(live: TranslateInfo, actions: TranslateActions, modi
                             Modifier
                                 .height(36.dp)
                                 .liveClick(shape, sound = FeedbackSound.Toggle) {
-                                    picking = false
-                                    if (!selected) actions.onTarget(lang.code)
+                                    if (selected) picking = false
+                                    else {
+                                        closing = true
+                                        actions.onTarget(lang.code)
+                                    }
                                 }
                                 .fieldSurface(shape, selected = selected)
                                 .padding(horizontal = 12.dp),
