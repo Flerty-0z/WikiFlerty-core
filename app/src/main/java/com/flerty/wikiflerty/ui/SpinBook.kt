@@ -86,12 +86,32 @@ private fun spineBitmap(tint: Int): Bitmap = faceBitmap(40, 450) { c, w, h ->
     c.drawLine(0f, h * 0.92f, w.toFloat(), h * 0.92f, line)
 }
 
-private fun backBitmap(tint: Int): Bitmap = faceBitmap(300, 450) { c, w, h ->
-    val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    val dark = androidx.compose.ui.graphics.lerp(Color(tint), Color.Black, 0.55f).toArgb()
-    p.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), dark, tint, Shader.TileMode.CLAMP)
-    c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
-    val l = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb(60, 255, 255, 255); strokeWidth = 4f }
+private fun backBitmap(tint: Int, spine: Bitmap? = null, cover: Bitmap? = null): Bitmap = faceBitmap(300, 450) { c, w, h ->
+    val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    val source = spine ?: cover
+    if (source != null && source.width > 1 && source.height > 1) {
+        val small = runCatching {
+            if (spine != null) Bitmap.createScaledBitmap(spine, 3, 18, true)
+            else {
+                val m = android.graphics.Matrix().apply { preScale(-1f, 1f) }
+                Bitmap.createBitmap(Bitmap.createScaledBitmap(cover!!, 8, 12, true), 0, 0, 8, 12, m, true)
+            }
+        }.getOrNull()
+        if (small != null) {
+            c.drawBitmap(small, null, android.graphics.Rect(0, 0, w, h), p)
+            val shade = Paint(Paint.ANTI_ALIAS_FLAG)
+            shade.shader = LinearGradient(0f, 0f, w.toFloat(), 0f, android.graphics.Color.argb(70, 0, 0, 0), android.graphics.Color.argb(20, 0, 0, 0), Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), shade)
+        } else {
+            p.color = tint
+            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+        }
+    } else {
+        val dark = androidx.compose.ui.graphics.lerp(Color(tint), Color.Black, 0.55f).toArgb()
+        p.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), dark, tint, Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+    }
+    val l = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb(55, 255, 255, 255); strokeWidth = 4f }
     for (i in 0 until 6) c.drawLine(40f, h * 0.55f + i * 22f, w - 40f - (i % 3) * 30f, h * 0.55f + i * 22f, l)
 }
 
@@ -132,7 +152,7 @@ fun SpinBook(
             coverFile?.takeIf { it.exists() }?.let { CoverCache.load(it, 480)?.asAndroidBitmap() } ?: fallbackCover(title, author, tintArgb)
         }
     }
-    val faces = remember(tintArgb, spineImage) { listOf(spineImage ?: spineBitmap(tintArgb), backBitmap(tintArgb), pagesBitmap(true), pagesBitmap(false)) }
+    val faces = remember(tintArgb, spineImage, cover) { listOf(spineImage ?: spineBitmap(tintArgb), backBitmap(tintArgb, spineImage, cover), pagesBitmap(true), pagesBitmap(false)) }
     val rx = remember { Animatable(REST_X) }
     val ry = remember { Animatable(REST_Y) }
     val drag = remember { mutableStateOf(false) }
