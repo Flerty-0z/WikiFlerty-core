@@ -802,7 +802,7 @@ private fun RandomBookSheet(
             var tick = 0
             pos.animateTo(
                 strip.lastIndex.toFloat(),
-                androidx.compose.animation.core.tween(Motion.ms(if (strip.size > 2) 2100 else 300), easing = androidx.compose.animation.core.CubicBezierEasing(0.12f, 0.7f, 0.12f, 1f)),
+                androidx.compose.animation.core.tween(Motion.ms(if (strip.size > 2) 2100 else 300), easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.55f, 0.3f, 1f)),
             ) {
                 val k = kotlin.math.round(value).toInt()
                 if (k != tick) {

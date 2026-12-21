@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -95,8 +96,19 @@ private fun Modifier.bottomResize(): Modifier = composed {
 }
 
 @Composable
-internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modifier: Modifier) {
+internal fun TranslatePopup(live: TranslateInfo, actions: TranslateActions, modifier: Modifier) {
     var picking by remember { mutableStateOf(false) }
+    var info by remember { mutableStateOf(live) }
+    androidx.compose.runtime.LaunchedEffect(live) {
+        val keep = live.loading && !info.loading && info.result != null && live.text == info.text
+        if (keep) {
+            info = info.copy(target = live.target)
+            kotlinx.coroutines.delay(700)
+        }
+        info = live
+    }
+    val stale = live.loading && !info.loading
+    val dim by androidx.compose.animation.core.animateFloatAsState(if (stale) 0.45f else 1f, Motion.tween(220), label = "translate-stale")
     val pickScroll = rememberScrollState(TranslatePicker.scroll)
     androidx.compose.runtime.LaunchedEffect(pickScroll) {
         androidx.compose.runtime.snapshotFlow { pickScroll.value }.collect { TranslatePicker.scroll = it }
@@ -136,6 +148,7 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
             RoundIconButton(AppIcons.Close, tr("Закрыть"), sound = FeedbackSound.Close, onClick = actions.onClose)
         }
         Column(Modifier.fillMaxWidth().bottomResize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val bodyAlpha = Modifier.graphicsLayer { alpha = dim }
             AnimatedVisibility(
                 visible = picking,
                 enter = expandVertically(androidx.compose.animation.core.snap(), expandFrom = Alignment.Top) + fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(80))),
@@ -171,35 +184,31 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(end = 10.dp),
             )
-            val state = when {
-                info.loading -> 0
-                info.result != null -> 1
-                else -> 2
-            }
             AnimatedContent(
-                targetState = state,
+                targetState = info,
+                contentKey = { i -> if (i.loading) 0 else if (i.result != null) 1 + i.target.hashCode() * 31 + i.result.text.hashCode() else 2 },
                 transitionSpec = { (fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(60))) togetherWith fadeOut(Motion.fade(120))) using androidx.compose.animation.SizeTransform(clip = true) { _, _ -> androidx.compose.animation.core.snap() } },
                 label = "translate",
-            ) { s ->
-                when (s) {
-                    0 -> Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.Center) {
+            ) { shown ->
+                when {
+                    shown.loading -> Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.Center) {
                         com.flerty.wikiflerty.ui.KitSpinner(Modifier.size(24.dp), AppColors.Accent)
                     }
-                    1 -> {
-                        val result = info.result
-                        if (result != null) {
+                    shown.result != null -> {
+                        val result = shown.result
+                        run {
                             Text(
-                                markdown(if (info.word) result.card().ifBlank { tr("Значение не найдено") } else result.text),
+                                markdown(if (shown.word) result.card().ifBlank { tr("Значение не найдено") } else result.text),
                                 color = AppColors.Text,
                                 fontSize = 16.sp,
                                 lineHeight = 23.sp,
-                                modifier = Modifier.padding(end = 10.dp).heightIn(max = 280.dp).revealScroll(),
+                                modifier = bodyAlpha.padding(end = 10.dp).heightIn(max = 280.dp).revealScroll(),
                             )
                         }
                     }
                     else -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 10.dp)) {
                         Icon(AppIcons.Alert, null, tint = AppColors.Muted, modifier = Modifier.size(18.dp))
-                        Text(info.error ?: tr("Не удалось перевести"), color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                        Text(shown.error ?: tr("Не удалось перевести"), color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 8.dp))
                         RoundIconButton(AppIcons.Rotate, tr("Повторить"), sound = FeedbackSound.Go, onClick = actions.onRetry)
                     }
                 }
@@ -209,7 +218,7 @@ internal fun TranslatePopup(info: TranslateInfo, actions: TranslateActions, modi
                 enter = expandVertically(androidx.compose.animation.core.snap(), expandFrom = Alignment.Top) + fadeIn(androidx.compose.animation.core.tween(Motion.ms(220), Motion.ms(80))),
                 exit = shrinkVertically(androidx.compose.animation.core.snap(Motion.ms(140)), shrinkTowards = Alignment.Top) + fadeOut(Motion.fade(140)),
             ) {
-                Row(Modifier.padding(end = 10.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(bodyAlpha.padding(end = 10.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val shape = appCorner(16)
                     Box(
                         Modifier
