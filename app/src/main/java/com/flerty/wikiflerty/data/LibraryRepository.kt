@@ -50,6 +50,26 @@ class LibraryRepository(
 
     fun bookFile(book: Book): File = File(booksDir, book.fileName)
 
+    fun originalFile(book: Book): File? {
+        val stem = book.fileName.substringBeforeLast('.') + ".orig."
+        return booksDir.listFiles()?.firstOrNull { it.name.startsWith(stem) && it.length() > 0 }
+    }
+
+    private fun dropOriginal(id: String) {
+        booksDir.listFiles()?.filter { it.name.startsWith("$id.orig.") }?.forEach { it.delete() }
+    }
+
+    private fun keepOriginal(id: String, source: File, shownName: String?, kind: BookConverter.Kind) {
+        if (kind == BookConverter.Kind.Cbz || kind == BookConverter.Kind.Cbr) return
+        val name = shownName?.lowercase().orEmpty()
+        val ext = when {
+            name.endsWith(".fb2.zip") -> "fb2.zip"
+            name.contains('.') -> name.substringAfterLast('.').filter { it.isLetterOrDigit() }.take(8)
+            else -> kind.name.lowercase()
+        }.ifBlank { kind.name.lowercase() }
+        runCatching { if (!source.renameTo(File(booksDir, "$id.orig.$ext"))) source.copyTo(File(booksDir, "$id.orig.$ext"), overwrite = true) }
+    }
+
     var onBookAdded: (suspend (Book) -> Unit)? = null
 
     fun coverFile(book: Book): File? = book.coverFileName?.let { File(coversDir, it) }
@@ -85,6 +105,7 @@ class LibraryRepository(
                     }
                     try {
                         converted = BookConverter.toEpub(source, kind, file, name, fingerprintOf(source).take(24), wrapped.name, hint)
+                        keepOriginal(id, source, shownName, kind)
                     } catch (e: Throwable) {
                         file.delete()
                         if (e is com.flerty.wikiflerty.data.convert.NotABookException || e is com.flerty.wikiflerty.data.convert.DrmException) return@withContext Result.failure(Exception(e.message))
@@ -109,6 +130,7 @@ class LibraryRepository(
 
             val publication = readium.open(file).getOrElse {
                 file.delete()
+                dropOriginal(id)
                 return@withContext Result.failure(it)
             }
             try {
@@ -122,6 +144,7 @@ class LibraryRepository(
                     it.fingerprint == fingerprint || (sameText && it.title == title && it.author == author)
                 }?.let { existing ->
                     file.delete()
+                    dropOriginal(id)
                     return@withContext Result.success(existing)
                 }
 
@@ -504,7 +527,6 @@ class LibraryRepository(
         val hasDescription = !b.customDescription.isNullOrBlank() || !cachedDescription(b.id).isNullOrBlank()
         b.copy(
             facts = b.facts + missing,
-            series = b.series.ifEmpty { series },
             customDescription = if (!hasDescription && !description.isNullOrBlank()) description.trim() else b.customDescription,
         )
     }
@@ -605,6 +627,7 @@ class LibraryRepository(
         rememberEdits(book)
         update { list -> list.filterNot { it.id == book.id } }
         bookFile(book).delete()
+        dropOriginal(book.fileName.substringBeforeLast('.'))
         coverFile(book)?.delete()
         if (book.isPdf) {
             pdfFile(book).delete()

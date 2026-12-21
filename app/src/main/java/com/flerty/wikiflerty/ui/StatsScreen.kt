@@ -349,7 +349,7 @@ fun statsWindows(view: StatsView?, onAchievements: () -> Unit): List<Pair<String
     val lastMonth = remember(today) { java.time.YearMonth.from(today).minusMonths(1) }
     if (monthOpen) YearReviewDialog(view, month = lastMonth) { monthOpen = false }
     val pagesThisYear = remember(perDay, today.year) { perDay.filterKeys { it.year == today.year }.values.sumOf { it.pages } }
-    val shelfIds = remember(books, yearStart) { books.filter { it.status == ReadStatus.Finished && (it.finishedAt ?: 0) >= yearStart }.sortedBy { it.finishedAt ?: 0 }.map { it.id } }
+    val shelfIds = remember(books, yearStart) { books.flatMap { b -> b.finishes.filter { it >= yearStart }.map { it to b.id } }.sortedBy { it.first }.map { it.second } }
 
     return buildList {
         if (view == null && AppStyle.bottomNav) add("account" to @Composable { ServerGate { AccountCard() } })

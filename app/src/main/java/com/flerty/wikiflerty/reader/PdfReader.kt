@@ -386,7 +386,27 @@ class PdfUiState(context: Context, val title: String, val author: String, start:
     var askFinish by mutableStateOf(false)
     var asked = finished
     var outline by mutableStateOf<List<PdfOutline.Entry>>(emptyList())
-    var sheet by mutableStateOf<ReaderSheet?>(null)
+    private var sheetNow by mutableStateOf<ReaderSheet?>(null)
+    private val sheetTrail = ArrayList<ReaderSheet>()
+    var sheet: ReaderSheet?
+        get() = sheetNow
+        set(value) {
+            val current = sheetNow
+            when {
+                value == null -> sheetTrail.clear()
+                current == null || current == value -> {}
+                current in NavSheets && value in NavSheets -> {}
+                else -> {
+                    val at = sheetTrail.lastIndexOf(value)
+                    if (at >= 0) while (sheetTrail.size > at) sheetTrail.removeAt(sheetTrail.size - 1) else sheetTrail.add(current)
+                }
+            }
+            sheetNow = value
+        }
+
+    fun sheetBack() {
+        sheet = sheetTrail.lastOrNull()
+    }
     var selection by mutableStateOf<PdfSel?>(null)
     var selectionBounds by mutableStateOf<Pair<Float, Float>?>(null)
     var editor by mutableStateOf<NoteDraft?>(null)
@@ -1326,8 +1346,7 @@ private fun PdfReaderScreen(host: PdfReaderActivity, state: PdfUiState) {
     LaunchedEffect(state) { snapshotFlow { state.page }.collect { host.onPage(it) } }
     BackHandler(enabled = state.sheet != null || state.selection != null || state.translate != null || state.ui) {
         when {
-            state.sheet == ReaderSheet.NoteEditor && state.editor?.fromList == true -> state.sheet = ReaderSheet.Notes
-            state.sheet != null -> state.sheet = null
+            state.sheet != null -> state.sheetBack()
             state.selection != null -> host.endSelection()
             state.translate != null -> host.translateActions.onClose()
             else -> state.ui = false

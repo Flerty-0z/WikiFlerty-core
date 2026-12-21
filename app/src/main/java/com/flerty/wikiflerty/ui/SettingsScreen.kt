@@ -955,7 +955,7 @@ private fun AppIconGroup() {
     var current by remember { mutableStateOf(AppIconStyle.current(context)) }
     var asking by remember { mutableStateOf<AppIconStyle?>(null) }
     TabbedFrame(tr("Иконка приложения"), icon = AppIcons.Grid, inset = false) {
-        val styles = AppIconStyle.entries
+        val styles = AppIconStyle.entries.filter { it != AppIconStyle.Pixel }
         val start = styles.indexOf(current).coerceAtLeast(0)
         androidx.compose.foundation.lazy.LazyRow(
             state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (start - 1).coerceAtLeast(0)),

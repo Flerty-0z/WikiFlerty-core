@@ -73,7 +73,24 @@ object CoverSearch {
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
-    private fun lastName(author: String) = author.split(',').first().trim().split(' ').lastOrNull().orEmpty()
+    private fun lastName(author: String) = com.flerty.wikiflerty.data.BookLookup.authorKey(author)
+
+    private fun clean(title: String) = com.flerty.wikiflerty.data.BookLookup.cleanTitle(title)
+
+    private fun fantlab(title: String, author: String): List<Candidate> {
+        val q = (clean(title) + " " + lastName(author)).trim()
+        val found = org.json.JSONArray(get("https://api.fantlab.ru/search-works?q=" + enc(q) + "&page=1&onlymatches=1"))
+        return (0 until minOf(found.length(), 4)).mapNotNull { i ->
+            val w = found.optJSONObject(i) ?: return@mapNotNull null
+            val name = w.optString("rusname").ifBlank { w.optString("name") }
+            if (!related(name, title)) return@mapNotNull null
+            runCatching {
+                val full = JSONObject(get("https://api.fantlab.ru/work/${w.optLong("work_id")}/extended"))
+                val raw = full.optString("image").takeIf { it.isNotBlank() && it != "null" } ?: return@runCatching null
+                Candidate(if (raw.startsWith("http")) raw else "https://fantlab.ru$raw", name, w.optString("all_autor_rusname"), null)
+            }.getOrNull()
+        }
+    }
 
     private fun google(query: String): List<Candidate> {
         val body = get("https://www.googleapis.com/books/v1/volumes?maxResults=20&printType=books&country=US&q=" + enc(query))
@@ -89,7 +106,7 @@ object CoverSearch {
     }
 
     private fun openLibrary(title: String, author: String): List<Candidate> {
-        val q = (title.trim() + " " + lastName(author)).trim()
+        val q = (clean(title) + " " + lastName(author)).trim()
         val body = get("https://openlibrary.org/search.json?limit=15&fields=title,author_name,cover_i&q=" + enc(q))
         val docs = JSONObject(body).optJSONArray("docs") ?: return emptyList()
         return (0 until docs.length()).mapNotNull { i ->
@@ -115,7 +132,7 @@ object CoverSearch {
     )
 
     private fun wikipedia(lang: String, title: String, author: String): List<Candidate> {
-        val q = (title.trim() + " " + lastName(author)).trim()
+        val q = (clean(title) + " " + lastName(author)).trim()
         val url = "https://$lang.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrlimit=6" +
             "&prop=pageimages%7Cextracts&piprop=thumbnail&pithumbsize=600&exintro=1&explaintext=1&exlimit=6&gsrsearch=" + enc(q)
         val body = get(url)
@@ -136,7 +153,7 @@ object CoverSearch {
     }
 
     private fun litres(title: String, author: String): List<Candidate> {
-        val q = (title.trim() + " " + lastName(author)).trim()
+        val q = (clean(title) + " " + lastName(author)).trim()
         val body = get("https://api.litres.ru/foundation/api/search?q=" + enc(q) + "&limit=24&types=text_book&types=audiobook")
         val root = JSONObject(body)
         val data = root.optJSONObject("payload")?.optJSONArray("data") ?: root.optJSONArray("data") ?: return emptyList()
@@ -168,8 +185,9 @@ object CoverSearch {
         val cyr = Regex("[а-яё]", RegexOption.IGNORE_CASE).containsMatchIn(title)
         val main = listOf(
             async(Dispatchers.IO) { runCatching { litres(title, author) } },
-            async(Dispatchers.IO) { runCatching { google("intitle:" + title.trim() + if (last.isNotBlank()) " inauthor:$last" else "") } },
-            async(Dispatchers.IO) { runCatching { google((title.trim() + " " + author.trim()).trim()).filter { related(it.title, title) } } },
+            async(Dispatchers.IO) { runCatching { fantlab(title, author) } },
+            async(Dispatchers.IO) { runCatching { google("intitle:" + clean(title) + if (last.isNotBlank()) " inauthor:$last" else "") } },
+            async(Dispatchers.IO) { runCatching { google((clean(title) + " " + author.trim()).trim()).filter { related(it.title, title) } } },
             async(Dispatchers.IO) { runCatching { openLibrary(title, author) } },
             async(Dispatchers.IO) { runCatching { if (last.isNotBlank()) openLibrary(title, "") else emptyList() } },
         )

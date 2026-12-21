@@ -212,7 +212,7 @@ class App : Application() {
             Backup.onBookAdded(this, book)
             cloud.request(1_000)
             account.poke(5_000)
-            if (libraryPrefs.prefs.value.autoInfo && !book.paper && (book.series.isEmpty() || book.fact(com.flerty.wikiflerty.data.BookFacts.Genres).isBlank() || book.fact(com.flerty.wikiflerty.data.BookFacts.Publisher).isBlank())) {
+            if (libraryPrefs.prefs.value.autoInfo && !book.paper && (book.fact(com.flerty.wikiflerty.data.BookFacts.Genres).isBlank() || book.fact(com.flerty.wikiflerty.data.BookFacts.Publisher).isBlank())) {
                 appScope.launch {
                     autoInfoLock.withLock {
                         runCatching {

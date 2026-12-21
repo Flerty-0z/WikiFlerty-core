@@ -26,7 +26,6 @@ class LookupResult(
     val brings: List<String>
         get() = buildList {
             if (description.isNotBlank()) add(tr("Описание"))
-            if (series.isNotEmpty()) add(tr("Серия"))
             BookFacts.Shown.forEach { if (!facts[it].isNullOrBlank()) add(BookFacts.title(it)) }
             if (genres.isNotEmpty()) add(tr("Жанры"))
         }
@@ -69,53 +68,76 @@ object BookLookup {
     }
 
     private fun get(url: String): String {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 8_000
-            readTimeout = 14_000
-            setRequestProperty("User-Agent", "WikiFlerty/1.0 (Android reader; contact: wikiflerty@app)")
-            setRequestProperty("Accept", "application/json")
+        var last: Exception? = null
+        repeat(2) { attempt ->
+            if (attempt > 0) Thread.sleep(700)
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 8_000
+                readTimeout = 14_000
+                setRequestProperty("User-Agent", "WikiFlerty/1.0 (Android reader; contact: wikiflerty@app)")
+                setRequestProperty("Accept", "application/json")
+            }
+            try {
+                val code = conn.responseCode
+                if (code in 200..299) return conn.inputStream.bufferedReader().use { it.readText() }
+                last = java.io.IOException("HTTP $code")
+                if (code != 429 && code < 500) throw last!!
+            } catch (e: java.io.IOException) {
+                last = e
+                if (e.message?.startsWith("HTTP 4") == true && e.message != "HTTP 429") throw e
+            } finally {
+                conn.disconnect()
+            }
         }
-        return try {
-            val code = conn.responseCode
-            if (code !in 200..299) throw java.io.IOException("HTTP $code")
-            conn.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            conn.disconnect()
-        }
+        throw last ?: java.io.IOException("HTTP")
     }
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
     fun normal(s: String): String = s.lowercase().replace('ё', 'е').replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
 
-    private fun lastName(author: String): String = author.split(',').first().trim().split(' ').lastOrNull().orEmpty()
+    fun cleanTitle(title: String): String {
+        var t = title.replace(Regex("\\[[^\\]]*]|\\([^)]*\\)|\\{[^}]*}"), " ")
+        t = t.replace(Regex("(?i)\\b(том|книга|часть|выпуск|book|vol\\.?|volume|part)\\s*[0-9ivx]+\\b"), " ")
+        if (t.length > 25) t = t.split(Regex("\\s[:.—–-]\\s|: ")).first()
+        return t.replace(Regex("\\s+"), " ").trim(' ', '.', ',', '-', '—').ifBlank { title.trim() }
+    }
+
+    fun authorParts(author: String): List<String> = normal(author.split(',').first()).split(' ').filter { it.length >= 3 }
+
+    fun authorKey(author: String): String = authorParts(author).maxByOrNull { it.length }.orEmpty()
+
+    private fun lastName(author: String): String = authorKey(author)
 
     private fun score(foundTitle: String, foundAuthor: String, title: String, author: String): Float {
         val a = normal(foundTitle)
-        val b = normal(title)
+        val b = normal(cleanTitle(title))
         if (a.isEmpty() || b.isEmpty()) return 0f
-        val words = b.split(' ').filter { it.length >= 3 }
-        val hit = if (words.isEmpty()) 0f else words.count { w -> a.split(' ').any { it.startsWith(w.take(5)) } }.toFloat() / words.size
+        val words = b.split(' ').filter { it.length >= 3 }.ifEmpty { b.split(' ') }
+        val hit = words.count { w -> a.split(' ').any { it.startsWith(w.take(5)) } }.toFloat() / words.size
         val base = when {
             a == b -> 1f
-            a.startsWith(b) || b.startsWith(a) -> 0.8f
-            a.contains(b) || b.contains(a) -> 0.65f
-            else -> 0.5f * hit
+            a.startsWith(b) || b.startsWith(a) -> 0.85f
+            a.contains(b) || b.contains(a) -> 0.7f
+            else -> 0.6f * hit
         }
-        val last = normal(lastName(author))
+        val parts = authorParts(author)
         val who = normal(foundAuthor)
         val bonus = when {
-            last.length < 3 || who.isEmpty() -> 0f
-            who.contains(last.take(5)) -> 0.25f
+            parts.isEmpty() || who.isEmpty() -> 0f
+            parts.any { who.contains(it.take(5)) } -> 0.25f
             else -> -0.3f
         }
         return (base + bonus).coerceIn(0f, 1.25f)
     }
 
     fun exact(result: LookupResult, title: String, author: String): Boolean {
-        if (normal(result.title) != normal(title)) return false
-        val last = normal(lastName(author))
-        return last.length >= 3 && normal(result.author).contains(last.take(5))
+        val a = normal(result.title)
+        val b = normal(cleanTitle(title))
+        if (a != b && a != normal(title)) return false
+        val parts = authorParts(author)
+        val who = normal(result.author)
+        return parts.isNotEmpty() && parts.any { who.contains(it.take(5)) }
     }
 
     private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
@@ -123,7 +145,7 @@ object BookLookup {
     private fun JSONObject.text(name: String): String = if (isNull(name)) "" else optString(name).trim()
 
     private fun fantlab(title: String, author: String): List<LookupResult> {
-        val q = (title.trim() + " " + lastName(author)).trim()
+        val q = (cleanTitle(title) + " " + lastName(author)).trim()
         val found = JSONArray(get("https://api.fantlab.ru/search-works?q=" + enc(q) + "&page=1&onlymatches=1")).objects()
             .map { w -> w to score(w.text("rusname").ifBlank { w.text("name") }, w.text("all_autor_rusname").ifBlank { w.text("autor_rusname") }, title, author) }
             .filter { it.second >= 0.6f }
@@ -173,7 +195,7 @@ object BookLookup {
 
     private fun google(title: String, author: String): List<LookupResult> {
         val last = lastName(author)
-        val q = "intitle:" + title.trim() + if (last.isNotBlank()) " inauthor:$last" else ""
+        val q = "intitle:" + cleanTitle(title) + if (last.isNotBlank()) " inauthor:$last" else ""
         val items = JSONObject(get("https://www.googleapis.com/books/v1/volumes?maxResults=8&printType=books&country=US&q=" + enc(q))).optJSONArray("items").objects()
         return items.mapNotNull { item ->
             val info = item.optJSONObject("volumeInfo") ?: return@mapNotNull null
@@ -199,7 +221,7 @@ object BookLookup {
     }
 
     private fun litres(title: String, author: String): List<LookupResult> {
-        val q = (title.trim() + " " + lastName(author)).trim()
+        val q = (cleanTitle(title) + " " + lastName(author)).trim()
         val root = JSONObject(get("https://api.litres.ru/foundation/api/search?q=" + enc(q) + "&limit=12&types=text_book"))
         val data = (root.optJSONObject("payload")?.optJSONArray("data") ?: root.optJSONArray("data")).objects()
         fun people(o: JSONObject, role: String): String = o.optJSONArray("persons").objects()
@@ -251,7 +273,9 @@ object BookLookup {
             async(Dispatchers.IO) { runCatching { fantlab(title, author) } },
             async(Dispatchers.IO) { runCatching { google(title, author) } },
         ).awaitAll()
-        val items = jobs.flatMap { it.getOrDefault(emptyList()) }.filter { it.brings.isNotEmpty() }.sortedByDescending { it.score }
+        val items = jobs.flatMap { it.getOrDefault(emptyList()) }
+            .map { LookupResult(it.source, it.title, it.author, it.cover, it.description, it.facts, emptyList(), it.score) }
+            .filter { it.brings.isNotEmpty() }.sortedByDescending { it.score }
         Outcome(items, items.isEmpty() && jobs.all { it.isFailure })
     }
 
@@ -268,7 +292,7 @@ object BookLookup {
             null,
             items.firstOrNull { it.description.length > 60 }?.description.orEmpty(),
             facts,
-            items.firstOrNull { it.series.isNotEmpty() }?.series.orEmpty(),
+            emptyList(),
             1f,
         )
     }

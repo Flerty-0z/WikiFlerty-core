@@ -211,7 +211,27 @@ object PdfViewNav {
 class ReaderUiState {
     var speed by mutableStateOf<SpeedSession?>(null)
     var panelsVisible by mutableStateOf(false)
-    var sheet by mutableStateOf<ReaderSheet?>(null)
+    private var sheetNow by mutableStateOf<ReaderSheet?>(null)
+    private val sheetTrail = ArrayList<ReaderSheet>()
+    var sheet: ReaderSheet?
+        get() = sheetNow
+        set(value) {
+            val current = sheetNow
+            when {
+                value == null -> sheetTrail.clear()
+                current == null || current == value -> {}
+                current in NavSheets && value in NavSheets -> {}
+                else -> {
+                    val at = sheetTrail.lastIndexOf(value)
+                    if (at >= 0) while (sheetTrail.size > at) sheetTrail.removeAt(sheetTrail.size - 1) else sheetTrail.add(current)
+                }
+            }
+            sheetNow = value
+        }
+
+    fun sheetBack() {
+        sheet = sheetTrail.lastOrNull()
+    }
     var progression by mutableStateOf(0.0)
     var position by mutableStateOf<Int?>(null)
     var totalPositions by mutableIntStateOf(0)
@@ -506,15 +526,7 @@ fun ReaderOverlay(
             state.word != null && sheet == null -> state.word = null
             state.selection != null && sheet == null -> noteActions.onSelectionClose()
             sheet == null -> state.panelsVisible = false
-            sheet == ReaderSheet.Fonts -> state.sheet = ReaderSheet.Text
-            sheet == ReaderSheet.NoteEditor -> state.sheet = if (state.editor?.fromList == true) ReaderSheet.Notes else null
-            sheet == ReaderSheet.AiSetup -> state.sheet = if (state.aiSetupFromMenu) ReaderSheet.AiMenu else ReaderSheet.Options
-            sheet == ReaderSheet.Heroes -> state.sheet = ReaderSheet.AiChapter
-            sheet == ReaderSheet.HeroChat -> state.sheet = ReaderSheet.Heroes
-            sheet == ReaderSheet.AiHistory -> state.sheet = ReaderSheet.AiChapter
-            sheet == ReaderSheet.AiChat && state.chatFromHistory -> state.sheet = ReaderSheet.AiHistory
-            sheet.depth == 0 -> state.sheet = null
-            else -> state.sheet = ReaderSheet.Options
+            else -> state.sheetBack()
         }
         feedback?.play(FeedbackSound.Close, view)
     }

@@ -199,7 +199,7 @@ fun AppSheet(
         val viewport = remember { RevealViewport() }
         androidx.compose.runtime.CompositionLocalProvider(LocalSheetClose provides close, LocalSheetCloseAll provides close, LocalRevealViewport provides viewport, LocalSheetPages provides pages) {
             Box(Modifier.fillMaxWidth()) {
-                if (above != null) Box(Modifier.fillMaxWidth().height(aboveHeight + corner).padding(horizontal = 16.dp), content = above)
+                if (above != null) Box(Modifier.fillMaxWidth().height(aboveHeight + corner).pointerInput(Unit) { detectTapGestures { close() } }.padding(horizontal = 16.dp), content = above)
                 Box(
                     Modifier
                         .padding(top = aboveHeight)
@@ -1504,6 +1504,29 @@ private fun BookPickRow(b: com.flerty.wikiflerty.data.Book, on: Boolean, note: S
 }
 
 
+private fun comicPages(epub: java.io.File): List<String> = runCatching {
+    java.util.zip.ZipFile(epub).use { zip ->
+        val re = Regex("^OEBPS/img/p(\\d+)\\.[A-Za-z0-9]+$")
+        val pages = zip.entries().asSequence().mapNotNull { e -> re.find(e.name)?.let { it.groupValues[1].toInt() to e.name } }.sortedBy { it.first }.map { it.second }.toList()
+        val text = zip.entries().asSequence().count { it.name.endsWith(".xhtml") || it.name.endsWith(".html") }
+        if (pages.size >= 2 && text <= pages.size + 3) pages else emptyList()
+    }
+}.getOrDefault(emptyList())
+
+private fun writeCbz(epub: java.io.File, pages: List<String>, target: java.io.File) {
+    java.util.zip.ZipFile(epub).use { zip ->
+        java.util.zip.ZipOutputStream(target.outputStream().buffered()).use { out ->
+            val width = pages.size.toString().length.coerceAtLeast(3)
+            pages.forEachIndexed { i, name ->
+                val entry = zip.getEntry(name) ?: return@forEachIndexed
+                out.putNextEntry(java.util.zip.ZipEntry((i + 1).toString().padStart(width, '0') + "." + name.substringAfterLast('.')))
+                zip.getInputStream(entry).use { it.copyTo(out) }
+                out.closeEntry()
+            }
+        }
+    }
+}
+
 internal fun shareBookFile(context: android.content.Context, app: App, book: Book) {
     val source = app.library.bookFile(book)
     if (!source.exists()) {
@@ -1514,13 +1537,26 @@ internal fun shareBookFile(context: android.content.Context, app: App, book: Boo
         val result = runCatching {
             val dir = java.io.File(context.cacheDir, "share").apply { mkdirs() }
             dir.listFiles()?.filter { it.isFile && System.currentTimeMillis() - it.lastModified() > 60 * 60_000L }?.forEach { it.delete() }
-            val ext = source.extension.ifBlank { "epub" }
+            val original = app.library.originalFile(book)
+            val comic = if (original == null && source.extension.equals("epub", true)) comicPages(source) else emptyList()
+            val ext = when {
+                original != null -> original.name.substringAfter(".orig.")
+                comic.isNotEmpty() -> "cbz"
+                else -> source.extension.ifBlank { "epub" }
+            }
             val base = listOf(book.author.takeIf { it.isNotBlank() }, book.title).filterNotNull().joinToString(" — ")
                 .replace(Regex("[\\\\/:*?\"<>|\\n\\r\\t]"), " ").replace(Regex("\\s+"), " ").trim().take(90).ifBlank { "book" }
             val file = java.io.File(dir, "$base.$ext")
-            val written = ext.equals("epub", true) && com.flerty.wikiflerty.data.EpubMetaWriter.write(source, file, book, book.customDescription)
-            if (!written) source.copyTo(file, overwrite = true)
-            val mime = when (ext.lowercase()) {
+            when {
+                original != null -> original.copyTo(file, overwrite = true)
+                comic.isNotEmpty() -> writeCbz(source, comic, file)
+                else -> {
+                    val written = ext.equals("epub", true) && com.flerty.wikiflerty.data.EpubMetaWriter.write(source, file, book, book.customDescription)
+                    if (!written) source.copyTo(file, overwrite = true)
+                }
+            }
+            val mime = when (ext.lowercase().substringAfterLast('.')) {
+                "zip" -> "application/zip"
                 "epub" -> "application/epub+zip"
                 "pdf" -> "application/pdf"
                 "fb2" -> "application/x-fictionbook+xml"

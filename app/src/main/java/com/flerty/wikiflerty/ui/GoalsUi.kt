@@ -23,6 +23,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -226,8 +228,20 @@ private fun SlotCover(bookId: String) {
     }
     val book = remember(books, bookId) { app.library.find(bookId) }
     val file = remember(book) { book?.let { app.library.coverFile(it) } }
+    val missing = remember(file) { file == null || !file.exists() }
     val cover by produceState(CoverCache.peek(file, 120), file) {
-        value = file?.let { withContext(Dispatchers.IO) { CoverCache.load(it, 120) } }
+        value = file?.takeIf { it.exists() }?.let { withContext(Dispatchers.IO) { CoverCache.load(it, 120) } }
     }
-    cover?.let { Image(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+    var failed by remember(file) { mutableStateOf(false) }
+    LaunchedEffect(file) {
+        if (!missing && cover == null) {
+            kotlinx.coroutines.delay(900)
+            if (cover == null) failed = true
+        }
+    }
+    val shown = cover
+    when {
+        shown != null -> Image(shown, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        book != null && (missing || failed) -> GeneratedCover(book.title, book.author, Modifier.fillMaxSize())
+    }
 }

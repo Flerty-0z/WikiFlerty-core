@@ -20,6 +20,7 @@ class MainActivity : ComponentActivity() {
         HighRefresh.apply(window)
         enableEdgeToEdge()
         if (savedInstanceState == null) holdFirstFrame()
+        if (savedInstanceState == null) runCatching { if (AppIconStyle.current(this) == AppIconStyle.Pixel) AppIconStyle.apply(this, AppIconStyle.Cream) }
         setContent {
             CompositionLocalProvider(LocalFeedback provides (application as App).feedback) {
                 WikiFlertyTheme {

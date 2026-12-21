@@ -827,6 +827,7 @@ private fun RandomBookSheet(
                         alpha = if (raise < 0.02f) 0f else 1f
                         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
                     }
+                    .then(if (reel != null) Modifier.pointerInput(Unit) { androidx.compose.foundation.gestures.detectTapGestures { } } else Modifier)
                     .panelSurface(shape, elevation = 10.dp)
                     .drawWithContent {
                         drawContent()
