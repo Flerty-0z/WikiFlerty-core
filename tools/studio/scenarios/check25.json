@@ -51,15 +51,11 @@
   },
   {
    "do": "tap",
-   "text": "Добавить серию",
+   "text": "серия",
    "timeout": 3000,
    "after": 2000,
    "optional": true,
    "mark": "seriesadd"
-  },
-  {
-   "do": "back",
-   "after": 1400
   },
   {
    "do": "back",
@@ -231,7 +227,15 @@
    "do": "tap",
    "text": "Итоги",
    "timeout": 4000,
-   "after": 2500
+   "after": 2500,
+   "optional": true,
+   "desc": false,
+   "region": [
+    0,
+    0.9,
+    1,
+    1
+   ]
   },
   {
    "do": "tap",
@@ -253,7 +257,14 @@
    "do": "tap",
    "text": "Полка",
    "timeout": 4000,
-   "after": 2000
+   "after": 2000,
+   "optional": true,
+   "region": [
+    0,
+    0.9,
+    1,
+    1
+   ]
   },
   {
    "do": "open",
