@@ -1,0 +1,90 @@
+name: Shutdown
+
+on:
+  workflow_dispatch:
+    inputs:
+      key:
+        required: true
+      stop:
+        type: boolean
+        default: false
+
+concurrency:
+  group: shutdown
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stop
+        if: ${{ inputs.stop }}
+        env:
+          PASS: ${{ secrets.SELECTEL_S3_SECRET }}
+          HOST: ${{ secrets.VDS_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in server/deploy.key.enc -out ~/.ssh/id_ed25519 -pass env:PASS
+          chmod 600 ~/.ssh/id_ed25519
+          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 root@"$HOST" 'systemctl disable --now wikiflerty-watch.timer 2>/dev/null; systemctl stop wikiflerty; systemctl disable wikiflerty 2>/dev/null; sleep 3; systemctl is-active wikiflerty; systemctl is-active wikiflerty-watch.timer; ss -ltn | grep -c ":443 "; true'
+          for h in wikiflerty.ru sync.wikiflerty.ru; do curl -sS -o /dev/null -w "$h %{http_code}\n" --max-time 15 "https://$h/" 2>/dev/null || echo "$h down"; done
+      - name: Export
+        env:
+          KEY: ${{ secrets.SELECTEL_S3_ACCESS }}
+          SECRET: ${{ secrets.SELECTEL_S3_SECRET }}
+          PUB: ${{ inputs.key }}
+        run: |
+          cat > "$RUNNER_TEMP/get.py" <<'PY'
+          import concurrent.futures as cf, json, os, re, subprocess, urllib.parse, html, collections
+          base = "https://wikiflerty-books.s3.ru-3.storage.selcloud.ru/"
+          cred = os.environ["KEY"] + ":" + os.environ["SECRET"]
+          def s3(path):
+              r = subprocess.run(["curl", "-sS", "--fail", "--max-time", "40", "--retry", "4", "--aws-sigv4", "aws:amz:ru-3:s3", "-K", "-", "-H", "x-amz-content-sha256: UNSIGNED-PAYLOAD", base + path], input=('user = "%s"\n' % cred).encode(), capture_output=True)
+              return r.stdout if r.returncode == 0 else None
+          def keys(prefix):
+              out, tok = [], ""
+              while True:
+                  q = "?list-type=2&prefix=" + urllib.parse.quote(prefix, safe="") + "&max-keys=1000"
+                  if tok: q = "?continuation-token=" + urllib.parse.quote(tok, safe="") + "&" + q[1:]
+                  x = s3(q).decode()
+                  for m in re.finditer(r"<Contents>.*?</Contents>", x, re.S):
+                      k = html.unescape(re.search(r"<Key>(.*?)</Key>", m[0], re.S)[1])
+                      n = int(re.search(r"<Size>(\d+)", m[0])[1])
+                      out.append((k, n))
+                  if "<IsTruncated>true" not in x: return out
+                  tok = html.unescape(re.search(r"<NextContinuationToken>(.*?)</", x)[1])
+          allk = keys("")
+          top = collections.defaultdict(lambda: [0, 0])
+          for k, n in allk:
+              t = top[k.split("/")[0]]; t[0] += 1; t[1] += n
+          for t, v in sorted(top.items()):
+              if len(t) < 14: print(t, v[0], round(v[1] / 2**20, 1), "MB")
+          want = [k for k, _ in allk if k.startswith(("orders/", "users/")) and k.endswith(".json")]
+          def one(k):
+              b = s3(urllib.parse.quote(k, safe="/"))
+              return k, b
+          res, bad = {}, 0
+          with cf.ThreadPoolExecutor(24) as ex:
+              for k, b in ex.map(one, want):
+                  if b is None: bad += 1; continue
+                  d = json.loads(b)
+                  if k.startswith("users/"):
+                      d = {f: d.get(f) for f in ("login", "created", "plan", "paid", "until", "email", "family", "members", "trial", "gifts")} | {"nbooks": len(d.get("books") or {})}
+                  res[k] = d
+          print("wanted", len(want), "read", len(res), "failed", bad)
+          json.dump(res, open("got.json", "w"), ensure_ascii=False)
+          PY
+          python3 "$RUNNER_TEMP/get.py"
+          echo "$PUB" | base64 -d > pub.pem
+          openssl rand -out k.bin 32
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in got.json -out got.enc -pass file:k.bin
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -in k.bin -out k.enc
+          rm -f got.json k.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sealed
+          path: |
+            got.enc
+            k.enc
+          retention-days: 1
