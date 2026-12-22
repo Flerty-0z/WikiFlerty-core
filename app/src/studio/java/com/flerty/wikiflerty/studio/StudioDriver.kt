@@ -83,6 +83,7 @@ class StudioDriver : AccessibilityService() {
                 val end = SystemClock.uptimeMillis()
                 if (step.after > 0 && step.kind != "pause") delay(step.after)
                 val frames = FrameProbe.slice(beginNs, System.nanoTime())
+                StackProbe.report(step.json.optString("mark").ifEmpty { step.text ?: step.kind })
                 marks.put(
                     org.json.JSONObject()
                         .put("i", i + 1)
@@ -193,6 +194,13 @@ class StudioDriver : AccessibilityService() {
                 }
                 delay(step.ms.takeIf { it > 0 } ?: 1500)
                 true
+            }
+            "shot" -> {
+                val f = java.io.File(getExternalFilesDir("wf"), "shot")
+                f.writeText(step.text.orEmpty())
+                val until = SystemClock.uptimeMillis() + 8000
+                while (f.exists() && SystemClock.uptimeMillis() < until) delay(60)
+                !f.exists()
             }
             "tune" -> {
                 val app = applicationContext as com.flerty.wikiflerty.App

@@ -1,0 +1,425 @@
+{
+ "title": "Замеры",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2500,
+   "mark": "start"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "shelfdown0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "shelfdown1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "shelfdown2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.3,
+   "x2": 0.5,
+   "y2": 0.8,
+   "ms": 350,
+   "after": 900,
+   "mark": "shelfup0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.3,
+   "x2": 0.5,
+   "y2": 0.8,
+   "ms": 350,
+   "after": 900,
+   "mark": "shelfup1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.3,
+   "x2": 0.5,
+   "y2": 0.8,
+   "ms": 350,
+   "after": 900,
+   "mark": "shelfup2"
+  },
+  {
+   "do": "pause",
+   "ms": 3000,
+   "mark": "idle"
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800,
+   "mark": "sheetopen"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.45,
+   "ms": 400,
+   "after": 1200,
+   "mark": "sheetscroll"
+  },
+  {
+   "do": "tap",
+   "text": "Сетка",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1800,
+   "mark": "togrid",
+   "scroll": 3
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "sheetclose"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "griddown0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "griddown1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "griddown2"
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Полки",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1500,
+   "scroll": 3
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "open",
+   "text": "Проба разметки",
+   "after": 5000,
+   "mark": "openbook"
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "swipe",
+   "x": 0.85,
+   "y": 0.55,
+   "x2": 0.15,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "page0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.85,
+   "y": 0.55,
+   "x2": 0.15,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "page1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.85,
+   "y": 0.55,
+   "x2": 0.15,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "page2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.85,
+   "y": 0.55,
+   "x2": 0.15,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "page3"
+  },
+  {
+   "do": "swipe",
+   "x": 0.85,
+   "y": 0.55,
+   "x2": 0.15,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "page4"
+  },
+  {
+   "do": "swipe",
+   "x": 0.85,
+   "y": 0.55,
+   "x2": 0.15,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "page5"
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "exact": true,
+   "desc": true,
+   "after": 1200,
+   "x": 0.5,
+   "y": 0.5,
+   "mark": "panels"
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "exact": true,
+   "desc": true,
+   "timeout": 4000,
+   "after": 1800,
+   "mark": "options"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "optclose"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 2500,
+   "mark": "toshelf"
+  },
+  {
+   "do": "tap",
+   "text": "Заметки",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2000,
+   "mark": "notes"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.75,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 350,
+   "after": 1000,
+   "mark": "notesscroll"
+  },
+  {
+   "do": "tap",
+   "text": "Итоги",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2500,
+   "mark": "stats"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 1000,
+   "mark": "statsscroll0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 1000,
+   "mark": "statsscroll1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 1000,
+   "mark": "statsscroll2"
+  },
+  {
+   "do": "tap",
+   "text": "Словарь",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2000,
+   "mark": "dict"
+  },
+  {
+   "do": "tap",
+   "text": "Полка",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2000,
+   "mark": "shelfback"
+  },
+  {
+   "do": "tap",
+   "text": "Настройки",
+   "desc": true,
+   "timeout": 4000,
+   "after": 2000,
+   "mark": "settings"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 1000,
+   "mark": "setscroll0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 1000,
+   "mark": "setscroll1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.78,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 1000,
+   "mark": "setscroll2"
+  },
+  {
+   "do": "back",
+   "after": 2000,
+   "mark": "settingsback"
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Расстановка",
+   "desc": true,
+   "scroll": 3,
+   "timeout": 3000,
+   "after": 2500,
+   "mark": "decorin"
+  },
+  {
+   "do": "pause",
+   "ms": 3000,
+   "mark": "decoridle"
+  },
+  {
+   "do": "tap",
+   "text": "Готово",
+   "exact": true,
+   "timeout": 3000,
+   "after": 2500,
+   "mark": "decorout"
+  },
+  {
+   "do": "pause",
+   "ms": 5000,
+   "mark": "idle2"
+  }
+ ]
+}

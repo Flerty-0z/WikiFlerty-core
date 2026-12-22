@@ -79,6 +79,8 @@ class Film {
         sh("settings put secure accessibility_enabled 1")
         log("accessibility: " + sh("settings get secure enabled_accessibility_services").trim())
 
+        if (scene.endsWith("aot")) log("compile: " + sh("cmd package compile -m speed -f $pkg").trim())
+
         val recordStart = SystemClock.uptimeMillis()
         startRecording(recordStart)
         SystemClock.sleep(600)
@@ -89,6 +91,12 @@ class Film {
         while (SystemClock.uptimeMillis() < deadline) {
             done = sh("cat $appDir/done").trim().takeUnless { it.contains("No such file") }.orEmpty()
             if (done.isNotEmpty()) break
+            val shot = sh("cat $appDir/shot").trim().takeUnless { it.contains("No such file") }.orEmpty()
+            if (shot.isNotEmpty()) {
+                sh("mkdir -p $out/shots")
+                sh("screencap -p $out/shots/$shot.png")
+                sh("rm $appDir/shot")
+            }
             when (sh("cat $appDir/net").trim()) {
                 "off" -> {
                     sh("cmd connectivity airplane-mode enable")
