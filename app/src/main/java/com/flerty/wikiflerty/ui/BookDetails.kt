@@ -730,34 +730,37 @@ fun BookTagsSheet(book: Book, onDismiss: () -> Unit) {
     AppSheet(onDismiss, title = tr("Теги")) {
         TabbedFrame(tr("У этой книги"), icon = AppIcons.Tag) {
             Column(Modifier.padding(vertical = 8.dp)) {
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = current.tags.isEmpty(),
-                    enter = androidx.compose.animation.expandVertically(Motion.tween(280)) + androidx.compose.animation.fadeIn(Motion.fade(220)),
-                    exit = androidx.compose.animation.shrinkVertically(Motion.tween(240)) + androidx.compose.animation.fadeOut(Motion.fade(140)),
-                ) {
-                    Text(tr("Пока нет тегов"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
-                }
-                AnimatedItems(current.tags, key = { it.removePrefix(SpoilerMark).lowercase() }) { tag ->
-                    val spoiler = tagSpoiler(tag)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(tagTitle(tag), color = AppColors.Text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        val tint by androidx.compose.animation.animateColorAsState(if (spoiler) AppColors.Accent else AppColors.Muted, Motion.fade(200), label = "tag-eye")
-                        val edge by androidx.compose.animation.animateColorAsState(if (spoiler) AppColors.Accent.copy(alpha = 0.4f) else AppColors.PanelBorder, Motion.fade(200), label = "tag-edge")
-                        val fill by androidx.compose.animation.animateColorAsState(if (spoiler) AppColors.AccentSoft else Color.Transparent, Motion.fade(200), label = "tag-fill")
-                        Box(
-                            Modifier.size(38.dp).liveClick(appCorner(12), sound = if (spoiler) FeedbackSound.Uncheck else FeedbackSound.Check, pressedScale = 0.88f) {
-                                save(current.tags.map { if (it == tag) (if (spoiler) it.removePrefix(SpoilerMark) else SpoilerMark + it) else it })
-                            }.clip(appCorner(12)).background(fill).border(1.dp, edge, appCorner(12)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            androidx.compose.animation.Crossfade(spoiler, animationSpec = Motion.fade(180), label = "tag-eye-icon") { on ->
-                                Icon(if (on) AppIcons.EyeOff else AppIcons.Eye, if (on) tr("Спойлер") else tr("Сделать спойлером"), tint = tint, modifier = Modifier.size(17.dp))
+                Box(Modifier.fillMaxWidth().heightIn(min = 38.dp)) {
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = current.tags.isEmpty(),
+                        modifier = Modifier.align(Alignment.CenterStart),
+                        enter = androidx.compose.animation.fadeIn(Motion.tween(220, 160)),
+                        exit = androidx.compose.animation.fadeOut(Motion.fade(120)),
+                    ) {
+                        Text(tr("Пока нет тегов"), color = AppColors.Faint, fontSize = 13.sp)
+                    }
+                    AnimatedItems(current.tags, key = { it.removePrefix(SpoilerMark).lowercase() }) { tag ->
+                        val spoiler = tagSpoiler(tag)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(tagTitle(tag), color = AppColors.Text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            val tint by androidx.compose.animation.animateColorAsState(if (spoiler) AppColors.Accent else AppColors.Muted, Motion.fade(200), label = "tag-eye")
+                            val edge by androidx.compose.animation.animateColorAsState(if (spoiler) AppColors.Accent.copy(alpha = 0.4f) else AppColors.PanelBorder, Motion.fade(200), label = "tag-edge")
+                            val fill by androidx.compose.animation.animateColorAsState(if (spoiler) AppColors.AccentSoft else Color.Transparent, Motion.fade(200), label = "tag-fill")
+                            Box(
+                                Modifier.size(38.dp).liveClick(appCorner(12), sound = if (spoiler) FeedbackSound.Uncheck else FeedbackSound.Check, pressedScale = 0.88f) {
+                                    save(current.tags.map { if (it == tag) (if (spoiler) it.removePrefix(SpoilerMark) else SpoilerMark + it) else it })
+                                }.clip(appCorner(12)).background(fill).border(1.dp, edge, appCorner(12)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                androidx.compose.animation.Crossfade(spoiler, animationSpec = Motion.fade(180), label = "tag-eye-icon") { on ->
+                                    Icon(if (on) AppIcons.EyeOff else AppIcons.Eye, if (on) tr("Спойлер") else tr("Сделать спойлером"), tint = tint, modifier = Modifier.size(17.dp))
+                                }
                             }
+                            Box(
+                                Modifier.size(38.dp).liveClick(appCorner(12), sound = FeedbackSound.Trash, pressedScale = 0.88f) { save(current.tags - tag) }.border(1.dp, AppColors.PanelBorder, appCorner(12)),
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(AppIcons.Trash, tr("Убрать тег"), tint = AppColors.Muted, modifier = Modifier.size(17.dp)) }
                         }
-                        Box(
-                            Modifier.size(38.dp).liveClick(appCorner(12), sound = FeedbackSound.Trash, pressedScale = 0.88f) { save(current.tags - tag) }.border(1.dp, AppColors.PanelBorder, appCorner(12)),
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(AppIcons.Trash, tr("Убрать тег"), tint = AppColors.Muted, modifier = Modifier.size(17.dp)) }
                     }
                 }
                 CardButton(tr("Новый тег"), AppIcons.Plus, Modifier.fillMaxWidth().padding(top = 8.dp)) { adding = true }

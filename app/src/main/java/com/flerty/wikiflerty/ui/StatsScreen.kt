@@ -647,7 +647,7 @@ fun MinutesCard(perDay: Map<LocalDate, DayEntry>, today: LocalDate) {
 
 
 @Composable
-private fun MinutesBars(values: List<Long>, today: LocalDate) = DayBars(values, today) { "${it / 60_000}" }
+private fun MinutesBars(values: List<Long>, today: LocalDate) = DayBars(values.map { if (it < 60_000) 0L else it }, today) { "${it / 60_000}" }
 
 @Composable
 internal fun DayBars(values: List<Long>, today: LocalDate, height: androidx.compose.ui.unit.Dp = 184.dp, label: (Long) -> String) {
