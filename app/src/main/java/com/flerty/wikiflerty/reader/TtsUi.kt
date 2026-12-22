@@ -467,9 +467,9 @@ fun TtsOptions(
         androidx.compose.animation.AnimatedContent(
             voiceKind,
             transitionSpec = {
-                androidx.compose.animation.fadeIn(com.flerty.wikiflerty.ui.Motion.tween(240, 80)) togetherWith
-                    androidx.compose.animation.fadeOut(com.flerty.wikiflerty.ui.Motion.tween(120)) using
-                    com.flerty.wikiflerty.ui.stableSize(460)
+                androidx.compose.animation.fadeIn(com.flerty.wikiflerty.ui.Motion.tween(260)) togetherWith
+                    androidx.compose.animation.fadeOut(com.flerty.wikiflerty.ui.Motion.tween(240)) using
+                    com.flerty.wikiflerty.ui.stableSize(320)
             },
             label = "tts-voices",
         ) { kind ->

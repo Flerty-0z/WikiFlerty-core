@@ -8,12 +8,6 @@
    "ms": 2500
   },
   {
-   "do": "tap",
-   "text": "Позже",
-   "optional": true,
-   "timeout": 1500
-  },
-  {
    "do": "wait",
    "text": "Моя полка",
    "timeout": 10000,
@@ -38,6 +32,59 @@
   },
   {
    "do": "tap",
+   "text": "Все",
+   "exact": true,
+   "timeout": 2500,
+   "after": 1500
+  },
+  {
+   "do": "long",
+   "text": "Днём",
+   "exact": true,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "По расписанию",
+   "timeout": 2500,
+   "after": 1500
+  },
+  {
+   "do": "tapAt",
+   "x": 0.3,
+   "y": 0.633,
+   "after": 1800
+  },
+  {
+   "do": "shot",
+   "text": "prof2"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.61,
+   "y": 0.535,
+   "after": 1500
+  },
+  {
+   "do": "shot",
+   "text": "prof3"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.685,
+   "y": 0.735,
+   "after": 1500
+  },
+  {
+   "do": "shot",
+   "text": "prof4"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
    "text": "Днём",
    "exact": true,
    "optional": true,
@@ -53,19 +100,10 @@
    "timeout": 4000
   },
   {
-   "do": "shot",
-   "text": "tts0"
-  },
-  {
    "do": "tap",
    "text": "Как в системе",
-   "mark": "eng_open",
    "after": 1500,
    "timeout": 3000
-  },
-  {
-   "do": "shot",
-   "text": "tts1"
   },
   {
    "do": "tap",
@@ -75,13 +113,8 @@
    "timeout": 3000
   },
   {
-   "do": "shot",
-   "text": "tts2"
-  },
-  {
    "do": "tap",
    "text": "Офлайн",
-   "mark": "eng_open2",
    "after": 1500,
    "timeout": 3000
   },
@@ -95,71 +128,6 @@
   {
    "do": "shot",
    "text": "tts3"
-  },
-  {
-   "do": "tap",
-   "text": "Как в системе",
-   "mark": "eng_open3",
-   "after": 1200,
-   "timeout": 3000
-  },
-  {
-   "do": "tap",
-   "text": "Как в системе",
-   "mark": "eng_close3",
-   "after": 1500,
-   "timeout": 3000
-  },
-  {
-   "do": "shot",
-   "text": "tts4"
-  },
-  {
-   "do": "back",
-   "after": 1500
-  },
-  {
-   "do": "tap",
-   "text": "Все",
-   "exact": true,
-   "optional": true,
-   "timeout": 2500,
-   "scroll": -4,
-   "after": 1500
-  },
-  {
-   "do": "long",
-   "text": "Днём",
-   "exact": true,
-   "optional": true,
-   "after": 1500
-  },
-  {
-   "do": "tap",
-   "text": "По расписанию",
-   "optional": true,
-   "timeout": 2500,
-   "after": 1500
-  },
-  {
-   "do": "tapAt",
-   "x": 0.3,
-   "y": 0.408,
-   "after": 1800
-  },
-  {
-   "do": "shot",
-   "text": "prof2"
-  },
-  {
-   "do": "tapAt",
-   "x": 0.5,
-   "y": 0.268,
-   "after": 1200
-  },
-  {
-   "do": "shot",
-   "text": "prof3"
   },
   {
    "do": "pause",
