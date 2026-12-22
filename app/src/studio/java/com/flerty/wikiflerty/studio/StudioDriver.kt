@@ -574,9 +574,9 @@ class StudioDriver : AccessibilityService() {
 
     @androidx.annotation.RequiresApi(26)
     private suspend fun holdAndMove(x1: Float, y1: Float, x2: Float, y2: Float, duration: Long, hold: Long): Boolean {
-        val press = GestureDescription.StrokeDescription(Path().apply { moveTo(x1, y1) }, 0, hold, true)
+        val press = GestureDescription.StrokeDescription(Path().apply { moveTo(x1, y1); lineTo(x1 + 1f, y1) }, 0, hold, true)
         if (!gesture(press)) return false
-        val move = press.continueStroke(Path().apply { moveTo(x1, y1); lineTo(x2, y2) }, 0, duration, false)
+        val move = press.continueStroke(Path().apply { moveTo(x1 + 1f, y1); lineTo(x2, y2) }, 0, duration, false)
         return gesture(move)
     }
 
