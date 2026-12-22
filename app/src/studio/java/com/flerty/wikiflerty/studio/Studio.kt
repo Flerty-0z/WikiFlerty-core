@@ -100,7 +100,7 @@ object Studio {
         val kd = books.firstOrNull { it.title == "Капитанская дочка" }
         if (kd != null) {
             val ch = app.characters
-            fun hero(name: String, note: String, role: String, names: List<String>, tint: Long) {
+            suspend fun hero(name: String, note: String, role: String, names: List<String>, tint: Long) {
                 val c = ch.save(kd.id, null, name, note)
                 ch.edit(c.id) { it.copy(role = role, aliases = names, color = tint) }
             }
