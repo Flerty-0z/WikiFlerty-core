@@ -222,6 +222,8 @@ class StudioDriver : AccessibilityService() {
                     when (step.text) {
                         "goals" -> app.libraryPrefs.update { it.copy(dailyGoalMinutes = 30, yearGoalBooks = 12) }
                         "audio" -> app.audiobooks.books.value.firstOrNull()?.let { app.audio.open(it.id, true) }
+                        "timer" -> app.library.books.value.firstOrNull { it.title.contains("Капитанская") }?.let { app.readingTimer.start(it.id, it.progress) }
+                        "timerstop" -> app.readingTimer.stop()
                         "audiostop" -> app.audio.pause()
                         "paper" -> {
                             val book = app.library.addPaper("Бумажный том", "Проба", 366, null)

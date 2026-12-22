@@ -1,0 +1,214 @@
+{
+ "title": "Проверка",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2000
+  },
+  {
+   "do": "tap",
+   "text": "Все книги",
+   "timeout": 4000,
+   "after": 2000
+  },
+  {
+   "do": "shot",
+   "text": "show"
+  },
+  {
+   "do": "dragAt",
+   "x": 0.4,
+   "y": 0.912,
+   "x2": 0.4,
+   "y2": 0.84,
+   "ms": 900,
+   "hold": 1000,
+   "after": 1500,
+   "optional": true,
+   "mark": "drag1"
+  },
+  {
+   "do": "shot",
+   "text": "show2"
+  },
+  {
+   "do": "dragAt",
+   "x": 0.4,
+   "y": 0.853,
+   "x2": 0.4,
+   "y2": 0.925,
+   "ms": 900,
+   "hold": 1000,
+   "after": 1500,
+   "optional": true,
+   "mark": "drag2"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 4000,
+   "after": 1800
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.85,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 1000
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.85,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 1200
+  },
+  {
+   "do": "shot",
+   "text": "dups"
+  },
+  {
+   "do": "tap",
+   "text": "Дубликаты",
+   "timeout": 2500,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "dupsopen"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 5000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "snap",
+   "text": "r-profile",
+   "keep": true,
+   "ms": 2000,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Связи",
+   "timeout": 3000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Добавить связь",
+   "timeout": 3000,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Бопре",
+   "timeout": 2500,
+   "after": 1200,
+   "optional": true,
+   "mark": "pick"
+  },
+  {
+   "do": "tap",
+   "text": "Например",
+   "timeout": 2500,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "type",
+   "text": "п",
+   "optional": true,
+   "mark": "type1",
+   "after": 1000
+  },
+  {
+   "do": "shot",
+   "text": "tie4"
+  },
+  {
+   "do": "type",
+   "text": "",
+   "optional": true,
+   "mark": "type2",
+   "after": 1000
+  },
+  {
+   "do": "type",
+   "text": "по",
+   "optional": true,
+   "mark": "type3",
+   "after": 1000
+  },
+  {
+   "do": "type",
+   "text": "",
+   "optional": true,
+   "mark": "type4",
+   "after": 1000
+  },
+  {
+   "do": "shot",
+   "text": "tie5"
+  },
+  {
+   "do": "clear"
+  },
+  {
+   "do": "seed",
+   "text": "timer",
+   "ms": 3500
+  },
+  {
+   "do": "seed",
+   "text": "timerstop",
+   "ms": 700
+  },
+  {
+   "do": "shot",
+   "text": "timerstop"
+  },
+  {
+   "do": "pause",
+   "ms": 800
+  }
+ ]
+}
