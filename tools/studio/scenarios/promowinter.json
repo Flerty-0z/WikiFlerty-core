@@ -1,0 +1,516 @@
+{
+ "title": "Зимний выпуск",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3500
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 2500,
+   "mark": "shelf"
+  },
+  {
+   "do": "dump",
+   "text": "shelf"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.42,
+   "ms": 1500,
+   "after": 1800,
+   "mark": "shelfdown"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.42,
+   "x2": 0.5,
+   "y2": 0.8,
+   "ms": 1500,
+   "after": 1800,
+   "mark": "shelfup"
+  },
+  {
+   "do": "tap",
+   "text": "Случайная книга",
+   "desc": true,
+   "timeout": 5000,
+   "after": 2000,
+   "mark": "random"
+  },
+  {
+   "do": "tap",
+   "text": "Выбрать книгу",
+   "timeout": 4000,
+   "after": 4200,
+   "mark": "spin1"
+  },
+  {
+   "do": "tap",
+   "text": "Ещё раз",
+   "timeout": 4000,
+   "after": 4200,
+   "mark": "spin2"
+  },
+  {
+   "do": "tap",
+   "text": "Ещё раз",
+   "timeout": 4000,
+   "after": 4200,
+   "mark": "spin3"
+  },
+  {
+   "do": "tap",
+   "text": "Ещё раз",
+   "timeout": 4000,
+   "after": 4200,
+   "mark": "spin4"
+  },
+  {
+   "do": "shot",
+   "text": "roulette"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "backIf",
+   "text": "Случайная книга",
+   "timeout": 700,
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Ночь перед Рождеством",
+   "desc": true,
+   "region": [
+    0,
+    0.2,
+    1,
+    0.95
+   ],
+   "timeout": 6000,
+   "after": 2600,
+   "mark": "card"
+  },
+  {
+   "do": "tap",
+   "text": "Изменить книгу",
+   "desc": true,
+   "timeout": 4000,
+   "after": 2800,
+   "mark": "edit"
+  },
+  {
+   "do": "dump",
+   "text": "edit"
+  },
+  {
+   "do": "tap",
+   "text": "Задняя обложка",
+   "desc": true,
+   "timeout": 4000,
+   "after": 1800,
+   "mark": "backmenu"
+  },
+  {
+   "do": "shot",
+   "text": "backmenu"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "snap",
+   "text": "winterback",
+   "over": true,
+   "keep": true,
+   "ms": 1800,
+   "mark": "crop"
+  },
+  {
+   "do": "swipe",
+   "x": 0.17857142857142858,
+   "y": 0.2874331550802139,
+   "x2": 0.2361111111111111,
+   "y2": 0.3319964349376114,
+   "ms": 1000,
+   "after": 450,
+   "mark": "c1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.8214285714285714,
+   "y": 0.2874331550802139,
+   "x2": 0.7728174603174603,
+   "y2": 0.3083778966131907,
+   "ms": 1000,
+   "after": 450,
+   "mark": "c2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.8214285714285714,
+   "y": 0.7210338680926917,
+   "x2": 0.7837301587301587,
+   "y2": 0.6818181818181818,
+   "ms": 1000,
+   "after": 450,
+   "mark": "c3"
+  },
+  {
+   "do": "swipe",
+   "x": 0.17857142857142858,
+   "y": 0.7210338680926917,
+   "x2": 0.21329365079365079,
+   "y2": 0.6688948306595366,
+   "ms": 1000,
+   "after": 450,
+   "mark": "c4"
+  },
+  {
+   "do": "pause",
+   "ms": 700
+  },
+  {
+   "do": "shot",
+   "text": "crop"
+  },
+  {
+   "do": "tap",
+   "text": "Готово",
+   "exact": true,
+   "timeout": 4000,
+   "after": 1800,
+   "mark": "cropdone"
+  },
+  {
+   "do": "dump",
+   "text": "after"
+  },
+  {
+   "do": "swipe",
+   "x": 0.92,
+   "y": 0.3,
+   "x2": 0.08,
+   "y2": 0.3,
+   "ms": 3400,
+   "after": 2600,
+   "mark": "turn1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.08,
+   "y": 0.3,
+   "x2": 0.92,
+   "y2": 0.3,
+   "ms": 3400,
+   "after": 2600,
+   "mark": "turn2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.75,
+   "y": 0.3,
+   "x2": 0.35,
+   "y2": 0.3,
+   "ms": 300,
+   "after": 3500,
+   "mark": "fling"
+  },
+  {
+   "do": "shot",
+   "text": "turn"
+  },
+  {
+   "do": "back",
+   "after": 1400
+  },
+  {
+   "do": "back",
+   "after": 1600
+  },
+  {
+   "do": "home",
+   "after": 800
+  },
+  {
+   "do": "listenfirst",
+   "ms": 400
+  },
+  {
+   "do": "pagebg",
+   "ms": 600
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6000,
+   "mark": "open"
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 800
+  },
+  {
+   "do": "pause",
+   "ms": 1500,
+   "mark": "page0"
+  },
+  {
+   "do": "shot",
+   "text": "page0"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Ещё",
+   "desc": true,
+   "exact": true,
+   "timeout": 3000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Персонажи",
+   "timeout": 3000,
+   "after": 2400,
+   "mark": "people"
+  },
+  {
+   "do": "shot",
+   "text": "people"
+  },
+  {
+   "do": "tap",
+   "text": "Савельич",
+   "timeout": 3000,
+   "after": 2600,
+   "mark": "hero"
+  },
+  {
+   "do": "shot",
+   "text": "hero"
+  },
+  {
+   "do": "tap",
+   "text": "Цвет флажка",
+   "desc": true,
+   "timeout": 3000,
+   "after": 1800,
+   "mark": "flag"
+  },
+  {
+   "do": "dump",
+   "text": "flag"
+  },
+  {
+   "do": "tap",
+   "text": "Цвет 3",
+   "desc": true,
+   "exact": true,
+   "timeout": 2500,
+   "after": 900,
+   "mark": "col3"
+  },
+  {
+   "do": "tap",
+   "text": "Цвет 5",
+   "desc": true,
+   "exact": true,
+   "timeout": 2500,
+   "after": 900,
+   "mark": "col5"
+  },
+  {
+   "do": "tap",
+   "text": "Цвет 2",
+   "desc": true,
+   "exact": true,
+   "timeout": 2500,
+   "after": 1500,
+   "mark": "col2"
+  },
+  {
+   "do": "shot",
+   "text": "flag"
+  },
+  {
+   "do": "back",
+   "after": 1300
+  },
+  {
+   "do": "back",
+   "after": 1300
+  },
+  {
+   "do": "backIf",
+   "text": "Персонажи",
+   "timeout": 900,
+   "after": 1300
+  },
+  {
+   "do": "dump",
+   "text": "afterflag"
+  },
+  {
+   "do": "pause",
+   "ms": 3000,
+   "mark": "page1"
+  },
+  {
+   "do": "shot",
+   "text": "page1"
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.5,
+   "after": 600
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "desc": true,
+   "timeout": 3000,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Все",
+   "exact": true,
+   "timeout": 2500,
+   "after": 1400,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Чтение вслух",
+   "exact": true,
+   "scroll": 6,
+   "timeout": 4000,
+   "after": 2000,
+   "mark": "ttssec"
+  },
+  {
+   "do": "tap",
+   "text": "Как в системе",
+   "timeout": 2500,
+   "after": 1500,
+   "mark": "engines",
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Офлайн",
+   "timeout": 3000,
+   "after": 2000,
+   "mark": "piper"
+  },
+  {
+   "do": "dump",
+   "text": "voices"
+  },
+  {
+   "do": "shot",
+   "text": "voices"
+  },
+  {
+   "do": "tap",
+   "text": "Послушать",
+   "desc": true,
+   "index": 0,
+   "timeout": 3000,
+   "after": 2600,
+   "mark": "play1"
+  },
+  {
+   "do": "tap",
+   "text": "Послушать",
+   "desc": true,
+   "index": 1,
+   "timeout": 3000,
+   "after": 2600,
+   "mark": "play2"
+  },
+  {
+   "do": "shot",
+   "text": "playing"
+  },
+  {
+   "do": "tap",
+   "text": "Дмитрий",
+   "exact": true,
+   "timeout": 3000,
+   "after": 22000,
+   "mark": "down"
+  },
+  {
+   "do": "shot",
+   "text": "down"
+  },
+  {
+   "do": "dump",
+   "text": "downloaded"
+  },
+  {
+   "do": "back",
+   "after": 1300
+  },
+  {
+   "do": "backIf",
+   "text": "Опции",
+   "timeout": 900,
+   "after": 1200
+  },
+  {
+   "do": "hide",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.5
+  },
+  {
+   "do": "longAt",
+   "x": 0.4,
+   "y": 0.3,
+   "ms": 900,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Слушать отсюда",
+   "timeout": 5000,
+   "after": 9000,
+   "mark": "listen"
+  },
+  {
+   "do": "shot",
+   "text": "listen"
+  },
+  {
+   "do": "pause",
+   "ms": 4000
+  }
+ ]
+}

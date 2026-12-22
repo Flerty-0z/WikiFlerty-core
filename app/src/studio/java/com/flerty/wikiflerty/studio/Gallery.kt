@@ -45,6 +45,7 @@ import com.flerty.wikiflerty.system.ReadingSessionResult
 import com.flerty.wikiflerty.tts.ReadAloud
 import com.flerty.wikiflerty.ui.*
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import org.readium.r2.shared.publication.Locator
 import java.time.LocalDate
 
@@ -262,6 +263,10 @@ object Gallery {
             ), off)
             "crop" -> cover?.let { SpineCropDialog(Uri.fromFile(it), off, off) {} }
             "cropback" -> cover?.let { SpineCropDialog(Uri.fromFile(it), off, off, back = true) {} }
+            "winterback" -> SpineCropDialog(Uri.fromFile(java.io.File(app.filesDir, "back_photo.jpg")), off, off, back = true) { bmp ->
+                books.firstOrNull { it.title.startsWith("Ночь перед") }?.let { b -> app.appScope.launch { Backs.save(app, b.id, bmp) } }
+                clear()
+            }
             "spine" -> { val p = rememberSpinePick(null, {}, off); p.sheet(); LaunchedEffect(Unit) { p.open() } }
             "back" -> { val p = rememberSpinePick(null, {}, off, back = true); p.sheet(); LaunchedEffect(Unit) { p.open() } }
             "otherreaders" -> {

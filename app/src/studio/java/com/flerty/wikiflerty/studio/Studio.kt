@@ -17,8 +17,9 @@ import org.json.JSONObject
 import java.io.File
 
 object Studio {
-    suspend fun prepare(context: Context): Pair<Int, Int> = withContext(Dispatchers.IO) {
+    suspend fun prepare(context: Context, scene: String = ""): Pair<Int, Int> = withContext(Dispatchers.IO) {
         val app = context.applicationContext as App
+        if (scene.startsWith("promowinter")) return@withContext winter(context, app) to 0
         var books = 0
         var files = 0
         runCatching {
@@ -74,6 +75,42 @@ object Studio {
         runCatching { seed(app) }.onFailure { android.util.Log.w(StudioDriver.TAG, "seed failed", it) }
         quiet(context)
         books to files
+    }
+
+    private suspend fun winter(context: Context, app: App): Int {
+        val ids = ArrayList<String>()
+        val dir = File(context.cacheDir, "studio-winter").apply { mkdirs() }
+        context.assets.list("studio/winter")?.sorted()?.forEach { name ->
+            val f = File(dir, name)
+            context.assets.open("studio/winter/$name").use { input -> f.outputStream().use { input.copyTo(it) } }
+            app.library.import(Uri.fromFile(f)).getOrNull()?.let { ids += it.id }
+            f.delete()
+        }
+        context.assets.list("studio/winterimg")?.forEach { name ->
+            context.assets.open("studio/winterimg/$name").use { input -> File(context.filesDir, name).outputStream().use { input.copyTo(it) } }
+        }
+        withContext(Dispatchers.Main) {
+            app.style.update { com.flerty.wikiflerty.ui.Kit.NewYear.applyTo(it.copy(mode = com.flerty.wikiflerty.ui.ThemeMode.Dark.id), false) }
+            app.libraryPrefs.update { it.copy(bookOrder = ids, sort = com.flerty.wikiflerty.data.LibrarySort.Manual) }
+        }
+        val books = app.library.books.value
+        books.firstOrNull { it.title.startsWith("Ночь перед") }?.let { b ->
+            android.graphics.BitmapFactory.decodeFile(File(context.filesDir, "night_spine.jpg").path)?.let { com.flerty.wikiflerty.ui.Spines.save(context, b.id, it) }
+        }
+        val kd = books.firstOrNull { it.title == "Капитанская дочка" }
+        if (kd != null) {
+            val ch = app.characters
+            fun hero(name: String, note: String, role: String, names: List<String>, tint: Long) {
+                val c = ch.save(kd.id, null, name, note)
+                ch.edit(c.id) { it.copy(role = role, aliases = names, color = tint) }
+            }
+            hero("Савельич", "Дядька Петруши, верный слуга семьи Гринёвых", "Слуга и дядька Петра Гринёва", listOf("дядька"), 0L)
+            hero("Пугачёв", "Предводитель восстания, «вожатый» из бурана", "Самозванец", listOf("Пугачев", "Емельян Пугачёв"), 0xFFEF6B6BL)
+            hero("Марья Ивановна", "Дочь коменданта Белогорской крепости", "Возлюбленная Петра", listOf("Маша Миронова", "Маша"), 0xFFF08FA8L)
+            hero("Швабрин", "Офицер, сосланный в крепость за дуэль", "Соперник Петра", listOf("Алексей Иванович"), 0xFF6FA8F5L)
+        }
+        quiet(context)
+        return ids.size
     }
 
     private suspend fun seed(app: App) {
@@ -184,9 +221,9 @@ object Studio {
         }
         scope.launch {
             runCatching {
-                val prepared = prepare(app)
+                val prepared = prepare(app, scene)
                 log("prepared books=${prepared.first} files=${prepared.second}")
-                if (promo) withContext(Dispatchers.IO) { promoDemo(app as App) }
+                if (promo && !scene.startsWith("promowinter")) withContext(Dispatchers.IO) { promoDemo(app as App) }
                 if (scene == "promo5" || scene == "promo6" || scene == "promo8" || scene == "promo9" || scene == "backs" || scene == "check21" || scene == "check21b" || scene == "check22" || scene == "check23" || scene == "check24" || scene == "check25" || scene == "check25b" || scene == "check26a") withContext(Dispatchers.IO) { runCatching { promo5Demo(app as App) }.onFailure { log("promo5 ${it.message}") } }
                 val scenario = scenario(app, scene) ?: error("no scenario $scene")
                 var driver = StudioDriver.instance
