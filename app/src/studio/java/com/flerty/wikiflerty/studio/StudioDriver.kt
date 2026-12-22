@@ -216,6 +216,23 @@ class StudioDriver : AccessibilityService() {
                 if (!step.json.optBoolean("keep", false)) withContext(Dispatchers.Main) { Gallery.clear() }
                 ok
             }
+            "seed" -> {
+                val app = applicationContext as com.flerty.wikiflerty.App
+                withContext(Dispatchers.Main) {
+                    when (step.text) {
+                        "goals" -> app.libraryPrefs.update { it.copy(dailyGoalMinutes = 30, yearGoalBooks = 12) }
+                        "audio" -> app.audiobooks.books.value.firstOrNull()?.let { app.audio.open(it.id, true) }
+                        "audiostop" -> app.audio.pause()
+                        "paper" -> {
+                            val book = app.library.addPaper("Бумажный том", "Проба", 366, null)
+                            app.paper.add(book, 0, 110, System.currentTimeMillis() - 7_200_000, 3_600_000, "")
+                        }
+                        "long" -> repeat(12) { app.library.addPaper("Невероятные приключения старого капитана в далёких северных морях, часть ${it + 1}", "Проба", 200, null) }
+                    }
+                }
+                delay(step.ms.takeIf { it > 0 } ?: 1500)
+                true
+            }
             "clear" -> {
                 withContext(Dispatchers.Main) { Gallery.clear() }
                 true

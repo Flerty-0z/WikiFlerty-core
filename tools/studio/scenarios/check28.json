@@ -1,0 +1,192 @@
+{
+ "title": "Проверка",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2000
+  },
+  {
+   "do": "seed",
+   "text": "goals"
+  },
+  {
+   "do": "seed",
+   "text": "paper",
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Итоги",
+   "region": [
+    0,
+    0.9,
+    1,
+    1
+   ],
+   "timeout": 4000,
+   "after": 2200,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "stats"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.89,
+   "y": 0.205,
+   "after": 2200
+  },
+  {
+   "do": "shot",
+   "text": "goal1"
+  },
+  {
+   "do": "dump",
+   "text": "goal"
+  },
+  {
+   "do": "tap",
+   "text": "Без цели",
+   "desc": true,
+   "timeout": 2500,
+   "optional": true,
+   "after": 1800,
+   "mark": "nogoal"
+  },
+  {
+   "do": "shot",
+   "text": "goal1after"
+  },
+  {
+   "do": "backIf",
+   "text": "Сохранить",
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Полка",
+   "region": [
+    0,
+    0.9,
+    1,
+    1
+   ],
+   "timeout": 4000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "scrollTo",
+   "text": "Бумажный том",
+   "desc": true,
+   "y": 0.75,
+   "y2": 0.4,
+   "optional": true,
+   "after": 700
+  },
+  {
+   "do": "tap",
+   "text": "Бумажный том",
+   "desc": true,
+   "timeout": 4000,
+   "optional": true,
+   "after": 2600
+  },
+  {
+   "do": "shot",
+   "text": "paper"
+  },
+  {
+   "do": "dump",
+   "text": "paper"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "seed",
+   "text": "audio",
+   "ms": 6000
+  },
+  {
+   "do": "seed",
+   "text": "audiostop",
+   "ms": 800
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 4000
+  },
+  {
+   "do": "shot",
+   "text": "continue"
+  },
+  {
+   "do": "dump",
+   "text": "continue"
+  },
+  {
+   "do": "seed",
+   "text": "long",
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Случайная книга",
+   "desc": true,
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Выбрать книгу",
+   "timeout": 3000,
+   "after": 3600,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "spin1"
+  },
+  {
+   "do": "tap",
+   "text": "Ещё раз",
+   "timeout": 3000,
+   "after": 3600,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "spin2"
+  },
+  {
+   "do": "tap",
+   "text": "Ещё раз",
+   "timeout": 3000,
+   "after": 3600,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "spin3"
+  }
+ ]
+}
