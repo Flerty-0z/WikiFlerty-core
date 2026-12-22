@@ -311,55 +311,6 @@ private fun GenreStrip(genres: List<String>, onOpen: () -> Unit) {
 }
 
 @Composable
-fun BookGenresSheet(book: Book, onDismiss: () -> Unit) {
-    val app = LocalContext.current.applicationContext as App
-    val scope = rememberCoroutineScope()
-    val books by app.library.books.collectAsStateWithLifecycle()
-    val current = books.firstOrNull { it.id == book.id } ?: book
-    val mine = BookFacts.genres(current.facts)
-    var adding by remember { mutableStateOf(false) }
-    val known = remember(books) {
-        (books.flatMap { BookFacts.genres(it.facts) } + com.flerty.wikiflerty.data.Fb2Genres.common())
-            .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }.distinctBy { it.lowercase() }
-    }
-    AppSheet(onDismiss, title = tr("Жанры")) {
-        TabbedFrame(tr("У этой книги"), icon = AppIcons.Book) {
-            Column(Modifier.padding(vertical = 8.dp)) {
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = mine.isEmpty(),
-                    enter = androidx.compose.animation.expandVertically(Motion.tween(280)) + androidx.compose.animation.fadeIn(Motion.fade(220)),
-                    exit = androidx.compose.animation.shrinkVertically(Motion.tween(240)) + androidx.compose.animation.fadeOut(Motion.fade(140)),
-                ) {
-                    Text(tr("Жанр не указан"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
-                }
-                AnimatedItems(mine, key = { it.lowercase() }) { g ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(g, color = AppColors.Text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        Box(
-                            Modifier.size(34.dp).liveClick(appCorner(10), sound = FeedbackSound.Trash, pressedScale = 0.88f) { scope.launch { app.library.setGenres(book.id, mine - g) } }
-                                .border(1.dp, AppColors.PanelBorder, appCorner(10)),
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(AppIcons.Close, tr("Убрать"), tint = AppColors.Muted, modifier = Modifier.size(15.dp)) }
-                    }
-                }
-            }
-        }
-        ActionButton(tr("Добавить жанр"), enabled = true, busy = false) { adding = true }
-        if (adding) {
-            TagInputSheet(
-                known,
-                mine.map { it.lowercase() }.toSet(),
-                onDone = { list -> scope.launch { app.library.setGenres(book.id, mine + list) } },
-                onDismiss = { adding = false },
-                title = tr("Жанры"),
-                placeholder = tr("Например: фэнтези, детектив"),
-                mark = "",
-            )
-        }
-    }
-}
-
-@Composable
 private fun TagStrip(tags: List<String>, hide: Boolean, onReveal: () -> Unit, onOpen: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(32.dp).clip(appCorner(10)).background(AppColors.AccentSoft), contentAlignment = Alignment.Center) {

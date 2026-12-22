@@ -231,32 +231,6 @@ fun YearBanner(view: StatsView? = null, onOpen: () -> Unit) {
 private val MonthsIn = listOf(tr("Итоги января"), tr("Итоги февраля"), tr("Итоги марта"), tr("Итоги апреля"), tr("Итоги мая"), tr("Итоги июня"), tr("Итоги июля"), tr("Итоги августа"), tr("Итоги сентября"), tr("Итоги октября"), tr("Итоги ноября"), tr("Итоги декабря"))
 
 @Composable
-fun MonthBanner(month: java.time.YearMonth, onOpen: () -> Unit) {
-    val shape = appCorner(20)
-    val accent = AppColors.Accent
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(80.dp)
-            .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onOpen)
-            .clip(shape)
-            .kitFrame(),
-    ) {
-        KitBackdrop(AppStyle.decor, AppStyle.base, accent, Modifier.matchParentSize(), animated = false)
-        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(AppColors.Panel.copy(alpha = 0.94f), AppColors.Panel.copy(alpha = 0.45f)))))
-        Row(Modifier.matchParentSize().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(MonthsIn[month.monthValue - 1], color = AppColors.Text, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(tr("Книги, время и лучший день"), color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            }
-            Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).accentHighlight(androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
-                Icon(AppIcons.Play, tr("Смотреть"), tint = accentContent, modifier = Modifier.size(18.dp))
-            }
-        }
-    }
-}
-
-@Composable
 fun YearReviewDialog(view: StatsView? = null, month: java.time.YearMonth? = null, onDismiss: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
     val year = month?.year ?: LocalDate.now().year

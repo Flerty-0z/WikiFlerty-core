@@ -250,7 +250,6 @@ object Gallery {
             "tagactions" -> TagActionsSheet("классика", 4, off)
             "tagcloud" -> TagCloudSheet(emptyList(), {}, off)
             "series" -> SeriesSheet(books.firstNotNullOfOrNull { it.series.firstOrNull()?.name } ?: "Повести", null, null, null, off)
-            "genres" -> BookGenresSheet(text, off)
             "ownword" -> OwnWordSheet("", off)
             "cards" -> FlashcardSettingsSheet(off)
             "number" -> NumberInputSheet("Сколько страниц в день", "стр.", 30, 1..999, off, onClear = off) {}

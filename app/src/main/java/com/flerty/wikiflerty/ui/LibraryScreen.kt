@@ -238,20 +238,6 @@ class LibraryControls {
 }
 
 @Composable
-fun LibraryTopActions(controls: LibraryControls) {
-    val app = LocalContext.current.applicationContext as App
-    val prefs by app.libraryPrefs.prefs.collectAsStateWithLifecycle()
-    Row(Modifier.padding(end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        ToolButton(AppIcons.ShelfAdd, tr("Новая полка")) { controls.shelfDialog = ShelfDialog.Create(null) }
-        val next = LibraryView.entries[(prefs.view.ordinal + 1) % LibraryView.entries.size]
-        ToolButton(when (next) { LibraryView.Shelves -> AppIcons.Shelf; LibraryView.Grid -> AppIcons.Grid; LibraryView.List -> AppIcons.ListView }, tr("Вид")) {
-            app.libraryPrefs.update { it.copy(view = next) }
-        }
-        ToolButton(AppIcons.Sort, tr("Вид и сортировка")) { controls.showViewSheet = true }
-    }
-}
-
-@Composable
 fun LibraryScreen(
     viewModel: LibraryViewModel,
     onAddBook: () -> Unit,
