@@ -1297,18 +1297,20 @@ private class OrderRow {
 private fun Modifier.liftShadow(lift: () -> Float): Modifier = drawBehind {
     val k = lift()
     if (k <= 0.001f) return@drawBehind
-    val layers = 12
-    val spread = 14.dp.toPx() * k
-    val drop = 7.dp.toPx() * k
+    val layers = 14
+    val spread = 12.dp.toPx() * k
+    val inset = 14.dp.toPx()
+    val drop = 8.dp.toPx() * k
     val round = 16.dp.toPx() * AppStyle.corners
-    val color = Color.Black.copy(alpha = 0.05f * k)
+    val color = Color.Black.copy(alpha = 0.026f * k)
     for (i in 0 until layers) {
-        val grow = spread * (1f - i / (layers - 1f)) - 2.dp.toPx()
+        val grow = spread * (1f - i / (layers - 1f))
+        val top = size.height * 0.5f
         drawRoundRect(
             color,
-            topLeft = androidx.compose.ui.geometry.Offset(-grow, drop - grow),
-            size = androidx.compose.ui.geometry.Size(size.width + 2 * grow, size.height + 2 * grow),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius((round + grow).coerceAtLeast(0f)),
+            topLeft = androidx.compose.ui.geometry.Offset(inset - grow, top),
+            size = androidx.compose.ui.geometry.Size(size.width - 2 * inset + 2 * grow, size.height - top + drop + grow - spread * 0.5f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(round + grow),
         )
     }
 }
