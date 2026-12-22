@@ -96,6 +96,10 @@ fun GeneratedCover(title: String, author: String, modifier: Modifier = Modifier)
     BoxWithConstraints(modifier) {
         val w = maxWidth
         val pad = w * 0.12f
+        val upper = decor == Decor.News || decor == Decor.Comic
+        val longest = title.split(' ', '-', '\n', '\u00A0').maxOfOrNull { it.length }?.coerceAtLeast(1) ?: 1
+        val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(0.5f)
+        val wordFit = w.value * 0.76f / (longest * (if (upper || decor == Decor.Clay) 0.78f else 0.64f)) / scale
         Canvas(Modifier.fillMaxSize()) { coverArt(decor, bg, ink, accent, seed) }
         Column(
             Modifier
@@ -118,7 +122,7 @@ fun GeneratedCover(title: String, author: String, modifier: Modifier = Modifier)
                 lineHeight = 1.05.em(),
                 maxLines = 5,
                 overflow = TextOverflow.Ellipsis,
-                autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = (w.value * 0.17f).coerceIn(8f, 30f).sp, stepSize = 0.5.sp),
+                autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = (w.value * 0.17f).coerceIn(8f, 30f).coerceAtMost(wordFit).coerceAtLeast(6.5f).sp, stepSize = 0.5.sp),
                 modifier = Modifier.weight(1f, fill = false),
             )
             if (author.isNotBlank()) {
