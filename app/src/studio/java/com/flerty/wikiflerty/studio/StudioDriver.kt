@@ -224,6 +224,10 @@ class StudioDriver : AccessibilityService() {
                         "audio" -> app.audiobooks.books.value.firstOrNull()?.let { app.audio.open(it.id, true) }
                         "timer" -> app.library.books.value.firstOrNull { it.title.contains("Капитанская") }?.let { app.readingTimer.start(it.id, it.progress) }
                         "timerstop" -> app.readingTimer.stop()
+                        "opds" -> {
+                            app.opds.add(com.flerty.wikiflerty.data.OpdsCatalog("studio1", "Домашняя библиотека", "https://example.org/opds"))
+                            app.opds.add(com.flerty.wikiflerty.data.OpdsCatalog("studio2", "Классика", "https://example.com/opds"))
+                        }
                         "audiostop" -> app.audio.pause()
                         "paper" -> {
                             val book = app.library.addPaper("Бумажный том", "Проба", 366, null)
