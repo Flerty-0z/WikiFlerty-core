@@ -168,11 +168,15 @@ object Gallery {
             "automini" -> { s.autoActive = true; s.autoCollapsed = true; s.autoPaused = true; s.autoProgress = 0.4f }
             "tts" -> { s.ttsActive = true; s.ttsPlaying = true }
             "ttsmini" -> { s.ttsActive = true; s.ttsCollapsed = true; s.ttsPlaying = true }
-            "audio" -> s.audioLinked = true
+            "audio" -> { s.audioLinked = true; s.audioPlaying = true }
             "brightness" -> s.brightnessHint = 62
             "coach" -> s.coach = true
             "markname" -> s.nameMark = Bookmark("g", book.id, "{}", "Глава I", "Береги платье снову, а честь смолоду", 0.12, now)
             "flag" -> s.flagStyle = true
+            "quote" -> {
+                s.quote = com.flerty.wikiflerty.reader.QuoteDraft("Береги платье снову, а честь смолоду", "Капитанская дочка", "Александр Пушкин", app.library.coverFile(book)?.path, null)
+                s.sheet = ReaderSheet.Quote
+            }
             else -> {
                 val sheet = ReaderSheet.entries.firstOrNull { it.name.equals(name, true) } ?: return false
                 s.sheet = sheet
@@ -190,6 +194,20 @@ object Gallery {
         "g", "недоросль", "Молодой дворянин, не достигший совершеннолетия и ещё не поступивший на службу.",
         "Я жил недорослем, гоняя голубей и играя в чехарду с дворовыми мальчишками.", book.id, book.title, null, now,
     )
+
+    private fun sample(app: App): StatsView {
+        val books = app.library.books.value.filter { !it.paper }.distinctBy { it.title }.take(8)
+        val today = LocalDate.now()
+        val days = HashMap<String, Map<String, DayEntry>>()
+        for (i in 0..340) {
+            if (i % 9 == 4 || i % 23 == 7) continue
+            val b = books[(i / 40) % books.size]
+            val min = 18L + (i * 37 % 55) + if (i in 90..150) 30 else 0
+            days[today.minusDays(i.toLong()).toString()] = mapOf(b.statsKey to DayEntry(min * 60_000, (min * 0.8).toInt()))
+        }
+        val done = books.take(6).mapIndexed { i, b -> b.copy(status = com.flerty.wikiflerty.data.ReadStatus.Finished, rating = 5f - (i % 3) * 0.5f, finishedAt = System.currentTimeMillis() - i * 24L * 86_400_000 - 3_600_000) } + books.drop(6)
+        return StatsView("", days, done, 30, false, 12, false, emptyList(), emptyMap(), com.flerty.wikiflerty.data.AchievementProgress(), emptySet())
+    }
 
     @Composable
     private fun Page(content: @Composable () -> Unit) {
@@ -223,8 +241,9 @@ object Gallery {
             "freeze" -> FreezeSheet(off)
             "duplicates" -> DuplicatesSheet(off)
             "rating" -> RatingSheet(text.id, celebrate = true, onDismiss = off)
-            "year" -> YearReviewDialog(null, null, off)
-            "month" -> YearReviewDialog(null, java.time.YearMonth.now(), off)
+            "year" -> YearReviewDialog(sample(app), null, off)
+            "month" -> YearReviewDialog(sample(app), java.time.YearMonth.now(), off)
+            "yearempty" -> YearReviewDialog(null, null, off)
             "lookup" -> BookLookupSheet(text, off)
             "coversearch" -> CoverSearchSheet(text.title, text.author, off) { _, _ -> }
             "covernone" -> CoverSearchSheet("Щщщ ъъъ", "Ыыы", off) { _, _ -> }
@@ -266,6 +285,8 @@ object Gallery {
             "watch" -> AppSheet(off, title = "Время чтения") {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) { WatchResult(app, text, ReadingSessionResult(text.id, 2_460_000, 0.12), off) }
             }
+            "dupcard" -> AppSheet(off, title = "Вид и сортировка") { DuplicatesCard(listOf(books.take(2), books.drop(2).take(2))) {} }
+            "nextseries" -> AppSheet(off, title = "О книге") { NextInSeriesCard(text, text.series.firstOrNull() ?: com.flerty.wikiflerty.data.BookSeries("Школьная классика", 2.0), app.library.coverFile(text)) {} }
             "snackbar" -> Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 90.dp), contentAlignment = Alignment.BottomCenter) {
                 Snackbar(Modifier.padding(12.dp)) { Text("Не удалось открыть книгу: файл повреждён") }
             }
