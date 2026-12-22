@@ -762,7 +762,7 @@ internal fun dayTitle(d: LocalDate): String {
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun SessionSheet(book: Book, form: SessionForm, onSaved: (Boolean) -> Unit, onDismiss: () -> Unit) {
+internal fun SessionSheet(book: Book, form: SessionForm, onSaved: (Boolean) -> Unit, onDismiss: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
     val feedback = LocalFeedback.current
     val view = androidx.compose.ui.platform.LocalView.current

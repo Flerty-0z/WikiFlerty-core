@@ -189,7 +189,7 @@ private fun CatalogRow(c: OpdsCatalog, trailing: @Composable () -> Unit, onClick
 }
 
 @Composable
-private fun CatalogSheet(initial: OpdsCatalog?, onDismiss: () -> Unit, onRemove: () -> Unit = {}) {
+internal fun CatalogSheet(initial: OpdsCatalog?, onDismiss: () -> Unit, onRemove: () -> Unit = {}) {
     val context = LocalContext.current
     val app = context.applicationContext as App
     val scope = rememberCoroutineScope()

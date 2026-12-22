@@ -1,0 +1,554 @@
+{
+ "title": "Окна",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2500
+  },
+  {
+   "do": "snap",
+   "text": "toast",
+   "ms": 1200,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "crash",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "eink",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "focus",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "remove",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "news",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "audiobusy",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "snackbar",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "freeze",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "duplicates",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "rating",
+   "ms": 3500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "watch",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "lookup",
+   "ms": 6000,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "coversearch",
+   "ms": 6000,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "covernone",
+   "ms": 7000,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "tagactions",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "tagcloud",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "series",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "genres",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "ownword",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "cards",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "number",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "export",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "spine",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "back",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "crop",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "cropback",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "otherreaders",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "support",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "privacy",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "achshare",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "manual",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "day",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "catalog",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "emptylibrary",
+   "ms": 2600,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "emptydict",
+   "ms": 2600,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "deckdone",
+   "ms": 3000,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "welcome0",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "welcome1",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "welcome2",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "welcome3",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "welcome4",
+   "ms": 1700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "year",
+   "ms": 3000,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "month",
+   "ms": 3000,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "session",
+   "keep": true,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Сегодня",
+   "exact": true,
+   "timeout": 2500,
+   "after": 1200,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "session-date",
+   "optional": true
+  },
+  {
+   "do": "back",
+   "after": 900
+  },
+  {
+   "do": "tap",
+   "text": ":",
+   "scroll": 2,
+   "timeout": 2500,
+   "after": 1200,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "session-time",
+   "optional": true
+  },
+  {
+   "do": "clear"
+  },
+  {
+   "do": "open",
+   "text": "Проба разметки",
+   "after": 5000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "snap",
+   "text": "r-finished",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-next",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-previously",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-problem",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-problem2",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-footnote",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-person",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-persondraft",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-word",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-translating",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-translate",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-return",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-auto",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-automini",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-tts",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-ttsmini",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-audio",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-brightness",
+   "ms": 700,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-coach",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-markname",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-flag",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-jump",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-aimenu",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-aisetup",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-aichapter",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-heroes",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-aihistory",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-dual",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-gallery",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-quote",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-atmosphere",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-gestures",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-screen",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-panel",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-selection",
+   "ms": 1500,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-search",
+   "ms": 1500,
+   "optional": true
+  }
+ ]
+}

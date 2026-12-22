@@ -810,7 +810,7 @@ private fun TotalRing(earned: Int, total: Int, size: Dp) {
 }
 
 @Composable
-private fun AchievementShareSheet(achievement: Achievement, at: Long, onDismiss: () -> Unit) {
+internal fun AchievementShareSheet(achievement: Achievement, at: Long, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()

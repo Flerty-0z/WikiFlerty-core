@@ -537,7 +537,9 @@ fun LibraryScreen(
                         }
                     },
                 )
-            } else LazyVerticalGrid(
+            } else {
+            val staged = rememberStaged(shown.size, if (lgrid) layout.columns * 2 else 4, if (lgrid) layout.columns else 1)
+            LazyVerticalGrid(
                 columns = if (lgrid) GridCells.Fixed(layout.columns) else GridCells.Fixed(1),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 110.dp),
                 horizontalArrangement = Arrangement.spacedBy(if (lgrid) 12.dp else 0.dp),
@@ -572,7 +574,7 @@ fun LibraryScreen(
                         )
                     }
                 }
-                itemsIndexed(shown, key = { _, b -> b.id }, contentType = { _, _ -> if (lgrid) "card" else "row" }) { index, book ->
+                itemsIndexed(if (staged < shown.size) shown.subList(0, staged) else shown, key = { _, b -> b.id }, contentType = { _, _ -> if (lgrid) "card" else "row" }) { index, book ->
                     Box(motionItem().riseIn(active.id + "|" + q.isEmpty(), index)) {
                         if (lgrid) {
                             BookCard(book, viewModel.coverFile(book), small = layout.small, inPages = prefs.progressInPages, onClick = { longPress(book) }, onLongClick = { longPress(book) })
@@ -581,11 +583,12 @@ fun LibraryScreen(
                         }
                     }
                 }
-                if (grid && q.isEmpty()) {
+                if (grid && q.isEmpty() && staged >= shown.size) {
                     item(key = "add-tile") {
                         AddCoverTile(Modifier.fillMaxWidth().aspectRatio(2f / 3f), onAddBook)
                     }
                 }
+            }
             }
         }
     }
@@ -1821,7 +1824,7 @@ private fun ContinueCard(book: Book, coverFile: File?, todayMs: Long, goalMinute
 }
 
 @Composable
-private fun EmptyLibrary(onAddBook: () -> Unit, onScan: () -> Unit, modifier: Modifier) {
+internal fun EmptyLibrary(onAddBook: () -> Unit, onScan: () -> Unit, modifier: Modifier) {
     EmptyState(
         tr("Здесь будут твои книги"),
         tr("Добавь книгу из памяти телефона: EPUB, FB2, MOBI, DOCX, PDF, комиксы и другие форматы."),

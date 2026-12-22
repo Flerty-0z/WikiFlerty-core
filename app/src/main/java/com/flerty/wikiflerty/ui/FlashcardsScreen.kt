@@ -624,7 +624,7 @@ private fun CardBack(entry: DictionaryEntry, onSpeak: () -> Unit) {
 }
 
 @Composable
-private fun FinishedView(
+internal fun FinishedView(
     answered: Int,
     correct: Int,
     entries: List<DictionaryEntry>,

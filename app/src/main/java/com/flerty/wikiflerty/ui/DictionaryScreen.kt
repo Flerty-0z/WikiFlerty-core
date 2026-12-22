@@ -82,7 +82,7 @@ fun DictionaryScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier)
 }
 
 @Composable
-private fun DictionaryEmpty(modifier: Modifier) {
+internal fun DictionaryEmpty(modifier: Modifier) {
     var adding by remember { mutableStateOf(false) }
     EmptyState(
         tr("Словарь пуст"),
@@ -148,6 +148,7 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
         arrivingId = id
         arriveTrigger++
     }
+    val staged = rememberStaged(filtered.size, list.firstVisibleItemIndex + 1, enabled = WordArrival.word == null)
     LazyColumn(
         modifier = modifier,
         state = list,
@@ -211,7 +212,7 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
                 ) { Icon(AppIcons.Send, tr("Экспорт"), tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
             }
         }
-        items(filtered, key = { it.id }) { entry ->
+        items(if (staged < filtered.size) filtered.subList(0, staged) else filtered, key = { it.id }, contentType = { "word" }) { entry ->
             val open = openId == entry.id
             val shape = appCorner(16)
             val arrive = celebrationRun(if (entry.id == arrivingId) arriveTrigger else 0, 1500, 280, FeedbackSound.FxWord)

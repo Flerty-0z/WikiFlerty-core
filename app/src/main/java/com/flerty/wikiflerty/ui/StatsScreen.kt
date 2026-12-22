@@ -191,6 +191,7 @@ fun StatsScreen(modifier: Modifier = Modifier) {
 @Composable
 private fun StatsMain(modifier: Modifier, list: androidx.compose.foundation.lazy.LazyListState, onAchievements: () -> Unit) {
     val windows = statsWindows(null, onAchievements)
+    val staged = rememberStaged(windows.size, list.firstVisibleItemIndex + 2)
     Box(modifier) {
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -198,7 +199,8 @@ private fun StatsMain(modifier: Modifier, list: androidx.compose.foundation.lazy
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            windows.forEach { (key, content) -> revealItem(key = key) { content() } }
+            windows.take(staged).forEach { (key, content) -> revealItem(key = key) { content() } }
+            if (staged < windows.size) item(key = "staged") { Box(Modifier.height(1200.dp)) }
         }
         MedalFlash()
     }

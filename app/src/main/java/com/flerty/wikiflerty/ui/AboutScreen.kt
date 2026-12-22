@@ -277,7 +277,7 @@ private fun SupportTile(onClick: () -> Unit) {
 }
 
 @Composable
-private fun SupportSheet(app: App, onDismiss: () -> Unit) {
+internal fun SupportSheet(app: App, onDismiss: () -> Unit) {
     val context = LocalContext.current
     AppSheet(onDismiss, title = tr("Поддержать")) {
         val close = sheetClose(onDismiss)
@@ -357,7 +357,7 @@ fun openLink(context: Context, url: String) {
 }
 
 @Composable
-private fun PrivacySheet(onDismiss: () -> Unit) {
+internal fun PrivacySheet(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val parts = remember {
         runCatching { context.assets.open("privacy.txt").bufferedReader().readText() }.getOrDefault("")

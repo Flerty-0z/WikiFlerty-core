@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
 import com.flerty.wikiflerty.App
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -29,6 +30,13 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (savedInstanceState == null) handleIncomingBook(intent)
+        lifecycleScope.launch { com.flerty.wikiflerty.system.WebWarm.run(this@MainActivity) }
+        window.decorView.postDelayed({ Staged.ready = true }, 1500)
+    }
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        com.flerty.wikiflerty.system.WebWarm.touchedAt = android.os.SystemClock.uptimeMillis()
+        return super.dispatchTouchEvent(ev)
     }
 
     private fun holdFirstFrame() {

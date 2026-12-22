@@ -177,7 +177,7 @@ private fun DateLine(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
     }
 }
 
-private class LogDay(val day: LocalDate, val entry: DayEntry, val manual: DayEntry?)
+internal class LogDay(val day: LocalDate, val entry: DayEntry, val manual: DayEntry?)
 
 @Composable
 private fun ReadHistory(app: App, book: Book) {
@@ -453,7 +453,7 @@ private fun LogRow(d: LogDay, onClick: () -> Unit) {
 }
 
 @Composable
-private fun DayEditSheet(app: App, book: Book, d: LogDay, onDismiss: () -> Unit) {
+internal fun DayEditSheet(app: App, book: Book, d: LogDay, onDismiss: () -> Unit) {
     val maxMin = ((d.entry.ms + 59_999) / 60_000).toInt()
     var minutes by remember { mutableIntStateOf(maxMin) }
     var pages by remember { mutableIntStateOf(d.entry.pages) }
@@ -491,7 +491,7 @@ private fun DayEditSheet(app: App, book: Book, d: LogDay, onDismiss: () -> Unit)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ManualReadSheet(app: App, book: Book, start: LocalDate = LocalDate.now(), onDismiss: () -> Unit) {
+internal fun ManualReadSheet(app: App, book: Book, start: LocalDate = LocalDate.now(), onDismiss: () -> Unit) {
     var day by remember { mutableStateOf(start.coerceAtMost(LocalDate.now())) }
     var minutes by remember { mutableIntStateOf(30) }
     var pages by remember { mutableIntStateOf(0) }

@@ -144,6 +144,14 @@ class StudioDriver : AccessibilityService() {
         return out.toString()
     }
 
+    private suspend fun snap(name: String): Boolean {
+        val f = java.io.File(getExternalFilesDir("wf"), "shot")
+        f.writeText(name)
+        val until = SystemClock.uptimeMillis() + 8000
+        while (f.exists() && SystemClock.uptimeMillis() < until) delay(60)
+        return !f.exists()
+    }
+
     private suspend fun perform(step: Step): Boolean {
         val w = resources.displayMetrics.widthPixels.toFloat()
         val h = resources.displayMetrics.heightPixels.toFloat()
@@ -195,13 +203,24 @@ class StudioDriver : AccessibilityService() {
                 delay(step.ms.takeIf { it > 0 } ?: 1500)
                 true
             }
-            "shot" -> {
-                val f = java.io.File(getExternalFilesDir("wf"), "shot")
-                f.writeText(step.text.orEmpty())
-                val until = SystemClock.uptimeMillis() + 8000
-                while (f.exists() && SystemClock.uptimeMillis() < until) delay(60)
-                !f.exists()
+            "snap" -> {
+                val name = step.text.orEmpty()
+                var ok = false
+                withContext(Dispatchers.Main) {
+                    if (!step.json.optBoolean("over", false)) Gallery.clear()
+                }
+                delay(260)
+                withContext(Dispatchers.Main) { ok = runCatching { Gallery.show(name) }.getOrDefault(false) }
+                delay(step.ms.takeIf { it > 0 } ?: 1700)
+                if (ok) snap(step.json.optString("file").ifEmpty { name })
+                if (!step.json.optBoolean("keep", false)) withContext(Dispatchers.Main) { Gallery.clear() }
+                ok
             }
+            "clear" -> {
+                withContext(Dispatchers.Main) { Gallery.clear() }
+                true
+            }
+            "shot" -> snap(step.text.orEmpty())
             "tune" -> {
                 val app = applicationContext as com.flerty.wikiflerty.App
                 val j = step.json

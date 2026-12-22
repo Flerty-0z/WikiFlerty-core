@@ -706,6 +706,7 @@ fun BookcaseView(
                             onDone = { ShelfEditor.close() },
                         )
                     }
+                    val staged = rememberStaged(list.size, listState.firstVisibleItemIndex + 2)
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -713,7 +714,7 @@ fun BookcaseView(
                         verticalArrangement = Arrangement.spacedBy(28.dp),
                     ) {
                         if (header != null) item(key = "header") { header() }
-                        itemsIndexed(list, key = { _, r -> r.key }, contentType = { _, _ -> "shelf" }) { index, row ->
+                        itemsIndexed(if (staged < list.size) list.subList(0, staged) else list, key = { _, r -> r.key }, contentType = { _, _ -> "shelf" }) { index, row ->
                             Box(
                                 Modifier.animateItem(
                                     fadeInSpec = null,
@@ -722,7 +723,8 @@ fun BookcaseView(
                                 ),
                             ) { Shelf(row, index, onBook) }
                         }
-                        if (footer != null) item(key = "footer") { footer() }
+                        if (staged < list.size) item(key = "staged") { Spacer(Modifier.height(1200.dp)) }
+                        else if (footer != null) item(key = "footer") { footer() }
                     }
                     Fold({ if (canEdit) ShelfEditor.p else 0f }, fromBottom = true) {
                         ShelfTray(decor, shelfState.life, placed, Modifier.padding(top = 6.dp, bottom = if (AppStyle.bottomNav) 30.dp else 12.dp)) { kind, at, grab ->

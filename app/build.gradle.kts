@@ -119,6 +119,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.google.material)
+    implementation("androidx.webkit:webkit:1.14.0")
 
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

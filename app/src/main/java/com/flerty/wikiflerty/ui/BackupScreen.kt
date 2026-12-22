@@ -169,7 +169,7 @@ private fun OtherReadersGroup() {
 }
 
 @Composable
-private fun OtherReadersSheet(backup: com.flerty.wikiflerty.sync.OtherReaders.Backup, matches: List<com.flerty.wikiflerty.sync.OtherReaders.Match>, onDismiss: () -> Unit) {
+internal fun OtherReadersSheet(backup: com.flerty.wikiflerty.sync.OtherReaders.Backup, matches: List<com.flerty.wikiflerty.sync.OtherReaders.Match>, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext as App
     val scope = rememberCoroutineScope()
