@@ -138,12 +138,8 @@ text = (
 
 def keyboard(links=None):
     links = links or {}
-    return {
-        "inline_keyboard": [
-            [{"text": "Скачать x32", "url": f"https://wikiflerty.ru/download/x32?v={version}"}, {"text": "Скачать x64", "url": f"https://wikiflerty.ru/download/x64?v={version}"}],
-            [{"text": "Открыть wikiflerty.ru", "url": "https://wikiflerty.ru", "style": "primary"}],
-        ]
-    }
+    row = [{"text": f"Скачать {arch}", "url": links[arch]} for arch in ("x32", "x64") if arch in links]
+    return {"inline_keyboard": [row] if row else []}
 
 
 def visible(t):
@@ -183,8 +179,6 @@ def send(target):
             "parse_mode": "HTML",
             "link_preview_options": json.dumps({"is_disabled": True}),
         }
-        if k == len(parts) - 1:
-            params["reply_markup"] = json.dumps(keyboard(), ensure_ascii=False)
         ok = False
         for attempt in range(4):
             try:
@@ -249,14 +243,14 @@ if channel and wait > 0:
                     files[arch] = f"https://t.me/{user}/{post['message_id']}" if user else f"https://t.me/c/{str(channel)[4:]}/{post['message_id']}"
             if post_id is None and mark in (post.get("text") or "") and not post.get("reply_markup"):
                 post_id = post["message_id"]
-        if post_id and shown != files:
+        if post_id and len(files) == 2 and shown != files:
             e = call("editMessageReplyMarkup", {"chat_id": channel, "message_id": post_id, "reply_markup": json.dumps(keyboard(dict(files)), ensure_ascii=False)})
             print("attach", e.get("ok"), sorted(files), e.get("description", ""))
             if e.get("ok"):
                 first = shown is None
                 shown = dict(files)
                 if first:
-                    call("sendMessage", {"chat_id": chat, "text": "Кнопки добавлены к посту в канале" + (", скачивание идёт из файлов в канале" if len(files) == 2 else "")})
+                    call("sendMessage", {"chat_id": chat, "text": "Кнопки добавлены к посту в канале" + ", скачивание идёт из файлов в канале"})
                 elif len(files) == 2:
                     call("sendMessage", {"chat_id": chat, "text": "Кнопки скачивания теперь ведут на файлы в канале"})
         if r.get("ok") is False:

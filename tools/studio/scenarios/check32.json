@@ -1,0 +1,307 @@
+{
+ "title": "Проверка",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "optional": true,
+   "timeout": 1500
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "after": 1500
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.85,
+   "x2": 0.5,
+   "y2": 0.3,
+   "after": 700
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.85,
+   "x2": 0.5,
+   "y2": 0.3,
+   "after": 1200
+  },
+  {
+   "do": "shot",
+   "text": "dups"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 5000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "optional": true,
+   "timeout": 1500,
+   "after": 600
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "desc": true,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Тема",
+   "exact": true,
+   "scroll": 4,
+   "after": 1500
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.85,
+   "x2": 0.5,
+   "y2": 0.3,
+   "after": 700
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.85,
+   "x2": 0.5,
+   "y2": 0.3,
+   "after": 700
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.85,
+   "x2": 0.5,
+   "y2": 0.3,
+   "after": 1000
+  },
+  {
+   "do": "shot",
+   "text": "night0"
+  },
+  {
+   "do": "tap",
+   "text": "Ночная тема по расписанию",
+   "mark": "night_on",
+   "after": 1600
+  },
+  {
+   "do": "shot",
+   "text": "night1"
+  },
+  {
+   "do": "tap",
+   "text": "Ночная тема по расписанию",
+   "mark": "night_off",
+   "after": 1600
+  },
+  {
+   "do": "shot",
+   "text": "night2"
+  },
+  {
+   "do": "tap",
+   "text": "Ночная тема по расписанию",
+   "mark": "night_on2",
+   "after": 1600
+  },
+  {
+   "do": "tap",
+   "text": "22:00",
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "time1"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.46,
+   "after": 900
+  },
+  {
+   "do": "shot",
+   "text": "time2"
+  },
+  {
+   "do": "tap",
+   "text": "Готово",
+   "desc": true,
+   "optional": true,
+   "after": 1200
+  },
+  {
+   "do": "shot",
+   "text": "time3"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "desc": true,
+   "optional": true,
+   "timeout": 2500,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Чтение вслух",
+   "exact": true,
+   "scroll": 6,
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "tts0"
+  },
+  {
+   "do": "tap",
+   "text": "Как в системе",
+   "mark": "eng_open",
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "tts1"
+  },
+  {
+   "do": "tap",
+   "text": "Офлайн",
+   "mark": "eng_piper",
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "tts2"
+  },
+  {
+   "do": "tap",
+   "text": "Офлайн",
+   "mark": "eng_open2",
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Как в системе",
+   "mark": "eng_sys",
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "tts3"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "desc": true,
+   "optional": true,
+   "timeout": 2500,
+   "after": 1500
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.4,
+   "x2": 0.5,
+   "y2": 0.85,
+   "after": 900
+  },
+  {
+   "do": "tap",
+   "text": "Все",
+   "exact": true,
+   "optional": true,
+   "after": 1500
+  },
+  {
+   "do": "shot",
+   "text": "prof0"
+  },
+  {
+   "do": "long",
+   "text": "Днём",
+   "exact": true,
+   "optional": true,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "По расписанию",
+   "optional": true,
+   "after": 1200
+  },
+  {
+   "do": "shot",
+   "text": "prof1"
+  },
+  {
+   "do": "tap",
+   "text": "22:00",
+   "optional": true,
+   "after": 1500
+  },
+  {
+   "do": "shot",
+   "text": "prof2"
+  },
+  {
+   "do": "pause",
+   "ms": 800
+  }
+ ]
+}
