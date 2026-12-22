@@ -1216,61 +1216,76 @@ fun LibraryViewSheet(
                 }
             }
         }
-        val keptGroups = remember { arrayOf(emptyList<List<Book>>()) }
-        dupGroups?.takeIf { it.isNotEmpty() }?.let { keptGroups[0] = it }
-        val openDuplicates = {
+        DuplicatesCard(dupGroups, books) {
             onDuplicates()
             close()
-        }
-        androidx.compose.animation.AnimatedContent(
-            !dupGroups.isNullOrEmpty(),
-            transitionSpec = { (androidx.compose.animation.fadeIn(Motion.tween(220)) togetherWith androidx.compose.animation.fadeOut(Motion.tween(140))) using stableSize() },
-            label = "duplicates",
-        ) { found ->
-            if (found) DuplicatesCard(keptGroups[0], openDuplicates)
-            else SettingsNavRow(AppIcons.Copy, tr("Дубликаты"), if (dupGroups == null) tr("Ищу одинаковые книги") else tr("Повторов не нашлось"), onClick = openDuplicates)
         }
     }
 }
 
 @Composable
-internal fun DuplicatesCard(groups: List<List<Book>>, onOpen: () -> Unit) {
-    if (groups.isEmpty()) return
+internal fun DuplicatesCard(groups: List<List<Book>>?, books: List<Book>, onOpen: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
-    val first = groups.first()
     val shape = appCorner(18)
+    val sample = remember(books) { books.filter { !it.paper }.sortedByDescending { it.lastReadAt ?: it.addedAt }.take(2) }
+    val found = groups?.takeIf { it.isNotEmpty() }
+    val line by androidx.compose.animation.core.animateFloatAsState(if (found != null) 0.4f else 0.18f, Motion.tween(260), label = "dup-line")
     Row(
         Modifier
             .fillMaxWidth()
             .sheetReveal()
             .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onOpen)
             .fieldSurface(shape)
-            .border(1.dp, AppColors.Accent.copy(alpha = 0.4f), shape)
+            .border(1.dp, AppColors.Accent.copy(alpha = line), shape)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.size(width = 58.dp, height = 62.dp)) {
-            first.take(2).reversed().forEachIndexed { i, b ->
-                SmallCover(
-                    app.library.coverFile(b),
-                    Modifier.offset(x = (14 * (1 - i)).dp, y = (6 * (1 - i)).dp).size(width = 38.dp, height = 56.dp),
-                    maxWidth = 120,
-                    title = b.title,
-                    author = b.author,
+        androidx.compose.animation.AnimatedContent(
+            groups,
+            transitionSpec = { (androidx.compose.animation.fadeIn(Motion.tween(240)) togetherWith androidx.compose.animation.fadeOut(Motion.tween(160))) using null },
+            contentKey = { g -> g?.firstOrNull()?.map { it.id } ?: emptyList<String>() },
+            label = "dup-covers",
+        ) { g ->
+            val first = g?.firstOrNull()
+            Box(Modifier.size(width = 58.dp, height = 62.dp)) {
+                (first?.take(2) ?: sample).reversed().forEachIndexed { i, b ->
+                    SmallCover(
+                        app.library.coverFile(b),
+                        Modifier.offset(x = (14 * (1 - i)).dp, y = (6 * (1 - i)).dp).size(width = 38.dp, height = 56.dp),
+                        maxWidth = 120,
+                        title = b.title,
+                        author = b.author,
+                    )
+                }
+                Box(
+                    Modifier.align(Alignment.TopEnd).size(20.dp).background(AppColors.Accent, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (first != null) Text(first.size.toString(), color = AppColors.OnAccent, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    else Icon(AppIcons.Check, null, tint = AppColors.OnAccent, modifier = Modifier.size(12.dp))
+                }
+            }
+        }
+        androidx.compose.animation.AnimatedContent(
+            groups,
+            transitionSpec = { (androidx.compose.animation.fadeIn(Motion.tween(240)) togetherWith androidx.compose.animation.fadeOut(Motion.tween(160))) using null },
+            modifier = Modifier.weight(1f),
+            label = "dup-text",
+        ) { g ->
+            val first = g?.firstOrNull()
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(if (first != null) tr("Дубликаты · {0}", g.size) else tr("Дубликаты"), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(
+                    when {
+                        g == null -> tr("Ищу одинаковые книги")
+                        first == null -> tr("Повторов не нашлось")
+                        g.size > 1 -> tr("{0} ×{1} и ещё {2}", first.first().title, first.size, g.size - 1)
+                        else -> tr("{0} ×{1}", first.first().title, first.size)
+                    },
+                    color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            Box(
-                Modifier.align(Alignment.TopEnd).size(20.dp).background(AppColors.Accent, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) { Text(first.size.toString(), color = AppColors.OnAccent, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(tr("Дубликаты · {0}", groups.size), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(
-                if (groups.size > 1) tr("{0} ×{1} и ещё {2}", first.first().title, first.size, groups.size - 1) else tr("{0} ×{1}", first.first().title, first.size),
-                color = AppColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
         }
         val pill = appCorner(14)
         Box(

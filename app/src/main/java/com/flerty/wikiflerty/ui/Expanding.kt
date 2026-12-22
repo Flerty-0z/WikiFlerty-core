@@ -320,13 +320,34 @@ fun Fold(fraction: () -> Float, modifier: Modifier = Modifier, fromBottom: Boole
 }
 
 @Composable
-fun Unfold(visible: Boolean, modifier: Modifier = Modifier, fromBottom: Boolean = false, content: @Composable () -> Unit) {
+fun Unfold(visible: Boolean, modifier: Modifier = Modifier, fromBottom: Boolean = false, follow: Boolean = false, content: @Composable () -> Unit) {
     val anim = remember { Animatable(if (visible) 1f else 0f) }
     var keep by remember { androidx.compose.runtime.mutableStateOf(visible) }
+    val viewport = LocalRevealViewport.current
+    val self = remember { arrayOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    val shown = remember { booleanArrayOf(visible) }
+    val (margin, head) = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.toPx() to 72.dp.toPx() }
+    fun chase() {
+        val box = viewport?.coords ?: return
+        val me = self[0] ?: return
+        val scroll = viewport.scroll ?: return
+        if (!box.isAttached || !me.isAttached) return
+        val top = box.localPositionOf(me, Offset.Zero).y
+        val move = minOf(top + me.size.height + margin - box.size.height, top - head)
+        if (move > 0f) scroll.dispatchRawDelta(move)
+    }
     LaunchedEffect(visible) {
+        if (shown[0] == visible) return@LaunchedEffect
+        shown[0] = visible
         if (visible) keep = true
         val target = if (visible) 1f else 0f
-        if (!Motion.enabled) anim.snapTo(target) else anim.animateTo(target, tween(Motion.ms(460), easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        if (!Motion.enabled) anim.snapTo(target) else anim.animateTo(target, tween(Motion.ms(460), easing = androidx.compose.animation.core.FastOutSlowInEasing)) {
+            if (follow && visible) chase()
+        }
+        if (follow && visible) {
+            androidx.compose.runtime.withFrameNanos { }
+            chase()
+        }
         if (!visible) keep = false
     }
     if (!keep) return
@@ -334,6 +355,7 @@ fun Unfold(visible: Boolean, modifier: Modifier = Modifier, fromBottom: Boolean 
     androidx.compose.foundation.layout.Box(
         modifier
             .fillMaxWidth()
+            .onGloballyPositioned { self[0] = it }
             .clipToBounds()
             .layout { m, c ->
                 val p = m.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))

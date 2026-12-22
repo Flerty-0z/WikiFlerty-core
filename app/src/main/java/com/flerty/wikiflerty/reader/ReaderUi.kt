@@ -2072,7 +2072,7 @@ private fun SheetContent(
                 val viewport = remember(sheet) { com.flerty.wikiflerty.ui.RevealViewport() }
                 androidx.compose.runtime.CompositionLocalProvider(com.flerty.wikiflerty.ui.LocalRevealViewport provides viewport) {
             Column(
-                modifier = Modifier.weight(1f, fill = false).revealViewport(viewport).revealScroll(keep = if (sheet == ReaderSheet.Options) optionsScroll else null),
+                modifier = Modifier.weight(1f, fill = false).revealViewport(viewport).revealScroll(viewport, keep = if (sheet == ReaderSheet.Options) optionsScroll else null),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 when (sheet) {
@@ -2557,41 +2557,19 @@ private fun ThemeOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSet
         }
     }
     SwitchRow(tr("Ночная тема по расписанию"), settings.autoNight, icon = AppIcons.Moon) { v -> onSettingsChange { it.copy(autoNight = v) } }
-    val nightFeedback = LocalFeedback.current
-    val nightView = LocalView.current
-    val nightAlpha by androidx.compose.animation.core.animateFloatAsState(if (settings.autoNight) 1f else 0.38f, Motion.tween(260), label = "night-rows")
-    Box(Modifier.fillMaxWidth()) {
-    Column(Modifier.fillMaxWidth().graphicsLayer { alpha = nightAlpha }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val times = (0 until 48).map { it * 30 }.map { m -> PickerOption(m.toString(), "%02d:%02d".format(m / 60, m % 60)) }
-        PickerRow(
-            label = tr("Ночная тема"),
-            icon = AppIcons.Theme,
-            options = PageTheme.shown.map { PickerOption(it.id, it.title, swatch = Color(it.background)) },
-            selectedId = settings.nightTheme,
-        ) { id -> onSettingsChange { it.copy(nightTheme = id) } }
-        com.flerty.wikiflerty.ui.ListDivider()
-        PickerRow(
-            label = tr("Включать в"),
-            icon = AppIcons.Moon,
-            options = times,
-            selectedId = (settings.nightFrom / 30 * 30).toString(),
-            searchable = false,
-        ) { id -> onSettingsChange { it.copy(nightFrom = id.toInt()) } }
-        com.flerty.wikiflerty.ui.ListDivider()
-        PickerRow(
-            label = tr("Выключать в"),
-            icon = AppIcons.Sun,
-            options = times,
-            selectedId = (settings.nightTo / 30 * 30).toString(),
-            searchable = false,
-        ) { id -> onSettingsChange { it.copy(nightTo = id.toInt()) } }
-    }
-    if (!settings.autoNight) Box(Modifier.matchParentSize().pointerInput(Unit) {
-        detectTapGestures {
-            nightFeedback?.play(FeedbackSound.On, nightView)
-            onSettingsChange { it.copy(autoNight = true) }
+    com.flerty.wikiflerty.ui.Unfold(settings.autoNight, follow = true) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PickerRow(
+                label = tr("Ночная тема"),
+                icon = AppIcons.Theme,
+                options = PageTheme.shown.map { PickerOption(it.id, it.title, swatch = Color(it.background)) },
+                selectedId = settings.nightTheme,
+            ) { id -> onSettingsChange { it.copy(nightTheme = id) } }
+            com.flerty.wikiflerty.ui.ListDivider()
+            com.flerty.wikiflerty.ui.TimeRow(tr("Включать в"), settings.nightFrom, AppIcons.Moon) { m -> onSettingsChange { it.copy(nightFrom = m) } }
+            com.flerty.wikiflerty.ui.ListDivider()
+            com.flerty.wikiflerty.ui.TimeRow(tr("Выключать в"), settings.nightTo, AppIcons.Sun) { m -> onSettingsChange { it.copy(nightTo = m) } }
         }
-    })
     }
 }
 

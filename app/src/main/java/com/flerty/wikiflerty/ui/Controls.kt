@@ -409,7 +409,7 @@ private fun OptionTile(option: PickerOption, fallbackIcon: ImageVector?, size: a
 }
 
 @Composable
-private fun ChoiceBlock(
+internal fun ChoiceBlock(
     label: String,
     value: String,
     icon: ImageVector?,

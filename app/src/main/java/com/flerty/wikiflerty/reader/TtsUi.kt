@@ -31,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -437,7 +436,7 @@ fun TtsOptions(
     }
     }
 
-    Column(Modifier.clip(appCorner(16)).background(AppColors.Field).animateContentSize(com.flerty.wikiflerty.ui.Motion.tween(300)).padding(horizontal = 14.dp, vertical = 4.dp)) {
+    Column(Modifier.clip(appCorner(16)).background(AppColors.Field).padding(horizontal = 14.dp, vertical = 4.dp)) {
         val engines by produceState(emptyList<com.flerty.wikiflerty.tts.TtsEngineInfo>()) { value = ReadAloud.engines(context) }
         androidx.compose.runtime.LaunchedEffect(settings.ttsEngine) {
             if (settings.ttsEngine == NeuralVoices.GEMINI || settings.ttsEngine == NeuralVoices.OPENAI || settings.ttsEngine == "neural:yandex" || settings.ttsEngine == "neural:azure") {
@@ -470,7 +469,7 @@ fun TtsOptions(
             transitionSpec = {
                 androidx.compose.animation.fadeIn(com.flerty.wikiflerty.ui.Motion.tween(240, 80)) togetherWith
                     androidx.compose.animation.fadeOut(com.flerty.wikiflerty.ui.Motion.tween(120)) using
-                    androidx.compose.animation.SizeTransform(clip = true) { _, _ -> com.flerty.wikiflerty.ui.Motion.tween(300) }
+                    com.flerty.wikiflerty.ui.stableSize(460)
             },
             label = "tts-voices",
         ) { kind ->

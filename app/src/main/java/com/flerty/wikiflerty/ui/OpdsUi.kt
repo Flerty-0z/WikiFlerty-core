@@ -202,7 +202,7 @@ internal fun CatalogSheet(initial: OpdsCatalog?, onDismiss: () -> Unit, onRemove
     var error by remember { mutableStateOf<String?>(null) }
     AppSheet(onDismiss = onDismiss, title = if (initial == null) tr("Новый каталог") else tr("Каталог")) {
         val close = sheetClose(onDismiss)
-        Column(Modifier.animateContentSize(Motion.tween(240)), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = smoothSpacedBy(10.dp)) {
             InputField(url, { url = it.trim().take(400); error = null }, tr("Адрес каталога"), icon = AppIcons.Link)
             InputField(name, { name = it.take(40) }, tr("Название (необязательно)"), icon = AppIcons.Pencil)
             Column {

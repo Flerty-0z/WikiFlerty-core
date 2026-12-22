@@ -286,7 +286,7 @@ object Gallery {
             "watch" -> AppSheet(off, title = "Время чтения") {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) { WatchResult(app, text, ReadingSessionResult(text.id, 2_460_000, 0.12), off) }
             }
-            "dupcard" -> AppSheet(off, title = "Вид и сортировка") { DuplicatesCard(listOf(books.take(2), books.drop(2).take(2))) {} }
+            "dupcard" -> AppSheet(off, title = "Вид и сортировка") { DuplicatesCard(listOf(books.take(2), books.drop(2).take(2)), books) {} }
             "nextseries" -> AppSheet(off, title = "О книге") { NextInSeriesCard(text, text.series.firstOrNull() ?: com.flerty.wikiflerty.data.BookSeries("Школьная классика", 2.0), app.library.coverFile(text)) {} }
             "snackbar" -> Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 90.dp), contentAlignment = Alignment.BottomCenter) {
                 Snackbar(Modifier.padding(12.dp)) { Text("Не удалось открыть книгу: файл повреждён") }

@@ -48,7 +48,6 @@ import com.flerty.wikiflerty.ui.AppColors
 import com.flerty.wikiflerty.ui.AppIcons
 import com.flerty.wikiflerty.ui.FeedbackSound
 import com.flerty.wikiflerty.ui.Motion
-import com.flerty.wikiflerty.ui.PickerOption
 import com.flerty.wikiflerty.ui.accentContent
 import com.flerty.wikiflerty.ui.accentHighlight
 import com.flerty.wikiflerty.ui.appCorner
@@ -74,7 +73,7 @@ internal fun profileIcon(id: String): ImageVector = when (id) {
     else -> AppIcons.Book
 }
 
-private fun clock(m: Int) = "%02d:%02d".format(m / 60, m % 60)
+private fun clock(m: Int) = com.flerty.wikiflerty.ui.clockText(m)
 
 private fun summary(p: ReadingProfile): String {
     val v = p.values
@@ -329,13 +328,7 @@ private fun TimeChip(label: String, icon: ImageVector, minutes: Int, enabled: Bo
         Text(label, color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1)
         Text(clock(minutes), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
-    if (open) {
-        val times = remember { (0 until 48).map { it * 30 }.map { m -> PickerOption(m.toString(), clock(m)) } }
-        com.flerty.wikiflerty.ui.PickerSheet(label, times, (minutes / 30 * 30).toString(), searchable = false, icon = icon, onDismiss = { open = false }) { id ->
-            onPick(id.toInt())
-            open = false
-        }
-    }
+    if (open) com.flerty.wikiflerty.ui.TimeDialog(minutes, onDismiss = { open = false }, onPick = onPick)
 }
 
 private fun Modifier.androidx_alpha(a: Float): Modifier = this.then(Modifier.graphicsLayer { alpha = a })

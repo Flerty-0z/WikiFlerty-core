@@ -42,15 +42,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -867,19 +864,9 @@ internal fun SessionSheet(book: Book, form: SessionForm, onSaved: (Boolean) -> U
         }
         if (pickTime) {
             val at = Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault())
-            val state = rememberTimePickerState(at.hour, at.minute, is24Hour = true)
-            AlertDialog(
-                onDismissRequest = { pickTime = false },
-                containerColor = AppColors.Panel,
-                confirmButton = {
-                    TextButton(onClick = {
-                        start = at.withHour(state.hour).withMinute(state.minute).toInstant().toEpochMilli()
-                        pickTime = false
-                    }) { ActionLabel(tr("Готово"), AppColors.Accent) }
-                },
-                dismissButton = { TextButton(onClick = { pickTime = false }) { ActionLabel(tr("Отмена"), AppColors.Muted) } },
-                text = { TimePicker(state) },
-            )
+            TimeDialog(at.hour * 60 + at.minute, onDismiss = { pickTime = false }) { m ->
+                start = at.withHour(m / 60).withMinute(m % 60).toInstant().toEpochMilli()
+            }
         }
         if (confirmDelete) {
             ConfirmSheet(

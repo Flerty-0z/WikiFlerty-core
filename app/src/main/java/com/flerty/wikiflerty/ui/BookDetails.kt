@@ -2,7 +2,6 @@ package com.flerty.wikiflerty.ui
 
 import com.flerty.wikiflerty.tr
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -774,7 +773,7 @@ fun BookTagsSheet(book: Book, onDismiss: () -> Unit) {
             exit = androidx.compose.animation.shrinkVertically(Motion.tween(300)) + androidx.compose.animation.fadeOut(Motion.fade(160)),
         ) {
             TabbedFrame(tr("Мои теги"), icon = AppIcons.Hash, inset = false) {
-                ChipsFold(Modifier.padding(vertical = 12.dp).animateContentSize(Motion.tween(300)), rowPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp)) {
+                ChipsFold(Modifier.padding(vertical = 12.dp), rowPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp)) {
                     lastPopular[0].forEach { t -> androidx.compose.runtime.key(t) { InfoChip("#$t", AppIcons.Plus) { save(current.tags + t) } } }
                 }
             }
