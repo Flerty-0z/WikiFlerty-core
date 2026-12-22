@@ -1,0 +1,64 @@
+{
+ "title": "Окна",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2500
+  },
+  {
+   "do": "snap",
+   "text": "welcome0",
+   "ms": 2600,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "welcome2",
+   "ms": 2600,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "welcome3",
+   "ms": 2600,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "welcome4",
+   "ms": 2600,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "session",
+   "keep": true,
+   "optional": true
+  },
+  {
+   "do": "tapAt",
+   "x": 0.835,
+   "y": 0.708,
+   "after": 1500
+  },
+  {
+   "do": "shot",
+   "text": "session-time",
+   "optional": true
+  }
+ ]
+}
