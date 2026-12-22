@@ -241,8 +241,9 @@ if channel and wait > 0:
                 if name == f"WikiFlerty-{version}-{arch}.apk":
                     user = post["chat"].get("username")
                     files[arch] = f"https://t.me/{user}/{post['message_id']}" if user else f"https://t.me/c/{str(channel)[4:]}/{post['message_id']}"
-            if post_id is None and mark in (post.get("text") or "") and not post.get("reply_markup"):
+            if mark in (post.get("text") or "") and not post.get("reply_markup"):
                 post_id = post["message_id"]
+                shown = None
         if post_id and len(files) == 2 and shown != files:
             e = call("editMessageReplyMarkup", {"chat_id": channel, "message_id": post_id, "reply_markup": json.dumps(keyboard(dict(files)), ensure_ascii=False)})
             print("attach", e.get("ok"), sorted(files), e.get("description", ""))
