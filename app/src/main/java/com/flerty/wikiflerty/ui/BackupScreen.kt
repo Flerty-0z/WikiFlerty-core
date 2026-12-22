@@ -143,7 +143,11 @@ private fun OtherReadersGroup() {
                             .padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        SettingIcon(AppIcons.Book, 32.dp)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            SettingIcon(AppIcons.Book, 32.dp)
+                            Spacer(Modifier.weight(1f))
+                            Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(20.dp))
+                        }
                         Text(
                             name,
                             color = AppColors.Text,

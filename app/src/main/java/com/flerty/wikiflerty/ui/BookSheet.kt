@@ -1287,11 +1287,7 @@ internal fun DuplicatesCard(groups: List<List<Book>>?, books: List<Book>, onOpen
                 )
             }
         }
-        val pill = appCorner(14)
-        Box(
-            Modifier.height(40.dp).background(AppColors.Accent, pill).padding(horizontal = 16.dp),
-            contentAlignment = Alignment.Center,
-        ) { Text(tr("Открыть"), color = AppColors.OnAccent, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+        Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(20.dp))
     }
 }
 

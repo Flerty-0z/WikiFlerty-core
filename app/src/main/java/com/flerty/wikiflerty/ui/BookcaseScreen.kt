@@ -546,14 +546,6 @@ fun BookcaseView(
                 if (held) SharedClock.release()
             }
         }
-        val opened = remember(animationKey, live) { longArrayOf(0L) }
-        val opening = remember(animationKey, live, listState) {
-            {
-                val now = android.os.SystemClock.uptimeMillis()
-                if (opened[0] == 0L) opened[0] = now
-                Motion.enabled && now - opened[0] < 240 && !listState.isScrollInProgress
-            }
-        }
         val move by androidx.compose.runtime.rememberUpdatedState(onMove)
         val reorder by androidx.compose.runtime.rememberUpdatedState(onReorder)
         drag.enabled = (onMove != null && planks.size > 1) || onReorder != null
@@ -648,7 +640,7 @@ fun BookcaseView(
         val shelfState = if (live) rememberShelfState() else LocalShelfState.current
         val kitMoment = if (live) rememberKitMoment() else null
         val arrivals = rememberShelfArrivals(planks, live)
-        androidx.compose.runtime.CompositionLocalProvider(LocalShelfSeen provides seen, LocalShelfOpening provides opening, LocalShelfState provides shelfState, LocalKitMoment provides kitMoment, LocalShelfDrag provides drag, LocalShelfArrivals provides arrivals) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalShelfSeen provides seen, LocalShelfState provides shelfState, LocalKitMoment provides kitMoment, LocalShelfDrag provides drag, LocalShelfArrivals provides arrivals) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -714,7 +706,7 @@ fun BookcaseView(
                         contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp),
                         verticalArrangement = Arrangement.spacedBy(28.dp),
                     ) {
-                        if (header != null) item(key = "header") { Box(Modifier.fillMaxWidth().shelfEnter("row:header", 0)) { header() } }
+                        if (header != null) item(key = "header") { Box(Modifier.fillMaxWidth().scrollReveal()) { header() } }
                         itemsIndexed(if (staged < list.size) list.subList(0, staged) else list, key = { _, r -> r.key }, contentType = { _, _ -> "shelf" }) { index, row ->
                             Box(
                                 Modifier.animateItem(
@@ -1276,25 +1268,6 @@ private fun Modifier.shelfDraggable(book: Book, plank: String, spec: LyingSpec? 
 
 private val LocalShelfSeen = androidx.compose.runtime.staticCompositionLocalOf<MutableSet<Any>> { mutableSetOf() }
 
-private val LocalShelfOpening = androidx.compose.runtime.staticCompositionLocalOf<() -> Boolean> { { false } }
-
-@Composable
-private fun Modifier.shelfEnter(id: String, order: Int): Modifier {
-    val seen = LocalShelfSeen.current
-    val opening = LocalShelfOpening.current
-    val p = remember(id) { androidx.compose.animation.core.Animatable(if (id !in seen && opening()) 0f else 1f) }
-    androidx.compose.runtime.LaunchedEffect(id) {
-        seen += id
-        if (p.value < 1f) p.animateTo(1f, Motion.tween(360, order.coerceAtMost(4) * 50, androidx.compose.animation.core.FastOutSlowInEasing))
-    }
-    val moving by remember(p) { androidx.compose.runtime.derivedStateOf { p.value < 1f } }
-    if (!moving) return this
-    return this.graphicsLayer {
-        alpha = p.value
-        translationY = (1f - p.value) * 18.dp.toPx()
-    }
-}
-
 @Composable
 fun NewShelfButton(onClick: () -> Unit) {
     Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
@@ -1339,6 +1312,7 @@ private fun Shelf(row: PlankRow, index: Int, onBook: (Book) -> Unit) {
     if (drag != null) androidx.compose.runtime.DisposableEffect(row.key) { onDispose { drag.planks.remove(row.key) } }
     val accent = AppColors.Accent
     val seenRows = LocalShelfSeen.current
+    val freshRow = remember(row.key) { drag == null || drag.phase == 0 }
     androidx.compose.runtime.LaunchedEffect(row.key, row.units) {
         seenRows += "in:" + row.key
         row.units.forEach { seenRows += it.key }
@@ -1346,7 +1320,7 @@ private fun Shelf(row: PlankRow, index: Int, onBook: (Book) -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .shelfEnter("row:" + row.key, index)
+            .then(if (freshRow) Modifier.scrollReveal() else Modifier)
             .onGloballyPositioned { c -> if (drag != null) drag.planks[row.key] = plank to c.boundsInWindow() }
             .drawBehind {
                 if (glow > 0f) {
