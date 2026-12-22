@@ -1228,7 +1228,7 @@ fun LibraryViewSheet(
 }
 
 @Composable
-private fun DuplicatesCard(groups: List<List<Book>>, onOpen: () -> Unit) {
+internal fun DuplicatesCard(groups: List<List<Book>>, onOpen: () -> Unit) {
     if (groups.isEmpty()) return
     val app = LocalContext.current.applicationContext as App
     val first = groups.first()
