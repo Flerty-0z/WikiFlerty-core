@@ -201,6 +201,7 @@ fun AiHistoryContent(bridge: HistoryBridge, modifier: Modifier = Modifier) {
     var toDelete by remember { mutableStateOf<com.flerty.wikiflerty.data.AiRecord?>(null) }
     var clearing by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = picking) { picking = false }
     var query by remember { mutableStateOf("") }
     var actionFilter by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { bridge.onLoad() }

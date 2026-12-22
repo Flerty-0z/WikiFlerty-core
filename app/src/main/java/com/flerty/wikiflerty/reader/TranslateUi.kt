@@ -98,6 +98,7 @@ private fun Modifier.bottomResize(): Modifier = composed {
 @Composable
 internal fun TranslatePopup(live: TranslateInfo, actions: TranslateActions, modifier: Modifier) {
     var picking by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = picking) { picking = false }
     var info by remember { mutableStateOf(live) }
     var closing by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(live) {

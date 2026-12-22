@@ -160,6 +160,7 @@ object Gallery {
             "footnote" -> s.footnote = FootnoteInfo("Фижмы — широкая юбка на каркасе из китового уса, мода XVIII века. Автор вспоминает платья, которые носили при дворе Елизаветы Петровны.", "#n1")
             "person" -> s.person = person(book, now)
             "persondraft" -> s.personDraft = PersonDraft(null, "Савельич", "")
+            "profile" -> app.characters.characters.value.firstOrNull()?.let { s.personDraft = PersonDraft(it.id, it.name, it.note) }
             "word" -> s.word = word(book, now)
             "translate" -> s.translate = TranslateInfo("Береги честь смолоду", "en", word = false, loading = false, error = "Нет связи с переводчиком")
             "translating" -> s.translate = TranslateInfo("Береги честь смолоду", "en", word = false, loading = true)
@@ -237,6 +238,7 @@ object Gallery {
             "focus" -> ConfirmSheet("Фокус-режим", "Пока идёт сеанс, телефон будет в режиме «Не беспокоить», а после — вернётся как было.\n\nДля этого нужен доступ: в открывшихся настройках найди WikiFlerty и включи его.", "Открыть", danger = false, onConfirm = off, onDismiss = off)
             "remove" -> ConfirmSheet("Удалить книгу?", "«${text.title}» исчезнет с полки вместе с заметками и закладками.", "Удалить", onConfirm = off, onDismiss = off)
             "news" -> LaunchedEffect(Unit) { SettingsNav.news = true }
+            "player" -> LaunchedEffect(Unit) { AudioNav.player = true }
             "audiobusy" -> LaunchedEffect(Unit) { AudioNav.busy = true }
             "freeze" -> FreezeSheet(off)
             "duplicates" -> DuplicatesSheet(off)
