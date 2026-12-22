@@ -546,11 +546,12 @@ fun BookcaseView(
                 if (held) SharedClock.release()
             }
         }
-        androidx.compose.runtime.LaunchedEffect(listState, seen) {
-            var before = emptySet<Any>()
-            androidx.compose.runtime.snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.key }.toSet() }.collect { now ->
-                (before - now).forEach { seen.remove("row:$it") }
-                before = now
+        val opened = remember(animationKey, live) { longArrayOf(0L) }
+        val opening = remember(animationKey, live, listState) {
+            {
+                val now = android.os.SystemClock.uptimeMillis()
+                if (opened[0] == 0L) opened[0] = now
+                Motion.enabled && now - opened[0] < 240 && !listState.isScrollInProgress
             }
         }
         val move by androidx.compose.runtime.rememberUpdatedState(onMove)
@@ -647,7 +648,7 @@ fun BookcaseView(
         val shelfState = if (live) rememberShelfState() else LocalShelfState.current
         val kitMoment = if (live) rememberKitMoment() else null
         val arrivals = rememberShelfArrivals(planks, live)
-        androidx.compose.runtime.CompositionLocalProvider(LocalShelfSeen provides seen, LocalShelfState provides shelfState, LocalKitMoment provides kitMoment, LocalShelfDrag provides drag, LocalShelfArrivals provides arrivals) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalShelfSeen provides seen, LocalShelfOpening provides opening, LocalShelfState provides shelfState, LocalKitMoment provides kitMoment, LocalShelfDrag provides drag, LocalShelfArrivals provides arrivals) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -713,7 +714,7 @@ fun BookcaseView(
                         contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp),
                         verticalArrangement = Arrangement.spacedBy(28.dp),
                     ) {
-                        if (header != null) item(key = "header") { Box(Modifier.fillMaxWidth().scrollReveal()) { header() } }
+                        if (header != null) item(key = "header") { Box(Modifier.fillMaxWidth().shelfEnter("row:header", 0)) { header() } }
                         itemsIndexed(if (staged < list.size) list.subList(0, staged) else list, key = { _, r -> r.key }, contentType = { _, _ -> "shelf" }) { index, row ->
                             Box(
                                 Modifier.animateItem(
@@ -1275,6 +1276,25 @@ private fun Modifier.shelfDraggable(book: Book, plank: String, spec: LyingSpec? 
 
 private val LocalShelfSeen = androidx.compose.runtime.staticCompositionLocalOf<MutableSet<Any>> { mutableSetOf() }
 
+private val LocalShelfOpening = androidx.compose.runtime.staticCompositionLocalOf<() -> Boolean> { { false } }
+
+@Composable
+private fun Modifier.shelfEnter(id: String, order: Int): Modifier {
+    val seen = LocalShelfSeen.current
+    val opening = LocalShelfOpening.current
+    val p = remember(id) { androidx.compose.animation.core.Animatable(if (id !in seen && opening()) 0f else 1f) }
+    androidx.compose.runtime.LaunchedEffect(id) {
+        seen += id
+        if (p.value < 1f) p.animateTo(1f, Motion.tween(360, order.coerceAtMost(4) * 50, androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+    val moving by remember(p) { androidx.compose.runtime.derivedStateOf { p.value < 1f } }
+    if (!moving) return this
+    return this.graphicsLayer {
+        alpha = p.value
+        translationY = (1f - p.value) * 18.dp.toPx()
+    }
+}
+
 @Composable
 fun NewShelfButton(onClick: () -> Unit) {
     Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
@@ -1319,12 +1339,14 @@ private fun Shelf(row: PlankRow, index: Int, onBook: (Book) -> Unit) {
     if (drag != null) androidx.compose.runtime.DisposableEffect(row.key) { onDispose { drag.planks.remove(row.key) } }
     val accent = AppColors.Accent
     val seenRows = LocalShelfSeen.current
-    val freshRow = remember(row.key) { drag == null || drag.phase == 0 }
-    androidx.compose.runtime.LaunchedEffect(row.key) { seenRows += "row:" + row.key }
+    androidx.compose.runtime.LaunchedEffect(row.key, row.units) {
+        seenRows += "in:" + row.key
+        row.units.forEach { seenRows += it.key }
+    }
     Column(
         Modifier
             .fillMaxWidth()
-            .then(if (freshRow) Modifier.scrollReveal() else Modifier)
+            .shelfEnter("row:" + row.key, index)
             .onGloballyPositioned { c -> if (drag != null) drag.planks[row.key] = plank to c.boundsInWindow() }
             .drawBehind {
                 if (glow > 0f) {
@@ -1346,10 +1368,10 @@ private fun Shelf(row: PlankRow, index: Int, onBook: (Book) -> Unit) {
     ) {
         val content: @Composable (Int, ShelfUnit) -> Unit = { i, unit ->
             when (unit) {
-                is ShelfUnit.Standing -> StandingBook(unit.book, unit.lean, Modifier.dropIn(index, i, unit.key).slot(unit.key, plank).shelfDraggable(unit.book, plank, lean = unit.lean)) { onBook(unit.book) }
-                is ShelfUnit.Stack -> BookStack(unit.books, Modifier.dropIn(index, i, unit.key).slot(unit.key, plank), plank, onBook)
-                is ShelfUnit.Add -> Box(Modifier.dropIn(index, i, unit.key)) { AddSlot(unit.onAdd) }
-                is ShelfUnit.Prop -> ShelfProp(AppStyle.kit.decor, unit.index, Modifier.dropIn(index, i, unit.key).propDraggable(unit, plank))
+                is ShelfUnit.Standing -> StandingBook(unit.book, unit.lean, Modifier.dropIn(row.key, unit.key).slot(unit.key, plank).shelfDraggable(unit.book, plank, lean = unit.lean)) { onBook(unit.book) }
+                is ShelfUnit.Stack -> BookStack(unit.books, Modifier.dropIn(row.key, unit.key).slot(unit.key, plank), plank, onBook)
+                is ShelfUnit.Add -> Box(Modifier.dropIn(row.key, unit.key)) { AddSlot(unit.onAdd) }
+                is ShelfUnit.Prop -> ShelfProp(AppStyle.kit.decor, unit.index, Modifier.dropIn(row.key, unit.key).propDraggable(unit, plank))
             }
         }
         val sideKey = row.key
@@ -1401,7 +1423,7 @@ private fun Shelf(row: PlankRow, index: Int, onBook: (Book) -> Unit) {
                 row.units.forEachIndexed { i, unit -> androidx.compose.runtime.key(unit.key) { Box(Modifier.animatePlacement()) { content(i, unit) } } }
             }
         }
-        Box(Modifier.plankIn(index, "plank:" + row.key)) { Plank(row.name, target, row.onEdit) }
+        Plank(row.name, target, row.onEdit)
     }
 }
 
@@ -1431,34 +1453,15 @@ private fun Modifier.animatePlacement(): Modifier {
 }
 
 @Composable
-private fun Modifier.dropIn(shelf: Int, item: Int, id: Any): Modifier {
+private fun Modifier.dropIn(row: String, id: Any): Modifier {
     val seen = LocalShelfSeen.current
     val dragging = LocalShelfDrag.current?.let { it.phase != 0 } == true
-    val fresh = remember { id !in seen && !dragging }
-    val p = remember { androidx.compose.animation.core.Animatable(if (Motion.enabled && fresh) 0f else 1f) }
+    val p = remember { androidx.compose.animation.core.Animatable(if (Motion.enabled && "in:$row" in seen && id !in seen && !dragging) 0f else 1f) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        seen += id
-        if (p.value < 1f) p.animateTo(1f, Motion.tween(480, 120 + shelf.coerceAtMost(4) * 90 + item.coerceAtMost(8) * 55, androidx.compose.animation.core.FastOutSlowInEasing))
+        if (p.value < 1f) p.animateTo(1f, Motion.tween(300, 0, androidx.compose.animation.core.FastOutSlowInEasing))
     }
     return this.graphicsLayer {
         alpha = p.value.coerceIn(0f, 1f)
-        compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
-    }
-}
-
-@Composable
-private fun Modifier.plankIn(shelf: Int, id: Any): Modifier {
-    val seen = LocalShelfSeen.current
-    val dragging = LocalShelfDrag.current?.let { it.phase != 0 } == true
-    val fresh = remember { id !in seen && !dragging }
-    val p = remember { androidx.compose.animation.core.Animatable(if (Motion.enabled && fresh) 0f else 1f) }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        seen += id
-        if (p.value < 1f) p.animateTo(1f, Motion.tween(460, 40 + shelf.coerceAtMost(4) * 110, androidx.compose.animation.core.FastOutSlowInEasing))
-    }
-    return this.graphicsLayer {
-        val v = p.value
-        alpha = v
         compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
     }
 }

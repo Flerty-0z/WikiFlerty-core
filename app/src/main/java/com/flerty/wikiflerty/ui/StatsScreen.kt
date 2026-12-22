@@ -652,17 +652,15 @@ private fun MinutesBars(values: List<Long>, today: LocalDate) = DayBars(values.m
 @Composable
 internal fun DayBars(values: List<Long>, today: LocalDate, height: androidx.compose.ui.unit.Dp = 184.dp, label: (Long) -> String) {
     val max = values.maxOrNull()?.takeIf { it > 0 } ?: 1L
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(height)) {
+    val replay = rememberReplay()
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.replays(replay).fillMaxWidth().height(height)) {
         val track = maxHeight - 56.dp
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             values.forEachIndexed { i, v ->
                 val last = i == values.lastIndex
                 val day = today.minusDays((values.size - 1 - i).toLong())
                 val target = if (v > 0) (v.toFloat() / max).coerceIn(0.08f, 1f) else 0f
-                val grow = remember { androidx.compose.animation.core.Animatable(0f) }
-                LaunchedEffect(target) {
-                    grow.animateTo(target, Motion.tween(700, 55 * i + 80, GrowEasing))
-                }
+                val grow = rememberGrow(target, replay, Motion.tween(700, 55 * i + 80, GrowEasing))
                 val g = grow.value.coerceIn(0f, 1.1f)
                 val shape = appCorner(12)
                 val edge = if (last) AppColors.Accent.copy(alpha = 0.7f) else AppColors.PanelBorder

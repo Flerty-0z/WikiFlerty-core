@@ -969,11 +969,11 @@ private fun Hourglass(progress: Float, running: Boolean, modifier: Modifier) {
     val accent = AppColors.Accent
     val glass = AppColors.Muted
     val frame = AppColors.Text
-    val fill = remember { androidx.compose.animation.core.Animatable(if (Motion.enabled) 0f else progress) }
-    LaunchedEffect(progress) { fill.animateTo(progress.coerceIn(0f, 1f), Motion.tween(1200, 200)) }
+    val replay = rememberReplay()
+    val fill = rememberGrow(progress.coerceIn(0f, 1f), replay, Motion.tween(1200, 200))
     val loop = androidx.compose.animation.core.rememberInfiniteTransition(label = "sand")
     val drip by loop.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing)), label = "sand-drip")
-    androidx.compose.foundation.Canvas(modifier) {
+    androidx.compose.foundation.Canvas(modifier.replays(replay)) {
         val w = size.width
         val h = size.height
         val cap = 4.dp.toPx()
@@ -1311,14 +1311,17 @@ private fun OwnShelfTile(title: String, icon: androidx.compose.ui.graphics.vecto
             }
             Text(name ?: " ", color = AppColors.Faint, fontSize = 12.5.sp, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
+        val replay = rememberReplay()
         val pop = remember { androidx.compose.animation.core.Animatable(0f) }
-        LaunchedEffect(Unit) {
+        LaunchedEffect(replay.turn) {
+            pop.snapTo(0f)
             kotlinx.coroutines.delay(260)
             pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 380f))
         }
         Box(
             Modifier
                 .align(Alignment.TopEnd)
+                .replays(replay)
                 .padding(8.dp)
                 .graphicsLayer { scaleX = pop.value; scaleY = pop.value; alpha = pop.value.coerceIn(0f, 1f) }
                 .defaultMinSize(minWidth = 18.dp)
@@ -1336,15 +1339,15 @@ private fun OwnShelfTile(title: String, icon: androidx.compose.ui.graphics.vecto
 @Composable
 private fun CoverFan(covers: List<String>) {
     val ids = covers.take(3).ifEmpty { listOf<String?>(null) }
-    val spread = remember { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(Unit) { spread.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 170f)) }
+    val replay = rememberReplay()
+    val spread = rememberGrow(1f, replay, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 170f))
     val slots = when (ids.size) {
         1 -> listOf(0f)
         2 -> listOf(-0.6f, 0.6f)
         else -> listOf(-1f, 1f, 0f)
     }
     val order = if (ids.size == 3) listOf(ids[0], ids[2], ids[1]) else ids
-    Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.replays(replay).fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) {
         order.forEachIndexed { k, id ->
             val side = slots[k]
             androidx.compose.runtime.key(id ?: "none") {

@@ -23,10 +23,6 @@ android {
         targetSdk = 37
         versionCode = buildNumber
         versionName = "0.1.${publicNumber ?: buildNumber}"
-        buildConfigField("String", "SYNC_HOST", "\"${(System.getenv("VDS_HOST") ?: "").trim()}\"")
-        for (name in listOf("FCM_APP_ID", "FCM_API_KEY", "FCM_PROJECT", "FCM_SENDER")) {
-            buildConfigField("String", name, "\"${(System.getenv(name) ?: "").trim()}\"")
-        }
     }
 
     val releaseKeystore = file("release.keystore")

@@ -384,11 +384,17 @@ internal fun TagFan(books: List<Book>, modifier: Modifier = Modifier) {
     val n = books.size
     val c = (n - 1) / 2f
     val open = remember(books.map { it.id }) { androidx.compose.animation.core.Animatable(if (Motion.enabled) 0f else 1f) }
-    LaunchedEffect(books.map { it.id }) {
+    val replay = rememberReplay()
+    val played = remember { intArrayOf(0) }
+    LaunchedEffect(books.map { it.id }, replay.turn) {
+        if (played[0] != replay.turn) {
+            played[0] = replay.turn
+            open.snapTo(0f)
+        }
         open.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f))
     }
     val cover = 70.dp
-    Box(modifier.fillMaxWidth().height(136.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.replays(replay).fillMaxWidth().height(136.dp), contentAlignment = Alignment.Center) {
         books.forEachIndexed { i, b ->
             val d = i - c
             androidx.compose.runtime.key(b.id) {
@@ -683,9 +689,9 @@ private fun themeBooks(n: Int): String {
 
 @Composable
 private fun ThemesPodium(tags: List<TagCount>) {
-    val grow = remember { androidx.compose.animation.core.Animatable(if (Motion.enabled) 0f else 1f) }
-    LaunchedEffect(Unit) { grow.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 220f)) }
-    Column(Modifier.padding(top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val replay = rememberReplay()
+    val grow = rememberGrow(1f, replay, androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 220f))
+    Column(Modifier.replays(replay).padding(top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(AppIcons.Hash, null, tint = AppColors.Accent, modifier = Modifier.size(13.dp))
             Text(tr("Темы года"), color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1)

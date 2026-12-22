@@ -114,21 +114,22 @@ enum class NewsTarget { None, Stats, Custom, Library, LibraryView, Guide, Ai }
 
 class NewsItem(val group: String, val icon: ImageVector, val title: String, val text: String, val target: NewsTarget = NewsTarget.None, val query: String = "")
 
-const val NewsRelease = 1014
+const val NewsRelease = 1078
 
 val WhatsNewItems = listOf(
-    NewsItem(tr("Чтение"), AppIcons.Book, tr("Открытие «Подъём»"), tr("Полка уходит вглубь, страница поднимается снизу")),
-    NewsItem(tr("Чтение"), AppIcons.Image, tr("Фото на фоне страницы"), tr("Любая картинка из галереи, фон не двигается при листании")),
-    NewsItem(tr("Чтение"), AppIcons.Select, tr("Выделение через «Далее»"), tr("На следующую страницу и главу с любой анимацией")),
-    NewsItem(tr("Чтение"), AppIcons.Timer, tr("Время по таймеру"), tr("Время и страницы считаются только с таймером")),
-    NewsItem(tr("Книга"), AppIcons.Undo, tr("Перечитывание"), tr("Новое прочтение с чистой статистикой, прошлое — в истории")),
-    NewsItem(tr("Книга"), AppIcons.Calendar, tr("История чтения"), tr("Календарь дней, ручное добавление, правка дат")),
-    NewsItem(tr("Книга"), AppIcons.Spine, tr("Корешки из фото"), tr("Отметь 4 угла — корешок появится на полке")),
-    NewsItem(tr("Книга"), AppIcons.Quote, tr("Цитаты бумажных книг"), tr("С номером страницы, во вкладке «Цитаты»")),
-    NewsItem(tr("Библиотека"), AppIcons.Flag, tr("Статус «Брошено»"), tr("И фильтр «Бумажные / Электронные»")),
-    NewsItem(tr("Итоги"), AppIcons.Chart, tr("Итоги месяца"), tr("Книга и цитата месяца, можно отправить картинкой"), NewsTarget.Stats),
-    NewsItem(tr("Оформление"), AppIcons.Palette, tr("Новая иконка"), tr("«Корешки» во всех стилях"), NewsTarget.Custom),
-    NewsItem(tr("Исправления"), AppIcons.Check, tr("Фикс багов"), tr("Чтение вслух, «Открыть с помощью» и другие исправления")),
+    NewsItem(tr("Главное"), AppIcons.Speed, tr("Быстрее и без сервера"), tr("Аккаунт больше не нужен, всё хранится на телефоне")),
+    NewsItem(tr("Чтение"), AppIcons.Clock, tr("Время на часах"), tr("В профилях чтения и ночной теме, с точностью до минуты")),
+    NewsItem(tr("Чтение"), AppIcons.Voice, tr("Образцы голосов"), tr("Послушай голос до скачивания")),
+    NewsItem(tr("Чтение"), AppIcons.Translate, tr("Перевод и словарь"), tr("Новый вид, язык меняется одним движением")),
+    NewsItem(tr("Книга"), AppIcons.Spine, tr("Задняя обложка"), tr("Своё фото для 3D-обложки")),
+    NewsItem(tr("Книга"), AppIcons.Pencil, tr("«Изменить книгу»"), tr("Издание, ISBN и серия в одном окне")),
+    NewsItem(tr("Книга"), AppIcons.Share, tr("Исходный формат"), tr("Новые книги отправляются в том формате, в котором добавлены")),
+    NewsItem(tr("Библиотека"), AppIcons.Copy, tr("Дубликаты"), tr("Видны сразу в «Вид и сортировка»"), NewsTarget.LibraryView),
+    NewsItem(tr("Библиотека"), AppIcons.Dice, tr("Случайная книга"), tr("Крутится лентой, как рулетка"), NewsTarget.Library),
+    NewsItem(tr("Библиотека"), AppIcons.Headphones, tr("Мини-плеер аудиокниг"), tr("С главами на шкале")),
+    NewsItem(tr("Персонажи"), AppIcons.Flag, tr("Цвет флажка"), tr("Свой у каждого персонажа")),
+    NewsItem(tr("Итоги"), AppIcons.Chart, tr("Цель на год"), tr("С обложками прочитанных книг"), NewsTarget.Stats),
+    NewsItem(tr("Исправления"), AppIcons.Check, tr("Фикс багов"), tr("PDF, выделение, чтение вслух, каталоги и другие исправления")),
 )
 
 @Composable

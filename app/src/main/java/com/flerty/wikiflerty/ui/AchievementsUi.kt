@@ -320,14 +320,14 @@ fun YearGoalCard(goal: Int, inPages: Boolean, finishedBooks: Int, pagesRead: Int
 
 @Composable
 private fun YearRing(fraction: Float, finished: Int, goal: Int, size: Dp) {
-    val anim = remember { Animatable(0f) }
-    LaunchedEffect(fraction) { anim.animateTo(fraction, Motion.tween(900, 120, GrowEasing)) }
+    val replay = rememberReplay()
+    val anim = rememberGrow(fraction, replay, Motion.tween(900, 120, GrowEasing))
     val shownFinished = animatedCount(finished)
     val shownGoal = animatedCount(goal)
     val accent = AppColors.Accent
     val light = AppColors.AccentLight
     val track = AppColors.Line
-    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+    Box(Modifier.replays(replay).size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.matchParentSize()) {
             val stroke = this.size.minDimension * 0.11f
             val inset = stroke / 2
@@ -776,9 +776,9 @@ private fun ShowcaseMedal(
 
 @Composable
 private fun ProgressLine(fraction: Float, color: Color) {
-    val anim = remember { Animatable(0f) }
-    LaunchedEffect(fraction) { anim.animateTo(fraction, Motion.tween(800)) }
-    Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(AppColors.Line)) {
+    val replay = rememberReplay()
+    val anim = rememberGrow(fraction, replay, Motion.tween(800))
+    Box(Modifier.replays(replay).fillMaxWidth().height(5.dp).clip(CircleShape).background(AppColors.Line)) {
         Box(Modifier.fillMaxWidth(anim.value.coerceAtLeast(0.02f)).height(5.dp).clip(CircleShape).background(color))
     }
 }
@@ -786,12 +786,12 @@ private fun ProgressLine(fraction: Float, color: Color) {
 @Composable
 private fun TotalRing(earned: Int, total: Int, size: Dp) {
     val fraction = if (total > 0) earned.toFloat() / total else 0f
-    val anim = remember { Animatable(0f) }
-    LaunchedEffect(fraction) { anim.animateTo(fraction, Motion.tween(900)) }
+    val replay = rememberReplay()
+    val anim = rememberGrow(fraction, replay, Motion.tween(900))
     val accent = AppColors.Accent
     val light = AppColors.AccentLight
     val track = AppColors.Line
-    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+    Box(Modifier.replays(replay).size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.matchParentSize()) {
             val stroke = this.size.minDimension * 0.1f
             val inset = stroke / 2

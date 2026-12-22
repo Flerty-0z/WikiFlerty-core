@@ -124,21 +124,16 @@ private fun CatalogList() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TabbedFrame(tr("Мои каталоги"), icon = AppIcons.Globe, trailing = { CountBadge(catalogs.size) }) {
-            Column(Modifier.padding(vertical = 8.dp).animateContentSize(Motion.tween(240)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(vertical = 8.dp), verticalArrangement = smoothSpacedBy(8.dp)) {
                 AnimatedVisibility(catalogs.isEmpty(), enter = expandVertically(Motion.tween(260)) + fadeIn(Motion.fade(200)), exit = shrinkVertically(Motion.tween(220)) + fadeOut(Motion.fade(120))) {
                     Text(tr("Пока пусто — добавь адрес каталога"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
                 }
-                catalogs.forEach { c ->
-                    androidx.compose.runtime.key(c.id) {
-                        val shown = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
-                        AnimatedVisibility(shown, enter = expandVertically(Motion.tween(280)) + fadeIn(Motion.tween(240, 60))) {
-                        CatalogRow(c, trailing = {
-                            Box(Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Open) { editing = c }, contentAlignment = Alignment.Center) {
-                                Icon(AppIcons.Pencil, tr("Изменить"), tint = AppColors.Muted, modifier = Modifier.size(17.dp))
-                            }
-                        }) { OpdsNav.open(c) }
+                AnimatedItems(catalogs, key = { it.id }, gap = 8.dp) { c ->
+                    CatalogRow(c, trailing = {
+                        Box(Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Open) { editing = c }, contentAlignment = Alignment.Center) {
+                            Icon(AppIcons.Pencil, tr("Изменить"), tint = AppColors.Muted, modifier = Modifier.size(17.dp))
                         }
-                    }
+                    }) { OpdsNav.open(c) }
                 }
                 ActionPill(tr("Добавить каталог"), AppIcons.Plus) { adding = true }
             }

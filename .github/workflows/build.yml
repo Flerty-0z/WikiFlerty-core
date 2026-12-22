@@ -93,21 +93,10 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v2
         continue-on-error: true
 
-      - name: Push config
-        continue-on-error: true
-        env:
-          SA: ${{ secrets.FIREBASE_SA_JSON }}
-        run: |
-          P=$(echo "$SA" | jq -r .project_id 2>/dev/null || true)
-          [ -n "$P" ] && echo "::add-mask::$P"
-          T=$(gcloud auth print-access-token 2>/dev/null || true)
-          bash tools/push/config.sh "$T" "$P"
-
       - name: Build
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           PUBLIC_VERSION: ${{ inputs.public }}
-          VDS_HOST: ${{ secrets.VDS_HOST }}
         run: |
           set -o pipefail
           ./gradlew :app:assembleRelease ${{ inputs.store && '-Puniversal=true' || '' }} --stacktrace 2>&1 | tee build.log

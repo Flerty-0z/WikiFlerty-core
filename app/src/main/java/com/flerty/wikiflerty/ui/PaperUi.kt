@@ -507,7 +507,8 @@ fun PaperMain(book: Book, onEdit: () -> Unit) {
     var tab by remember(book.id) { mutableIntStateOf(0) }
     TabbedFrame(tr("Сеансы"), icon = AppIcons.Clock, inset = false) {
         val total = book.positions.coerceAtLeast(1)
-        val fraction by animateFloatAsState((current.toFloat() / total).coerceIn(0f, 1f), Motion.tween(800), label = "paper")
+        val replay = rememberReplay()
+        val fraction = rememberGrow((current.toFloat() / total).coerceIn(0f, 1f), replay, Motion.tween(800)).value
         var grew by remember { mutableIntStateOf(0) }
         var lastPage by remember { mutableIntStateOf(current) }
         LaunchedEffect(current) {
@@ -515,7 +516,7 @@ fun PaperMain(book: Book, onEdit: () -> Unit) {
             lastPage = current
         }
         Column(Modifier.sheetResize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            BookProgressBlock(current, total, fraction, grew, pace)
+            Box(Modifier.replays(replay)) { BookProgressBlock(current, total, fraction, grew, pace) }
             SettingSegmented(null, listOf(tr("Сеансы"), if (quotes.isEmpty()) tr("Цитаты") else tr("Цитаты · {0}", quotes.size)), tab) { tab = it }
             AnimatedContent(
                 tab,

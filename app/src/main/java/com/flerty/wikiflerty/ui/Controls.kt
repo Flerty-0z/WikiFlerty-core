@@ -158,12 +158,12 @@ fun TrackNavRow(icon: ImageVector, title: String, subtitle: String, onClick: () 
 
 @Composable
 fun ProgressTrack(progress: Float, marks: List<Pair<Float, @Composable () -> Unit>> = emptyList(), ticks: Boolean = false, me: Boolean = false, fill: Color = AppColors.Accent) {
-    val target = remember { androidx.compose.animation.core.Animatable(0f) }
-    androidx.compose.runtime.LaunchedEffect(progress) { target.animateTo(progress.coerceIn(0f, 1f), Motion.tween(700)) }
+    val replay = rememberReplay()
+    val target = rememberGrow(progress.coerceIn(0f, 1f), replay, Motion.tween(700))
     val line = AppColors.Line
     val knob = AppColors.Text
     val accent = AppColors.Accent
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(if (marks.isNotEmpty() || me) 28.dp else 12.dp), contentAlignment = Alignment.CenterStart) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.replays(replay).fillMaxWidth().height(if (marks.isNotEmpty() || me) 28.dp else 12.dp), contentAlignment = Alignment.CenterStart) {
         val w = maxWidth
         androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(7.dp)) {
             val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)

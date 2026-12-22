@@ -370,6 +370,38 @@ private fun Modifier.revealCore(edgeDp: Float, liftDp: Float, delayMs: Int = 0, 
         }
 }
 
+class Replay {
+    var turn by androidx.compose.runtime.mutableIntStateOf(0)
+    internal var away = false
+}
+
+@Composable
+fun rememberReplay(): Replay = remember { Replay() }
+
+fun Modifier.replays(replay: Replay): Modifier = this.onGloballyPositioned { c ->
+    if (!c.isAttached || !Motion.enabled) return@onGloballyPositioned
+    val b = c.boundsInWindow()
+    if (b.height <= 0.5f || b.width <= 0.5f) replay.away = true
+    else if (replay.away) {
+        replay.away = false
+        replay.turn++
+    }
+}
+
+@Composable
+fun rememberGrow(target: Float, replay: Replay, spec: androidx.compose.animation.core.AnimationSpec<Float>): Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
+    val value = remember { Animatable(if (Motion.enabled) 0f else target) }
+    val played = remember { intArrayOf(replay.turn) }
+    LaunchedEffect(target, replay.turn) {
+        if (played[0] != replay.turn) {
+            played[0] = replay.turn
+            value.snapTo(0f)
+        }
+        value.animateTo(target, spec)
+    }
+    return value
+}
+
 val LocalInReveal = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 object RevealClock {
