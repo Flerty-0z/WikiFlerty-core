@@ -146,7 +146,7 @@ object Studio {
         Gallery.watch(app)
         if (scene.startsWith("perf")) StackProbe.start(::log)
         com.flerty.wikiflerty.tts.ReadAloud.trace = { line -> log("TTS $line") }
-        if (scene == "check25" || scene == "check25b" || scene == "check26a") (app as App).readerSettings.update { it.copy(ttsEngine = com.flerty.wikiflerty.tts.NeuralVoices.PIPER) }
+        if (scene == "perfcheckaot" || scene == "check25" || scene == "check25b" || scene == "check26a") (app as App).readerSettings.update { it.copy(ttsEngine = com.flerty.wikiflerty.tts.NeuralVoices.PIPER) }
         if (scene == "ttsjump" || scene == "memsoak") (app as App).readerSettings.update { it.copy(ttsEngine = com.flerty.wikiflerty.tts.NeuralVoices.SILENT) }
         val promo = scene.startsWith("promo")
         if (scene == "bigpdf") scope.launch(Dispatchers.IO) {
