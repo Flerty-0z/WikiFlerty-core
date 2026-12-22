@@ -59,39 +59,32 @@
    "text": "paper"
   },
   {
-   "do": "dump",
-   "text": "paper"
-  },
-  {
-   "do": "back",
-   "after": 1500
-  },
-  {
-   "do": "back",
-   "after": 1500
-  },
-  {
    "do": "seed",
    "text": "long",
-   "ms": 2500
+   "ms": 1500
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 4000
   },
   {
    "do": "swipe",
    "x": 0.5,
-   "y": 0.8,
+   "y": 0.75,
    "x2": 0.5,
-   "y2": 0.2,
+   "y2": 0.25,
    "ms": 500,
    "after": 1200
   },
   {
    "do": "swipe",
    "x": 0.5,
-   "y": 0.8,
+   "y": 0.75,
    "x2": 0.5,
-   "y2": 0.2,
+   "y2": 0.25,
    "ms": 500,
-   "after": 1500
+   "after": 1200
   },
   {
    "do": "shot",

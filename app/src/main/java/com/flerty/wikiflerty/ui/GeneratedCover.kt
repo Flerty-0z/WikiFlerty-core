@@ -97,9 +97,17 @@ fun GeneratedCover(title: String, author: String, modifier: Modifier = Modifier)
         val w = maxWidth
         val pad = w * 0.12f
         val upper = decor == Decor.News || decor == Decor.Comic
-        val longest = title.split(' ', '-', '\n', '\u00A0').maxOfOrNull { it.length }?.coerceAtLeast(1) ?: 1
+        val widest = androidx.compose.runtime.remember(title, decor) {
+            val base = if (family == FontFamily.Serif) android.graphics.Typeface.SERIF else android.graphics.Typeface.SANS_SERIF
+            val paint = android.graphics.Paint().apply {
+                typeface = if (android.os.Build.VERSION.SDK_INT >= 28 && (upper || decor == Decor.Clay)) android.graphics.Typeface.create(base, 900, false)
+                else android.graphics.Typeface.create(base, android.graphics.Typeface.BOLD)
+                textSize = 100f
+            }
+            (if (upper) title.uppercase() else title).split(' ', '-', '\n').maxOfOrNull { paint.measureText(it) / 100f }?.coerceAtLeast(0.5f) ?: 0.5f
+        }
         val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(0.5f)
-        val wordFit = w.value * 0.76f / (longest * (if (upper || decor == Decor.Clay) 0.78f else 0.64f)) / scale
+        val wordFit = w.value * 0.76f * 0.94f / widest / scale
         Canvas(Modifier.fillMaxSize()) { coverArt(decor, bg, ink, accent, seed) }
         Column(
             Modifier
