@@ -28,11 +28,10 @@
    "after": 900
   },
   {
-   "do": "tap",
-   "text": "Бумажный том",
-   "timeout": 6000,
-   "scroll": 4,
-   "after": 2500
+   "do": "tapAt",
+   "x": 0.15,
+   "y": 0.61,
+   "after": 2800
   },
   {
    "do": "shot",
