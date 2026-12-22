@@ -1294,6 +1294,25 @@ private class OrderRow {
     var height = 0f
 }
 
+private fun Modifier.liftShadow(lift: () -> Float): Modifier = drawBehind {
+    val k = lift()
+    if (k <= 0.001f) return@drawBehind
+    val layers = 12
+    val spread = 14.dp.toPx() * k
+    val drop = 7.dp.toPx() * k
+    val round = 16.dp.toPx() * AppStyle.corners
+    val color = Color.Black.copy(alpha = 0.05f * k)
+    for (i in 0 until layers) {
+        val grow = spread * (1f - i / (layers - 1f)) - 2.dp.toPx()
+        drawRoundRect(
+            color,
+            topLeft = androidx.compose.ui.geometry.Offset(-grow, drop - grow),
+            size = androidx.compose.ui.geometry.Size(size.width + 2 * grow, size.height + 2 * grow),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius((round + grow).coerceAtLeast(0f)),
+        )
+    }
+}
+
 @Composable
 private fun ShelfOrderList(
     shelves: List<LibraryFilter>,
@@ -1403,7 +1422,6 @@ private fun ShelfOrderList(
                 val state = remember(id) { rows.getOrPut(id) { OrderRow() } }
                 val active = dragging == id
                 val lift by androidx.compose.animation.core.animateFloatAsState(if (active) 1f else 0f, androidx.compose.animation.core.tween(Motion.ms(260), easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "shelf-lift")
-                val liftShadow = with(density) { 18.dp.toPx() }
                 val liftRise = with(density) { 4.dp.toPx() }
                 val mod = Modifier
                     .zIndex(if (lifted == id) 2f else 0f)
@@ -1416,12 +1434,8 @@ private fun ShelfOrderList(
                         val sc = 1f + 0.035f * lift
                         scaleX = sc
                         scaleY = sc
-                        shadowElevation = liftShadow * lift
-                        ambientShadowColor = Color.Black.copy(alpha = 0.55f)
-                        spotShadowColor = Color.Black.copy(alpha = 0.65f)
-                        shape = appCorner(16)
-                        clip = false
                     }
+                    .liftShadow { lift }
                     .then(if (lift > 0.001f) Modifier.background(AppColors.Panel.copy(alpha = (lift * 4f).coerceAtMost(1f)), appCorner(16)) else Modifier)
                     .pointerInput(id) {
                         detectDragGesturesAfterLongPress(

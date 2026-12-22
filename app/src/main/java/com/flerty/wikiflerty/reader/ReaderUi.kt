@@ -327,6 +327,8 @@ class TocActions(
 
 data class ChapterMark(val at: Float, val item: TocItem)
 
+internal const val CARRY_FADE = 150
+
 data class SelectionHandles(val start: androidx.compose.ui.geometry.Offset?, val end: androidx.compose.ui.geometry.Offset?, val more: Boolean = false)
 
 @Composable
@@ -336,7 +338,7 @@ private fun SelectionHandleLayer(state: ReaderUiState, handleStyle: String) {
     val showDots = state.handles != null && state.sheet == null
     val color = Color(state.handleColor)
     val style = HandleStyle.of(handleStyle)
-    AnimatedVisibility(showDots, enter = fadeIn(Motion.fade(120)), exit = fadeOut(Motion.fade(220))) {
+    AnimatedVisibility(showDots, enter = fadeIn(Motion.fade(120)), exit = fadeOut(Motion.fade(CARRY_FADE))) {
         val k = kept[0]
         if (k != null) {
             Box(Modifier.fillMaxSize()) {
@@ -379,7 +381,7 @@ private fun SelectionHandleLayer(state: ReaderUiState, handleStyle: String) {
     androidx.compose.animation.AnimatedVisibility(
         visible = showNext,
         enter = fadeIn(Motion.fade(220)) + scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 420f), initialScale = 0.6f),
-        exit = fadeOut(Motion.fade(220)) + scaleOut(Motion.tween(240), targetScale = 0.7f),
+        exit = fadeOut(Motion.fade(CARRY_FADE)),
         modifier = Modifier.offset {
             val p = if (placed[0]) pos.value else (spot ?: androidx.compose.ui.geometry.Offset.Zero)
             androidx.compose.ui.unit.IntOffset(p.x.roundToInt(), p.y.roundToInt())
@@ -1058,7 +1060,7 @@ fun ReaderOverlay(
     AnimatedVisibility(
         visible = selection != null && state.sheet == null,
         enter = fadeIn(Motion.fade(220)),
-        exit = fadeOut(Motion.fade(260)) + scaleOut(Motion.tween(280), targetScale = 0.92f),
+        exit = fadeOut(Motion.fade(CARRY_FADE)),
     ) {
         val last = remember { arrayOf<SelectionInfo?>(null) }
         selection?.let { last[0] = it }

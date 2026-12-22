@@ -1706,10 +1706,66 @@ internal object TextSelection {
             place();
             notify("done");
           }
+          function placeOf(node, offset) {
+            var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, sum = 0;
+            if (node.nodeType !== 3) {
+              var q = document.createRange();
+              q.setStart(document.body, 0);
+              q.setEnd(node, offset);
+              return q.toString().length;
+            }
+            while ((n = walker.nextNode())) {
+              if (n === node) return sum + offset;
+              sum += n.data.length;
+            }
+            return -1;
+          }
+          function pointAt(at) {
+            var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, sum = 0;
+            while ((n = walker.nextNode())) {
+              if (at <= sum + n.data.length) return { node: n, offset: Math.max(0, at - sum) };
+              sum += n.data.length;
+            }
+            return null;
+          }
+          function pageStart(from) {
+            var w = window.innerWidth, h = window.innerHeight;
+            var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+            var node, off = 0;
+            if (from && from.node.nodeType === 3) {
+              walker.currentNode = from.node;
+              node = from.node;
+              off = from.offset;
+            } else node = walker.nextNode();
+            var fits = function (r) { return r && r.width > 0 && r.left >= -1 && r.left < w - 1 && r.bottom > 0 && r.top < h; };
+            for (var guard = 0; node && guard < 6000; guard++) {
+              var len = node.data.length;
+              if (len > off && /\S/.test(node.data)) {
+                var rs = charRects(node, off, len), hit = false, past = rs.length > 0;
+                for (var i = 0; i < rs.length; i++) {
+                  if (fits(rs[i])) hit = true;
+                  if (rs[i].left < w - 1) past = false;
+                }
+                if (hit) {
+                  for (var k = off; k < len; k++) {
+                    if (/\s/.test(node.data[k])) continue;
+                    var one = charRects(node, k, k + 1);
+                    if (one.length && fits(one[0])) return { node: node, offset: k };
+                  }
+                } else if (past) return null;
+              }
+              node = walker.nextNode();
+              off = 0;
+            }
+            return null;
+          }
+          function firstHere(from) {
+            return pageStart(from) || caretAt(20, 20) || caretAt(40, 40) || caretAt(60, 60);
+          }
           function carry(keep) {
             var e = ends();
             if (!e) return false;
-            st.carry = { node: e.start.node, offset: e.start.offset, from: root.scrollLeft, until: Date.now() + 4000, quiet: !!keep };
+            st.carry = { node: e.start.node, offset: e.start.offset, at: placeOf(e.start.node, e.start.offset), from: root.scrollLeft, until: Date.now() + 4000, quiet: !!keep };
             clearSelection();
             return true;
           }
@@ -1721,10 +1777,11 @@ internal object TextSelection {
             if (c.quiet && !quiet) return false;
             if (c.landed) return true;
             if (!c.quiet) st.carry = null;
-            var first = caretAt(20, 20) || caretAt(40, 40) || caretAt(60, 60);
-            if (!first || !c.node.isConnected) return false;
+            var from = c.node.isConnected && c.offset <= (c.node.nodeType === 3 ? c.node.data.length : c.node.childNodes.length) ? { node: c.node, offset: c.offset } : pointAt(c.at);
+            if (!from) return false;
+            var first = firstHere(from);
+            if (!first) return false;
             var to = sentenceEnd(first) || first;
-            var from = { node: c.node, offset: c.offset };
             if (!before(from, to)) return false;
             c.landed = true;
             select(from, to);
@@ -1740,7 +1797,7 @@ internal object TextSelection {
             return !!ends();
           }
           function head() {
-            var first = caretAt(20, 20) || caretAt(40, 40) || caretAt(60, 60);
+            var first = firstHere(null);
             if (!first) return false;
             var to = sentenceEnd(first);
             if (!to || !before(first, to)) return false;

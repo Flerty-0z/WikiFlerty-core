@@ -58,7 +58,6 @@ import com.flerty.wikiflerty.ui.AppIcons
 import com.flerty.wikiflerty.ui.FeedbackSound
 import com.flerty.wikiflerty.ui.Motion
 import com.flerty.wikiflerty.ui.RollingClock
-import com.flerty.wikiflerty.ui.StatsCalc
 import com.flerty.wikiflerty.ui.accentContent
 import com.flerty.wikiflerty.ui.accentHighlight
 import com.flerty.wikiflerty.ui.appCorner
@@ -70,15 +69,9 @@ internal fun ReaderTimerChip(bookId: String, hidden: Boolean, modifier: Modifier
     val app = LocalContext.current.applicationContext as App
     val watch by app.readingTimer.watch.collectAsStateWithLifecycle()
     val folded by app.readingTimer.folded.collectAsStateWithLifecycle()
-    val result by app.readingTimer.result.collectAsStateWithLifecycle()
     val mine = watch?.takeIf { it.bookId == bookId }
-    var summary by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(result) {
-        val r = result?.takeIf { it.bookId == bookId } ?: return@LaunchedEffect
-        summary = tr("Сеанс: ") + StatsCalc.duration(r.ms).ifBlank { tr("<1 мин") }
-        delay(3500)
-        summary = null
-    }
+    val last = remember { arrayOf(mine) }
+    if (mine != null) last[0] = mine
     val pulse = rememberInfiniteTransition(label = "timer-pulse").animateFloat(1f, 0.25f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "dot")
     Box(
         modifier
@@ -87,22 +80,13 @@ internal fun ReaderTimerChip(bookId: String, hidden: Boolean, modifier: Modifier
             .padding(top = 6.dp),
     ) {
         AnimatedVisibility(
-            visible = !hidden && (mine != null || summary != null),
+            visible = !hidden && mine != null,
             enter = fadeIn(Motion.fade(220)) + slideInVertically(Motion.tween(300)) { -it },
             exit = fadeOut(Motion.fade(160)) + slideOutVertically(Motion.tween(240)) { -it },
             modifier = Modifier.fillMaxWidth(),
         ) {
             Box(Modifier.fillMaxWidth().height(40.dp)) {
-                val w = mine
-                if (w == null) {
-                    val text = summary
-                    if (text != null) {
-                        Box(Modifier.align(Alignment.Center).timerFrame(appCorner(14)).padding(horizontal = 14.dp, vertical = 9.dp)) {
-                            Text(text, color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        }
-                    }
-                    return@Box
-                }
+                val w = last[0] ?: return@Box
                 AnimatedVisibility(
                     visible = !folded,
                     enter = fadeIn(Motion.fade(220)) + slideInHorizontally(Motion.tween(320)) { it },

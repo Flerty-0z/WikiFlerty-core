@@ -1025,8 +1025,14 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         carriedLive = false
         carryHref = next
         carryUntil = android.os.SystemClock.uptimeMillis() + 5000
-        endSelection()
-        manualTurn(forward = true)
+        selectionJob?.cancel()
+        ui.selection = null
+        ui.handles = null
+        lifecycleScope.launch {
+            delay(com.flerty.wikiflerty.ui.Motion.ms(CARRY_FADE).toLong() + 40)
+            if (!settings.scroll && settings.animation != PageAnimation.None) turnPre = { endSelection() } else endSelection()
+            manualTurn(forward = true)
+        }
     }
 
     private fun landCarry(href: String) {
@@ -1055,15 +1061,19 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
         selectionJob?.cancel()
         ui.selection = null
+        ui.handles = null
         lifecycleScope.launch {
             val smooth = !settings.scroll && settings.animation != PageAnimation.None && !StudioFlags.carryOld
-            val ok = runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.carry ? window.__wfSel.carry($smooth) : false") }.getOrNull()
-            if (ok?.contains("true") != true) return@launch
-            ui.handles = null
+            if (smooth) carrying = android.os.SystemClock.uptimeMillis() + 2500
+            delay(com.flerty.wikiflerty.ui.Motion.ms(CARRY_FADE).toLong() + 40)
+            val lift: suspend () -> Boolean = {
+                runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.carry ? window.__wfSel.carry($smooth) : false") }.getOrNull()?.contains("true") == true
+            }
+            if (!smooth && !lift()) return@launch
             if (studio) android.util.Log.i("WFStudio", "carry start sx=" + runCatching { navigator.evaluateJavascript("document.scrollingElement.scrollLeft") }.getOrNull())
             if (studio) runCatching { navigator.evaluateJavascript(TRACE_JS) }
             if (smooth) {
-                carrying = android.os.SystemClock.uptimeMillis() + 2500
+                turnPre = { lift() }
                 turnDone = {
                     val wentAt = lastGoAt
                     lifecycleScope.launch {
@@ -1082,7 +1092,6 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         refreshSelection()
                     }
                 }
-                kotlinx.coroutines.delay(60)
                 cleanCapture = true
                 manualTurn(forward = true)
                 return@launch
@@ -4411,7 +4420,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             }
             val start = Runnable {
                 curlStart = null
-                curl.play(bitmap, forward, duration = if (pendingCount > 0) 320 else 520, onShown = {
+                curl.play(bitmap, forward, duration = if (pendingCount > 0) 340 else 570, onShown = {
                     snapshot.visibility = View.GONE
                     snapshot.setImageDrawable(null)
                 }) {

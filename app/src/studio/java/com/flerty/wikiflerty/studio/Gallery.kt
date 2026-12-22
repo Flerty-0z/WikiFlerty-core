@@ -226,7 +226,7 @@ object Gallery {
         val cover = books.firstNotNullOfOrNull { app.library.coverFile(it) }
         val now = System.currentTimeMillis()
         when (name) {
-            "crash" -> AppSheet(onDismiss = off, title = "Приложение закрылось с ошибкой") {
+            "crash" -> AppSheet(onDismiss = off, title = "Ошибка приложения") {
                 HintNote("В прошлый раз WikiFlerty закрылось неожиданно. Отправь отчёт разработчику — в нём только техническая информация, без книг и ключей", AppIcons.Alert)
                 androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppButton("Отправить", primary = true, modifier = Modifier.weight(1f)) {}

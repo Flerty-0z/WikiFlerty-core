@@ -196,6 +196,8 @@ fun MainScreen(libraryViewModel: LibraryViewModel) {
             drawerOpen = false
         } else if (section == Section.Catalogs) {
             if (!OpdsNav.back()) section = Section.Library
+        } else if (section == Section.About && AppStyle.bottomNav) {
+            section = Section.Settings
         } else {
             section = Section.Library
         }

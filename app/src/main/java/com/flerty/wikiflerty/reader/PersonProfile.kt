@@ -290,7 +290,10 @@ internal fun PersonProfileSheet(
             SmallAction(AppIcons.Flag, tr("Цвет флажка"), FeedbackSound.Open, tint = flagTint) { flagging = true }
             SmallAction(AppIcons.Trash, tr("Удалить персонажа"), FeedbackSound.Trash, danger = true) { confirmDelete = true }
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-            SmallAction(AppIcons.Close, tr("Закрыть"), FeedbackSound.Close, onClick = close)
+            Box(
+                Modifier.size(38.dp).liveClick(CircleShape, sound = FeedbackSound.Close, pressedScale = 0.88f, onClick = close),
+                contentAlignment = Alignment.Center,
+            ) { Icon(AppIcons.Close, tr("Закрыть"), tint = AppColors.Muted, modifier = Modifier.size(18.dp)) }
         }
         Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -982,19 +985,33 @@ private fun TieSheet(
         }
         ProfileLabel(tr("Кем приходится"))
         TieField(what, tr("Например, друг")) { what = it; back = null; whatTyped = true }
-        ChipLane(presets, { it }) { p -> RoleChip(p, AppIcons.Plus, what.trim().equals(p, true)) { what = p; back = null; whatTyped = false } }
-        com.flerty.wikiflerty.ui.Gate(other != null && what.isNotBlank()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.animation.AnimatedContent(
-                    other?.name.orEmpty(),
-                    transitionSpec = { androidx.compose.animation.fadeIn(Motion.tween(220, 60)) togetherWith androidx.compose.animation.fadeOut(Motion.fade(120)) },
-                    label = "tie-other",
-                ) { n -> ProfileLabel(tr("У {0} появится", n)) }
-                val shown = (listOf(existing) + options + listOf(reverse)).filter { it.isNotBlank() }.distinct()
-                val first = person.name.split(' ').first()
+        val tieLane = androidx.compose.foundation.lazy.rememberLazyListState()
+        val tieHead = remember { arrayOf(presets.firstOrNull()) }
+        if (tieHead[0] != presets.firstOrNull()) {
+            tieHead[0] = presets.firstOrNull()
+            androidx.compose.runtime.SideEffect { tieLane.requestScrollToItem(0) }
+        }
+        ChipLane(presets, { it }, tieLane) { p -> RoleChip(p, AppIcons.Plus, what.trim().equals(p, true)) { what = p; back = null; whatTyped = false } }
+        androidx.compose.animation.AnimatedContent(
+            other?.name.orEmpty(),
+            transitionSpec = { androidx.compose.animation.fadeIn(Motion.tween(220, 60)) togetherWith androidx.compose.animation.fadeOut(Motion.fade(120)) },
+            label = "tie-other",
+        ) { n -> ProfileLabel(if (n.isEmpty()) tr("Обратная связь") else tr("У {0} появится", n)) }
+        val first = person.name.split(' ').first()
+        val shown = (listOf(existing) + options + listOf(reverse)).filter { it.isNotBlank() }.distinct()
+        val ready = other != null && what.isNotBlank()
+        androidx.compose.animation.Crossfade(ready, Modifier.fillMaxWidth().height(40.dp), animationSpec = Motion.fade(200), label = "tie-back") { on ->
+            if (on) {
                 ChipLane(shown.map { it to false } + listOf("" to true), { if (it.second) "\u0000none" else it.first }) { (o, none) ->
                     if (none) RoleChip(tr("Не добавлять"), AppIcons.Close, reverse.isBlank()) { back = "" }
                     else RoleChip("$first — $o", AppIcons.Person, o == reverse && reverse.isNotBlank()) { back = o }
+                }
+            } else {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                    Text(
+                        if (other == null) tr("Появится, если выбрать персонажа из списка") else tr("Впиши или выбери, кем приходится"),
+                        color = AppColors.Faint, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

@@ -1088,7 +1088,7 @@ fun LibraryViewSheet(
     val context = LocalContext.current
     val app = context.applicationContext as App
     val books by app.library.books.collectAsStateWithLifecycle()
-    val dupGroups by androidx.compose.runtime.produceState(emptyList<List<Book>>(), books) {
+    val dupGroups by androidx.compose.runtime.produceState<List<List<Book>>?>(null, books) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Duplicates.find(context, books) }
     }
     AppSheet(onDismiss, title = tr("Вид и сортировка")) {
@@ -1217,12 +1217,18 @@ fun LibraryViewSheet(
             }
         }
         val keptGroups = remember { arrayOf(emptyList<List<Book>>()) }
-        if (dupGroups.isNotEmpty()) keptGroups[0] = dupGroups
-        Unfold(dupGroups.isNotEmpty()) {
-            DuplicatesCard(keptGroups[0]) {
-                onDuplicates()
-                close()
-            }
+        dupGroups?.takeIf { it.isNotEmpty() }?.let { keptGroups[0] = it }
+        val openDuplicates = {
+            onDuplicates()
+            close()
+        }
+        androidx.compose.animation.AnimatedContent(
+            !dupGroups.isNullOrEmpty(),
+            transitionSpec = { (androidx.compose.animation.fadeIn(Motion.tween(220)) togetherWith androidx.compose.animation.fadeOut(Motion.tween(140))) using stableSize() },
+            label = "duplicates",
+        ) { found ->
+            if (found) DuplicatesCard(keptGroups[0], openDuplicates)
+            else SettingsNavRow(AppIcons.Copy, tr("Дубликаты"), if (dupGroups == null) tr("Ищу одинаковые книги") else tr("Повторов не нашлось"), onClick = openDuplicates)
         }
     }
 }

@@ -179,7 +179,7 @@ fun StartupPrompts() {
     var crashPrompt by remember { mutableStateOf(app.crashLog.hasUnseen) }
 
     if (crashPrompt) {
-        AppSheet(onDismiss = { crashPrompt = false; app.crashLog.markSeen() }, title = tr("Приложение закрылось с ошибкой")) {
+        AppSheet(onDismiss = { crashPrompt = false; app.crashLog.markSeen() }, title = tr("Ошибка приложения")) {
             val close = sheetClose { crashPrompt = false }
             HintNote(tr("В прошлый раз WikiFlerty закрылось неожиданно. Отправь отчёт разработчику — в нём только техническая информация, без книг и ключей"), AppIcons.Alert)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

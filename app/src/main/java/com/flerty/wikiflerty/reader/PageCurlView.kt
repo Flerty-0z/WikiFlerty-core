@@ -116,9 +116,11 @@ class PageCurlView(context: Context) : TextureView(context), TextureView.Surface
         render.post { thread.quitSafely() }
     }
 
+    private fun travel() = 2 * w + 0.34f * w
+
     private fun autoPoint(t: Float) {
-        px = if (forward) w - t * (2 * w + 40f) else t * (2 * w + 40f)
-        py = h - sin(PI * t).toFloat() * h * 0.16f - t * h * 0.04f
+        px = if (forward) w - t * travel() else t * travel()
+        py = h - sin(PI * t).toFloat() * h * 0.18f
     }
 
     fun play(page: Bitmap, forward: Boolean, duration: Long = 520, onShown: (() -> Unit)? = null, onEnd: () -> Unit) {
@@ -170,9 +172,9 @@ class PageCurlView(context: Context) : TextureView(context), TextureView.Surface
             }
             fromX = px
             fromY = py
-            toX = if (complete) (if (forward) -w - 40f else 2 * w + 40f) else (if (forward) w else 0f)
-            toY = if (complete) h * 0.96f else h
-            val share = (kotlin.math.abs(toX - fromX) / (2 * w + 40f)).coerceIn(0f, 1f)
+            toX = if (complete) (if (forward) w - travel() else travel()) else (if (forward) w else 0f)
+            toY = h
+            val share = (kotlin.math.abs(toX - fromX) / travel()).coerceIn(0f, 1f)
             duration = (150 + 300 * share).toLong()
             mode = 2
             startNanos = -1L

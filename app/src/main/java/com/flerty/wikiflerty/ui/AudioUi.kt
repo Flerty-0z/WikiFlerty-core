@@ -857,9 +857,31 @@ private fun AudioLink(book: Audiobook, onBack: () -> Unit) {
     val words = remember(book.title) { book.title.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 } }
     val books = remember(library) { library.filter { !it.paper && !it.isPdf } }
     val linkedBook = library.firstOrNull { it.id == book.bookId }
-    var picking by remember { mutableStateOf(book.bookId == null) }
+    var picking by remember { mutableStateOf(false) }
+    val choose: @Composable () -> Unit = {
+        BookPickList(
+            title = tr("Текст аудиокниги"),
+            books = books,
+            selected = listOfNotNull(book.bookId),
+            onToggle = { b ->
+                if (b.id == book.bookId) {
+                    app.audioSync.clear(book.id)
+                    app.audiobooks.update(book.id) { it.copy(bookId = null) }
+                    picking = false
+                } else {
+                    if (book.bookId != null) app.audioSync.clear(book.id)
+                    app.audiobooks.update(book.id) { it.copy(bookId = b.id) }
+                    picking = false
+                }
+            },
+            sortKey = { b -> -words.count { b.title.lowercase().contains(it) } },
+        )
+    }
+    if (picking && linkedBook != null) {
+        AppSheet(onDismiss = { picking = false }, title = tr("Выбор книги")) { choose() }
+    }
     androidx.compose.animation.AnimatedContent(
-        targetState = picking || linkedBook == null,
+        targetState = linkedBook == null,
         transitionSpec = {
             (androidx.compose.animation.fadeIn(Motion.tween(240, 60)) togetherWith androidx.compose.animation.fadeOut(Motion.fade(140)))
                 .using(androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 420f) })
@@ -867,22 +889,7 @@ private fun AudioLink(book: Audiobook, onBack: () -> Unit) {
         label = "audio-link",
     ) { pick ->
         if (pick) {
-            BookPickList(
-                title = tr("Текст аудиокниги"),
-                books = books,
-                selected = listOfNotNull(book.bookId),
-                onToggle = { b ->
-                    if (b.id == book.bookId) {
-                        app.audioSync.clear(book.id)
-                        app.audiobooks.update(book.id) { it.copy(bookId = null) }
-                    } else {
-                        if (book.bookId != null) app.audioSync.clear(book.id)
-                        app.audiobooks.update(book.id) { it.copy(bookId = b.id) }
-                        picking = false
-                    }
-                },
-                sortKey = { b -> -words.count { b.title.lowercase().contains(it) } },
-            )
+            choose()
         } else {
             val shown = remember { arrayOfNulls<com.flerty.wikiflerty.data.Book>(1) }
             if (linkedBook != null) shown[0] = linkedBook

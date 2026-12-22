@@ -713,7 +713,7 @@ fun BookcaseView(
                         contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp),
                         verticalArrangement = Arrangement.spacedBy(28.dp),
                     ) {
-                        if (header != null) item(key = "header") { header() }
+                        if (header != null) item(key = "header") { Box(Modifier.fillMaxWidth().scrollReveal()) { header() } }
                         itemsIndexed(if (staged < list.size) list.subList(0, staged) else list, key = { _, r -> r.key }, contentType = { _, _ -> "shelf" }) { index, row ->
                             Box(
                                 Modifier.animateItem(

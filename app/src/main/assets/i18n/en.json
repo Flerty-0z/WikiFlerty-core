@@ -1,4 +1,9 @@
 {
+"Выбор книги": "Choose a book",
+"Обратная связь": "Reverse link",
+"Появится, если выбрать персонажа из списка": "Appears when you pick a character from the list",
+"Впиши или выбери, кем приходится": "Type or pick the relation",
+"Ищу одинаковые книги": "Looking for identical books",
 "что нового": "what's new",
 "конфиденц": "privacy",
 "карточк": "flashcard",
@@ -1671,7 +1676,7 @@
 "Приключения": "Adventure",
 "Приключения про индейцев": "Westerns",
 "Приложение": "App",
-"Приложение закрылось с ошибкой": "The app closed with an error",
+"Ошибка приложения": "App error",
 "Приложение перезапустится": "The app will restart",
 "Применить": "Apply",
 "Примеры": "Examples",
