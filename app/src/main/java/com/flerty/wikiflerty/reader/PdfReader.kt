@@ -222,6 +222,8 @@ class PdfDoc private constructor(
         override fun sizeOf(key: Long, value: ImageBitmap): Int = (value.width * value.height * 4 / 1024).coerceAtLeast(1)
     }
 
+    fun trim(share: Float) = cache.trimToSize((cache.maxSize() * share).toInt())
+
     private fun key(i: Int, w: Int) = (i.toLong() shl 20) or w.toLong()
 
     fun cached(i: Int, w: Int): ImageBitmap? = cache.get(key(i, w))
@@ -1243,6 +1245,11 @@ class PdfReaderActivity : ComponentActivity() {
     override fun onStop() {
         if (::state.isInitialized) flushProgress()
         super.onStop()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_UI_HIDDEN && ::state.isInitialized) state.doc?.trim(if (level >= TRIM_MEMORY_BACKGROUND) 0.15f else 0.4f)
     }
 
     override fun onDestroy() {

@@ -112,9 +112,8 @@ fun StreakCard(perDay: Map<LocalDate, DayEntry>, today: LocalDate) {
     val milestone = current in StreakMilestones
     val fireTrigger = rememberCelebration("streak-$current", enabled = peer == null && milestone && active == null) { Celebrations.claim(it, "streak-$current-$today") }
     val fire = celebrationRun(fireTrigger, 2600, 400, FeedbackSound.FxStreak)
-    val flame = rememberInfiniteTransition(label = "flame")
-    val flicker by flame.animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart), label = "flicker")
     val lit = current > 0 && Motion.enabled
+    val flicker by pulseWhile(lit, 0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart), idle = 0f)
 
     Column(
         Modifier.fillMaxWidth().glowFrame({ val f = fire.value; if (f >= 1f) 0f else (phase(f, 0.45f, 0.75f) - phase(f, 0.85f, 1f)).coerceAtLeast(0f) * 0.9f }, CelebrateFire, 20.dp * AppStyle.corners).frostBloom(snow, IceColor, 20f * AppStyle.corners).snowfall(snow, IceColor, count = 12, durationMs = 2800).thawMelt(thaw, IceColor, AppColors.Accent, 20f * AppStyle.corners).fieldSurface(shape).padding(16.dp),

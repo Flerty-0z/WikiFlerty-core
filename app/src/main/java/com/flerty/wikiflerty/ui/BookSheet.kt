@@ -971,8 +971,7 @@ private fun Hourglass(progress: Float, running: Boolean, modifier: Modifier) {
     val frame = AppColors.Text
     val replay = rememberReplay()
     val fill = rememberGrow(progress.coerceIn(0f, 1f), replay, Motion.tween(1200, 200))
-    val loop = androidx.compose.animation.core.rememberInfiniteTransition(label = "sand")
-    val drip by loop.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing)), label = "sand-drip")
+    val drip by pulseWhile(running && Motion.enabled, 0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing)), idle = 0f)
     androidx.compose.foundation.Canvas(modifier.replays(replay)) {
         val w = size.width
         val h = size.height

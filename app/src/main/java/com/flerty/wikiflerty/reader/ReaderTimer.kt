@@ -7,7 +7,6 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -72,7 +71,7 @@ internal fun ReaderTimerChip(bookId: String, hidden: Boolean, modifier: Modifier
     val mine = watch?.takeIf { it.bookId == bookId }
     val last = remember { arrayOf(mine) }
     if (mine != null) last[0] = mine
-    val pulse = rememberInfiniteTransition(label = "timer-pulse").animateFloat(1f, 0.25f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "dot")
+    val pulse = com.flerty.wikiflerty.ui.pulseWhile(mine != null, 1f, 0.25f, infiniteRepeatable(tween(700), RepeatMode.Reverse), idle = 1f)
     Box(
         modifier
             .fillMaxWidth()

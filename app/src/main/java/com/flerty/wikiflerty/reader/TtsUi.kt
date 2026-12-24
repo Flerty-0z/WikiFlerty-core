@@ -625,15 +625,14 @@ fun TtsOptions(
 
 @Composable
 fun TtsMini(playing: Boolean, onExpand: () -> Unit) {
-    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "ttsMini")
-    val pulse by transition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 1f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+    val pulse by com.flerty.wikiflerty.ui.pulseWhile(
+        playing,
+        0.35f,
+        1f,
+        androidx.compose.animation.core.infiniteRepeatable(
             com.flerty.wikiflerty.ui.Motion.loop<Float>(900),
             androidx.compose.animation.core.RepeatMode.Reverse,
         ),
-        label = "pulse",
     )
     Box(
         Modifier

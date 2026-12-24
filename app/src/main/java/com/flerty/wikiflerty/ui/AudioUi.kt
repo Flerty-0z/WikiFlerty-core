@@ -15,7 +15,6 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -182,8 +181,7 @@ fun AudioShelf(modifier: Modifier = Modifier) {
 @Composable
 private fun AudioCard(book: Audiobook, playing: Boolean, onClick: () -> Unit) {
     val shape = appCorner(16)
-    val pulse = rememberInfiniteTransition(label = "audio-card")
-    val glow by pulse.animateFloat(0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "audio-glow")
+    val glow by pulseWhile(playing, 0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse))
     Column(
         Modifier
             .width(124.dp)
@@ -194,7 +192,7 @@ private fun AudioCard(book: Audiobook, playing: Boolean, onClick: () -> Unit) {
             AudioCover(book.id, book.title, Modifier.fillMaxWidth().aspectRatio(1f), 16.dp)
             if (playing) {
                 Box(
-                    Modifier.align(Alignment.TopEnd).padding(6.dp).size(26.dp).background(AppColors.Accent.copy(alpha = glow), CircleShape),
+                    Modifier.align(Alignment.TopEnd).padding(6.dp).size(26.dp).drawBehind { drawCircle(AppColors.Accent.copy(alpha = glow)) },
                     contentAlignment = Alignment.Center,
                 ) { Icon(AppIcons.Headphones, null, tint = AppColors.OnAccent, modifier = Modifier.size(14.dp)) }
             }
@@ -997,8 +995,7 @@ fun AudioPlank(modifier: Modifier = Modifier) {
                 androidx.compose.runtime.key(id) {
                 val playing = state.bookId == b.id && state.playing
                 val shape = appCorner(10)
-                val pulse = rememberInfiniteTransition(label = "audio-plank")
-                val glow by pulse.animateFloat(0.4f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "audio-plank-glow")
+                val glow by pulseWhile(playing, 0.4f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse))
                 val dragging = dragId == id
                 val lift by androidx.compose.animation.core.animateFloatAsState(if (dragging) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 420f), label = "audio-lift")
                 Box(
@@ -1090,7 +1087,7 @@ fun AudioPlank(modifier: Modifier = Modifier) {
                     }
                     if (playing) {
                         Box(
-                            Modifier.align(Alignment.TopEnd).padding(5.dp).size(22.dp).background(AppColors.Accent.copy(alpha = glow), CircleShape),
+                            Modifier.align(Alignment.TopEnd).padding(5.dp).size(22.dp).drawBehind { drawCircle(AppColors.Accent.copy(alpha = glow)) },
                             contentAlignment = Alignment.Center,
                         ) { Icon(AppIcons.Headphones, null, tint = AppColors.OnAccent, modifier = Modifier.size(12.dp)) }
                     }
@@ -1262,19 +1259,18 @@ private fun SyncShelf(fill: Float, pulse: Boolean) {
     val palette = spinePalette()
     val total = 18
     val shown by androidx.compose.animation.core.animateFloatAsState(fill, Motion.tween(420), label = "sync-fill")
-    val glow = androidx.compose.animation.core.rememberInfiniteTransition(label = "sync-glow")
-    val wave by glow.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1400), androidx.compose.animation.core.RepeatMode.Restart), label = "sync-wave")
+    val wave by pulseWhile(pulse, 0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1400), androidx.compose.animation.core.RepeatMode.Restart))
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
             repeat(total) { i ->
                 val h = syncSpineHeight(i)
                 val on = ((shown * total) - i).coerceIn(0f, 1f)
-                val lift = if (pulse) (1f - kotlin.math.abs(wave * total - i) / 3f).coerceIn(0f, 1f) else 0f
                 Box(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight(h)
                         .graphicsLayer {
+                            val lift = if (pulse) (1f - kotlin.math.abs(wave * total - i) / 3f).coerceIn(0f, 1f) else 0f
                             alpha = 0.15f + 0.85f * on
                             translationY = -lift * 4.dp.toPx() + (1f - on) * 3.dp.toPx()
                         }
@@ -1338,10 +1334,10 @@ private fun ProgressRing(progress: Float, size: Dp = 14.dp) {
 
 @Composable
 private fun AudioBadge(playing: Boolean, size: Dp, modifier: Modifier = Modifier) {
-    val pulse = rememberInfiniteTransition(label = "audio-badge")
-    val glow by pulse.animateFloat(0.45f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "audio-badge-glow")
+    val glow by pulseWhile(playing, 0.45f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse))
+    val badge = AppColors.Accent
     Box(
-        modifier.size(size).background(AppColors.Accent.copy(alpha = if (playing) glow else 1f), CircleShape),
+        modifier.size(size).drawBehind { drawCircle(badge.copy(alpha = if (playing) glow else 1f)) },
         contentAlignment = Alignment.Center,
     ) { Icon(AppIcons.Headphones, null, tint = AppColors.OnAccent, modifier = Modifier.size(size * 0.55f)) }
 }

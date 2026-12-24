@@ -580,6 +580,19 @@ fun <T> Morph(
 }
 
 @Composable
+fun pulseWhile(
+    active: Boolean,
+    from: Float,
+    to: Float,
+    spec: androidx.compose.animation.core.InfiniteRepeatableSpec<Float>,
+    idle: Float = to,
+): androidx.compose.runtime.State<Float> {
+    val still = remember(idle) { androidx.compose.runtime.mutableFloatStateOf(idle) }
+    if (!active) return still
+    return androidx.compose.animation.core.rememberInfiniteTransition(label = "pulse").animateFloat(from, to, spec, label = "pulse")
+}
+
+@Composable
 fun throttledClock(animated: Boolean, wrapSeconds: Int, shelf: Boolean = false): androidx.compose.runtime.State<Float> {
     val wrap = wrapSeconds * 1000L
     val live = animated && Motion.enabled

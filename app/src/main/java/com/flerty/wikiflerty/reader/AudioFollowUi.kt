@@ -3,7 +3,6 @@ package com.flerty.wikiflerty.reader
 import com.flerty.wikiflerty.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -37,13 +36,7 @@ import com.flerty.wikiflerty.ui.panelSurface
 @Composable
 fun AudioFollowPill(playing: Boolean, onHere: () -> Unit) {
     val app = LocalContext.current.applicationContext as App
-    val transition = rememberInfiniteTransition(label = "audioPill")
-    val pulse by transition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 1f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(Motion.loop<Float>(900), androidx.compose.animation.core.RepeatMode.Reverse),
-        label = "pulse",
-    )
+    val pulse by com.flerty.wikiflerty.ui.pulseWhile(playing, 0.35f, 1f, androidx.compose.animation.core.infiniteRepeatable(Motion.loop<Float>(900), androidx.compose.animation.core.RepeatMode.Reverse))
     Row(
         Modifier.panelSurface(RoundedCornerShape(22.dp), elevation = 8.dp).padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
