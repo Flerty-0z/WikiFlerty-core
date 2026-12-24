@@ -189,7 +189,6 @@ class App : Application() {
             kotlinx.coroutines.delay(2_500)
             imports.resume()
             runCatching { com.flerty.wikiflerty.system.ReturnNotify.schedule(this@App) }
-            runCatching { com.flerty.wikiflerty.system.ReadingReminder.cancel(this@App) }
             library.ensureFingerprints()
             library.ensureScan()
         }
@@ -224,16 +223,22 @@ class App : Application() {
                 if (started == 0) appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
                     library.flush()
                     com.flerty.wikiflerty.ui.CoverCache.saveTones()
+                    runCatching { com.flerty.wikiflerty.system.ReturnNotify.schedule(this@App) }
                 }
             }
-            override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?) = Unit
+            override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?) {
+                if (shelfWarmed) return
+                shelfWarmed = true
+                early.launch { warmShelf() }
+            }
             override fun onActivityResumed(activity: android.app.Activity) = Unit
             override fun onActivityPaused(activity: android.app.Activity) = Unit
             override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: android.os.Bundle) = Unit
             override fun onActivityDestroyed(activity: android.app.Activity) = Unit
         })
-        early.launch { warmShelf() }
     }
+
+    private var shelfWarmed = false
 
     private suspend fun warmShelf() = kotlinx.coroutines.coroutineScope {
         val files = runCatching {

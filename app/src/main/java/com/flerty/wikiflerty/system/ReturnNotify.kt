@@ -9,7 +9,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import com.flerty.wikiflerty.App
 import com.flerty.wikiflerty.R
@@ -61,16 +60,26 @@ object ReturnNotify {
         val intent = pending(context)
         alarms.cancel(intent)
         if (!enabled(context)) return
-        alarms.setInexactRepeating(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 2 * AlarmManager.INTERVAL_HOUR, 4 * AlarmManager.INTERVAL_HOUR, intent)
+        val app = context.applicationContext as? App ?: return
+        val book = last(app) ?: return
+        val last = book.lastReadAt ?: return
+        if (prefs(context).getLong("done", 0L) == last) return
+        val now = System.currentTimeMillis()
+        var at = java.time.Instant.ofEpochMilli(maxOf(last + WAIT, now + AlarmManager.INTERVAL_HALF_HOUR)).atZone(java.time.ZoneId.systemDefault())
+        if (at.hour < 10) at = at.withHour(10).withMinute(20)
+        if (at.hour > 19) at = at.plusDays(1).withHour(10).withMinute(20)
+        alarms.setWindow(AlarmManager.RTC, at.toInstant().toEpochMilli(), AlarmManager.INTERVAL_HALF_HOUR, intent)
     }
+
+    private fun last(app: App) = app.library.books.value.filter { it.lastReadAt != null }.maxByOrNull { it.lastReadAt ?: 0L }
+        ?.takeIf { it.status == ReadStatus.Reading && it.progress in 0.02..0.97 }
 
     fun check(context: Context) {
         val app = context.applicationContext as? App ?: return
         if (!enabled(context)) return
         val hour = java.time.LocalTime.now().hour
         if (hour !in 10..20) return
-        val book = app.library.books.value.filter { it.lastReadAt != null }.maxByOrNull { it.lastReadAt ?: 0L } ?: return
-        if (book.status != ReadStatus.Reading || book.progress !in 0.02..0.97) return
+        val book = last(app) ?: return
         val last = book.lastReadAt ?: return
         val now = System.currentTimeMillis()
         if (now - last < WAIT) return
@@ -141,6 +150,7 @@ class ReturnReceiver : android.content.BroadcastReceiver() {
         val done = goAsync()
         Thread {
             runCatching { ReturnNotify.check(context) }
+            runCatching { ReturnNotify.schedule(context) }
             done.finish()
         }.start()
     }
