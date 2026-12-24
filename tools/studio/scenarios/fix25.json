@@ -1,0 +1,235 @@
+{
+ "title": "Панель аудио",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 12000,
+   "after": 1500
+  },
+  {
+   "do": "wait",
+   "text": "Аудиокниги",
+   "timeout": 6000,
+   "after": 800
+  },
+  {
+   "do": "tap",
+   "text": "Аудиокнига «Повести Белкина",
+   "timeout": 5000,
+   "after": 2000,
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Книга",
+   "timeout": 4000,
+   "after": 2000,
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Сопоставить с текстом",
+   "timeout": 4000,
+   "after": 1000
+  },
+  {
+   "do": "wait",
+   "text": "совпало",
+   "timeout": 180000,
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Открыть в книге",
+   "timeout": 5000,
+   "after": 7000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "after": 600,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "pill"
+  },
+  {
+   "do": "shot",
+   "text": "pill"
+  },
+  {
+   "do": "show",
+   "text": "Ещё",
+   "desc": true,
+   "exact": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 900
+  },
+  {
+   "do": "tap",
+   "text": "Главы",
+   "after": 2500,
+   "timeout": 3000,
+   "desc": true,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "toc"
+  },
+  {
+   "do": "shot",
+   "text": "toc"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.4,
+   "y": 0.9,
+   "after": 4000
+  },
+  {
+   "do": "shot",
+   "text": "two"
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 800
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "after": 2200,
+   "timeout": 5000,
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Статус Бар",
+   "after": 2200,
+   "timeout": 5000,
+   "exact": true
+  },
+  {
+   "do": "tap",
+   "text": "Название главы",
+   "after": 1500,
+   "timeout": 5000
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "hide",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45
+  },
+  {
+   "do": "pause",
+   "ms": 1200
+  },
+  {
+   "do": "shot",
+   "text": "one"
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 800
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "after": 2200,
+   "timeout": 5000,
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Статус Бар",
+   "after": 2200,
+   "timeout": 5000,
+   "exact": true
+  },
+  {
+   "do": "tap",
+   "text": "Название главы",
+   "after": 1500,
+   "timeout": 5000
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "hide",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45
+  },
+  {
+   "do": "pause",
+   "ms": 1200
+  },
+  {
+   "do": "shot",
+   "text": "twoagain"
+  },
+  {
+   "do": "swipe",
+   "x": 0.9,
+   "y": 0.5,
+   "x2": 0.1,
+   "y2": 0.5,
+   "ms": 250,
+   "after": 1500,
+   "mark": "t1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.9,
+   "y": 0.5,
+   "x2": 0.1,
+   "y2": 0.5,
+   "ms": 250,
+   "after": 1500,
+   "mark": "t2"
+  },
+  {
+   "do": "dump",
+   "text": "end"
+  },
+  {
+   "do": "shot",
+   "text": "end"
+  }
+ ]
+}
