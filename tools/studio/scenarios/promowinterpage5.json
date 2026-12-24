@@ -1,0 +1,87 @@
+{
+ "title": "Сетка и список",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Зов предков",
+   "after": 2800,
+   "timeout": 5000,
+   "desc": true,
+   "region": [
+    0,
+    0.3,
+    1,
+    0.95
+   ]
+  },
+  {
+   "do": "tap",
+   "text": "Избранное|В избранное",
+   "after": 1800,
+   "timeout": 5000,
+   "desc": true
+  },
+  {
+   "do": "back",
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "after": 2200,
+   "timeout": 5000,
+   "desc": true
+  },
+  {
+   "do": "shot",
+   "text": "view"
+  },
+  {
+   "do": "tap",
+   "text": "Сетка",
+   "after": 1800,
+   "timeout": 5000
+  },
+  {
+   "do": "back",
+   "after": 2500
+  },
+  {
+   "do": "shot",
+   "text": "grid"
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "after": 2200,
+   "timeout": 5000,
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Список",
+   "after": 1800,
+   "timeout": 5000
+  },
+  {
+   "do": "back",
+   "after": 2500
+  },
+  {
+   "do": "shot",
+   "text": "list"
+  }
+ ]
+}

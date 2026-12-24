@@ -223,11 +223,7 @@ private fun sorted(books: List<Book>, prefs: LibraryPrefs): List<Book> {
     return ordered.sortedBy(::gridRank)
 }
 
-private fun gridRank(book: Book): Int = when {
-    book.favorite -> 0
-    book.status == ReadStatus.Finished || book.status == ReadStatus.Abandoned -> 2
-    else -> 1
-}
+private fun gridRank(book: Book): Int = if (book.status == ReadStatus.Finished || book.status == ReadStatus.Abandoned) 1 else 0
 
 class LibraryControls {
     var showViewSheet by mutableStateOf(false)

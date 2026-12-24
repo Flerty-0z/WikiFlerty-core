@@ -123,6 +123,7 @@ val WhatsNewItems = listOf(
     NewsItem(tr("Книга"), AppIcons.Search, tr("Обложки и сведения"), tr("Поиск снова работает, обложек из разных изданий больше")),
     NewsItem(tr("Книга"), AppIcons.Barcode, tr("Скан ISBN"), tr("Находит больше книг на русском")),
     NewsItem(tr("Книга"), AppIcons.Star, tr("Оценка книги"), tr("Звёзды крупнее и стоят под обложкой")),
+    NewsItem(tr("Библиотека"), AppIcons.Grid, tr("«Сетка» и «Список»"), tr("Избранные книги не закрепляются в начале"), NewsTarget.Library),
     NewsItem(tr("Персонажи"), AppIcons.Quote, tr("Цитаты персонажа"), tr("Перед удалением появляется вопрос")),
     NewsItem(tr("Исправления"), AppIcons.Check, tr("Фикс багов"), tr("Плавнее итоги, теги, словарь и окно «Показать»")),
 )
