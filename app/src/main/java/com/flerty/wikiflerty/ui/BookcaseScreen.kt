@@ -1488,7 +1488,7 @@ private fun StandingBook(book: Book, lean: Boolean, modifier: Modifier = Modifie
                 }
             } else Modifier,
         ) {
-            if (PerfFlags.books) BookCover(book.id, BookWidth) else Box(Modifier.size(BookWidth, BookWidth * 1.5f))
+            if (PerfFlags.books) BookCover(book.id, BookWidth, if (PerfFlags.frozen) Modifier.frozenLayer(18.dp) else Modifier) else Box(Modifier.size(BookWidth, BookWidth * 1.5f))
         }
     }
 }
@@ -1615,6 +1615,24 @@ private fun AddSlot(onClick: () -> Unit) {
     ) { Icon(AppIcons.Plus, tr("Добавить книги"), tint = line.copy(alpha = 0.6f), modifier = Modifier.size(22.dp)) }
 }
 
+private fun Modifier.garlandLayer(): Modifier = this
+    .layout { m, c ->
+        val pad = 8.dp.roundToPx()
+        val p = m.measure(c.copy(minWidth = c.maxWidth + 2 * pad, maxWidth = c.maxWidth + 2 * pad, minHeight = c.maxHeight + 2 * pad, maxHeight = c.maxHeight + 2 * pad))
+        layout(c.maxWidth, c.maxHeight) { p.place(-pad, -pad) }
+    }
+    .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
+    .padding(8.dp)
+
+internal fun Modifier.frozenLayer(pad: Dp): Modifier = this
+    .layout { m, c ->
+        val e = pad.roundToPx()
+        val p = m.measure(androidx.compose.ui.unit.Constraints(maxWidth = if (c.hasBoundedWidth) c.maxWidth + 2 * e else c.maxWidth, maxHeight = if (c.hasBoundedHeight) c.maxHeight + 2 * e else c.maxHeight))
+        layout((p.width - 2 * e).coerceAtLeast(0), (p.height - 2 * e).coerceAtLeast(0)) { p.place(-e, -e) }
+    }
+    .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
+    .padding(pad)
+
 @Composable
 internal fun Plank(name: String?, highlighted: Boolean, onEdit: (() -> Unit)?) {
     if (!PerfFlags.planks) {
@@ -1706,9 +1724,10 @@ internal fun Plank(name: String?, highlighted: Boolean, onEdit: (() -> Unit)?) {
         }
         if (decor == Decor.Frost && PerfFlags.garland) {
             val garlandSeed = remember(name) { (name ?: "shelf").hashCode() }
-            val twinkle = throttledClock(true, 3600, shelf = true)
-            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(20.dp).graphicsLayer()) {
-                plankGarland(twinkle.value, garlandSeed, light)
+            val twinkle = throttledClock(true, 3600, shelf = true, every = 62)
+            Box(Modifier.fillMaxWidth().height(20.dp)) {
+                androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(20.dp).garlandLayer()) { garlandWire(light) }
+                androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(20.dp).garlandLayer()) { garlandLights(twinkle.value, garlandSeed) }
             }
         }
         if (decor == Decor.None || decor == Decor.Library || decor == Decor.Zen || decor == Decor.Comic) {

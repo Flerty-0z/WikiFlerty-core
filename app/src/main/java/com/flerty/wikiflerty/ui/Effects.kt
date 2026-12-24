@@ -594,7 +594,7 @@ fun pulseWhile(
 }
 
 @Composable
-fun throttledClock(animated: Boolean, wrapSeconds: Int, shelf: Boolean = false): androidx.compose.runtime.State<Float> {
+fun throttledClock(animated: Boolean, wrapSeconds: Int, shelf: Boolean = false, every: Int = 0): androidx.compose.runtime.State<Float> {
     val wrap = wrapSeconds * 1000L
     val live = animated && Motion.enabled
     if (live) {
@@ -604,9 +604,12 @@ fun throttledClock(animated: Boolean, wrapSeconds: Int, shelf: Boolean = false):
             onDispose { ClockTicker.leave(scope) }
         }
     }
-    return remember<androidx.compose.runtime.State<Float>>(wrap, shelf, live) {
+    return remember<androidx.compose.runtime.State<Float>>(wrap, shelf, live, every) {
         if (!live) androidx.compose.runtime.mutableFloatStateOf(if (shelf) SharedClock.shelfSeconds(wrap) else SharedClock.seconds(wrap))
-        else androidx.compose.runtime.derivedStateOf { ((if (shelf) ClockTicker.shelf.longValue else ClockTicker.global.longValue) % wrap) / 1000f }
+        else androidx.compose.runtime.derivedStateOf {
+            val now = if (shelf) ClockTicker.shelf.longValue else ClockTicker.global.longValue
+            ((if (every > 0) now / every * every else now) % wrap) / 1000f
+        }
     }
 }
 

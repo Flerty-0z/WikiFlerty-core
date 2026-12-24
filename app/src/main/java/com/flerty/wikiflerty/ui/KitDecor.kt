@@ -112,7 +112,7 @@ fun rememberKitThumb(kit: Kit, light: Boolean, width: androidx.compose.ui.unit.D
 }
 
 @Composable
-fun KitBackdrop(decor: Decor, base: UiBase, accent: Color, modifier: Modifier = Modifier, animated: Boolean = true, staticLayer: Boolean = true, season: Season? = null) {
+fun KitBackdrop(decor: Decor, base: UiBase, accent: Color, modifier: Modifier = Modifier, animated: Boolean = true, staticLayer: Boolean = true, season: Season? = null, part: DayPart? = null) {
     val time = clock(animated && decor != Decor.None)
     val petals = remember { specks(23, 14) }
     val fibers = remember { specks(41, 70) }
@@ -123,7 +123,10 @@ fun KitBackdrop(decor: Decor, base: UiBase, accent: Color, modifier: Modifier = 
     val light = base.light
     Box(modifier) {
         if (staticLayer) {
-            Canvas(Modifier.fillMaxSize().graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)) { kitStatic(decor, base, accent, fibers, measurer, season) }
+            Canvas(Modifier.fillMaxSize().graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)) {
+                kitStatic(decor, base, accent, fibers, measurer, season)
+                if (part != null && season != null && dayBaked(decor, season)) dayStill(decor, light, part)
+            }
         }
         if (decor != Decor.None) {
             Canvas(Modifier.fillMaxSize().graphicsLayer()) {
@@ -158,7 +161,7 @@ fun KitBackdrop(decor: Decor, base: UiBase, accent: Color, modifier: Modifier = 
                         seaLife(t, light)
                     }
                     Decor.Clay -> clayLive(t, light)
-                    Decor.Frost -> frostLive(t, light, lights)
+                    Decor.Frost -> frostLive(t, light, lights, if (part != null) 1f - dayVeil(light, part) else 1f)
                     else -> Unit
                 }
             }
@@ -600,14 +603,14 @@ private fun DrawScope.frostStatic(light: Boolean, base: UiBase) {
     }
 }
 
-private fun DrawScope.frostLive(t: Float, light: Boolean, lights: List<Speck>) {
+private fun DrawScope.frostLive(t: Float, light: Boolean, lights: List<Speck>, share: Float = 1f) {
     val d = density
     lights.forEachIndexed { i, s ->
         val c = Offset(s.x * size.width, s.y * size.height * 0.92f)
         val r = (16f + s.size * 26f) * d
         val tw = 0.55f + 0.45f * sin(t * (0.5f + s.speed * 0.7f) + s.phase)
         val color = FrostLights[i % FrostLights.size]
-        val a = (if (light) 0.07f else 0.09f) * tw
+        val a = (if (light) 0.07f else 0.09f) * tw * share
         drawCircle(color.copy(alpha = a), r, c)
         drawCircle(color.copy(alpha = a * 0.9f), r, c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.2f * d))
     }

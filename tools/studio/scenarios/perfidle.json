@@ -20,26 +20,54 @@
    "after": 4000
   },
   {
+   "do": "snap",
+   "text": "base"
+  },
+  {
    "do": "pause",
    "ms": 4000,
    "mark": "base"
   },
   {
    "do": "flag",
-   "text": "backdrop",
+   "text": "frozen",
    "on": false,
-   "ms": 1200
+   "ms": 1500
+  },
+  {
+   "do": "snap",
+   "text": "nofrozen"
   },
   {
    "do": "pause",
-   "ms": 3000,
-   "mark": "no_backdrop"
+   "ms": 4000,
+   "mark": "no_frozen"
   },
   {
    "do": "flag",
-   "text": "backdrop",
+   "text": "frozen",
    "on": true,
-   "ms": 600
+   "ms": 1500
+  },
+  {
+   "do": "pause",
+   "ms": 4000,
+   "mark": "base2"
+  },
+  {
+   "do": "tune",
+   "props": false,
+   "ms": 1500
+  },
+  {
+   "do": "pause",
+   "ms": 4000,
+   "mark": "noprops"
+  },
+  {
+   "do": "tune",
+   "props": true,
+   "ms": 1500
   },
   {
    "do": "flag",
@@ -76,140 +104,21 @@
    "ms": 600
   },
   {
-   "do": "flag",
-   "text": "books",
-   "on": false,
-   "ms": 1200
+   "do": "open",
+   "text": "Капитанская дочка",
+   "ms": 5000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 800
   },
   {
    "do": "pause",
-   "ms": 3000,
-   "mark": "no_books"
-  },
-  {
-   "do": "flag",
-   "text": "books",
-   "on": true,
-   "ms": 600
-  },
-  {
-   "do": "flag",
-   "text": "planks",
-   "on": false,
-   "ms": 1200
-  },
-  {
-   "do": "pause",
-   "ms": 3000,
-   "mark": "no_planks"
-  },
-  {
-   "do": "flag",
-   "text": "planks",
-   "on": true,
-   "ms": 600
-  },
-  {
-   "do": "flag",
-   "text": "backdrop,season,garland,books,planks",
-   "on": false,
-   "ms": 1200
-  },
-  {
-   "do": "pause",
-   "ms": 3000,
-   "mark": "no_all"
-  },
-  {
-   "do": "flag",
-   "text": "backdrop,season,garland,books,planks",
-   "on": true,
-   "ms": 600
-  },
-  {
-   "do": "tune",
-   "props": false,
-   "ms": 1500
-  },
-  {
-   "do": "pause",
-   "ms": 3000,
-   "mark": "noprops"
-  },
-  {
-   "do": "tune",
-   "props": true,
-   "ms": 1500
-  },
-  {
-   "do": "kit",
-   "text": "library",
-   "ms": 2500
-  },
-  {
-   "do": "pause",
-   "ms": 3000,
-   "mark": "kit_library"
-  },
-  {
-   "do": "kit",
-   "text": "zen",
-   "ms": 2500
-  },
-  {
-   "do": "pause",
-   "ms": 3000,
-   "mark": "kit_zen"
-  },
-  {
-   "do": "kit",
-   "text": "comic",
-   "ms": 2500
-  },
-  {
-   "do": "pause",
-   "ms": 3000,
-   "mark": "kit_comic"
-  },
-  {
-   "do": "kit",
-   "text": "news",
-   "ms": 2500
-  },
-  {
-   "do": "pause",
-   "ms": 3000,
-   "mark": "kit_news"
-  },
-  {
-   "do": "kit",
-   "text": "sea",
-   "ms": 2500
-  },
-  {
-   "do": "pause",
-   "ms": 3000,
-   "mark": "kit_sea"
-  },
-  {
-   "do": "kit",
-   "text": "clay",
-   "ms": 2500
-  },
-  {
-   "do": "pause",
-   "ms": 3000,
-   "mark": "kit_clay"
-  },
-  {
-   "do": "kit",
-   "text": "newyear",
-   "ms": 2500
-  },
-  {
-   "do": "pause",
-   "ms": 3000,
-   "mark": "kit_newyear"
+   "ms": 8000,
+   "mark": "reader"
   }
  ]
 }

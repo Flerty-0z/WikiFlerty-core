@@ -42,7 +42,7 @@ fun AppBackground() {
         val decor = AppStyle.decor
         if (decor != Decor.None) {
             val moment = rememberKitMoment()
-            if (PerfFlags.backdrop) KitBackdrop(decor, AppStyle.base, AppColors.Accent, Modifier.fillMaxSize(), season = moment?.season)
+            if (PerfFlags.backdrop) KitBackdrop(decor, AppStyle.base, AppColors.Accent, Modifier.fillMaxSize(), season = moment?.season, part = moment?.part?.takeIf { PerfFlags.season })
             if (moment != null && PerfFlags.season) KitSeasonLayer(decor, AppStyle.light, moment, Modifier.fillMaxSize(), particles = style.tune().particles)
             return
         }

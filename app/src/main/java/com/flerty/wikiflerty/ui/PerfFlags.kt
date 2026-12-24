@@ -11,4 +11,5 @@ object PerfFlags {
     var shadows by mutableStateOf(true)
     var books by mutableStateOf(true)
     var planks by mutableStateOf(true)
+    var frozen by mutableStateOf(true)
 }

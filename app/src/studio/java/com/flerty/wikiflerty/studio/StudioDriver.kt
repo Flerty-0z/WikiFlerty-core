@@ -230,6 +230,7 @@ class StudioDriver : AccessibilityService() {
                             "shadows" -> f.shadows = on
                             "books" -> f.books = on
                             "planks" -> f.planks = on
+                            "frozen" -> f.frozen = on
                         }
                     }
                 }

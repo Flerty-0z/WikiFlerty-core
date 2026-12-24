@@ -89,7 +89,7 @@ fun KitSeasonLayer(decor: Decor, light: Boolean, moment: KitMoment, modifier: Mo
     val stars = remember { flakes(131, 14) }
     Canvas(modifier.graphicsLayer()) {
         val t = time.value
-        dayPart(decor, light, moment.part, t, stars)
+        dayPart(decor, light, moment.part, t, stars, if (dayBaked(decor, moment.season)) DayLayer.Live else DayLayer.Both)
         if (particles) seasonParticles(decor, light, moment, t, specks)
     }
 }
@@ -105,7 +105,16 @@ private fun DrawScope.crescent(c: Offset, r: Float): Path {
     return Path.combine(PathOperation.Difference, full, cut)
 }
 
-private fun DrawScope.dayPart(decor: Decor, light: Boolean, part: DayPart, t: Float, stars: List<Flake>) {
+private enum class DayLayer { Still, Live, Both }
+
+internal fun dayBaked(decor: Decor, season: Season): Boolean = decor == Decor.Frost || decor == Decor.Comic || (decor == Decor.Zen && season == Season.Winter)
+
+internal fun dayVeil(light: Boolean, part: DayPart): Float = if (part == DayPart.Night) (if (light) 0.1f else 0.22f) else 0f
+
+internal fun DrawScope.dayStill(decor: Decor, light: Boolean, part: DayPart) = dayPart(decor, light, part, 0f, emptyList(), DayLayer.Still)
+
+private fun DrawScope.dayPart(decor: Decor, light: Boolean, part: DayPart, t: Float, stars: List<Flake>, layer: DayLayer) {
+    if (layer == DayLayer.Live && part != DayPart.Night) return
     val d = density
     val w = size.width
     val h = size.height
@@ -145,7 +154,8 @@ private fun DrawScope.dayPart(decor: Decor, light: Boolean, part: DayPart, t: Fl
                     }
                 }
                 else -> {
-                    drawRect(wash.copy(alpha = if (light) 0.1f else 0.22f))
+                    val still = layer != DayLayer.Live
+                    if (still) drawRect(wash.copy(alpha = if (light) 0.1f else 0.22f))
                     val starColor = if (light) Color(0xFF5A6A9A) else Color(0xFFFFF4D0)
                     stars.forEach { s ->
                         val tw = 0.45f + 0.55f * max(0f, sin(t * 1.1f * s.speed + s.phase))
@@ -165,7 +175,7 @@ private fun DrawScope.dayPart(decor: Decor, light: Boolean, part: DayPart, t: Fl
                     }
                     val mc = Offset(w * 0.82f, h * 0.08f)
                     val mr = 15 * d
-                    when (decor) {
+                    if (still) when (decor) {
                         Decor.Zen -> {
                             radial(Color(0xFFFFF4D0), if (light) 0.35f else 0.3f, mc, mr * 3.2f)
                             drawCircle(if (light) Color(0xFFF6EFD8) else Color(0xFFF2ECD0), mr, mc)
@@ -339,7 +349,7 @@ private fun DrawScope.seasonParticles(decor: Decor, light: Boolean, moment: KitM
 
 val LocalKitMoment = androidx.compose.runtime.staticCompositionLocalOf<KitMoment?> { null }
 
-fun DrawScope.plankGarland(t: Float, seed: Int, light: Boolean) {
+fun DrawScope.garlandWire(light: Boolean) {
     val d = density
     val w = size.width
     val count = max(1, (w / (72 * d)).toInt())
@@ -350,6 +360,19 @@ fun DrawScope.plankGarland(t: Float, seed: Int, light: Boolean) {
         for (i in 0 until count) quadraticTo(seg * (i + 0.5f), sag * 2, seg * (i + 1), 0f)
     }
     drawPath(wire, if (light) Color(0xFF35564E) else Color(0xFF07100E), style = Stroke(1.1f * d))
+    val per = 5
+    for (i in 0 until count) for (k in 0 until per) {
+        val u = (k + 0.5f) / per
+        drawRect(if (light) Color(0xFF35564E) else Color(0xFF1B2B27), Offset(seg * (i + u) - 1.3f * d, 4f * u * (1f - u) * sag), Size(2.6f * d, 2 * d))
+    }
+}
+
+fun DrawScope.garlandLights(t: Float, seed: Int) {
+    val d = density
+    val w = size.width
+    val count = max(1, (w / (72 * d)).toInt())
+    val seg = w / count
+    val sag = 9 * d
     val per = 5
     var n = seed and 3
     for (i in 0 until count) {
@@ -362,7 +385,6 @@ fun DrawScope.plankGarland(t: Float, seed: Int, light: Boolean) {
             val c = Offset(x, y + 4.2f * d)
             drawCircle(color.copy(alpha = 0.08f + 0.22f * lit), 7.5f * d, c)
             drawCircle(color.copy(alpha = 0.1f + 0.2f * lit), 4.6f * d, c)
-            drawRect(if (light) Color(0xFF35564E) else Color(0xFF1B2B27), Offset(x - 1.3f * d, y), Size(2.6f * d, 2 * d))
             val bulb = Color(
                 red = color.red * (0.45f + 0.55f * lit),
                 green = color.green * (0.45f + 0.55f * lit),
