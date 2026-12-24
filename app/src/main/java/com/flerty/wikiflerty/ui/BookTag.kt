@@ -21,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,20 +38,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flerty.wikiflerty.App
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+@Composable
+fun rememberBook(bookId: String?): com.flerty.wikiflerty.data.Book? {
+    if (bookId == null) return null
+    val app = LocalContext.current.applicationContext as App
+    val flow = remember(bookId) { app.library.books.map { app.library.find(bookId) }.distinctUntilChanged() }
+    val book by flow.collectAsStateWithLifecycle(remember(bookId) { app.library.find(bookId) })
+    return book
+}
 
 @Composable
 fun BookCover(bookId: String?, width: Dp, modifier: Modifier = Modifier, title: String? = null, px: Int = 160) {
     val app = LocalContext.current.applicationContext as App
-    val books by app.library.books.collectAsStateWithLifecycle()
-    val book = remember(books, bookId) { app.library.find(bookId) }
-    val file = remember(book) { book?.let { app.library.coverFile(it) } }
-    val first = remember(file) { CoverCache.peekNear(file, px) }
-    val cover by produceState(first, file) {
-        value = file?.let { withContext(Dispatchers.IO) { CoverCache.load(it, px) } } ?: value
-    }
-    val fade = rememberCoverFade(first != null || cover != null)
+    val book = rememberBook(bookId)
+    val file = remember(book?.coverFileName) { book?.let { app.library.coverFile(it) } }
+    val cover = rememberCover(file, px)
+    val fade = rememberCoverFade(cover != null)
     val coverShape = appCorner(6)
     Box(
         modifier
@@ -127,9 +131,10 @@ fun BookChoiceButton(selectedId: String?, allIds: List<String>, fallbackTitle: S
 @Composable
 fun bookTitle(bookId: String?, fallback: String?): String {
     val app = LocalContext.current.applicationContext as App
-    val books by app.library.books.collectAsStateWithLifecycle()
+    val book = rememberBook(bookId)
+    if (book != null) return book.title
     val synced by app.sync.store.state.collectAsStateWithLifecycle()
-    return remember(books, bookId) { app.library.find(bookId) }?.title ?: synced.let { app.syncedTitle(bookId) } ?: fallback ?: tr("Удалённая книга")
+    return synced.let { app.syncedTitle(bookId) } ?: fallback ?: tr("Удалённая книга")
 }
 
 data class BookChoice(val id: String, val title: String?, val count: Int)

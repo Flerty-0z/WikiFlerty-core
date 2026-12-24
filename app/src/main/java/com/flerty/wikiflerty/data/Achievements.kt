@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -326,9 +325,11 @@ class AchievementStore(private val app: App) {
             val extra = combine(_events, _mornings, _nights, app.streakFreeze.freezes) { events, mornings, nights, freezes ->
                 listOf<Any>(events, mornings.size, nights.size, freezes.size)
             }
-            combine(base, extra) { b, e ->
+            var first = true
+            combine(base, extra) { b, e -> b to e }.collectLatest { (b, e) ->
+                if (!first) delay(900)
                 @Suppress("UNCHECKED_CAST")
-                AchievementProgress.of(
+                val progress = AchievementProgress.of(
                     b[0] as Map<String, Map<String, DayEntry>>,
                     b[1] as List<Book>,
                     b[2] as Int,
@@ -338,13 +339,11 @@ class AchievementStore(private val app: App) {
                     e[2] as Int,
                     e[3] as Int,
                 )
+                first = false
+                _progress.value = progress
+                delay(1200)
+                check(progress)
             }
-                .flowOn(kotlinx.coroutines.Dispatchers.Default)
-                .collectLatest { progress ->
-                    _progress.value = progress
-                    delay(1200)
-                    check(progress)
-                }
         }
     }
 

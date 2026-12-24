@@ -13,7 +13,7 @@ import kotlinx.coroutines.withContext
 object CoverAura {
     private val cache = ConcurrentHashMap<String, List<Color>>()
 
-    private fun key(file: File) = file.path + "|" + file.lastModified()
+    private fun key(file: File) = file.path
 
     fun peek(file: File?): List<Color>? = file?.let { cache[key(it)] }
 

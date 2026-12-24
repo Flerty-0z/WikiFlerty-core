@@ -13,107 +13,160 @@ import kotlinx.coroutines.flow.StateFlow
 enum class FeedbackSound { Tap, Toggle, Open, Close, Star, Success, Freeze, Thaw, Tick, Pick, Place, Check, Uncheck, Pop, Trash, Page, Reveal, Copy, YearSwipe, YearRise, YearCount, YearFinale, Back, Nav, Segment, On, Off, Sheet, Confirm, Play, Pause, Bookmark, Search, Add, Deny, Edit, Ai, Expand, Collapse, Share, Photo, Voice, Timer, Note, Go, More, Marker, Download, Dice, Undo, Color, SkipBack, SkipNext, Hold, Sync, Read, SignIn, SignUp, SignOut, Wipe, Plan, Pay, Grow, Send, Incoming, React, Report, Mention, Rules, FxGoal, FxYear, FxStreak, FxMedal, FxClub, FxSeries, FxDeck, FxNote, FxCloud, FxSpace, FxFamily, FxRate, FxWord, FxCard, FxShelf }
 
 class Feedback(context: Context, private val settings: StateFlow<ReaderSettings>) {
-    private val pool: SoundPool = SoundPool.Builder()
-        .setMaxStreams(6)
-        .setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build(),
-        )
-        .build()
+    private class Shot(val volume: Float, val rate: Float, val at: Long)
+
+    private val appContext = context.applicationContext
+    private val loader = java.util.concurrent.Executors.newSingleThreadExecutor { job ->
+        Thread({
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+            job.run()
+        }, "sounds").apply { isDaemon = true }
+    }
+    private val samples = java.util.concurrent.ConcurrentHashMap<Int, Int>()
+    private val ready = java.util.concurrent.ConcurrentHashMap<Int, Boolean>()
+    private val waiting = java.util.concurrent.ConcurrentHashMap<Int, Shot>()
+    private val pool: SoundPool by lazy {
+        SoundPool.Builder()
+            .setMaxStreams(6)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
+            )
+            .build()
+            .apply {
+                setOnLoadCompleteListener { p, id, status ->
+                    if (status != 0) return@setOnLoadCompleteListener
+                    ready[id] = true
+                    waiting.remove(id)?.let { shot -> if (android.os.SystemClock.uptimeMillis() - shot.at < 500) p.play(id, shot.volume, shot.volume, 1, 0, shot.rate) }
+                }
+            }
+    }
+
+    init {
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            if (settings.value.sounds) common.forEach { sound -> ids[sound]?.let(::prepare); variants[sound]?.forEach(::prepare) }
+        }, 1200)
+    }
+
+    private fun prepare(res: Int) {
+        if (!samples.containsKey(res)) loader.execute { sample(res) }
+    }
+
+    private fun sample(res: Int): Int = samples[res] ?: pool.load(appContext, res, 1).also { samples[res] = it }
+
+    private fun shoot(res: Int, volume: Float, rate: Float) {
+        val known = samples[res]
+        if (known != null && ready.containsKey(known)) {
+            pool.play(known, volume, volume, 1, 0, rate)
+            return
+        }
+        val shot = Shot(volume, rate, android.os.SystemClock.uptimeMillis())
+        loader.execute {
+            val id = sample(res)
+            waiting[id] = shot
+            if (ready.containsKey(id)) waiting.remove(id)?.let { pool.play(id, it.volume, it.volume, 1, 0, it.rate) }
+        }
+    }
+
+    private val common get() = listOf(
+        FeedbackSound.Nav, FeedbackSound.Tap, FeedbackSound.Open, FeedbackSound.Close, FeedbackSound.Sheet, FeedbackSound.Back, FeedbackSound.Toggle,
+        FeedbackSound.On, FeedbackSound.Off, FeedbackSound.Segment, FeedbackSound.Check, FeedbackSound.Uncheck, FeedbackSound.Pop, FeedbackSound.Tick, FeedbackSound.Page,
+        FeedbackSound.Expand, FeedbackSound.Collapse,
+    )
 
     private val variants: Map<FeedbackSound, List<Int>> = mapOf(
-        FeedbackSound.Tap to listOf(R.raw.ui_tap_1, R.raw.ui_tap_2).map { pool.load(context, it, 1) },
-        FeedbackSound.Nav to listOf(R.raw.ui_nav_1, R.raw.ui_nav_2).map { pool.load(context, it, 1) },
+        FeedbackSound.Tap to listOf(R.raw.ui_tap_1, R.raw.ui_tap_2),
+        FeedbackSound.Nav to listOf(R.raw.ui_nav_1, R.raw.ui_nav_2),
     )
     private val lastVariant = HashMap<FeedbackSound, Int>()
 
     private val ids = mapOf(
-        FeedbackSound.Edit to pool.load(context, R.raw.ui_edit, 1),
-        FeedbackSound.Ai to pool.load(context, R.raw.ui_ai, 1),
-        FeedbackSound.Expand to pool.load(context, R.raw.ui_expand, 1),
-        FeedbackSound.Collapse to pool.load(context, R.raw.ui_collapse, 1),
-        FeedbackSound.Share to pool.load(context, R.raw.ui_share, 1),
-        FeedbackSound.Photo to pool.load(context, R.raw.ui_photo, 1),
-        FeedbackSound.Voice to pool.load(context, R.raw.ui_voice, 1),
-        FeedbackSound.Timer to pool.load(context, R.raw.ui_timer, 1),
-        FeedbackSound.Note to pool.load(context, R.raw.ui_note, 1),
-        FeedbackSound.Go to pool.load(context, R.raw.ui_go, 1),
-        FeedbackSound.More to pool.load(context, R.raw.ui_more, 1),
-        FeedbackSound.Marker to pool.load(context, R.raw.ui_marker, 1),
-        FeedbackSound.Download to pool.load(context, R.raw.ui_download, 1),
-        FeedbackSound.Dice to pool.load(context, R.raw.ui_dice, 1),
-        FeedbackSound.Undo to pool.load(context, R.raw.ui_undo, 1),
-        FeedbackSound.Color to pool.load(context, R.raw.ui_color, 1),
-        FeedbackSound.SkipBack to pool.load(context, R.raw.ui_skip_back, 1),
-        FeedbackSound.SkipNext to pool.load(context, R.raw.ui_skip_next, 1),
-        FeedbackSound.Hold to pool.load(context, R.raw.ui_hold, 1),
-        FeedbackSound.Sync to pool.load(context, R.raw.ui_sync, 1),
-        FeedbackSound.Read to pool.load(context, R.raw.ui_read, 1),
-        FeedbackSound.SignIn to pool.load(context, R.raw.ui_sign_in, 1),
-        FeedbackSound.SignUp to pool.load(context, R.raw.ui_sign_up, 1),
-        FeedbackSound.SignOut to pool.load(context, R.raw.ui_sign_out, 1),
-        FeedbackSound.Wipe to pool.load(context, R.raw.ui_wipe, 1),
-        FeedbackSound.Plan to pool.load(context, R.raw.ui_plan, 1),
-        FeedbackSound.Pay to pool.load(context, R.raw.ui_pay, 1),
-        FeedbackSound.Grow to pool.load(context, R.raw.ui_grow, 1),
-        FeedbackSound.FxGoal to pool.load(context, R.raw.fx_goal, 1),
-        FeedbackSound.FxYear to pool.load(context, R.raw.fx_year, 1),
-        FeedbackSound.FxStreak to pool.load(context, R.raw.fx_streak, 1),
-        FeedbackSound.FxMedal to pool.load(context, R.raw.fx_medal, 1),
-        FeedbackSound.FxClub to pool.load(context, R.raw.fx_club, 1),
-        FeedbackSound.FxSeries to pool.load(context, R.raw.fx_series, 1),
-        FeedbackSound.FxDeck to pool.load(context, R.raw.fx_deck, 1),
-        FeedbackSound.FxNote to pool.load(context, R.raw.fx_note, 1),
-        FeedbackSound.FxCloud to pool.load(context, R.raw.fx_cloud, 1),
-        FeedbackSound.FxSpace to pool.load(context, R.raw.fx_space, 1),
-        FeedbackSound.FxFamily to pool.load(context, R.raw.fx_family, 1),
-        FeedbackSound.FxRate to pool.load(context, R.raw.fx_rate, 1),
-        FeedbackSound.FxWord to pool.load(context, R.raw.fx_word, 1),
-        FeedbackSound.FxCard to pool.load(context, R.raw.fx_card, 1),
-        FeedbackSound.FxShelf to pool.load(context, R.raw.fx_shelf, 1),
-        FeedbackSound.Send to pool.load(context, R.raw.ui_send, 1),
-        FeedbackSound.Incoming to pool.load(context, R.raw.ui_incoming, 1),
-        FeedbackSound.React to pool.load(context, R.raw.ui_react, 1),
-        FeedbackSound.Report to pool.load(context, R.raw.ui_report, 1),
-        FeedbackSound.Mention to pool.load(context, R.raw.ui_mention, 1),
-        FeedbackSound.Rules to pool.load(context, R.raw.ui_rules, 1),
-        FeedbackSound.Back to pool.load(context, R.raw.ui_back, 1),
-        FeedbackSound.Nav to pool.load(context, R.raw.ui_nav, 1),
-        FeedbackSound.Segment to pool.load(context, R.raw.ui_segment, 1),
-        FeedbackSound.On to pool.load(context, R.raw.ui_on, 1),
-        FeedbackSound.Off to pool.load(context, R.raw.ui_off, 1),
-        FeedbackSound.Sheet to pool.load(context, R.raw.ui_sheet, 1),
-        FeedbackSound.Confirm to pool.load(context, R.raw.ui_confirm, 1),
-        FeedbackSound.Play to pool.load(context, R.raw.ui_play, 1),
-        FeedbackSound.Pause to pool.load(context, R.raw.ui_pause, 1),
-        FeedbackSound.Bookmark to pool.load(context, R.raw.ui_bookmark, 1),
-        FeedbackSound.Search to pool.load(context, R.raw.ui_search, 1),
-        FeedbackSound.Add to pool.load(context, R.raw.ui_add, 1),
-        FeedbackSound.Deny to pool.load(context, R.raw.ui_deny, 1),
-        FeedbackSound.Tap to pool.load(context, R.raw.ui_tap, 1),
-        FeedbackSound.Toggle to pool.load(context, R.raw.ui_toggle, 1),
-        FeedbackSound.Open to pool.load(context, R.raw.ui_open, 1),
-        FeedbackSound.Close to pool.load(context, R.raw.ui_close, 1),
-        FeedbackSound.Star to pool.load(context, R.raw.ui_star, 1),
-        FeedbackSound.Success to pool.load(context, R.raw.ui_success, 1),
-        FeedbackSound.Freeze to pool.load(context, R.raw.ui_freeze, 1),
-        FeedbackSound.Thaw to pool.load(context, R.raw.ui_thaw, 1),
-        FeedbackSound.Tick to pool.load(context, R.raw.ui_tick, 1),
-        FeedbackSound.Pick to pool.load(context, R.raw.ui_pick, 1),
-        FeedbackSound.Place to pool.load(context, R.raw.ui_place, 1),
-        FeedbackSound.Check to pool.load(context, R.raw.ui_check, 1),
-        FeedbackSound.Uncheck to pool.load(context, R.raw.ui_uncheck, 1),
-        FeedbackSound.Pop to pool.load(context, R.raw.ui_pop, 1),
-        FeedbackSound.Trash to pool.load(context, R.raw.ui_trash, 1),
-        FeedbackSound.Page to pool.load(context, R.raw.ui_page, 1),
-        FeedbackSound.Reveal to pool.load(context, R.raw.ui_reveal, 1),
-        FeedbackSound.Copy to pool.load(context, R.raw.ui_copy, 1),
-        FeedbackSound.YearSwipe to pool.load(context, R.raw.year_swipe, 1),
-        FeedbackSound.YearRise to pool.load(context, R.raw.year_rise, 1),
-        FeedbackSound.YearCount to pool.load(context, R.raw.year_count, 1),
-        FeedbackSound.YearFinale to pool.load(context, R.raw.year_finale, 1),
+        FeedbackSound.Edit to R.raw.ui_edit,
+        FeedbackSound.Ai to R.raw.ui_ai,
+        FeedbackSound.Expand to R.raw.ui_expand,
+        FeedbackSound.Collapse to R.raw.ui_collapse,
+        FeedbackSound.Share to R.raw.ui_share,
+        FeedbackSound.Photo to R.raw.ui_photo,
+        FeedbackSound.Voice to R.raw.ui_voice,
+        FeedbackSound.Timer to R.raw.ui_timer,
+        FeedbackSound.Note to R.raw.ui_note,
+        FeedbackSound.Go to R.raw.ui_go,
+        FeedbackSound.More to R.raw.ui_more,
+        FeedbackSound.Marker to R.raw.ui_marker,
+        FeedbackSound.Download to R.raw.ui_download,
+        FeedbackSound.Dice to R.raw.ui_dice,
+        FeedbackSound.Undo to R.raw.ui_undo,
+        FeedbackSound.Color to R.raw.ui_color,
+        FeedbackSound.SkipBack to R.raw.ui_skip_back,
+        FeedbackSound.SkipNext to R.raw.ui_skip_next,
+        FeedbackSound.Hold to R.raw.ui_hold,
+        FeedbackSound.Sync to R.raw.ui_sync,
+        FeedbackSound.Read to R.raw.ui_read,
+        FeedbackSound.SignIn to R.raw.ui_sign_in,
+        FeedbackSound.SignUp to R.raw.ui_sign_up,
+        FeedbackSound.SignOut to R.raw.ui_sign_out,
+        FeedbackSound.Wipe to R.raw.ui_wipe,
+        FeedbackSound.Plan to R.raw.ui_plan,
+        FeedbackSound.Pay to R.raw.ui_pay,
+        FeedbackSound.Grow to R.raw.ui_grow,
+        FeedbackSound.FxGoal to R.raw.fx_goal,
+        FeedbackSound.FxYear to R.raw.fx_year,
+        FeedbackSound.FxStreak to R.raw.fx_streak,
+        FeedbackSound.FxMedal to R.raw.fx_medal,
+        FeedbackSound.FxClub to R.raw.fx_club,
+        FeedbackSound.FxSeries to R.raw.fx_series,
+        FeedbackSound.FxDeck to R.raw.fx_deck,
+        FeedbackSound.FxNote to R.raw.fx_note,
+        FeedbackSound.FxCloud to R.raw.fx_cloud,
+        FeedbackSound.FxSpace to R.raw.fx_space,
+        FeedbackSound.FxFamily to R.raw.fx_family,
+        FeedbackSound.FxRate to R.raw.fx_rate,
+        FeedbackSound.FxWord to R.raw.fx_word,
+        FeedbackSound.FxCard to R.raw.fx_card,
+        FeedbackSound.FxShelf to R.raw.fx_shelf,
+        FeedbackSound.Send to R.raw.ui_send,
+        FeedbackSound.Incoming to R.raw.ui_incoming,
+        FeedbackSound.React to R.raw.ui_react,
+        FeedbackSound.Report to R.raw.ui_report,
+        FeedbackSound.Mention to R.raw.ui_mention,
+        FeedbackSound.Rules to R.raw.ui_rules,
+        FeedbackSound.Back to R.raw.ui_back,
+        FeedbackSound.Nav to R.raw.ui_nav,
+        FeedbackSound.Segment to R.raw.ui_segment,
+        FeedbackSound.On to R.raw.ui_on,
+        FeedbackSound.Off to R.raw.ui_off,
+        FeedbackSound.Sheet to R.raw.ui_sheet,
+        FeedbackSound.Confirm to R.raw.ui_confirm,
+        FeedbackSound.Play to R.raw.ui_play,
+        FeedbackSound.Pause to R.raw.ui_pause,
+        FeedbackSound.Bookmark to R.raw.ui_bookmark,
+        FeedbackSound.Search to R.raw.ui_search,
+        FeedbackSound.Add to R.raw.ui_add,
+        FeedbackSound.Deny to R.raw.ui_deny,
+        FeedbackSound.Tap to R.raw.ui_tap,
+        FeedbackSound.Toggle to R.raw.ui_toggle,
+        FeedbackSound.Open to R.raw.ui_open,
+        FeedbackSound.Close to R.raw.ui_close,
+        FeedbackSound.Star to R.raw.ui_star,
+        FeedbackSound.Success to R.raw.ui_success,
+        FeedbackSound.Freeze to R.raw.ui_freeze,
+        FeedbackSound.Thaw to R.raw.ui_thaw,
+        FeedbackSound.Tick to R.raw.ui_tick,
+        FeedbackSound.Pick to R.raw.ui_pick,
+        FeedbackSound.Place to R.raw.ui_place,
+        FeedbackSound.Check to R.raw.ui_check,
+        FeedbackSound.Uncheck to R.raw.ui_uncheck,
+        FeedbackSound.Pop to R.raw.ui_pop,
+        FeedbackSound.Trash to R.raw.ui_trash,
+        FeedbackSound.Page to R.raw.ui_page,
+        FeedbackSound.Reveal to R.raw.ui_reveal,
+        FeedbackSound.Copy to R.raw.ui_copy,
+        FeedbackSound.YearSwipe to R.raw.year_swipe,
+        FeedbackSound.YearRise to R.raw.year_rise,
+        FeedbackSound.YearCount to R.raw.year_count,
+        FeedbackSound.YearFinale to R.raw.year_finale,
     )
 
     private val propRes: Map<Decor, List<Pair<Int, Int>>> = mapOf(
@@ -125,13 +178,11 @@ class Feedback(context: Context, private val settings: StateFlow<ReaderSettings>
         Decor.Clay to listOf(R.raw.prop_clay_0_pick to R.raw.prop_clay_0_place, R.raw.prop_clay_1_pick to R.raw.prop_clay_1_place, R.raw.prop_clay_2_pick to R.raw.prop_clay_2_place, R.raw.prop_clay_3_pick to R.raw.prop_clay_3_place, R.raw.prop_clay_4_pick to R.raw.prop_clay_4_place, R.raw.prop_clay_5_pick to R.raw.prop_clay_5_place, R.raw.prop_clay_6_pick to R.raw.prop_clay_6_place),
         Decor.Frost to listOf(R.raw.prop_frost_0_pick to R.raw.prop_frost_0_place, R.raw.prop_frost_1_pick to R.raw.prop_frost_1_place, R.raw.prop_frost_2_pick to R.raw.prop_frost_2_place, R.raw.prop_frost_3_pick to R.raw.prop_frost_3_place, R.raw.prop_frost_4_pick to R.raw.prop_frost_4_place, R.raw.prop_frost_5_pick to R.raw.prop_frost_5_place, R.raw.prop_frost_6_pick to R.raw.prop_frost_6_place, R.raw.prop_frost_7_pick to R.raw.prop_frost_7_place),
     )
-    private val propIds = HashMap<Int, Int>()
-    private val appContext = context.applicationContext
 
     fun preloadProps(decor: Decor) {
         propRes[decor]?.forEach { (a, b) ->
-            if (a !in propIds) propIds[a] = pool.load(appContext, a, 1)
-            if (b !in propIds) propIds[b] = pool.load(appContext, b, 1)
+            prepare(a)
+            prepare(b)
         }
     }
 
@@ -142,9 +193,8 @@ class Feedback(context: Context, private val settings: StateFlow<ReaderSettings>
         if (list.isEmpty()) return
         val pair = list[((kind % list.size) + list.size) % list.size]
         val res = if (place) pair.second else pair.first
-        val id = propIds[res] ?: pool.load(appContext, res, 1).also { propIds[res] = it }
         val v = s.soundVolume.toFloat().coerceIn(0f, 1f)
-        pool.play(id, v, v, 1, 0, 0.97f + (Math.random() * 0.06).toFloat())
+        shoot(res, v, 0.97f + (Math.random() * 0.06).toFloat())
     }
 
     private var lastSound: FeedbackSound? = null
@@ -173,7 +223,7 @@ class Feedback(context: Context, private val settings: StateFlow<ReaderSettings>
                 if (choices.size > 1 && i == last) i = (i + 1) % choices.size
                 lastVariant[sound] = i
                 val wobble = if (sound == FeedbackSound.Tap || sound == FeedbackSound.Nav || sound == FeedbackSound.Segment) 0.98f + (Math.random() * 0.04).toFloat() else 1f
-                pool.play(choices[i], v, v, 1, 0, (rate * wobble).coerceIn(0.5f, 2f))
+                shoot(choices[i], v, (rate * wobble).coerceIn(0.5f, 2f))
             }
         }
         if (s.haptics && view != null) {

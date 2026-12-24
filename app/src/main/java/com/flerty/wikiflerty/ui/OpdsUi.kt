@@ -96,8 +96,12 @@ object OpdsNav {
     }
 }
 
-private val coverCache = mutableMapOf<String, ImageBitmap>()
-private val feedCache = mutableMapOf<String, OpdsFeed>()
+private val coverCache = object : android.util.LruCache<String, ImageBitmap>(16 * 1024 * 1024) {
+    override fun sizeOf(key: String, value: ImageBitmap): Int = value.width * value.height * 4
+}.also { cache -> com.flerty.wikiflerty.system.MemoryCare.onTrim { keep -> cache.trimToSize((cache.maxSize() * keep).toInt()) } }
+private val feedCache = object : LinkedHashMap<String, OpdsFeed>(16, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, OpdsFeed>?): Boolean = size > 14
+}
 
 @Composable
 fun CatalogsScreen(modifier: Modifier, onOpenBook: (Book) -> Unit) {
@@ -384,7 +388,7 @@ internal fun RemoteCover(url: String?, title: String, author: String, modifier: 
     var image by remember(url) { mutableStateOf(url?.let { coverCache[it] }) }
     LaunchedEffect(url) {
         if (url == null || image != null) return@LaunchedEffect
-        app.opds.cover(url)?.asImageBitmap()?.let { coverCache[url] = it; image = it }
+        app.opds.cover(url)?.asImageBitmap()?.let { coverCache.put(url, it); image = it }
     }
     Box(modifier) {
         GeneratedCover(title, author, Modifier.fillMaxSize())

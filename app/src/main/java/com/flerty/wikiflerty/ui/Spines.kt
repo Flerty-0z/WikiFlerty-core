@@ -72,7 +72,12 @@ object Backs : FaceStore("backs")
 
 open class FaceStore(private val folder: String) {
     private val versions = mutableStateMapOf<String, Int>()
-    private val cache = android.util.LruCache<String, Bitmap>(24)
+    private val budget = (Runtime.getRuntime().maxMemory() / 16).coerceIn(8L * 1024 * 1024, 24L * 1024 * 1024).toInt()
+    private val cache = object : android.util.LruCache<String, Bitmap>(budget) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
+    }
+
+    fun trim(share: Float) = cache.trimToSize((budget * share).toInt())
 
     private fun dir(context: Context): File = File(context.filesDir, folder).apply { mkdirs() }
 
@@ -80,22 +85,34 @@ open class FaceStore(private val folder: String) {
 
     fun version(id: String): Int = versions[id] ?: 0
 
-    fun peek(id: String): Bitmap? = cache.get(id)
+    private fun key(id: String, small: Boolean) = if (small) "$id~" else id
+
+    fun peek(id: String, small: Boolean = false): Bitmap? = cache.get(key(id, small))
 
     fun has(context: Context, id: String): Boolean = file(context, id).exists()
 
-    fun load(context: Context, id: String): Bitmap? {
-        cache.get(id)?.let { return it }
+    fun load(context: Context, id: String, small: Boolean = false): Bitmap? {
+        cache.get(key(id, small))?.let { return it }
         val f = file(context, id)
         if (!f.exists()) return null
-        val bmp = runCatching { BitmapFactory.decodeFile(f.path) }.getOrNull() ?: return null
-        cache.put(id, bmp)
+        val options = BitmapFactory.Options()
+        if (small) {
+            options.inJustDecodeBounds = true
+            BitmapFactory.decodeFile(f.path, options)
+            options.inJustDecodeBounds = false
+            var sample = 1
+            while (max(options.outWidth, options.outHeight) / (sample * 2) >= SMALL) sample *= 2
+            options.inSampleSize = sample
+        }
+        val bmp = runCatching { BitmapFactory.decodeFile(f.path, options) }.getOrNull() ?: return null
+        cache.put(key(id, small), bmp)
         return bmp
     }
 
     suspend fun save(context: Context, id: String, bmp: Bitmap) {
         withContext(Dispatchers.IO) {
             file(context, id).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+            cache.remove(key(id, true))
             cache.put(id, bmp)
         }
         withContext(Dispatchers.Main) { versions[id] = version(id) + 1 }
@@ -105,24 +122,29 @@ open class FaceStore(private val folder: String) {
         withContext(Dispatchers.IO) {
             file(context, id).delete()
             cache.remove(id)
+            cache.remove(key(id, true))
         }
         withContext(Dispatchers.Main) { versions[id] = version(id) + 1 }
+    }
+
+    private companion object {
+        const val SMALL = 520
     }
 }
 
 @Composable
-fun rememberSpine(id: String?): Bitmap? = rememberFace(Spines, id)
+fun rememberSpine(id: String?, small: Boolean = false): Bitmap? = rememberFace(Spines, id, small)
 
 @Composable
 fun rememberBack(id: String?): Bitmap? = rememberFace(Backs, id)
 
 @Composable
-private fun rememberFace(store: FaceStore, id: String?): Bitmap? {
+private fun rememberFace(store: FaceStore, id: String?, small: Boolean = false): Bitmap? {
     val context = LocalContext.current
     if (id == null) return null
     val v = store.version(id)
-    val bmp by produceState(store.peek(id), id, v) {
-        value = withContext(Dispatchers.IO) { store.load(context, id) }
+    val bmp by produceState(store.peek(id, small), id, v, small) {
+        value = store.peek(id, small) ?: withContext(Dispatchers.IO) { store.load(context, id, small) }
     }
     return bmp
 }

@@ -109,6 +109,8 @@ class App : Application() {
     var readerSession: ReaderSession? = null
         private set
 
+    val coversWarm = kotlinx.coroutines.CompletableDeferred<Unit>()
+
     override fun onCreate() {
         super.onCreate()
         Lang.init(this)
@@ -123,7 +125,14 @@ class App : Application() {
         }
         crashLog.install()
         readium = ReadiumServices(this)
-        val early = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+        val early = kotlinx.coroutines.CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        early.launch {
+            libraryPrefs
+            stats
+            paper
+            readingTimer
+            achievements
+        }
         val lib = early.async { LibraryRepository(this@App, readium) }
         val notesJob = early.async { NotesRepository(this@App) }
         val words = early.async { DictionaryRepository(this@App) }
@@ -132,7 +141,7 @@ class App : Application() {
         val syncJob = early.async { SyncManager(this@App) }
         com.flerty.wikiflerty.ui.EInk.init(this)
         streakFreeze
-        Thread({ runCatching { com.flerty.wikiflerty.reader.FontCatalog.warm(this) }; runCatching { java.io.File(filesDir, "charmap").deleteRecursively(); java.io.File(filesDir, "pet.json").delete() } }, "font-warm").apply { priority = Thread.MIN_PRIORITY }.start()
+        Thread({ android.os.SystemClock.sleep(6_000); runCatching { com.flerty.wikiflerty.reader.FontCatalog.warm(this) }; runCatching { if (android.os.Build.VERSION.SDK_INT >= 24) deleteSharedPreferences("reader_textlen2"); java.io.File(filesDir, "charmap").deleteRecursively(); java.io.File(filesDir, "pet.json").delete() } }, "font-warm").apply { priority = Thread.MIN_PRIORITY }.start()
         style = StyleStore(this)
         readerSettings = ReaderSettingsStore(this)
         kotlinx.coroutines.runBlocking {
@@ -156,11 +165,12 @@ class App : Application() {
             if (st.flashcardsChangedAt == 0L && cards.exists()) sync.store.update { it.copy(flashcardsChangedAt = cards.lastModified()) }
         }
         libraryPrefs.onChanged = { sync.libraryChanged() }
-        flashcards.onChanged = { sync.flashcardsChanged() }
-        runCatching { com.flerty.wikiflerty.system.ReturnNotify.schedule(this) }
-        com.flerty.wikiflerty.sync.Extras.watch(this) { sync.settingsChanged() }
         style.onChanged = { sync.settingsChanged() }
-        ai.store.onChanged = { sync.settingsChanged() }
+        early.launch {
+            flashcards.onChanged = { sync.flashcardsChanged() }
+            ai.store.onChanged = { sync.settingsChanged() }
+            com.flerty.wikiflerty.sync.Extras.watch(this@App) { sync.settingsChanged() }
+        }
         library.onBookAdded = { book ->
             Backup.onBookAdded(this, book)
             if (libraryPrefs.prefs.value.autoInfo && !book.paper && (book.fact(com.flerty.wikiflerty.data.BookFacts.Genres).isBlank() || book.fact(com.flerty.wikiflerty.data.BookFacts.Publisher).isBlank())) {
@@ -175,14 +185,19 @@ class App : Application() {
                 }
             }
         }
-        appScope.launch {
+        appScope.launch(Dispatchers.IO) {
+            kotlinx.coroutines.delay(2_500)
+            imports.resume()
+            runCatching { com.flerty.wikiflerty.system.ReturnNotify.schedule(this@App) }
+            runCatching { com.flerty.wikiflerty.system.ReadingReminder.cancel(this@App) }
             library.ensureFingerprints()
             library.ensureScan()
         }
-        imports.resume()
         backgroundAudio.install()
-        achievements.start(appScope)
-        runCatching { com.flerty.wikiflerty.system.ReadingReminder.cancel(this) }
+        appScope.launch {
+            kotlinx.coroutines.delay(1_500)
+            achievements.start(appScope)
+        }
         com.flerty.wikiflerty.system.FocusMode.load(this)
         appScope.launch {
             kotlinx.coroutines.flow.combine(readingTimer.watch, paper.stopwatch, com.flerty.wikiflerty.system.FocusMode.enabled) { w, p, _ ->
@@ -206,7 +221,10 @@ class App : Application() {
             }
             override fun onActivityStopped(activity: android.app.Activity) {
                 started = (started - 1).coerceAtLeast(0)
-                if (started == 0) appScope.launch(kotlinx.coroutines.Dispatchers.IO) { library.flush() }
+                if (started == 0) appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    library.flush()
+                    com.flerty.wikiflerty.ui.CoverCache.saveTones()
+                }
             }
             override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?) = Unit
             override fun onActivityResumed(activity: android.app.Activity) = Unit
@@ -214,16 +232,35 @@ class App : Application() {
             override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: android.os.Bundle) = Unit
             override fun onActivityDestroyed(activity: android.app.Activity) = Unit
         })
-        Thread({
-            runCatching {
-                val grid = libraryPrefs.prefs.value.view != com.flerty.wikiflerty.data.LibraryView.Shelves
-                com.flerty.wikiflerty.ui.warmCovers(library.books.value.mapNotNull { library.coverFile(it) }, grid)
-            }
-            coversWarm.complete(Unit)
-        }, "cover-warm").apply { priority = Thread.NORM_PRIORITY - 1 }.start()
+        early.launch { warmShelf() }
     }
 
-    val coversWarm = kotlinx.coroutines.CompletableDeferred<Unit>()
+    private suspend fun warmShelf() = kotlinx.coroutines.coroutineScope {
+        val files = runCatching {
+            com.flerty.wikiflerty.ui.CoverCache.restoreTones(java.io.File(filesDir, "cover_tones.txt"))
+            com.flerty.wikiflerty.ui.warmOrder(library.books.value, libraryPrefs.prefs.value).mapNotNull { library.coverFile(it) }
+        }.getOrDefault(emptyList())
+        val grid = libraryPrefs.prefs.value.view != com.flerty.wikiflerty.data.LibraryView.Shelves
+        fun warm(part: List<java.io.File>) = List(3) { k ->
+            async { runCatching { com.flerty.wikiflerty.ui.warmCovers(part.filterIndexed { i, _ -> i % 3 == k }, grid) } }
+        }
+        val first = if (grid) 9 else 14
+        warm(files.take(first)).forEach { it.await() }
+        coversWarm.complete(Unit)
+        kotlinx.coroutines.delay(1_200)
+        warm(files.drop(first).take(if (grid) 12 else 34)).forEach { it.await() }
+        com.flerty.wikiflerty.ui.CoverCache.saveTones()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        com.flerty.wikiflerty.system.MemoryCare.trim(level)
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        com.flerty.wikiflerty.system.MemoryCare.trim(TRIM_MEMORY_COMPLETE)
+    }
 
     suspend fun prepareReader(book: Book, startAt: Locator? = null): Result<Unit> {
         closeReader()
@@ -252,5 +289,6 @@ class App : Application() {
     fun closeReader() {
         readerSession?.publication?.close()
         readerSession = null
+        com.flerty.wikiflerty.reader.ChapterSplit.clear()
     }
 }

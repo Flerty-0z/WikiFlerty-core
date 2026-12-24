@@ -78,7 +78,7 @@ private fun DrawScope.kitStatic(decor: Decor, base: UiBase, accent: Color, fiber
     }
 }
 
-private val KitThumbs = java.util.concurrent.ConcurrentHashMap<String, androidx.compose.ui.graphics.ImageBitmap>()
+private val KitThumbs = java.util.concurrent.ConcurrentHashMap<String, androidx.compose.ui.graphics.ImageBitmap>().also { map -> com.flerty.wikiflerty.system.MemoryCare.onTrim { keep -> if (keep < 0.45f) map.clear() } }
 
 @Composable
 fun rememberKitThumb(kit: Kit, light: Boolean, width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp): State<androidx.compose.ui.graphics.ImageBitmap?> {

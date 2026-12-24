@@ -25,7 +25,7 @@ data class Bookmark(
     val label: String = "",
     val updatedAt: Long = createdAt,
 ) {
-    val locator: Locator? get() = runCatching { Locator.fromJSON(JSONObject(locatorJson)) }.getOrNull()
+    val locator: Locator? by lazy(LazyThreadSafetyMode.PUBLICATION) { runCatching { Locator.fromJSON(JSONObject(locatorJson)) }.getOrNull() }
 
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)

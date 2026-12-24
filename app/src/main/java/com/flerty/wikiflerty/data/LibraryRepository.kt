@@ -458,7 +458,13 @@ class LibraryRepository(
     }
 
     private fun saveCover(id: String, uri: Uri): String? = runCatching {
-        val bitmap = context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it) } ?: return@runCatching null
+        val options = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, options) }
+        var sample = 1
+        while (options.outHeight / (sample * 2) >= 900) sample *= 2
+        options.inJustDecodeBounds = false
+        options.inSampleSize = sample
+        val bitmap = context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, options) } ?: return@runCatching null
         val name = "$id-${System.currentTimeMillis()}.jpg"
         File(coversDir, name).outputStream().use { out -> bitmap.scaledToHeight(900).compress(Bitmap.CompressFormat.JPEG, 88, out) }
         name
@@ -680,7 +686,7 @@ class LibraryRepository(
     suspend fun saveProgress(bookId: String, locator: Locator, override: Double? = null) {
         val json = locator.toJSON().toString()
         val now = System.currentTimeMillis()
-        update { list ->
+        update(3_000) { list ->
             list.map {
                 if (it.id != bookId) {
                     it
@@ -766,11 +772,12 @@ class LibraryRepository(
         update { list -> list.map { if (it.id == bookId) change(it).copy(metaChangedAt = now) else it } }
     }
 
-    private suspend fun update(transform: (List<Book>) -> List<Book>) = withContext(Dispatchers.IO) {
+    private suspend fun update(wait: Long = 400, transform: (List<Book>) -> List<Book>) = withContext(Dispatchers.IO) {
         mutex.withLock {
             val updated = transform(_books.value)
+            if (updated === _books.value || updated == _books.value) return@withLock
             _books.value = updated
-            scheduleSave()
+            scheduleSave(wait)
         }
     }
 
@@ -779,11 +786,16 @@ class LibraryRepository(
     private var pendingSave: kotlinx.coroutines.Job? = null
     private val jsonCache = HashMap<String, Pair<Book, String>>()
 
-    private fun scheduleSave() {
+    private var pendingAt = 0L
+
+    private fun scheduleSave(wait: Long) {
         synchronized(saveLock) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            val due = if (pendingSave?.isActive == true) minOf(pendingAt, now + wait) else now + wait
             pendingSave?.cancel()
+            pendingAt = due
             pendingSave = writer.launch {
-                kotlinx.coroutines.delay(400)
+                kotlinx.coroutines.delay((due - now).coerceAtLeast(0))
                 persist()
             }
         }

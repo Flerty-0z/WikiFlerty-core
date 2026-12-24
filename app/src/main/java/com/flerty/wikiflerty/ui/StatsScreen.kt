@@ -506,11 +506,8 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, hint: 
 
 @Composable
 fun SmallCover(file: File?, modifier: Modifier, maxWidth: Int = 160, title: String? = null, author: String = "") {
-    val first = androidx.compose.runtime.remember(file) { CoverCache.peekNear(file, maxWidth) }
-    val cover by produceState(first, file) {
-        value = file?.let { withContext(Dispatchers.IO) { CoverCache.load(it, maxWidth) } } ?: value
-    }
-    val fade = rememberCoverFade(first != null || cover != null)
+    val cover = rememberCover(file, maxWidth)
+    val fade = rememberCoverFade(cover != null)
     val missing = androidx.compose.runtime.remember(file) { file == null || !file.exists() }
     val shape = appCorner(6)
     Box(modifier.clip(shape).background(AppColors.Field)) {

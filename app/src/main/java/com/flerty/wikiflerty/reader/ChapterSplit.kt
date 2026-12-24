@@ -25,7 +25,9 @@ object ChapterSplit {
     class Part(val start: Int, val end: Int, val prefix: String, val suffix: String)
 
     class Plan(val path: String, private val text: String, private val head: String, private val tail: String, val parts: List<Part>, private val ids: Map<String, Int>) {
-        private val cache = arrayOfNulls<ByteArray>(parts.size)
+        private val cache = object : LinkedHashMap<Int, ByteArray>(8, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ByteArray>?): Boolean = size > 6
+        }
         val bodyStart: Int get() = parts.first().start
         val bodyEnd: Int get() = parts.last().end
 
@@ -35,6 +37,8 @@ object ChapterSplit {
         }
 
         private fun fileName(k: Int): String = name(k).substringAfterLast('/')
+
+        fun slice(from: Int, to: Int): String = text.substring(from, to)
 
         fun partOf(id: String): Int? = ids[id]
 
@@ -141,7 +145,18 @@ object ChapterSplit {
         return Plan(path, text, text.substring(0, bodyStart), text.substring(close), parts, ids)
     }
 
-    private fun decoded(url: Url): String = runCatching { java.net.URLDecoder.decode(url.toString().substringBefore('#').substringBefore('?').replace("+", "%2B"), "UTF-8") }.getOrDefault(url.toString())
+    fun clear() {
+        active = emptyMap()
+        synchronized(names) { names.clear() }
+    }
+
+    fun raw(url: Url): ByteArray? {
+        val (plan, k) = synchronized(names) { names[decoded(url)] } ?: return null
+        val p = plan.parts[k]
+        return plan.slice(p.start, p.end).toByteArray(Charsets.UTF_8)
+    }
+
+    fun decoded(url: Url): String = runCatching { java.net.URLDecoder.decode(url.toString().substringBefore('#').substringBefore('?').replace("+", "%2B"), "UTF-8") }.getOrDefault(url.toString())
 
     fun planFor(url: Url): Plan? {
         val path = decoded(url)

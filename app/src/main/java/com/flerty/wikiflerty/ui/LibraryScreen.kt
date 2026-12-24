@@ -54,7 +54,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -223,6 +222,19 @@ private fun sorted(books: List<Book>, prefs: LibraryPrefs): List<Book> {
     return ordered.sortedBy(::gridRank)
 }
 
+internal class FilterFacts(private val books: List<Book>) {
+    private val found = HashMap<String, List<String>>()
+
+    fun covers(filter: LibraryFilter): List<String> = found.getOrPut(filter.id) { books.filter(filter.matches).map { it.id } }
+
+    fun count(filter: LibraryFilter): Int = covers(filter).size
+}
+
+internal fun warmOrder(books: List<Book>, prefs: LibraryPrefs): List<Book> {
+    val recent = books.maxByOrNull { it.lastReadAt ?: 0L }
+    return (listOfNotNull(recent) + sorted(books, prefs)).distinctBy { it.id }
+}
+
 private fun gridRank(book: Book): Int = if (book.status == ReadStatus.Finished || book.status == ReadStatus.Abandoned) 1 else 0
 
 class LibraryControls {
@@ -339,11 +351,7 @@ fun LibraryScreen(
     val longPress = { book: Book -> menuBookId = book.id }
     val goalText = if (prefs.dailyGoalMinutes > 0) tr("Сегодня {0}/{1} мин", todayMs / 60_000, prefs.dailyGoalMinutes) else null
 
-    val counts = remember(filters, books) { filters.associate { f -> f.id to books.count(f.matches) } }
-    val coversFor = remember(filters, books) {
-        val recent = books.sortedByDescending { it.lastReadAt ?: it.addedAt }
-        filters.associate { f -> f.id to recent.filter(f.matches).map { it.id } }
-    }
+    val facts = remember(filters, books) { FilterFacts(books) }
     var showRandom by remember { mutableStateOf(false) }
     var showTags by remember { mutableStateOf(false) }
     var showSeries by remember { mutableStateOf(false) }
@@ -374,7 +382,7 @@ fun LibraryScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Box(Modifier.weight(1f)) {
-                    FilterButton(active, coversFor[active.id].orEmpty(), counts[active.id] ?: 0) { showFilterSheet = true }
+                    FilterButton(active, facts.covers(active), facts.count(active)) { showFilterSheet = true }
                 }
                 Box(
                     Modifier
@@ -668,8 +676,7 @@ fun LibraryScreen(
             onTags = { showTags = true },
             onSeries = { showSeries = true },
             pages = groupPages,
-            counts = counts,
-            coversFor = coversFor,
+            facts = facts,
             selectedId = active.id,
             onSelect = { id -> app.libraryPrefs.update { it.copy(filter = id) } },
             onEditShelf = { id ->
@@ -702,8 +709,7 @@ fun LibraryScreen(
             books = books,
             all = filters.first(),
             shelves = filters.filter { it.isShelf },
-            counts = counts,
-            coversFor = coversFor,
+            facts = facts,
             coverFile = viewModel::coverFile,
             onRead = { book -> viewModel.open(book) },
             onDismiss = { showRandom = false },
@@ -716,8 +722,7 @@ private fun RandomBookSheet(
     books: List<Book>,
     all: LibraryFilter,
     shelves: List<LibraryFilter>,
-    counts: Map<String, Int>,
-    coversFor: Map<String, List<String>>,
+    facts: FilterFacts,
     coverFile: (Book) -> File?,
     onRead: (Book) -> Unit,
     onDismiss: () -> Unit,
@@ -887,7 +892,7 @@ private fun RandomBookSheet(
     ) {
         val close = sheetClose(onDismiss)
         Column(Modifier.fillMaxWidth().sheetReveal().fieldSurface(appCorner(18)).padding(4.dp)) {
-            StatusRow(all, coversFor[all.id].orEmpty(), left[all.id] ?: 0, everything, sound = if (everything) FeedbackSound.Uncheck else FeedbackSound.Check) {
+            StatusRow(all, facts.covers(all), left[all.id] ?: 0, everything, sound = if (everything) FeedbackSound.Uncheck else FeedbackSound.Check) {
                 everything = !everything
                 picked = if (everything) names.toSet() else emptySet()
                 reel = null
@@ -898,7 +903,7 @@ private fun RandomBookSheet(
                 Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     shelves.forEach { f ->
                         val on = everything || f.title in picked
-                        StatusRow(f, coversFor[f.id].orEmpty(), left[f.id] ?: 0, on, sound = if (on) FeedbackSound.Uncheck else FeedbackSound.Check) {
+                        StatusRow(f, facts.covers(f), left[f.id] ?: 0, on, sound = if (on) FeedbackSound.Uncheck else FeedbackSound.Check) {
                             val next = if (everything) names.toSet() - f.title else if (on) picked - f.title else picked + f.title
                             everything = next.size == names.size
                             picked = next
@@ -1043,8 +1048,7 @@ private fun FilterButton(filter: LibraryFilter, ids: List<String>, count: Int, o
 @Composable
 private fun LibraryFilterSheet(
     filters: List<LibraryFilter>,
-    counts: Map<String, Int>,
-    coversFor: Map<String, List<String>>,
+    facts: FilterFacts,
     selectedId: String,
     onSelect: (String) -> Unit,
     onEditShelf: (String) -> Unit,
@@ -1062,14 +1066,14 @@ private fun LibraryFilterSheet(
         pages()
         val close = sheetClose(onDismiss)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            val mixed = (counts["paper"] ?: 0) > 0 && (counts["ebook"] ?: 0) > 0
+            val mixed = listOf("paper", "ebook").all { id -> filters.any { it.id == id && facts.count(it) > 0 } }
             val base = filters.filterNot { it.isPlank || it.id.startsWith(GenreFilterPrefix) }
             val kinds = base.filter { it.id == "paper" || it.id == "ebook" }.filter { mixed || it.id == selectedId }
             val statuses = base.filterNot { it.id == "paper" || it.id == "ebook" }
             statuses.chunked(4).forEach { group ->
                 Column(Modifier.fillMaxWidth().sheetReveal().fieldSurface(appCorner(18)).padding(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     group.forEach { f ->
-                        StatusRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, f.id == selectedId) {
+                        StatusRow(f, facts.covers(f), facts.count(f), f.id == selectedId) {
                             onSelect(f.id)
                             close()
                         }
@@ -1079,7 +1083,7 @@ private fun LibraryFilterSheet(
             if (kinds.isNotEmpty()) {
                 Column(Modifier.fillMaxWidth().sheetReveal().fieldSurface(appCorner(18)).padding(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     kinds.forEach { f ->
-                        StatusRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, f.id == selectedId) {
+                        StatusRow(f, facts.covers(f), facts.count(f), f.id == selectedId) {
                             onSelect(f.id)
                             close()
                         }
@@ -1091,7 +1095,7 @@ private fun LibraryFilterSheet(
         if (genres.isNotEmpty()) {
             TabbedFrame(tr("Жанры"), icon = AppIcons.Book) {
                 Ribbon(genres, key = { it.id }, preview = 4, maxHeight = 420.dp, spacing = 8.dp, modifier = Modifier.padding(vertical = 8.dp)) { _, f ->
-                    FilterRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, f.id == selectedId, onEdit = null) {
+                    FilterRow(f, facts.covers(f), facts.count(f), f.id == selectedId, onEdit = null) {
                         onSelect(f.id)
                         close()
                     }
@@ -1103,7 +1107,7 @@ private fun LibraryFilterSheet(
             TabbedFrame(tr("Полки"), icon = AppIcons.Shelf, inset = false) {
                 Box(Modifier.padding(4.dp)) {
                     ShelfOrderList(shelves, onReorder, gapDp = 2) { f, mod ->
-                        StatusRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, f.id == selectedId, modifier = mod, onEdit = { onEditShelf(f.id) }) {
+                        StatusRow(f, facts.covers(f), facts.count(f), f.id == selectedId, modifier = mod, onEdit = { onEditShelf(f.id) }) {
                             onSelect(f.id)
                             close()
                         }
@@ -1501,18 +1505,9 @@ private fun StatusBadge(book: Book, inPages: Boolean, compact: Boolean = false) 
 }
 
 @Composable
-private fun rememberCover(file: File?): ImageBitmap? {
-    val first = remember(file) { CoverCache.peekNear(file) }
-    val cover by produceState(first, file) {
-        value = file?.let { withContext(Dispatchers.IO) { CoverCache.load(it) } } ?: value
-    }
-    return cover
-}
-
-@Composable
 private fun CoverBox(book: Book, file: File?, modifier: Modifier, small: Boolean = false, showStatus: Boolean = true, plaque: Boolean = false, inPages: Boolean = false, bare: Boolean = false, plain: Boolean = false) {
     val cover = rememberCover(file)
-    val fade = rememberCoverFade(remember(file) { CoverCache.peekNear(file) != null } || cover != null)
+    val fade = rememberCoverFade(cover != null)
     Box(modifier.openSource(book.id).background(AppColors.Field), contentAlignment = Alignment.Center) {
         if (cover != null) {
             Image(cover, book.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().then(if (fade.isRunning || fade.value < 1f) Modifier.graphicsLayer { alpha = fade.value } else Modifier))

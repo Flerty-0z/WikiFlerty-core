@@ -25,7 +25,7 @@ data class DictionaryEntry(
     val createdAt: Long,
     val srs: SrsState = SrsState(),
 ) {
-    val locator: Locator? get() = locatorJson?.let { runCatching { Locator.fromJSON(JSONObject(it)) }.getOrNull() }
+    val locator: Locator? by lazy(LazyThreadSafetyMode.PUBLICATION) { locatorJson?.let { runCatching { Locator.fromJSON(JSONObject(it)) }.getOrNull() } }
 
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)

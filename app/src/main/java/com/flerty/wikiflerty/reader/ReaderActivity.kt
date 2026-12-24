@@ -193,27 +193,25 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val book = bookId
         weightsJob = lifecycleScope.launch {
             val found = withContext(Dispatchers.IO) {
-                val prefs = getSharedPreferences("reader_textlen2", MODE_PRIVATE)
-                val cached = prefs.getString(book, null)?.let { raw ->
-                    runCatching {
-                        val arr = org.json.JSONArray(raw)
-                        (0 until arr.length()).map { i -> arr.getJSONArray(i).let { Weight(it.getString(0), it.getInt(1), it.optInt(2)) } }
-                    }.getOrNull()
-                }
                 val order = pub.readingOrder.map { it.url().toString().substringBefore('#') }
-                if (cached != null && cached.map { it.href } == order) return@withContext cached
-                val list = pub.readingOrder.map { link ->
-                    val res = pub.get(link)
-                    val bytes = res?.let { r -> runCatching { r.read().getOrNull() }.getOrNull().also { runCatching { r.close() } } }
-                    val html = bytes?.toString(Charsets.UTF_8).orEmpty()
-                    val images = Regex("<(img|image)\\b", RegexOption.IGNORE_CASE).scan(html).count()
-                    val text = htmlToText(html).count { !it.isWhitespace() }
-                    Weight(link.url().toString().substringBefore('#'), text, images)
+                TextCount.load(filesDir, book)?.takeIf { list -> list.map { it.first } == order }?.let { list ->
+                    return@withContext list.map { (href, size) -> Weight(href, size.text, size.images) }
                 }
-                val arr = org.json.JSONArray()
-                list.forEach { w -> arr.put(org.json.JSONArray().put(w.href).put(w.text).put(w.images)) }
-                prefs.edit().putString(book, arr.toString()).apply()
-                list
+                val file = app.library.find(book)?.let { app.library.bookFile(it) }
+                val zip = file?.let { f -> runCatching { java.util.zip.ZipFile(f) }.getOrNull() }
+                val sizes = try {
+                    pub.readingOrder.mapIndexed { i, link ->
+                        kotlinx.coroutines.yield()
+                        val bytes = ChapterSplit.raw(link.url())
+                            ?: zip?.let { z -> runCatching { z.getEntry(ChapterSplit.decoded(link.url()))?.let { e -> z.getInputStream(e).use { it.readBytes() } } }.getOrNull() }
+                            ?: pub.get(link)?.let { r -> runCatching { r.read().getOrNull() }.getOrNull().also { runCatching { r.close() } } }
+                        order[i] to TextCount.of(bytes?.toString(Charsets.UTF_8).orEmpty())
+                    }
+                } finally {
+                    runCatching { zip?.close() }
+                }
+                TextCount.save(filesDir, book, sizes)
+                sizes.map { (href, size) -> Weight(href, size.text, size.images) }
             }
             textWeights = found
             navigator.currentLocator.value.let { updatePageCount(it) }
@@ -923,7 +921,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val accent = selectionAccent()
         TextSelection.script(
             "rgb(${android.graphics.Color.red(accent)}, ${android.graphics.Color.green(accent)}, ${android.graphics.Color.blue(accent)})",
-        )
+        ) + "\n;window.__wfSelReady=1;"
     }
 
     @Volatile private var bootScript: String = ""
@@ -949,7 +947,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private fun refreshBoot() {
         bootScript = runCatching {
-            userFontsJs() + "\n;" + selectionScript + "\n;" + DualTranslate.SCRIPT + "\n;window.__wfBionic && window.__wfBionic(${settings.bionic});\n" + kitCall() + ";\n" + pageBgCall() + ";\n" + TextSelection.peopleCall(peopleNow, wordsShown())
+            userFontsJs() + "\n;" + selectionScript + "\n;" + DualTranslate.SCRIPT + "\n;window.__wfBionic && window.__wfBionic(${settings.bionic});\n" + kitCall() + ";\n" + pageBgCall() + ";\n" + peopleJs()
         }.getOrDefault("")
     }
 
@@ -1214,6 +1212,21 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private var wordsNow: List<com.flerty.wikiflerty.data.DictionaryEntry> = emptyList()
     private var lastMarkWords: Boolean? = null
 
+    private var peopleSeen: Triple<Any, Any, String?>? = null
+    private var peopleText = ""
+
+    @Synchronized
+    private fun peopleJs(): String {
+        val words = wordsShown()
+        val key = Triple<Any, Any, String?>(peopleNow, words, TextSelection.flagColor)
+        val seen = peopleSeen
+        if (seen == null || seen.first !== key.first || seen.second !== key.second || seen.third != key.third) {
+            peopleText = TextSelection.peopleCall(peopleNow, words)
+            peopleSeen = key
+        }
+        return peopleText
+    }
+
     private fun wordsShown(): List<com.flerty.wikiflerty.data.DictionaryEntry> = if (settings.markWords) wordsNow else emptyList()
 
     private fun showWord(id: String) {
@@ -1301,7 +1314,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private fun applyPeople() {
         if (!::navigator.isInitialized) return
         refreshBoot()
-        val call = TextSelection.peopleCall(peopleNow, wordsShown())
+        val call = peopleJs()
         lifecycleScope.launch { runCatching { navigator.evaluateJavascript(call) } }
     }
 
@@ -1922,7 +1935,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         continue
                     }
                 }
-                runCatching { navigator.evaluateJavascript(selectionScript) }
+                val ready = runCatching { navigator.evaluateJavascript("window.__wfSelReady?1:0") }.getOrNull() == "1"
+                if (!ready) runCatching { navigator.evaluateJavascript(selectionScript) }
                 runCatching { navigator.evaluateJavascript("window.__wfBionic && window.__wfBionic(${settings.bionic})") }
                 runCatching { navigator.evaluateJavascript(kitCall()) }
                 runCatching { navigator.evaluateJavascript(pageBgCall()) }
@@ -1933,7 +1947,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 }
                 runCatching { navigator.evaluateJavascript("window.__wfCover=${coverCss()};window.__wfScroll=${settings.scroll}") }
                 if (wait == 0L || wait == 700L) applyComicMirror()
-                runCatching { navigator.evaluateJavascript(TextSelection.peopleCall(peopleNow, wordsShown())) }
+                runCatching { navigator.evaluateJavascript(peopleJs()) }
                 applyColumns(settings)
                 runCatching { navigator.evaluateJavascript("window.__wfSig='" + sig + "'") }
                 if (wait == 0L) scheduleDual(650)
@@ -1943,7 +1957,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private fun injectSig(): String = listOf(
         settings.bionic, kitCall(), pageBgCall(), coverCss(), settings.scroll, settings.columns, settings.hyphens,
-        TextSelection.peopleCall(peopleNow, wordsShown()).hashCode(), selectionScript.length,
+        peopleJs().hashCode(), selectionScript.length,
     ).joinToString("|").hashCode().toUInt().toString(16)
 
     private var dualJob: Job? = null
@@ -2545,7 +2559,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                                         runCatching { navigator.evaluateJavascript(selectionScript) }
                                         runCatching { navigator.evaluateJavascript("window.__wfBionic && window.__wfBionic(${settings.bionic})") }
                                         runCatching { navigator.evaluateJavascript(kitCall()) }
-                                        runCatching { navigator.evaluateJavascript(TextSelection.peopleCall(peopleNow, wordsShown())) }
+                                        runCatching { navigator.evaluateJavascript(peopleJs()) }
                                         delay(160)
                                         runCatching { navigator.evaluateJavascript("1") }
                                     }
@@ -2956,7 +2970,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                             lastBionic = s.bionic
                             launch {
                                 runCatching { navigator.evaluateJavascript("window.__wfBionic && window.__wfBionic(${s.bionic})") }
-                                runCatching { navigator.evaluateJavascript(TextSelection.peopleCall(peopleNow, wordsShown())) }
+                                runCatching { navigator.evaluateJavascript(peopleJs()) }
                             }
                         }
                         if (s.columns != lastColumns || s.scroll != lastColumnsScroll || layoutKey != lastColumnsLayout) {
@@ -3088,7 +3102,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     audioFollowJob?.cancel()
                     navigator.applyDecorations(emptyList(), AUDIO_GROUP)
                 }
-                delay(400)
+                kotlinx.coroutines.withTimeoutOrNull(3_000) { app.audio.state.first { it.bookId != s.bookId } }
                 continue
             }
             if (lastId != ab.id) {
@@ -3126,9 +3140,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 }
             }
             if (app.audio.state.value.playing) {
-                delay(100)
+                val left = (points.getOrNull(app.audioSync.indexAt(ab.id, global) + 1)?.ms ?: Long.MAX_VALUE) - global
+                delay((left / 2).coerceIn(50, 240))
             } else {
-                delay(250)
+                kotlinx.coroutines.withTimeoutOrNull(500) { app.audio.state.first { it.playing } }
             }
         }
     }
@@ -3649,7 +3664,9 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private val imageHrefs = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
-    private val imageCache = android.util.LruCache<String, ImageBitmap>(24)
+    private val imageCache = object : android.util.LruCache<String, ImageBitmap>((Runtime.getRuntime().maxMemory() / 10).coerceIn(12L * 1024 * 1024, 40L * 1024 * 1024).toInt()) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int = value.width * value.height * 4
+    }
 
     private fun inkImages(href: String, flashed: Boolean) {
         val before = inkImage
@@ -4187,7 +4204,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             }
             walk(bookArea)
             bookArea.removeCallbacks(this)
-            bookArea.postDelayed(this, 600)
+            bookArea.postDelayed(this, if (stuck.isEmpty()) 1_200 else 600)
         }
     }
 

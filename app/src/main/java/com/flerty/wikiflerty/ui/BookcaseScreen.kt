@@ -319,11 +319,6 @@ fun BookcaseView(
         val slack = with(androidx.compose.ui.platform.LocalDensity.current) { 30.dp.toPx() }
         val keepMargin = with(androidx.compose.ui.platform.LocalDensity.current) { 22.dp.toPx() }
         val tickFeedback = LocalFeedback.current
-        val rowOf = remember(list) {
-            val m = HashMap<String, Int>()
-            list.forEachIndexed { i, r -> r.units.forEach { m[r.plank + "|" + it.key] = i } }
-            m
-        }
         val listStateHolder = rememberLazyListState()
         val limitSaid = remember { arrayOfNulls<String>(1) }
         drag.slotAt = slotAt@{
@@ -332,13 +327,13 @@ fun BookcaseView(
             if (ShelfEditor.active && ShelfEditor.tray?.contains(p) == true) return@slotAt null
             val plank = drag.target(drag.lastSlot?.first, keepMargin) ?: return@slotAt null
             val seq = drag.layout()[plank]?.filter { it.key != unit.key } ?: return@slotAt null
-            val first = listStateHolder.firstVisibleItemIndex
+            val boxes = seq.map { u -> drag.slots["$plank|${u.key}"]?.second }
+            val first = boxes.indexOfFirst { it != null }
             var idx = 0
-            seq.forEach { u ->
-                val r = drag.slots["$plank|${u.key}"]?.second
+            boxes.forEachIndexed { i, r ->
                 if (r == null) {
-                    if ((rowOf["$plank|${u.key}"] ?: Int.MAX_VALUE) < first) idx++
-                    return@forEach
+                    if (i < first) idx++
+                    return@forEachIndexed
                 }
                 val sameRow = p.y >= r.top - slack && p.y <= r.bottom + slack
                 if (if (sameRow) r.center.x < p.x else r.bottom < p.y) idx++
@@ -350,16 +345,17 @@ fun BookcaseView(
             val p = drag.pointer ?: return@bookSlotAt null
             val plank = drag.target(drag.from, keepMargin) ?: return@bookSlotAt null
             if (plank != drag.from || plank !in sortable) return@bookSlotAt null
-            val first = listStateHolder.firstVisibleItemIndex
             if (drag.fromSpec != null) {
                 val piles = drag.layout()[plank]?.filterIsInstance<ShelfUnit.Stack>() ?: return@bookSlotAt null
+                val boxes = piles.map { u -> drag.slots["$plank|${u.key}"]?.second }
+                val first = boxes.indexOfFirst { it != null }
                 var at = 0
-                piles.forEach { u ->
+                piles.forEachIndexed { i, u ->
                     val n = u.books.count { it.id != moving.id }
-                    val r = drag.slots["$plank|${u.key}"]?.second
+                    val r = boxes[i]
                     if (r == null) {
-                        if ((rowOf["$plank|${u.key}"] ?: Int.MAX_VALUE) < first) at += n
-                        return@forEach
+                        if (i < first) at += n
+                        return@forEachIndexed
                     }
                     val sameRow = p.y >= r.top - slack && p.y <= r.bottom + slack
                     if (sameRow && p.x >= r.left && p.x <= r.right) {
@@ -372,12 +368,13 @@ fun BookcaseView(
                 return@bookSlotAt at
             }
             val seq = drag.layout()[plank]?.filterIsInstance<ShelfUnit.Standing>()?.filter { it.book.id != moving.id } ?: return@bookSlotAt null
+            val boxes = seq.map { u -> drag.slots["$plank|${u.key}"]?.second }
+            val first = boxes.indexOfFirst { it != null }
             var idx = 0
-            seq.forEach { u ->
-                val r = drag.slots["$plank|${u.key}"]?.second
+            boxes.forEachIndexed { i, r ->
                 if (r == null) {
-                    if ((rowOf["$plank|${u.key}"] ?: Int.MAX_VALUE) < first) idx++
-                    return@forEach
+                    if (i < first) idx++
+                    return@forEachIndexed
                 }
                 val sameRow = p.y >= r.top - slack && p.y <= r.bottom + slack
                 if (if (sameRow) r.center.x < p.x else r.bottom < p.y) idx++
@@ -605,15 +602,15 @@ fun BookcaseView(
                     val step = speed * dt
                     val moved = if (kotlin.math.abs(step) > 0.2f) listState.dispatchRawDelta(step) else 0f
                     var sideMoved = 0f
-                    val side = if (drag.prop != null || (drag.book != null && drag.reorder)) drag.sideScrolls.entries.firstOrNull { (_, v) -> p.y >= v.second.top && p.y <= v.second.bottom } else null
-                    if (side?.key != sideKey) {
-                        sideKey = side?.key
+                    val side = if (drag.prop != null || (drag.book != null && drag.reorder)) drag.sideScrolls.entries.firstNotNullOfOrNull { (k, v) -> v.second?.takeIf { p.y >= it.top && p.y <= it.bottom }?.let { box -> Triple(k, v.first, box) } } else null
+                    if (side?.first != sideKey) {
+                        sideKey = side?.first
                         sideArmed = false
                         sideSpeed = 0f
                         sideDir = 0
                     }
                     if (side != null) {
-                        val box = side.value.second
+                        val box = side.third
                         val sideWant = when {
                             p.x < box.left + sideZone -> -((box.left + sideZone - p.x) / sideZone).coerceIn(0.15f, 1f)
                             p.x > box.right - sideZone -> ((p.x - (box.right - sideZone)) / sideZone).coerceIn(0.15f, 1f)
@@ -629,7 +626,7 @@ fun BookcaseView(
                         val sideGoal = if (sideArmed && d != 0) sideWant * kotlin.math.abs(sideWant) * sideMax * sideRamp else 0f
                         sideSpeed += (sideGoal - sideSpeed) * (1f - kotlin.math.exp(-dt / 110f))
                         val sideStep = sideSpeed * dt
-                        sideMoved = if (kotlin.math.abs(sideStep) > 0.2f) side.value.first.dispatchRawDelta(sideStep) else 0f
+                        sideMoved = if (kotlin.math.abs(sideStep) > 0.2f) side.second.dispatchRawDelta(sideStep) else 0f
                     }
                     drag.autoscroll = kotlin.math.abs(moved) > 0.1f || kotlin.math.abs(sideMoved) > 0.1f
                 }
@@ -645,7 +642,7 @@ fun BookcaseView(
                 Modifier
                     .fillMaxSize()
                     .clipToBounds()
-                    .onGloballyPositioned { drag.root = it }
+                    .onPlaced { drag.root = it }
                     .pointerInput(drag) {
                         awaitPointerEventScope {
                             var id: androidx.compose.ui.input.pointer.PointerId? = null
@@ -755,6 +752,16 @@ private object ShelfSeenStore {
     }
 }
 
+private class Spot<T>(val first: T, private val coords: androidx.compose.ui.layout.LayoutCoordinates, private val clipped: Boolean) {
+    val second: androidx.compose.ui.geometry.Rect?
+        get() {
+            if (!coords.isAttached) return null
+            if (clipped) return coords.boundsInWindow()
+            val at = coords.positionInWindow()
+            return androidx.compose.ui.geometry.Rect(at.x, at.y, at.x + coords.size.width, at.y + coords.size.height)
+        }
+}
+
 private class ShelfDrag {
     var enabled = false
     var book by mutableStateOf<Book?>(null)
@@ -771,15 +778,15 @@ private class ShelfDrag {
     var root: androidx.compose.ui.layout.LayoutCoordinates? = null
     var onDrop: (Book, String, String) -> Unit = { _, _, _ -> }
     var scrolling: () -> Boolean = { false }
-    val planks = HashMap<String, Pair<String, androidx.compose.ui.geometry.Rect>>()
+    val planks = HashMap<String, Spot<String>>()
     var prop by mutableStateOf<ShelfUnit.Prop?>(null)
     var preview by mutableStateOf<Map<String, List<PropPin>>?>(null)
     var snapshot: Map<String, List<PropPin>>? = null
     var lastSlot: Pair<String, Int>? = null
-    val slots = HashMap<String, Pair<String, androidx.compose.ui.geometry.Rect>>()
+    val slots = HashMap<String, Spot<String>>()
     val owners = HashMap<String, Any>()
     var autoscroll = false
-    val sideScrolls = HashMap<String, Pair<androidx.compose.foundation.gestures.ScrollableState, androidx.compose.ui.geometry.Rect>>()
+    val sideScrolls = HashMap<String, Spot<androidx.compose.foundation.gestures.ScrollableState>>()
     var appliedAt = 0L
     var slotAt: () -> Pair<String, Int>? = { null }
     var applySlot: (Pair<String, Int>) -> Boolean = { false }
@@ -793,10 +800,12 @@ private class ShelfDrag {
 
     fun target(keep: String? = null, margin: Float = 0f): String? {
         val p = pointer ?: return null
-        if (keep != null && planks.values.any { (key, r) -> key == keep && p.y >= r.top - margin && p.y <= r.bottom + margin }) return keep
+        if (keep != null && planks.values.any { s -> s.first == keep && s.second?.let { r -> p.y >= r.top - margin && p.y <= r.bottom + margin } == true }) return keep
         var best: String? = null
         var dist = Float.MAX_VALUE
-        planks.values.forEach { (key, r) ->
+        planks.values.forEach { s ->
+            val key = s.first
+            val r = s.second ?: return@forEach
             val d = when {
                 p.y < r.top -> r.top - p.y
                 p.y > r.bottom -> p.y - r.bottom
@@ -868,7 +877,12 @@ private fun Modifier.slot(unitKey: String, plank: String): Modifier = composed {
     val drag = LocalShelfDrag.current ?: return@composed this
     val key = "$plank|$unitKey"
     val owner = remember { Any() }
+    val coords = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     androidx.compose.runtime.DisposableEffect(key) {
+        coords[0]?.takeIf { it.isAttached }?.let {
+            drag.slots[key] = Spot(plank, it, false)
+            drag.owners[key] = owner
+        }
         onDispose {
             if (drag.owners[key] === owner) {
                 drag.owners.remove(key)
@@ -876,12 +890,10 @@ private fun Modifier.slot(unitKey: String, plank: String): Modifier = composed {
             }
         }
     }
-    this.onGloballyPositioned { c ->
-        if (c.isAttached) {
-            val at = c.positionInWindow()
-            drag.slots[key] = plank to androidx.compose.ui.geometry.Rect(at.x, at.y, at.x + c.size.width, at.y + c.size.height)
-            drag.owners[key] = owner
-        }
+    this.onPlaced { c ->
+        coords[0] = c
+        drag.slots[key] = Spot(plank, c, false)
+        drag.owners[key] = owner
     }
 }
 
@@ -908,7 +920,7 @@ private fun Modifier.propDraggable(unit: ShelfUnit.Prop, plank: String): Modifie
     }
     return this
         .slot(unit.key, plank)
-        .onGloballyPositioned { coords[0] = it }
+        .onPlaced { coords[0] = it }
         .graphicsLayer {
             alpha = if (dragging) 0f else 1f
             val k = settle.value
@@ -1202,7 +1214,7 @@ private fun Modifier.shelfDraggable(book: Book, plank: String, spec: LyingSpec? 
     if (!drag.enabled) return this
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val feedback = LocalFeedback.current
-    var coords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    val coords = remember { arrayOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
     val hidden = drag.hidden(book.id, plank)
     val landing = drag.phase == 2 && drag.book?.id == book.id && drag.landPlank == plank
     val target = if (hidden) (if (drag.phase == 1) 0.22f else 0f) else 1f
@@ -1226,14 +1238,14 @@ private fun Modifier.shelfDraggable(book: Book, plank: String, spec: LyingSpec? 
     }
     val dim = if (instant) 1f else dimAnim.value
     return this
-        .onGloballyPositioned { c ->
-            coords = c
-            if (landing) {
+        .onPlaced { coords[0] = it }
+        .then(
+            if (landing) Modifier.onGloballyPositioned { c ->
                 drag.destSpec = spec
                 drag.destLean = lean
                 drag.dest = c.positionInWindow()
-            }
-        }
+            } else Modifier,
+        )
         .graphicsLayer {
             alpha = dim
             val k = settle.value
@@ -1244,7 +1256,7 @@ private fun Modifier.shelfDraggable(book: Book, plank: String, spec: LyingSpec? 
         .pointerInput(book.id, plank) {
             detectDragGesturesAfterLongPress(
                 onDragStart = { offset ->
-                    val c = coords ?: return@detectDragGesturesAfterLongPress
+                    val c = coords[0] ?: return@detectDragGesturesAfterLongPress
                     if (drag.phase != 0) return@detectDragGesturesAfterLongPress
                     drag.grab = offset
                     drag.from = plank
@@ -1307,9 +1319,13 @@ private fun Modifier.bookcaseWall(): Modifier = this.drawBehind {
 private fun Shelf(row: PlankRow, index: Int, onBook: (Book) -> Unit) {
     val drag = LocalShelfDrag.current
     val plank = row.plank
-    val target = drag?.book != null && drag.phase == 1 && drag.target() == plank && drag.from != plank
+    val target by remember(drag, plank) { androidx.compose.runtime.derivedStateOf { drag?.book != null && drag.phase == 1 && drag.target() == plank && drag.from != plank } }
     val glow by androidx.compose.animation.core.animateFloatAsState(if (target) 1f else 0f, Motion.tween(180), label = "plank-target")
-    if (drag != null) androidx.compose.runtime.DisposableEffect(row.key) { onDispose { drag.planks.remove(row.key) } }
+    val shelfCoords = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    if (drag != null) androidx.compose.runtime.DisposableEffect(row.key) {
+        shelfCoords[0]?.takeIf { it.isAttached }?.let { drag.planks[row.key] = Spot(plank, it, true) }
+        onDispose { drag.planks.remove(row.key) }
+    }
     val accent = AppColors.Accent
     val seenRows = LocalShelfSeen.current
     val freshRow = remember(row.key) { drag == null || drag.phase == 0 }
@@ -1321,7 +1337,10 @@ private fun Shelf(row: PlankRow, index: Int, onBook: (Book) -> Unit) {
         Modifier
             .fillMaxWidth()
             .then(if (freshRow) Modifier.scrollReveal() else Modifier)
-            .onGloballyPositioned { c -> if (drag != null) drag.planks[row.key] = plank to c.boundsInWindow() }
+            .onPlaced { c ->
+                shelfCoords[0] = c
+                if (drag != null) drag.planks[row.key] = Spot(plank, c, true)
+            }
             .drawBehind {
                 if (glow > 0f) {
                     drawRoundRect(
@@ -1350,13 +1369,13 @@ private fun Shelf(row: PlankRow, index: Int, onBook: (Book) -> Unit) {
         }
         val sideKey = row.key
         if (drag != null && row.scroll) androidx.compose.runtime.DisposableEffect(sideKey) { onDispose { drag.sideScrolls.remove(sideKey) } }
-        if (row.scroll && row.units.size <= 80) {
+        if (row.scroll && row.units.size <= 24) {
             val rowScroll = androidx.compose.foundation.rememberScrollState()
             Row(
                 Modifier
                     .fillMaxWidth()
                     .height(BookWidth * 1.5f + 14.dp)
-                    .onGloballyPositioned { c -> if (drag != null) drag.sideScrolls[sideKey] = rowScroll to c.boundsInWindow() }
+                    .onPlaced { c -> if (drag != null) drag.sideScrolls[sideKey] = Spot(rowScroll, c, true) }
                     .horizontalScroll(rowScroll)
                     .padding(horizontal = 22.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -1373,7 +1392,7 @@ private fun Shelf(row: PlankRow, index: Int, onBook: (Book) -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(BookWidth * 1.5f + 14.dp)
-                    .onGloballyPositioned { c -> if (drag != null) drag.sideScrolls[sideKey] = rowList to c.boundsInWindow() },
+                    .onPlaced { c -> if (drag != null) drag.sideScrolls[sideKey] = Spot(rowList, c, true) },
                 contentPadding = PaddingValues(horizontal = 22.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.Bottom,
@@ -1519,7 +1538,7 @@ private class LyingSpec(val width: Dp, val top: Boolean, val pagesOut: Boolean)
 
 @Composable
 private fun LyingFace(book: Book, width: Dp, top: Boolean, pagesOutRaw: Boolean, modifier: Modifier = Modifier) {
-    val spine = rememberSpine(book.id)
+    val spine = rememberSpine(book.id, small = true)
     val spineImage = remember(spine) { spine?.asImageBitmap() }
     val pagesOut = pagesOutRaw && spineImage == null
     val tones = rememberCoverTones(book)
@@ -1726,13 +1745,11 @@ private fun rememberCoverTones(book: Book): List<Color> {
 }
 
 fun warmCovers(files: List<java.io.File>, grid: Boolean) {
-    files.take(36).forEachIndexed { i, file ->
-        if (!file.exists()) return@forEachIndexed
-        CoverCache.load(file, 160)
+    files.forEach { file ->
+        if (grid) CoverCache.load(file) else CoverCache.load(file, 160)
         if (CoverCache.peekTones(file) == null) {
             CoverCache.load(file, 64)?.let { coverTones(it.asAndroidBitmap()) }?.let { CoverCache.putTones(file, it) }
         }
-        if (grid && i < 12) CoverCache.load(file)
     }
 }
 
