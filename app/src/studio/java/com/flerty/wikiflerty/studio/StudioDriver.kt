@@ -366,6 +366,23 @@ class StudioDriver : AccessibilityService() {
                 delay(step.ms.takeIf { it > 0 } ?: 600)
                 true
             }
+            "reader" -> {
+                val app = applicationContext as com.flerty.wikiflerty.App
+                val j = step.json
+                withContext(Dispatchers.Main) {
+                    app.readerSettings.update {
+                        it.copy(
+                            font = j.optString("font", it.font),
+                            fontSize = j.optDouble("size", it.fontSize),
+                            theme = j.optString("theme", it.theme),
+                            pageAnimation = j.optString("turn", it.pageAnimation),
+                            translateTo = j.optString("lang", it.translateTo),
+                        )
+                    }
+                }
+                delay(step.ms.takeIf { it > 0 } ?: 1200)
+                true
+            }
             "spine" -> {
                 val app = applicationContext as com.flerty.wikiflerty.App
                 val books = app.library.books.value.filter { step.text.isNullOrBlank() || it.title.contains(step.text!!, true) }

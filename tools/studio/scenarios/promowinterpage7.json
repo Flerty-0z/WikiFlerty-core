@@ -1,0 +1,509 @@
+{
+ "title": "Эдит: страница",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 2500
+  },
+  {
+   "do": "pagebg",
+   "ms": 600
+  },
+  {
+   "do": "reader",
+   "size": 1.0,
+   "lang": "en",
+   "ms": 500
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6500
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "after": 900,
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "pause",
+   "ms": 1200
+  },
+  {
+   "do": "shot",
+   "text": "p_small"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.86,
+   "y": 0.695,
+   "after": 3800,
+   "mark": "flagtap"
+  },
+  {
+   "do": "shot",
+   "text": "flagtap"
+  },
+  {
+   "do": "dump",
+   "text": "flagtap"
+  },
+  {
+   "do": "tap",
+   "text": "Связи",
+   "after": 2600,
+   "timeout": 3000,
+   "exact": true,
+   "mark": "ties"
+  },
+  {
+   "do": "shot",
+   "text": "ties"
+  },
+  {
+   "do": "tap",
+   "text": "Цитаты",
+   "after": 2600,
+   "timeout": 3000,
+   "exact": true,
+   "mark": "quotes"
+  },
+  {
+   "do": "shot",
+   "text": "quotes"
+  },
+  {
+   "do": "back",
+   "after": 1800
+  },
+  {
+   "do": "kit",
+   "text": "sea",
+   "light": false,
+   "ms": 900
+  },
+  {
+   "do": "pagebg",
+   "ms": 300
+  },
+  {
+   "do": "reader",
+   "font": "lora",
+   "size": 1.15,
+   "theme": "dark",
+   "ms": 2800,
+   "mark": "look_sea"
+  },
+  {
+   "do": "shot",
+   "text": "l_sea"
+  },
+  {
+   "do": "kit",
+   "text": "library",
+   "light": false,
+   "ms": 900
+  },
+  {
+   "do": "pagebg",
+   "ms": 300
+  },
+  {
+   "do": "reader",
+   "font": "ebgaramond",
+   "size": 1.1,
+   "theme": "dark",
+   "ms": 2800,
+   "mark": "look_library"
+  },
+  {
+   "do": "shot",
+   "text": "l_library"
+  },
+  {
+   "do": "kit",
+   "text": "zen",
+   "light": true,
+   "ms": 900
+  },
+  {
+   "do": "pagebg",
+   "ms": 300
+  },
+  {
+   "do": "reader",
+   "font": "literata",
+   "size": 1.1,
+   "theme": "light",
+   "ms": 2800,
+   "mark": "look_zen"
+  },
+  {
+   "do": "shot",
+   "text": "l_zen"
+  },
+  {
+   "do": "kit",
+   "text": "comic",
+   "light": true,
+   "ms": 900
+  },
+  {
+   "do": "pagebg",
+   "ms": 300
+  },
+  {
+   "do": "reader",
+   "font": "rubik",
+   "size": 1.05,
+   "theme": "light",
+   "ms": 2800,
+   "mark": "look_comic"
+  },
+  {
+   "do": "shot",
+   "text": "l_comic"
+  },
+  {
+   "do": "kit",
+   "text": "clay",
+   "light": true,
+   "ms": 900
+  },
+  {
+   "do": "pagebg",
+   "ms": 300
+  },
+  {
+   "do": "reader",
+   "font": "nunito",
+   "size": 1.1,
+   "theme": "light",
+   "ms": 2800,
+   "mark": "look_clay"
+  },
+  {
+   "do": "shot",
+   "text": "l_clay"
+  },
+  {
+   "do": "kit",
+   "text": "news",
+   "light": true,
+   "ms": 900
+  },
+  {
+   "do": "pagebg",
+   "ms": 300
+  },
+  {
+   "do": "reader",
+   "font": "vollkorn",
+   "size": 1.15,
+   "theme": "light",
+   "ms": 2800,
+   "mark": "look_news"
+  },
+  {
+   "do": "shot",
+   "text": "l_news"
+  },
+  {
+   "do": "kit",
+   "text": "newyear",
+   "light": false,
+   "ms": 900
+  },
+  {
+   "do": "pagebg",
+   "ms": 300
+  },
+  {
+   "do": "reader",
+   "font": "literata",
+   "size": 1.15,
+   "theme": "dark",
+   "ms": 2800,
+   "mark": "look_newyear"
+  },
+  {
+   "do": "shot",
+   "text": "l_newyear"
+  },
+  {
+   "do": "reader",
+   "turn": "curl",
+   "ms": 1200
+  },
+  {
+   "do": "swipe",
+   "x": 0.92,
+   "y": 0.62,
+   "x2": 0.08,
+   "y2": 0.55,
+   "ms": 620,
+   "after": 1900,
+   "mark": "curl1"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.93,
+   "y": 0.5,
+   "after": 1900,
+   "mark": "curl2"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.05,
+   "y": 0.5,
+   "after": 1700,
+   "mark": "curl3"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.05,
+   "y": 0.5,
+   "after": 1700,
+   "mark": "curl4"
+  },
+  {
+   "do": "reader",
+   "turn": "flip",
+   "ms": 1200
+  },
+  {
+   "do": "swipe",
+   "x": 0.92,
+   "y": 0.62,
+   "x2": 0.08,
+   "y2": 0.55,
+   "ms": 620,
+   "after": 1900,
+   "mark": "flip1"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.93,
+   "y": 0.5,
+   "after": 1900,
+   "mark": "flip2"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.05,
+   "y": 0.5,
+   "after": 1700,
+   "mark": "flip3"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.05,
+   "y": 0.5,
+   "after": 1700,
+   "mark": "flip4"
+  },
+  {
+   "do": "reader",
+   "turn": "cover",
+   "ms": 1200
+  },
+  {
+   "do": "swipe",
+   "x": 0.92,
+   "y": 0.62,
+   "x2": 0.08,
+   "y2": 0.55,
+   "ms": 620,
+   "after": 1900,
+   "mark": "cover1"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.93,
+   "y": 0.5,
+   "after": 1900,
+   "mark": "cover2"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.05,
+   "y": 0.5,
+   "after": 1700,
+   "mark": "cover3"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.05,
+   "y": 0.5,
+   "after": 1700,
+   "mark": "cover4"
+  },
+  {
+   "do": "reader",
+   "turn": "depth",
+   "ms": 1200
+  },
+  {
+   "do": "swipe",
+   "x": 0.92,
+   "y": 0.62,
+   "x2": 0.08,
+   "y2": 0.55,
+   "ms": 620,
+   "after": 1900,
+   "mark": "depth1"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.93,
+   "y": 0.5,
+   "after": 1900,
+   "mark": "depth2"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.05,
+   "y": 0.5,
+   "after": 1700,
+   "mark": "depth3"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.05,
+   "y": 0.5,
+   "after": 1700,
+   "mark": "depth4"
+  },
+  {
+   "do": "longAt",
+   "x": 0.3,
+   "y": 0.42,
+   "ms": 900,
+   "after": 1500,
+   "mark": "sel"
+  },
+  {
+   "do": "handle",
+   "x2": 0.78,
+   "y2": 0.47,
+   "ms": 1000,
+   "rest": 400,
+   "after": 1500,
+   "mark": "handle"
+  },
+  {
+   "do": "shot",
+   "text": "sel"
+  },
+  {
+   "do": "tap",
+   "text": "Перевод|Перевести",
+   "after": 6500,
+   "timeout": 4000,
+   "desc": true,
+   "mark": "translate"
+  },
+  {
+   "do": "shot",
+   "text": "translate"
+  },
+  {
+   "do": "dump",
+   "text": "translate"
+  },
+  {
+   "do": "back",
+   "after": 1800
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 2500
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6500
+  },
+  {
+   "do": "longAt",
+   "x": 0.45,
+   "y": 0.42,
+   "ms": 900,
+   "after": 1700,
+   "mark": "sel2"
+  },
+  {
+   "do": "tap",
+   "text": "В словарь",
+   "after": 5000,
+   "timeout": 4000,
+   "desc": true,
+   "mark": "dict"
+  },
+  {
+   "do": "shot",
+   "text": "dict"
+  },
+  {
+   "do": "dump",
+   "text": "dict"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 2500
+  },
+  {
+   "do": "snap",
+   "text": "word",
+   "ms": 2600,
+   "file": "g_word"
+  },
+  {
+   "do": "snap",
+   "text": "translate",
+   "ms": 2600,
+   "file": "g_translate"
+  },
+  {
+   "do": "snap",
+   "text": "person",
+   "ms": 2600,
+   "file": "g_person"
+  },
+  {
+   "do": "snap",
+   "text": "year",
+   "ms": 2600,
+   "file": "g_year"
+  }
+ ]
+}

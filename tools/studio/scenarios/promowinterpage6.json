@@ -1,0 +1,264 @@
+{
+ "title": "Эдит: полка",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 3500
+  },
+  {
+   "do": "shot",
+   "text": "k_newyear"
+  },
+  {
+   "do": "kit",
+   "text": "sea",
+   "light": false,
+   "ms": 3000,
+   "mark": "kit_sea_0"
+  },
+  {
+   "do": "shot",
+   "text": "k_sea_0"
+  },
+  {
+   "do": "kit",
+   "text": "library",
+   "light": false,
+   "ms": 3000,
+   "mark": "kit_library_0"
+  },
+  {
+   "do": "shot",
+   "text": "k_library_0"
+  },
+  {
+   "do": "kit",
+   "text": "clay",
+   "light": true,
+   "ms": 3000,
+   "mark": "kit_clay_1"
+  },
+  {
+   "do": "shot",
+   "text": "k_clay_1"
+  },
+  {
+   "do": "kit",
+   "text": "comic",
+   "light": true,
+   "ms": 3000,
+   "mark": "kit_comic_1"
+  },
+  {
+   "do": "shot",
+   "text": "k_comic_1"
+  },
+  {
+   "do": "kit",
+   "text": "zen",
+   "light": true,
+   "ms": 3000,
+   "mark": "kit_zen_1"
+  },
+  {
+   "do": "shot",
+   "text": "k_zen_1"
+  },
+  {
+   "do": "kit",
+   "text": "zen",
+   "light": false,
+   "ms": 3000,
+   "mark": "kit_zen_0"
+  },
+  {
+   "do": "shot",
+   "text": "k_zen_0"
+  },
+  {
+   "do": "kit",
+   "text": "sea",
+   "light": true,
+   "ms": 3000,
+   "mark": "kit_sea_1"
+  },
+  {
+   "do": "shot",
+   "text": "k_sea_1"
+  },
+  {
+   "do": "kit",
+   "text": "clay",
+   "light": false,
+   "ms": 3000,
+   "mark": "kit_clay_0"
+  },
+  {
+   "do": "shot",
+   "text": "k_clay_0"
+  },
+  {
+   "do": "kit",
+   "text": "newyear",
+   "light": false,
+   "ms": 3000,
+   "mark": "kit_back"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.75,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 900,
+   "after": 2000,
+   "mark": "scr1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.4,
+   "x2": 0.5,
+   "y2": 0.8,
+   "ms": 700,
+   "after": 2500,
+   "mark": "scr2"
+  },
+  {
+   "do": "tap",
+   "text": "Итоги",
+   "after": 5000,
+   "timeout": 5000,
+   "region": [
+    0,
+    0.88,
+    1,
+    1
+   ],
+   "mark": "stats"
+  },
+  {
+   "do": "shot",
+   "text": "stats"
+  },
+  {
+   "do": "tap",
+   "text": "Твой год в книгах",
+   "after": 3200,
+   "timeout": 5000,
+   "scroll": 5,
+   "mark": "year"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 3400,
+   "mark": "year1"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 3400,
+   "mark": "year2"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 3400,
+   "mark": "year3"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 3400,
+   "mark": "year4"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 3400,
+   "mark": "year5"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 3400,
+   "mark": "year6"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 3400,
+   "mark": "year7"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 3400,
+   "mark": "year8"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 2500
+  },
+  {
+   "do": "seed",
+   "text": "audio",
+   "ms": 2500
+  },
+  {
+   "do": "snap",
+   "text": "player",
+   "ms": 4500,
+   "file": "player",
+   "mark": "player"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Добавить книгу",
+   "after": 3000,
+   "timeout": 4000,
+   "desc": true,
+   "mark": "add",
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "add"
+  }
+ ]
+}
