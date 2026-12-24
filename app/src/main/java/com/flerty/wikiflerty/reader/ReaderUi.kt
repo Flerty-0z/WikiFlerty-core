@@ -504,7 +504,7 @@ fun ReaderOverlay(
         0.dp
     }
     val panelGap = maxOf(PanelGap, flagSpace)
-    val miniGap = maxOf(MiniBottom, flagSpace + 4.dp)
+    val miniGap = maxOf(56.dp, flagSpace + 4.dp)
     val feedback = LocalFeedback.current
     val view = LocalView.current
     var about by remember { mutableStateOf(false) }
@@ -613,12 +613,12 @@ fun ReaderOverlay(
         }
 
         val askShown = state.askFinished && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null
-        val audioLift by androidx.compose.animation.core.animateDpAsState(if (askShown) maxOf(FlagBottom + 44.dp, flagSpace + 8.dp) + 60.dp else miniGap, Motion.tween(260), label = "audioLift")
+        val audioLift by androidx.compose.animation.core.animateDpAsState(if (askShown) 60.dp else 0.dp, Motion.tween(260), label = "audioLift")
         AnimatedVisibility(
             visible = state.audioLinked && !state.ttsActive && state.sheet == null && !state.panelsVisible,
             enter = fadeIn(Motion.fade(200)) + slideInHorizontally(Motion.tween(260)) { -it },
             exit = fadeOut(Motion.fade(160)) + slideOutHorizontally(Motion.tween(220)) { -it },
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = audioLift),
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = miniGap + audioLift),
         ) {
             AudioFollowPill(state.audioPlaying) { state.onAudioHere() }
         }

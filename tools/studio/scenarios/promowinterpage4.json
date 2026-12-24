@@ -1,0 +1,140 @@
+{
+ "title": "Оценка и панель аудио",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Зов предков",
+   "after": 2800,
+   "timeout": 5000,
+   "desc": true,
+   "region": [
+    0,
+    0.3,
+    1,
+    0.95
+   ]
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.85,
+   "x2": 0.5,
+   "y2": 0.45,
+   "ms": 700,
+   "after": 1500
+  },
+  {
+   "do": "shot",
+   "text": "card"
+  },
+  {
+   "do": "dump",
+   "text": "card"
+  },
+  {
+   "do": "tap",
+   "text": "Оценить",
+   "after": 2500,
+   "timeout": 5000,
+   "scroll": 3
+  },
+  {
+   "do": "shot",
+   "text": "rate1"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.64,
+   "y": 0.6,
+   "after": 1500
+  },
+  {
+   "do": "shot",
+   "text": "rate2"
+  },
+  {
+   "do": "dump",
+   "text": "rate"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 2500
+  },
+  {
+   "do": "seed",
+   "text": "audio",
+   "ms": 2500
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6500
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "after": 900,
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "pill1"
+  },
+  {
+   "do": "show",
+   "text": "Ещё",
+   "desc": true,
+   "exact": true,
+   "x": 0.5,
+   "y": 0.5,
+   "after": 900
+  },
+  {
+   "do": "tap",
+   "text": "Главы",
+   "after": 2500,
+   "timeout": 3000,
+   "desc": true,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "toc"
+  },
+  {
+   "do": "tap",
+   "text": "Глава XII",
+   "after": 3500,
+   "timeout": 5000,
+   "mark": "jump"
+  },
+  {
+   "do": "shot",
+   "text": "pill2"
+  },
+  {
+   "do": "dump",
+   "text": "pill"
+  }
+ ]
+}

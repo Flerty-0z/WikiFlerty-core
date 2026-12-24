@@ -256,17 +256,8 @@ fun RatingSheet(bookId: String, celebrate: Boolean, onOpenNext: ((Book) -> Unit)
                     alpha = ((titlePop.value - 0.6f) / 0.4f).coerceIn(0f, 1f)
                 },
             )
-            Box(Modifier.padding(top = 2.dp)) {
-                BookCover(book.id, 132.dp, px = 480)
-                Box(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .size(width = 132.dp, height = 40.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
-                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6100D0B)))),
-                    contentAlignment = Alignment.Center,
-                ) { StarRating(rating, 20.dp, Modifier.padding(top = 6.dp), gap = 3.dp) { rating = it } }
-            }
+            Box(Modifier.padding(top = 2.dp)) { BookCover(book.id, 132.dp, px = 480) }
+            StarRating(rating, 38.dp, Modifier.padding(top = 10.dp), gap = 8.dp) { rating = it }
             Text(
                 book.title,
                 color = AppColors.Text,
@@ -276,7 +267,7 @@ fun RatingSheet(bookId: String, celebrate: Boolean, onOpenNext: ((Book) -> Unit)
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.padding(top = 10.dp, start = 8.dp, end = 8.dp),
+                modifier = Modifier.padding(top = 6.dp, start = 8.dp, end = 8.dp),
             )
             val pages = book.positions.takeIf { it > 0 }?.let { tr("{0} стр.", it) }
             val facts = listOfNotNull(book.author.takeIf { it.isNotBlank() }, pages, stats.ms.takeIf { it >= 60_000 }?.let { StatsCalc.duration(it) })
