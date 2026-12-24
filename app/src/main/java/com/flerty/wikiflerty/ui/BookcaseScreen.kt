@@ -752,7 +752,7 @@ private object ShelfSeenStore {
     }
 }
 
-private class Spot<T>(val first: T, private val coords: androidx.compose.ui.layout.LayoutCoordinates, private val clipped: Boolean) {
+private class ShelfSpot<T>(val first: T, private val coords: androidx.compose.ui.layout.LayoutCoordinates, private val clipped: Boolean) {
     val second: androidx.compose.ui.geometry.Rect?
         get() {
             if (!coords.isAttached) return null
@@ -778,15 +778,15 @@ private class ShelfDrag {
     var root: androidx.compose.ui.layout.LayoutCoordinates? = null
     var onDrop: (Book, String, String) -> Unit = { _, _, _ -> }
     var scrolling: () -> Boolean = { false }
-    val planks = HashMap<String, Spot<String>>()
+    val planks = HashMap<String, ShelfSpot<String>>()
     var prop by mutableStateOf<ShelfUnit.Prop?>(null)
     var preview by mutableStateOf<Map<String, List<PropPin>>?>(null)
     var snapshot: Map<String, List<PropPin>>? = null
     var lastSlot: Pair<String, Int>? = null
-    val slots = HashMap<String, Spot<String>>()
+    val slots = HashMap<String, ShelfSpot<String>>()
     val owners = HashMap<String, Any>()
     var autoscroll = false
-    val sideScrolls = HashMap<String, Spot<androidx.compose.foundation.gestures.ScrollableState>>()
+    val sideScrolls = HashMap<String, ShelfSpot<androidx.compose.foundation.gestures.ScrollableState>>()
     var appliedAt = 0L
     var slotAt: () -> Pair<String, Int>? = { null }
     var applySlot: (Pair<String, Int>) -> Boolean = { false }
@@ -880,7 +880,7 @@ private fun Modifier.slot(unitKey: String, plank: String): Modifier = composed {
     val coords = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     androidx.compose.runtime.DisposableEffect(key) {
         coords[0]?.takeIf { it.isAttached }?.let {
-            drag.slots[key] = Spot(plank, it, false)
+            drag.slots[key] = ShelfSpot(plank, it, false)
             drag.owners[key] = owner
         }
         onDispose {
@@ -892,7 +892,7 @@ private fun Modifier.slot(unitKey: String, plank: String): Modifier = composed {
     }
     this.onPlaced { c ->
         coords[0] = c
-        drag.slots[key] = Spot(plank, c, false)
+        drag.slots[key] = ShelfSpot(plank, c, false)
         drag.owners[key] = owner
     }
 }
@@ -1323,7 +1323,7 @@ private fun Shelf(row: PlankRow, index: Int, onBook: (Book) -> Unit) {
     val glow by androidx.compose.animation.core.animateFloatAsState(if (target) 1f else 0f, Motion.tween(180), label = "plank-target")
     val shelfCoords = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     if (drag != null) androidx.compose.runtime.DisposableEffect(row.key) {
-        shelfCoords[0]?.takeIf { it.isAttached }?.let { drag.planks[row.key] = Spot(plank, it, true) }
+        shelfCoords[0]?.takeIf { it.isAttached }?.let { drag.planks[row.key] = ShelfSpot(plank, it, true) }
         onDispose { drag.planks.remove(row.key) }
     }
     val accent = AppColors.Accent
@@ -1339,7 +1339,7 @@ private fun Shelf(row: PlankRow, index: Int, onBook: (Book) -> Unit) {
             .then(if (freshRow) Modifier.scrollReveal() else Modifier)
             .onPlaced { c ->
                 shelfCoords[0] = c
-                if (drag != null) drag.planks[row.key] = Spot(plank, c, true)
+                if (drag != null) drag.planks[row.key] = ShelfSpot(plank, c, true)
             }
             .drawBehind {
                 if (glow > 0f) {
@@ -1375,7 +1375,7 @@ private fun Shelf(row: PlankRow, index: Int, onBook: (Book) -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .height(BookWidth * 1.5f + 14.dp)
-                    .onPlaced { c -> if (drag != null) drag.sideScrolls[sideKey] = Spot(rowScroll, c, true) }
+                    .onPlaced { c -> if (drag != null) drag.sideScrolls[sideKey] = ShelfSpot(rowScroll, c, true) }
                     .horizontalScroll(rowScroll)
                     .padding(horizontal = 22.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -1392,7 +1392,7 @@ private fun Shelf(row: PlankRow, index: Int, onBook: (Book) -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(BookWidth * 1.5f + 14.dp)
-                    .onPlaced { c -> if (drag != null) drag.sideScrolls[sideKey] = Spot(rowList, c, true) },
+                    .onPlaced { c -> if (drag != null) drag.sideScrolls[sideKey] = ShelfSpot(rowList, c, true) },
                 contentPadding = PaddingValues(horizontal = 22.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.Bottom,

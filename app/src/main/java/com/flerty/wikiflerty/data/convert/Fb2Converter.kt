@@ -14,7 +14,13 @@ import org.xmlpull.v1.XmlPullParser
 
 class Fb2Converter(private val identifier: String) {
     private class El(val name: String, val attrs: Map<String, String>) {
-        val children = mutableListOf<Any>()
+        val children: MutableList<Any> = ArrayList(2)
+        var data: ByteArray? = null
+
+        fun unpack() {
+            data = runCatching { Base64.decode(text(), Base64.DEFAULT) }.getOrNull()
+            children.clear()
+        }
 
         fun attr(local: String): String? =
             attrs[local] ?: attrs.entries.firstOrNull { it.key.substringAfter(':') == local }?.value
@@ -48,7 +54,7 @@ class Fb2Converter(private val identifier: String) {
         root.all("binary").forEach { bin ->
             val id = bin.attr("id") ?: return@forEach
             val type = bin.attr("content-type")?.lowercase() ?: "image/jpeg"
-            val data = runCatching { Base64.decode(bin.text(), Base64.DEFAULT) }.getOrNull() ?: return@forEach
+            val data = bin.data ?: return@forEach
             val mediaType = when {
                 type.contains("png") -> "image/png"
                 type.contains("gif") -> "image/gif"
@@ -349,8 +355,10 @@ class Fb2Converter(private val identifier: String) {
         while (event != XmlPullParser.END_DOCUMENT) {
             when (event) {
                 XmlPullParser.START_TAG -> {
-                    val attrs = HashMap<String, String>()
-                    for (i in 0 until parser.attributeCount) attrs[parser.getAttributeName(i)] = parser.getAttributeValue(i)
+                    val count = parser.attributeCount
+                    val attrs: Map<String, String> = if (count <= 0) emptyMap() else HashMap<String, String>(count * 2).apply {
+                        for (i in 0 until count) put(parser.getAttributeName(i), parser.getAttributeValue(i))
+                    }
                     val name = parser.name.substringAfter(':')
                     if (name in blockTags) {
                         while (stack.size > 1 && (stack.last().name in inlineTags || (stack.last().name in lineTags && name in lineTags))) stack.removeLast()
@@ -366,6 +374,7 @@ class Fb2Converter(private val identifier: String) {
                 }
                 XmlPullParser.END_TAG -> {
                     val name = parser.name.substringAfter(':')
+                    if (skipped == 0 && name == "binary") stack.lastOrNull()?.takeIf { it.name == name }?.unpack()
                     when {
                         skipped > 0 -> skipped--
                         stack.lastOrNull()?.name == name -> stack.removeLast()
@@ -380,6 +389,7 @@ class Fb2Converter(private val identifier: String) {
             }
             event = runCatching { parser.nextToken() }.getOrElse { XmlPullParser.END_DOCUMENT }
         }
+        root?.children?.forEach { if (it is El && it.name == "binary" && it.data == null) it.unpack() }
         return root ?: throw IllegalArgumentException("Пустой файл FB2")
     }
 

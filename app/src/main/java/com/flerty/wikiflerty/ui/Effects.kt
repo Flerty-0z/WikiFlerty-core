@@ -628,6 +628,10 @@ object ClockTicker {
         tick()
         job = scope.launch {
             while (true) {
+                if (SharedClock.held && SharedClock.covered) {
+                    kotlinx.coroutines.delay(90)
+                    continue
+                }
                 kotlinx.coroutines.delay(20)
                 androidx.compose.runtime.withFrameNanos { }
                 tick()
