@@ -79,7 +79,7 @@ class StudioDriver : AccessibilityService() {
                 val begin = SystemClock.uptimeMillis()
                 val beginNs = System.nanoTime()
                 val cpu0 = android.os.Process.getElapsedCpuTime()
-                val thr0 = if (step.json.has("mark")) threadTicks() else emptyMap()
+                val thr0 = if (step.json.has("mark")) withContext(Dispatchers.IO) { threadTicks() } else emptyMap()
                 lastRect = null
                 val ok = runCatching { perform(step) }.getOrElse { android.util.Log.w(TAG, "step ${i + 1} crashed", it); false }
                 val end = SystemClock.uptimeMillis()
@@ -100,7 +100,7 @@ class StudioDriver : AccessibilityService() {
                         .apply { step.json.optString("mark").takeIf { it.isNotEmpty() }?.let { put("mark", it) } }
                         .apply { frames?.let { put("fr", it) } }
                         .put("cpu", cpu)
-                        .apply { if (step.json.has("mark")) put("thr", threadsSince(thr0)) }
+                        .apply { if (step.json.has("mark")) put("thr", withContext(Dispatchers.IO) { threadsSince(thr0) }) }
                         .put("wall", wall)
                         .apply { if (step.json.has("mark")) put("mem", withContext(Dispatchers.Default) { memory() }) },
                 )

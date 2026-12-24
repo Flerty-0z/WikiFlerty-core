@@ -1,0 +1,224 @@
+{
+ "title": "Проверка перетаскивания",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2500
+  },
+  {
+   "do": "dragAt",
+   "x": 0.15,
+   "y": 0.428,
+   "x2": 0.85,
+   "y2": 0.43,
+   "ms": 1500,
+   "hold": 1200,
+   "after": 2500
+  },
+  {
+   "do": "shot",
+   "text": "reorder"
+  },
+  {
+   "do": "dragAt",
+   "x": 0.55,
+   "y": 0.69,
+   "x2": 0.12,
+   "y2": 0.69,
+   "ms": 1700,
+   "hold": 1400,
+   "after": 2500
+  },
+  {
+   "do": "shot",
+   "text": "prop"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.6,
+   "x2": 0.5,
+   "y2": 0.45,
+   "ms": 500,
+   "after": 1500
+  },
+  {
+   "do": "shot",
+   "text": "low"
+  },
+  {
+   "do": "dragAt",
+   "x": 0.15,
+   "y": 0.7,
+   "x2": 0.3,
+   "y2": 0.24,
+   "ms": 1700,
+   "hold": 1400,
+   "after": 2800
+  },
+  {
+   "do": "shot",
+   "text": "totag"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2500
+  },
+  {
+   "do": "shot",
+   "text": "restart"
+  },
+  {
+   "do": "seed",
+   "text": "many",
+   "ms": 3000
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800
+  },
+  {
+   "do": "shot",
+   "text": "viewsheet"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "open",
+   "text": "Огромная книга",
+   "after": 2000,
+   "optional": true
+  },
+  {
+   "do": "open",
+   "text": "Гранатовый браслет",
+   "after": 4500
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "scroll",
+   "text": "on",
+   "ms": 1500
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 400,
+   "after": 1200
+  },
+  {
+   "do": "shot",
+   "text": "scroll"
+  },
+  {
+   "do": "scroll",
+   "text": "off",
+   "ms": 1500
+  },
+  {
+   "do": "shot",
+   "text": "paged"
+  },
+  {
+   "do": "reader",
+   "turn": "curl",
+   "ms": 900
+  },
+  {
+   "do": "tapAt",
+   "x": 0.92,
+   "y": 0.5,
+   "after": 60
+  },
+  {
+   "do": "tapAt",
+   "x": 0.92,
+   "y": 0.5,
+   "after": 60
+  },
+  {
+   "do": "tapAt",
+   "x": 0.92,
+   "y": 0.5,
+   "after": 60
+  },
+  {
+   "do": "tapAt",
+   "x": 0.92,
+   "y": 0.5,
+   "after": 60
+  },
+  {
+   "do": "tapAt",
+   "x": 0.92,
+   "y": 0.5,
+   "after": 60
+  },
+  {
+   "do": "pause",
+   "ms": 2500
+  },
+  {
+   "do": "shot",
+   "text": "fast"
+  },
+  {
+   "do": "longAt",
+   "x": 0.4,
+   "y": 0.35,
+   "ms": 800,
+   "after": 1800
+  },
+  {
+   "do": "shot",
+   "text": "select"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 2500
+  },
+  {
+   "do": "shot",
+   "text": "end"
+  }
+ ]
+}
