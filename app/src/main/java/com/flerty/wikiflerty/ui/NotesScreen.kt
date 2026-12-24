@@ -64,33 +64,34 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
 
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.flerty.wikiflerty.App
     val synced by app.sync.store.state.collectAsStateWithLifecycle()
-    val titles = synced.foreignBooks.associate { "fp:${it.fingerprint}" to it.title } + books.associate { it.id to it.title } + (COMMUNITY_NOTES to tr("Из сообщества"))
+    val titles = remember(synced.foreignBooks, books) { synced.foreignBooks.associate { "fp:${it.fingerprint}" to it.title } + books.associate { it.id to it.title } + (COMMUNITY_NOTES to tr("Из сообщества")) }
     val libraryPrefs by app.libraryPrefs.prefs.collectAsStateWithLifecycle()
     val inPages = libraryPrefs.progressInPages
-    val positions = books.associate { it.id to it.positions }
-    val bookOrderAll = books.map { it.id }
-    val kindNotes = notes.filter { kind == 1 || (kind == 0) == it.note.isNotBlank() }
-    val noteBooks = kindNotes.map { it.bookId }.distinct()
-        .sortedBy { id -> bookOrderAll.indexOf(id).let { if (it < 0) Int.MAX_VALUE else it } }
+    val positions = remember(books) { books.associate { it.id to it.positions } }
+    val bookOrder = remember(books) { HashMap<String, Int>(books.size * 2).apply { books.forEachIndexed { i, b -> put(b.id, i) } } }
+    val kindNotes = remember(notes, kind) { notes.filter { kind == 1 || (kind == 0) == it.note.isNotBlank() } }
+    val perBook = remember(kindNotes) { kindNotes.groupingBy { it.bookId }.eachCount() }
+    val noteBooks = remember(perBook, bookOrder) { perBook.keys.sortedBy { bookOrder[it] ?: Int.MAX_VALUE } }
     if (bookFilter != null && bookFilter !in noteBooks) bookFilter = null
-    val scoped = kindNotes.filter { bookFilter == null || it.bookId == bookFilter }
-    val usedColors = scoped.map { it.color }.distinct()
+    val scoped = remember(kindNotes, bookFilter) { if (bookFilter == null) kindNotes else kindNotes.filter { it.bookId == bookFilter } }
+    val usedColors = remember(scoped) { scoped.map { it.color }.distinct() }
     if (colorFilter != null && colorFilter !in usedColors) colorFilter = null
-    val choices = noteBooks.map { id -> BookChoice(id, titles[id], kindNotes.count { it.bookId == id }) }
-    val filtered = kindNotes
-        .filter { bookFilter == null || it.bookId == bookFilter }
-        .filter { colorFilter == null || it.color == colorFilter }
-        .filter {
-            query.isBlank() ||
-                it.text.contains(query, ignoreCase = true) ||
-                it.note.contains(query, ignoreCase = true) ||
-                (titles[it.bookId]?.contains(query, ignoreCase = true) ?: false)
+    val choices = remember(noteBooks, perBook, titles) { noteBooks.map { id -> BookChoice(id, titles[id], perBook[id] ?: 0) } }
+    val filtered = remember(scoped, colorFilter, query, titles) {
+        scoped.filter {
+            (colorFilter == null || it.color == colorFilter) && (
+                query.isBlank() ||
+                    it.text.contains(query, ignoreCase = true) ||
+                    it.note.contains(query, ignoreCase = true) ||
+                    (titles[it.bookId]?.contains(query, ignoreCase = true) ?: false)
+                )
         }
-    val bookOrder = books.map { it.id }
-    val groups = filtered
-        .groupBy { it.bookId }
-        .toList()
-        .sortedBy { (bookId, _) -> bookOrder.indexOf(bookId).let { if (it < 0) Int.MAX_VALUE else it } }
+    }
+    val groups = remember(filtered, bookOrder) {
+        filtered.groupBy { it.bookId }.toList()
+            .sortedBy { (bookId, _) -> bookOrder[bookId] ?: Int.MAX_VALUE }
+            .map { (bookId, list) -> bookId to list.sortedBy { it.progression } }
+    }
 
     val firstId = notes.singleOrNull()?.id
     val penTrigger = rememberCelebration(firstId, enabled = firstId != null) { Celebrations.claim(it, "first-note") }
@@ -145,7 +146,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
                         selectedId = bookFilter,
                         allIds = noteBooks,
                         fallbackTitle = bookFilter?.let { titles[it] },
-                        count = if (bookFilter == null) kindNotes.size else kindNotes.count { it.bookId == bookFilter },
+                        count = bookFilter?.let { perBook[it] ?: 0 } ?: kindNotes.size,
                     ) { bookSheet = true }
                 }
             }
@@ -202,7 +203,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
             }
         }
         groups.forEach { (bookId, bookNotes) ->
-            items(bookNotes.sortedBy { it.progression }, key = { it.id }) { note ->
+            items(bookNotes, key = { it.id }) { note ->
                 Box(motionItem().scrollReveal().then(if (note.id == firstId && penTrigger > 0) Modifier.penWrite({ pen.value }, AppColors.Accent) else Modifier)) {
                     NoteCard(
                         note,

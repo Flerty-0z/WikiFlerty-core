@@ -79,6 +79,7 @@ class StudioDriver : AccessibilityService() {
                 val begin = SystemClock.uptimeMillis()
                 val beginNs = System.nanoTime()
                 val cpu0 = android.os.Process.getElapsedCpuTime()
+                val thr0 = if (step.json.has("mark")) threadTicks() else emptyMap()
                 lastRect = null
                 val ok = runCatching { perform(step) }.getOrElse { android.util.Log.w(TAG, "step ${i + 1} crashed", it); false }
                 val end = SystemClock.uptimeMillis()
@@ -99,6 +100,7 @@ class StudioDriver : AccessibilityService() {
                         .apply { step.json.optString("mark").takeIf { it.isNotEmpty() }?.let { put("mark", it) } }
                         .apply { frames?.let { put("fr", it) } }
                         .put("cpu", cpu)
+                        .apply { if (step.json.has("mark")) put("thr", threadsSince(thr0)) }
                         .put("wall", wall)
                         .apply { if (step.json.has("mark")) put("mem", withContext(Dispatchers.Default) { memory() }) },
                 )
@@ -127,6 +129,22 @@ class StudioDriver : AccessibilityService() {
     @Volatile
     var screen = ""
         private set
+
+    private fun threadTicks(): Map<String, Pair<String, Long>> = runCatching {
+        java.io.File("/proc/self/task").listFiles().orEmpty().mapNotNull { dir ->
+            runCatching {
+                val line = java.io.File(dir, "stat").readText()
+                val name = line.substring(line.indexOf('(') + 1, line.lastIndexOf(')'))
+                val rest = line.substring(line.lastIndexOf(')') + 2).split(' ')
+                dir.name to (name to (rest[11].toLong() + rest[12].toLong()) * 10)
+            }.getOrNull()
+        }.toMap()
+    }.getOrDefault(emptyMap())
+
+    private fun threadsSince(before: Map<String, Pair<String, Long>>): String =
+        threadTicks().map { (id, now) -> now.first to now.second - (before[id]?.second ?: 0L) }
+            .groupBy({ it.first.trimEnd { c -> c.isDigit() || c == '-' } }, { it.second }).mapValues { it.value.sum() }
+            .filterValues { it > 0 }.entries.sortedByDescending { it.value }.take(7).joinToString(" ") { "${it.key}=${it.value}" }
 
     private var lastRect: Rect? = null
 

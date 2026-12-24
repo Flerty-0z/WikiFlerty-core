@@ -4979,10 +4979,31 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private fun bareTurns() = pageDecorOn() && !settings.scroll && settings.animation != PageAnimation.Curl && settings.animation != PageAnimation.Fade && settings.animation != PageAnimation.None
 
+    private val pageRing = arrayOfNulls<Bitmap>(2)
+    private var pageRingAt = 0
+    private var ownShot = false
+    private val dropRing = Runnable { pageRing.fill(null) }
+
+    private fun pageShot(w: Int, h: Int, clear: Boolean): Bitmap {
+        if (ownShot) {
+            ownShot = false
+            return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        }
+        bookArea.removeCallbacks(dropRing)
+        bookArea.postDelayed(dropRing, 20_000)
+        pageRingAt = (pageRingAt + 1) % pageRing.size
+        val ready = pageRing[pageRingAt]
+        if (ready != null && !ready.isRecycled && ready.width == w && ready.height == h) {
+            if (clear) ready.eraseColor(android.graphics.Color.TRANSPARENT)
+            return ready
+        }
+        return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { pageRing[pageRingAt] = it }
+    }
+
     private fun textLayer(): Bitmap? = runCatching {
         val frame = findViewById<View>(R.id.page_frame) ?: return null
         if (frame.width == 0 || frame.height == 0) return null
-        val b = Bitmap.createBitmap(bookArea.width, bookArea.height, Bitmap.Config.ARGB_8888)
+        val b = pageShot(bookArea.width, bookArea.height, true)
         val c = android.graphics.Canvas(b)
         c.translate(frame.left.toFloat(), frame.top.toFloat())
         frame.draw(c)
@@ -4998,7 +5019,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             }
             y += sy
         }
-        if (seen < 6) { b.recycle(); null } else b
+        if (seen < 6) null else b
     }.getOrNull()
 
     private fun eraseFlag(bitmap: Bitmap, top: Int): Bitmap {
@@ -5022,7 +5043,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private fun drawPage(): Bitmap? = runCatching {
         val area = bookArea
-        val b = Bitmap.createBitmap(area.width, area.height, Bitmap.Config.ARGB_8888)
+        val b = pageShot(area.width, area.height, false)
         val c = android.graphics.Canvas(b)
         c.drawColor(settings.pageTheme.background.toInt())
         val bg = findViewById<View>(R.id.page_bg_full)
@@ -5063,7 +5084,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            val bitmap = pageShot(view.width, view.height, false)
             val location = IntArray(2)
             view.getLocationInWindow(location)
             val rect = Rect(location[0], location[1], location[0] + view.width, location[1] + view.height)
@@ -5072,7 +5093,14 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     window,
                     rect,
                     bitmap,
-                    { result -> onReady(if (result == PixelCopy.SUCCESS) eraseFlag(bitmap, location[1]) else null) },
+                    { result ->
+                        if (result == PixelCopy.SUCCESS) {
+                            bitmap.setPixel(0, 0, bitmap.getPixel(0, 0))
+                            onReady(eraseFlag(bitmap, location[1]))
+                        } else {
+                            onReady(null)
+                        }
+                    },
                     Handler(Looper.getMainLooper()),
                 )
             } catch (e: IllegalArgumentException) {
@@ -5310,7 +5338,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= TRIM_MEMORY_UI_HIDDEN) imageCache.evictAll()
+        if (level >= TRIM_MEMORY_UI_HIDDEN) {
+            imageCache.evictAll()
+            pageRing.fill(null)
+        }
     }
 
     override fun onStop() {
@@ -5459,6 +5490,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
         val page = settings.pageTheme
         val title = chapterTitle(link)
+        ownShot = true
         capturePage { bitmap ->
             shiftView.start(bitmap, title, forward, shiftKind(), page.background.toInt(), page.text.toInt(), pageAccent(), navContainer, pageDecorOn())
             lifecycleScope.launch {

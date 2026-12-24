@@ -98,14 +98,14 @@ class PageCurlView(context: Context) : TextureView(context), TextureView.Surface
 
     override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
         val done = java.util.concurrent.CountDownLatch(1)
-        render.post {
+        val posted = render.post {
             surfaceReady = false
             if (mode != 0) completeNow()
             surface?.release()
             surface = null
             done.countDown()
         }
-        runCatching { done.await(300, java.util.concurrent.TimeUnit.MILLISECONDS) }
+        if (posted) runCatching { done.await(300, java.util.concurrent.TimeUnit.MILLISECONDS) }
         return true
     }
 
@@ -113,7 +113,13 @@ class PageCurlView(context: Context) : TextureView(context), TextureView.Surface
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        render.post { thread.quitSafely() }
+        render.post {
+            surfaceReady = false
+            bitmap = null
+            surface?.release()
+            surface = null
+            thread.quitSafely()
+        }
     }
 
     private fun travel() = 2 * w + 0.34f * w
