@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
@@ -159,7 +160,7 @@ fun ExpandingText(
             onOverflow(over)
         },
         modifier = modifier
-            .onGloballyPositioned { self[0] = it }
+            .onPlaced { self[0] = it }
             .clipToBounds()
             .layout { m, c ->
                 val p = m.measure(c.copy(maxHeight = Constraints.Infinity))
@@ -366,7 +367,7 @@ fun Unfold(visible: Boolean, modifier: Modifier = Modifier, fromBottom: Boolean 
     androidx.compose.foundation.layout.Box(
         modifier
             .fillMaxWidth()
-            .onGloballyPositioned { self[0] = it }
+            .onPlaced { self[0] = it }
             .clipToBounds()
             .layout { m, c ->
                 val p = m.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))

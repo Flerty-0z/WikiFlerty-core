@@ -31,7 +31,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -50,7 +50,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 object BookOpening {
-    private val sources = HashMap<String, LinkedHashMap<Any, Rect>>()
+    private val sources = HashMap<String, LinkedHashMap<Any, androidx.compose.ui.layout.LayoutCoordinates>>()
 
     class Opening(val book: Book, val from: Rect?, val cover: File?) {
         var launch by mutableStateOf<(() -> Unit)?>(null)
@@ -63,10 +63,10 @@ object BookOpening {
     var recede by androidx.compose.runtime.mutableFloatStateOf(0f)
         internal set
 
-    internal fun place(id: String, token: Any, rect: Rect) {
+    internal fun place(id: String, token: Any, coords: androidx.compose.ui.layout.LayoutCoordinates) {
         val map = sources.getOrPut(id) { LinkedHashMap() }
         map.remove(token)
-        map[token] = rect
+        map[token] = coords
     }
 
     internal fun forget(id: String, token: Any) {
@@ -80,7 +80,7 @@ object BookOpening {
             active = null
             return
         }
-        val from = sources[book.id]?.values?.lastOrNull()?.takeIf { it.width > 4f && it.height > 4f }
+        val from = sources[book.id]?.values?.lastOrNull { it.isAttached }?.let { Rect(it.positionOnScreen(), Size(it.size.width.toFloat(), it.size.height.toFloat())) }?.takeIf { it.width > 4f && it.height > 4f }
         val cover = app.library.coverFile(book)?.takeIf { it.exists() }
         active = Opening(book, from, cover)
     }
@@ -105,9 +105,7 @@ object BookOpening {
 fun Modifier.openSource(bookId: String): Modifier = composed {
     val token = remember { Any() }
     DisposableEffect(bookId) { onDispose { BookOpening.forget(bookId, token) } }
-    this.onGloballyPositioned { c ->
-        if (c.isAttached) BookOpening.place(bookId, token, Rect(c.positionOnScreen(), Size(c.size.width.toFloat(), c.size.height.toFloat())))
-    }
+    this.onPlaced { c -> BookOpening.place(bookId, token, c) }
 }
 
 private val Lift = CubicBezierEasing(0.3f, 0f, 0.15f, 1f)

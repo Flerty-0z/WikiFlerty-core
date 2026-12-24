@@ -1592,7 +1592,7 @@ private fun BookCard(book: Book, coverFile: File?, small: Boolean, inPages: Bool
         CoverBox(
             book,
             coverFile,
-            Modifier.fillMaxWidth().aspectRatio(2f / 3f).then(if (kitCoverShadow) Modifier.kitCover(appCorner(10)) else Modifier.coverShadow(appCorner(10)).kitCover(appCorner(10))),
+            Modifier.frozenLayer(18.dp).fillMaxWidth().aspectRatio(2f / 3f).then(if (kitCoverShadow) Modifier.kitCover(appCorner(10)) else Modifier.coverShadow(appCorner(10)).kitCover(appCorner(10))),
             small,
             plaque = true,
             inPages = inPages,

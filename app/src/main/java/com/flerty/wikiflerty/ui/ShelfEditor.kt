@@ -48,6 +48,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -248,7 +249,7 @@ private fun TrayItem(decor: Decor, kind: Int, stage: Int, modifier: Modifier, on
     val feedback = LocalFeedback.current
     Box(
         modifier
-            .onGloballyPositioned { coords[0] = it }
+            .onPlaced { coords[0] = it }
             .pointerInput(kind) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { offset ->

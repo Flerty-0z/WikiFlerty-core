@@ -6,6 +6,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.composed
@@ -511,7 +512,7 @@ class RevealViewport {
 
 val LocalRevealViewport = androidx.compose.runtime.staticCompositionLocalOf<RevealViewport?> { null }
 
-fun Modifier.revealViewport(viewport: RevealViewport): Modifier = this.onGloballyPositioned { viewport.coords = it }
+fun Modifier.revealViewport(viewport: RevealViewport): Modifier = this.onPlaced { viewport.coords = it }
 
 fun Modifier.sheetReveal(): Modifier = composed {
     val viewport = LocalRevealViewport.current
