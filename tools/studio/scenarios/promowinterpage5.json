@@ -82,6 +82,137 @@
   {
    "do": "shot",
    "text": "list"
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "after": 2200,
+   "timeout": 5000,
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Полки",
+   "after": 1800,
+   "timeout": 5000
+  },
+  {
+   "do": "back",
+   "after": 2000
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6500
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "after": 900,
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "seed",
+   "text": "audio",
+   "ms": 3500
+  },
+  {
+   "do": "shot",
+   "text": "pill1"
+  },
+  {
+   "do": "dump",
+   "text": "pill1"
+  },
+  {
+   "do": "show",
+   "text": "Ещё",
+   "desc": true,
+   "exact": true,
+   "x": 0.5,
+   "y": 0.5,
+   "after": 900
+  },
+  {
+   "do": "tap",
+   "text": "Главы",
+   "after": 2500,
+   "timeout": 3000,
+   "desc": true,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Глава XII",
+   "after": 4000,
+   "timeout": 5000,
+   "mark": "jump"
+  },
+  {
+   "do": "shot",
+   "text": "pill2"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.9,
+   "y": 0.5,
+   "after": 1800
+  },
+  {
+   "do": "shot",
+   "text": "pill3"
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.5,
+   "after": 800
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "after": 2200,
+   "timeout": 5000,
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Статус Бар",
+   "after": 2200,
+   "timeout": 5000,
+   "exact": true
+  },
+  {
+   "do": "tap",
+   "text": "Название главы",
+   "after": 1500,
+   "timeout": 5000
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "hide",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.5
+  },
+  {
+   "do": "pause",
+   "ms": 1200
+  },
+  {
+   "do": "shot",
+   "text": "pill4"
   }
  ]
 }
