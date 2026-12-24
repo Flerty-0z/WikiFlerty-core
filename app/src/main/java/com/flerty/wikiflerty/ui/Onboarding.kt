@@ -114,22 +114,16 @@ enum class NewsTarget { None, Stats, Custom, Library, LibraryView, Guide, Ai }
 
 class NewsItem(val group: String, val icon: ImageVector, val title: String, val text: String, val target: NewsTarget = NewsTarget.None, val query: String = "")
 
-const val NewsRelease = 1078
+const val NewsRelease = 1090
 
 val WhatsNewItems = listOf(
-    NewsItem(tr("Главное"), AppIcons.Speed, tr("Быстрее и без сервера"), tr("Аккаунт больше не нужен, всё хранится на телефоне")),
-    NewsItem(tr("Чтение"), AppIcons.Clock, tr("Время на часах"), tr("В профилях чтения и ночной теме, с точностью до минуты")),
-    NewsItem(tr("Чтение"), AppIcons.Voice, tr("Образцы голосов"), tr("Послушай голос до скачивания")),
-    NewsItem(tr("Чтение"), AppIcons.Translate, tr("Перевод и словарь"), tr("Новый вид, язык меняется одним движением")),
-    NewsItem(tr("Книга"), AppIcons.Spine, tr("Задняя обложка"), tr("Своё фото для 3D-обложки")),
-    NewsItem(tr("Книга"), AppIcons.Pencil, tr("«Изменить книгу»"), tr("Издание, ISBN и серия в одном окне")),
-    NewsItem(tr("Книга"), AppIcons.Share, tr("Исходный формат"), tr("Новые книги отправляются в том формате, в котором добавлены")),
-    NewsItem(tr("Библиотека"), AppIcons.Copy, tr("Дубликаты"), tr("Видны сразу в «Вид и сортировка»"), NewsTarget.LibraryView),
-    NewsItem(tr("Библиотека"), AppIcons.Dice, tr("Случайная книга"), tr("Крутится лентой, как рулетка"), NewsTarget.Library),
-    NewsItem(tr("Библиотека"), AppIcons.Headphones, tr("Мини-плеер аудиокниг"), tr("С главами на шкале")),
-    NewsItem(tr("Персонажи"), AppIcons.Flag, tr("Цвет флажка"), tr("Свой у каждого персонажа")),
-    NewsItem(tr("Итоги"), AppIcons.Chart, tr("Цель на год"), tr("С обложками прочитанных книг"), NewsTarget.Stats),
-    NewsItem(tr("Исправления"), AppIcons.Check, tr("Фикс багов"), tr("PDF, выделение, чтение вслух, каталоги и другие исправления")),
+    NewsItem(tr("Чтение"), AppIcons.Clock, tr("Статус Бар"), tr("Теперь отдельной плиткой в Опциях")),
+    NewsItem(tr("Чтение"), AppIcons.Speed, tr("Режимы чтения"), tr("Не включаются одновременно, внизу видна подсказка")),
+    NewsItem(tr("Чтение"), AppIcons.Headphones, tr("Аудиокнига в тексте"), tr("Панель закрывается крестиком")),
+    NewsItem(tr("Книга"), AppIcons.Search, tr("Обложки и сведения"), tr("Поиск снова работает, обложек из разных изданий больше")),
+    NewsItem(tr("Книга"), AppIcons.Barcode, tr("Скан ISBN"), tr("Находит больше книг на русском")),
+    NewsItem(tr("Персонажи"), AppIcons.Quote, tr("Цитаты персонажа"), tr("Перед удалением появляется вопрос")),
+    NewsItem(tr("Исправления"), AppIcons.Check, tr("Фикс багов"), tr("Плавнее итоги, теги, словарь и окно «Показать»")),
 )
 
 @Composable
@@ -587,7 +581,7 @@ val GuideGroups = listOf(
             GuideEntry(AppIcons.Palette, tr("Тема страницы и стиль шаблона"), tr("Опции → Тема: фон, ночь по расписанию, буквица и орнамент"), tr("ночь тёмная буквица")),
             GuideEntry(AppIcons.Fire, tr("Атмосфера"), tr("Опции → Атмосфера: дождь, камин и другие звуки"), tr("звуки фон дождь")),
             GuideEntry(AppIcons.Panel, tr("Кнопки внизу"), tr("Опции → Панель: до пяти кнопок, например Авто, Поиск, Слушать"), tr("автопрокрутка поиск")),
-            GuideEntry(AppIcons.Flag, tr("Флажок внизу"), tr("Нажми на флажок: страница главы и книги, проценты, время до конца главы, часы, заряд, положение и размер"), tr("флажок страницы прогресс время часы батарея")),
+            GuideEntry(AppIcons.Clock, tr("Статус Бар"), tr("Опции → Статус Бар: страница главы и книги, проценты, время до конца главы, часы, заряд, положение и размер"), tr("флажок страницы прогресс время часы батарея статус бар")),
             GuideEntry(AppIcons.Bookmark, tr("Закладки"), tr("Значок закладки в верхней панели. После добавления можно назвать, переименовать — карандаш в списке"), tr("закладка название")),
             GuideEntry(AppIcons.Toc, tr("Оглавление"), tr("Меню чтения → Главы. Открывается на текущей главе"), tr("главы содержание оглавление")),
             GuideEntry(AppIcons.Note, tr("Сноски"), tr("Нажми на сноску — откроется окно. «Открыть в книге» — потом кнопка «К тексту» вернёт назад"), tr("примечание ссылка")),

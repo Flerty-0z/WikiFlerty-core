@@ -166,6 +166,7 @@ enum class ReaderSheet(val title: String, val depth: Int) {
     Scroll(tr("Листание"), 1),
     Theme(tr("Тема"), 1),
     Panel(tr("Панель"), 1),
+    Flag(tr("Статус Бар"), 1),
     Gestures(tr("Жесты"), 1),
     Screen(tr("Экран"), 1),
     Sound(tr("Звук"), 1),
@@ -190,7 +191,6 @@ enum class ReaderSheet(val title: String, val depth: Int) {
     Heroes(tr("Герои книги"), 1),
     HeroChat(tr("Герой"), 1),
     AiHistory(tr("История"), 1),
-    Flag(tr("Флажок"), 2),
 }
 
 data class FlagInfo(
@@ -1410,10 +1410,10 @@ private fun FlagOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSett
         if (settings.showFlag) {
             ProgressFlag(info, settings, onClick = null, modifier = Modifier)
         } else {
-            Text(tr("Флажок скрыт"), color = AppColors.Faint, fontSize = 13.sp)
+            Text(tr("Статус Бар скрыт"), color = AppColors.Faint, fontSize = 13.sp)
         }
     }
-    SwitchRow(tr("Флажок внизу"), settings.showFlag, icon = AppIcons.Flag) { v -> onSettingsChange { it.copy(showFlag = v) } }
+    SwitchRow(tr("Показывать внизу"), settings.showFlag, icon = AppIcons.Eye) { v -> onSettingsChange { it.copy(showFlag = v) } }
     Group(tr("Что показывать"), icon = AppIcons.Sliders) {
         Column(Modifier.clip(appCorner(16)).background(AppColors.Field).padding(horizontal = 14.dp)) {
             val on = settings.showFlag
@@ -1965,7 +1965,6 @@ private fun SheetContent(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             val parent = when {
                 sheet == ReaderSheet.Fonts -> ReaderSheet.Text
-                sheet == ReaderSheet.Flag -> ReaderSheet.Panel
                 sheet == ReaderSheet.NoteEditor -> if (editor?.fromList == true) ReaderSheet.Notes else null
                 sheet == ReaderSheet.AiSetup -> if (aiSetupFromMenu) ReaderSheet.AiMenu else ReaderSheet.Options
                 sheet == ReaderSheet.Heroes -> ReaderSheet.AiChapter
@@ -2094,7 +2093,7 @@ private fun SheetContent(
                         }
                         ThemeOptions(settings, onSettingsChange)
                     }
-                    ReaderSheet.Panel -> OptionFrame { PanelOptions(settings, onSettingsChange, onOpen) }
+                    ReaderSheet.Panel -> OptionFrame { PanelOptions(settings, onSettingsChange) }
                     ReaderSheet.Flag -> OptionFrame { FlagOptions(settings, onSettingsChange, flag) }
                     ReaderSheet.Gestures -> OptionFrame { GestureOptions(settings, onSettingsChange) }
                     ReaderSheet.Screen -> OptionFrame { ScreenOptions(settings, onSettingsChange) }
@@ -2119,6 +2118,7 @@ private fun OptionsHome(onOpen: (ReaderSheet) -> Unit) {
         Tile(ReaderSheet.Text, tr("Шрифт, размер"), AppIcons.TextSize, 0xFF6E8EFF, 0xFF4C63D9),
         Tile(ReaderSheet.Scroll, tr("Режим, анимация"), AppIcons.Pages, 0xFFA78BFA, 0xFF7653E0),
         Tile(ReaderSheet.Theme, tr("Фон страницы"), AppIcons.Theme, 0xFFF6C770, 0xFFD9922B, dark = true),
+        Tile(ReaderSheet.Flag, tr("Время, заряд"), AppIcons.Clock, 0xFFB8E986, 0xFF6BA539, dark = true),
         Tile(ReaderSheet.Panel, tr("Кнопки, прогресс"), AppIcons.Panel, 0xFF5EEAD4, 0xFF1FA392, dark = true),
         Tile(ReaderSheet.Selection, tr("Меню, перевод"), AppIcons.Select, 0xFFFDA4AF, 0xFFE0475F),
         Tile(ReaderSheet.Dual, tr("Перевод абзацев"), AppIcons.Translate, 0xFF93C5FD, 0xFF2F6FD6),
@@ -2574,22 +2574,9 @@ private fun ThemeOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSet
 }
 
 @Composable
-private fun PanelOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> ReaderSettings) -> Unit, onOpen: (ReaderSheet) -> Unit) {
+private fun PanelOptions(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> ReaderSettings) -> Unit) {
     Segmented(tr("Прогресс"), listOf(tr("Проценты"), tr("Страницы")), if (settings.progressInPages) 1 else 0, icon = AppIcons.Percent) { i ->
         onSettingsChange { it.copy(progressInPages = i == 1) }
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .liveClick(appCorner(14), sound = FeedbackSound.Open, pressedScale = 0.98f) { onOpen(ReaderSheet.Flag) },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        com.flerty.wikiflerty.ui.SettingIcon(AppIcons.Flag, 30.dp)
-        Spacer(Modifier.width(12.dp))
-        Text(tr("Флажок внизу"), color = AppColors.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
-        Text(if (settings.showFlag) tr("Вкл") else tr("Выкл"), color = AppColors.Muted, fontSize = 13.sp)
-        Icon(AppIcons.Chevron, null, tint = AppColors.Faint, modifier = Modifier.padding(start = 6.dp).size(16.dp))
     }
     Group(tr("Кнопки панели")) {
         QuickButtonList(QuickButton.entries.filter { !it.ai }, settings, onSettingsChange)

@@ -37,7 +37,33 @@ object BookLookup {
     class Outcome(val items: List<LookupResult>, val offline: Boolean)
 
     suspend fun isbn(code: String): IsbnBook? = kotlinx.coroutines.withContext(Dispatchers.IO) {
-        runCatching { isbnGoogle(code) }.getOrNull() ?: runCatching { isbnOpenLibrary(code) }.getOrNull()
+        runCatching { isbnFantlab(code) }.getOrNull() ?: runCatching { isbnGoogle(code) }.getOrNull() ?: runCatching { isbnOpenLibrary(code) }.getOrNull()
+    }
+
+    private val fantlabTags = Regex("\\[/?[a-zA-Z]+[^\\]]*\\]")
+
+    private fun isbnFantlab(code: String): IsbnBook? {
+        val digits = code.filter { it.isDigit() || it == 'X' }
+        if (digits.length < 10) return null
+        val found = JSONArray(get("https://api.fantlab.ru/search-editions?q=" + enc(digits) + "&page=1&onlymatches=1")).objects()
+            .firstOrNull { e -> e.text("isbn").filter { it.isDigit() || it == 'X' }.contains(digits) } ?: return null
+        val title = found.text("name").replace(fantlabTags, "").takeIf { it.isNotBlank() } ?: return null
+        val id = found.optLong("edition_id")
+        val facts = LinkedHashMap<String, String>()
+        facts[BookFacts.Isbn] = code
+        found.text("publisher").replace(fantlabTags, "").trim().takeIf { it.isNotEmpty() }?.let { facts[BookFacts.Publisher] = it }
+        BookMetaReader.year(found.text("year"))?.let { facts[BookFacts.Year] = it }
+        val pages = runCatching { JSONObject(get("https://api.fantlab.ru/edition/$id")).optInt("pages").takeIf { it > 0 } }.getOrNull()
+        return IsbnBook(code, title, found.text("autors").replace(fantlabTags, "").trim(), pages, editionCover(id), facts)
+    }
+
+    fun editionCover(id: Long): String = "https://fantlab.ru/images/editions/big/$id"
+
+    private val pool = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+
+    suspend fun <T> within(ms: Long, block: () -> T): Result<T> {
+        val job = pool.async { runCatching(block) }
+        return kotlinx.coroutines.withTimeoutOrNull(ms) { job.await() } ?: Result.failure(java.net.SocketTimeoutException())
     }
 
     private fun isbnGoogle(code: String): IsbnBook? {
@@ -81,10 +107,10 @@ object BookLookup {
                 val code = conn.responseCode
                 if (code in 200..299) return conn.inputStream.bufferedReader().use { it.readText() }
                 last = java.io.IOException("HTTP $code")
-                if (code != 429 && code < 500) throw last!!
+                if (code < 500) throw last!!
             } catch (e: java.io.IOException) {
                 last = e
-                if (e.message?.startsWith("HTTP 4") == true && e.message != "HTTP 429") throw e
+                if (e.message?.startsWith("HTTP 4") == true) throw e
             } finally {
                 conn.disconnect()
             }
@@ -97,7 +123,7 @@ object BookLookup {
     fun normal(s: String): String = s.lowercase().replace('ё', 'е').replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
 
     fun cleanTitle(title: String): String {
-        var t = title.replace(Regex("\\[[^\\]]*]|\\([^)]*\\)|\\{[^}]*}"), " ")
+        var t = title.replace(Regex("\\[[^\\]]*\\]|\\([^)]*\\)|\\{[^}]*\\}"), " ")
         t = t.replace(Regex("(?i)\\b(том|книга|часть|выпуск|book|vol\\.?|volume|part)\\s*[0-9ivx]+\\b"), " ")
         if (t.length > 25) t = t.split(Regex("\\s[:.—–-]\\s|: ")).first()
         return t.replace(Regex("\\s+"), " ").trim(' ', '.', ',', '-', '—').ifBlank { title.trim() }
@@ -184,7 +210,7 @@ object BookLookup {
                     title = full.text("work_name").ifBlank { work.text("rusname") },
                     author = authors,
                     cover = full.text("image").takeIf { it.isNotEmpty() }?.let { if (it.startsWith("http")) it else "https://fantlab.ru$it" },
-                    description = BookMetaReader.plain(full.text("work_description").replace(Regex("\\[/?[a-zA-Z]+[^\\]]*]"), "")),
+                    description = BookMetaReader.plain(full.text("work_description").replace(Regex("\\[/?[a-zA-Z]+[^\\]]*\\]"), "")),
                     facts = facts,
                     series = listOfNotNull(series),
                     score = rank,
@@ -269,9 +295,9 @@ object BookLookup {
 
     suspend fun find(title: String, author: String): Outcome = coroutineScope {
         val jobs = listOf(
-            async(Dispatchers.IO) { runCatching { litres(title, author) } },
-            async(Dispatchers.IO) { runCatching { fantlab(title, author) } },
-            async(Dispatchers.IO) { runCatching { google(title, author) } },
+            async { within(12_000) { litres(title, author) } },
+            async { within(12_000) { fantlab(title, author) } },
+            async { within(8_000) { google(title, author) } },
         ).awaitAll()
         val items = jobs.flatMap { it.getOrDefault(emptyList()) }
             .map { LookupResult(it.source, it.title, it.author, it.cover, it.description, it.facts, emptyList(), it.score) }

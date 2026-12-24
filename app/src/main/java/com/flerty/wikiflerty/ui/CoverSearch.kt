@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.ui
 
+import com.flerty.wikiflerty.data.BookLookup
 import com.flerty.wikiflerty.tr
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -73,23 +74,33 @@ object CoverSearch {
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
-    private fun lastName(author: String) = com.flerty.wikiflerty.data.BookLookup.authorKey(author)
+    private fun lastName(author: String) = BookLookup.authorKey(author)
 
-    private fun clean(title: String) = com.flerty.wikiflerty.data.BookLookup.cleanTitle(title)
+    private fun clean(title: String) = BookLookup.cleanTitle(title)
 
     private fun fantlab(title: String, author: String): List<Candidate> {
         val q = (clean(title) + " " + lastName(author)).trim()
         val found = org.json.JSONArray(get("https://api.fantlab.ru/search-works?q=" + enc(q) + "&page=1&onlymatches=1"))
-        return (0 until minOf(found.length(), 4)).mapNotNull { i ->
-            val w = found.optJSONObject(i) ?: return@mapNotNull null
-            val name = w.optString("rusname").ifBlank { w.optString("name") }
-            if (!related(name, title)) return@mapNotNull null
-            runCatching {
-                val full = JSONObject(get("https://api.fantlab.ru/work/${w.optLong("work_id")}/extended"))
-                val raw = full.optString("image").takeIf { it.isNotBlank() && it != "null" } ?: return@runCatching null
-                Candidate(if (raw.startsWith("http")) raw else "https://fantlab.ru$raw", name, w.optString("all_autor_rusname"), null)
-            }.getOrNull()
-        }
+        val russian = Regex("[а-яё]", RegexOption.IGNORE_CASE).containsMatchIn(title)
+        return (0 until found.length()).mapNotNull { found.optJSONObject(it) }
+            .filter { related(it.optString("rusname").ifBlank { it.optString("name") }, title) }
+            .take(2)
+            .flatMap { w ->
+                val name = w.optString("rusname").ifBlank { w.optString("name") }
+                val who = w.optString("all_autor_rusname")
+                runCatching {
+                    val full = JSONObject(get("https://api.fantlab.ru/work/${w.optLong("work_id")}/extended"))
+                    val main = full.optString("image").takeIf { it.isNotBlank() && it != "null" }?.let { if (it.startsWith("http")) it else "https://fantlab.ru$it" }
+                    val blocks = full.optJSONObject("editions_blocks")
+                    val editions = blocks?.keys()?.asSequence()?.mapNotNull { blocks.optJSONObject(it)?.optJSONArray("list") }
+                        ?.flatMap { l -> (0 until l.length()).asSequence().mapNotNull { l.optJSONObject(it) } }
+                        ?.filter { it.optInt("pic_num") > 0 && (it.optString("lang_code") == "ru") == russian && related(it.optString("name"), title) }
+                        ?.sortedByDescending { it.optInt("year") }
+                        ?.map { BookLookup.editionCover(it.optLong("edition_id")) }
+                        ?.take(9)?.toList().orEmpty()
+                    (listOfNotNull(main) + editions).distinct().map { Candidate(it, name, who, null) }
+                }.getOrDefault(emptyList())
+            }
     }
 
     private fun google(query: String): List<Candidate> {
@@ -184,21 +195,21 @@ object CoverSearch {
         val last = lastName(author)
         val cyr = Regex("[а-яё]", RegexOption.IGNORE_CASE).containsMatchIn(title)
         val main = listOf(
-            async(Dispatchers.IO) { runCatching { litres(title, author) } },
-            async(Dispatchers.IO) { runCatching { fantlab(title, author) } },
-            async(Dispatchers.IO) { runCatching { google("intitle:" + clean(title) + if (last.isNotBlank()) " inauthor:$last" else "") } },
-            async(Dispatchers.IO) { runCatching { google((clean(title) + " " + author.trim()).trim()).filter { related(it.title, title) } } },
-            async(Dispatchers.IO) { runCatching { openLibrary(title, author) } },
-            async(Dispatchers.IO) { runCatching { if (last.isNotBlank()) openLibrary(title, "") else emptyList() } },
+            async { BookLookup.within(9_000) { litres(title, author) } },
+            async { BookLookup.within(9_000) { fantlab(title, author) } },
+            async { BookLookup.within(9_000) { google("intitle:" + clean(title) + if (last.isNotBlank()) " inauthor:$last" else "") } },
+            async { BookLookup.within(9_000) { google((clean(title) + " " + author.trim()).trim()).filter { related(it.title, title) } } },
+            async { BookLookup.within(9_000) { openLibrary(title, author) } },
+            async { BookLookup.within(9_000) { if (last.isNotBlank()) openLibrary(title, "") else emptyList() } },
         )
         val extra = listOf(
-            async(Dispatchers.IO) { runCatching { wikipedia(if (cyr) "ru" else "en", title, author) } },
-            async(Dispatchers.IO) { runCatching { if (cyr) wikipedia("en", title, author) else emptyList() } },
+            async { BookLookup.within(9_000) { wikipedia(if (cyr) "ru" else "en", title, author) } },
+            async { BookLookup.within(9_000) { if (cyr) wikipedia("en", title, author) else emptyList() } },
         )
         val first = main.awaitAll()
         val second = extra.awaitAll()
         val results = first + second
-        val offline = results.all { it.isFailure || it.getOrNull().isNullOrEmpty() } && results.count { it.isFailure } >= 4
+        val offline = results.all { it.getOrNull().isNullOrEmpty() } && first.take(2).all { it.isFailure }
         val merged = mutableListOf<Candidate>()
         val lists = first.map { it.getOrDefault(emptyList()) }
         val max = lists.maxOf { it.size }
@@ -243,7 +254,8 @@ fun CoverSearchSheet(title: String, author: String, onDismiss: () -> Unit, onPic
     val outcome by produceState<CoverSearch.Outcome?>(null, title, author) {
         value = runCatching { CoverSearch.find(title, author) }.getOrDefault(CoverSearch.Outcome(emptyList(), true))
     }
-    val results = outcome?.items
+    val broken = remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    val results = outcome?.items?.filter { it.image !in broken }
     AppSheet(onDismiss, title = tr("Найти обложку")) {
         val close = sheetClose(onDismiss)
         AnimatedContent(
@@ -261,9 +273,9 @@ fun CoverSearchSheet(title: String, author: String, onDismiss: () -> Unit, onPic
                 else -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     results.orEmpty().chunked(3).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            row.forEach { c ->
+                            row.forEach { c -> androidx.compose.runtime.key(c.image) {
                                 Box(Modifier.weight(1f)) {
-                                    CandidateTile(c, busy == c.image) {
+                                    CandidateTile(c, busy == c.image, onBroken = { broken += c.image }) {
                                         if (busy != null) return@CandidateTile
                                         busy = c.image
                                         scope.launch {
@@ -278,7 +290,7 @@ fun CoverSearchSheet(title: String, author: String, onDismiss: () -> Unit, onPic
                                         }
                                     }
                                 }
-                            }
+                            } }
                             repeat(3 - row.size) { Box(Modifier.weight(1f)) }
                         }
                     }
@@ -289,9 +301,13 @@ fun CoverSearchSheet(title: String, author: String, onDismiss: () -> Unit, onPic
 }
 
 @Composable
-private fun CandidateTile(c: CoverSearch.Candidate, loading: Boolean, onClick: () -> Unit) {
+private fun CandidateTile(c: CoverSearch.Candidate, loading: Boolean, onBroken: () -> Unit, onClick: () -> Unit) {
     val shape = appCorner(10)
-    val image by produceState<ImageBitmap?>(null, c.image) { value = CoverSearch.bitmap(c.image, 2)?.asImageBitmap() }
+    val image by produceState<ImageBitmap?>(null, c.image) {
+        value = null
+        value = CoverSearch.bitmap(c.image, 2)?.asImageBitmap()
+        if (value == null) onBroken()
+    }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
             Modifier

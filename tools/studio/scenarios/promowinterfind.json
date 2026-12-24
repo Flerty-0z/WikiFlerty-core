@@ -1,7 +1,25 @@
 {
- "title": "Поиск",
+ "title": "Поиск и Статус Бар",
  "lenient": true,
  "steps": [
+  {
+   "do": "lookup",
+   "text": "Остров сокровищ|Роберт Льюис Стивенсон",
+   "isbn": "9785171183660"
+  },
+  {
+   "do": "lookup",
+   "text": "Мастер и Маргарита [сборник] {fb2}|Михаил Булгаков",
+   "isbn": "9785389014862"
+  },
+  {
+   "do": "lookup",
+   "text": "Гарри Поттер и философский камень|Дж. К. Роулинг"
+  },
+  {
+   "do": "lookup",
+   "text": "Treasure Island|Robert Louis Stevenson"
+  },
   {
    "do": "launch",
    "fresh": true,
@@ -15,16 +33,20 @@
   },
   {
    "do": "tap",
-   "text": "Грозовой перевал",
-   "after": 2600,
+   "text": "Белый Клык",
+   "after": 2800,
    "timeout": 5000,
    "desc": true,
    "region": [
     0,
-    0.2,
+    0.15,
     1,
     0.95
    ]
+  },
+  {
+   "do": "shot",
+   "text": "card"
   },
   {
    "do": "tap",
@@ -39,19 +61,11 @@
   },
   {
    "do": "pause",
-   "ms": 4000
+   "ms": 6000
   },
   {
    "do": "shot",
    "text": "info2"
-  },
-  {
-   "do": "pause",
-   "ms": 12000
-  },
-  {
-   "do": "shot",
-   "text": "info3"
   },
   {
    "do": "dump",
@@ -59,17 +73,21 @@
   },
   {
    "do": "back",
-   "after": 1500
+   "after": 1800
   },
   {
    "do": "tap",
    "text": "Изменить книгу",
-   "after": 2600,
+   "after": 2800,
    "timeout": 5000,
    "desc": true
   },
   {
    "do": "dump",
+   "text": "edit"
+  },
+  {
+   "do": "shot",
    "text": "edit"
   },
   {
@@ -84,35 +102,120 @@
   },
   {
    "do": "pause",
-   "ms": 5000
+   "ms": 8000
   },
   {
    "do": "shot",
    "text": "cover2"
   },
   {
-   "do": "pause",
-   "ms": 14000
-  },
-  {
-   "do": "shot",
-   "text": "cover3"
-  },
-  {
    "do": "dump",
    "text": "cover"
   },
   {
-   "do": "lookup",
-   "text": "Остров сокровищ|Роберт Льюис Стивенсон"
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
   },
   {
-   "do": "lookup",
-   "text": "Мастер и Маргарита|Михаил Булгаков"
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 2500
   },
   {
-   "do": "lookup",
-   "text": "Гарри Поттер и философский камень|Дж. К. Роулинг"
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6500
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "after": 900,
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.5,
+   "after": 800
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "after": 2200,
+   "timeout": 5000,
+   "desc": true
+  },
+  {
+   "do": "shot",
+   "text": "opt1"
+  },
+  {
+   "do": "tap",
+   "text": "Статус Бар",
+   "after": 2200,
+   "timeout": 5000,
+   "exact": true
+  },
+  {
+   "do": "shot",
+   "text": "bar1"
+  },
+  {
+   "do": "tap",
+   "text": "Показывать внизу",
+   "after": 1500,
+   "timeout": 5000
+  },
+  {
+   "do": "shot",
+   "text": "bar2"
+  },
+  {
+   "do": "tap",
+   "text": "Показывать внизу",
+   "after": 1500,
+   "timeout": 5000
+  },
+  {
+   "do": "back",
+   "after": 1800
+  },
+  {
+   "do": "shot",
+   "text": "opt2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.5,
+   "ms": 600,
+   "after": 1500
+  },
+  {
+   "do": "shot",
+   "text": "opt3"
+  },
+  {
+   "do": "tap",
+   "text": "Панель",
+   "after": 2200,
+   "timeout": 5000,
+   "exact": true
+  },
+  {
+   "do": "shot",
+   "text": "panel"
+  },
+  {
+   "do": "back",
+   "after": 1500
   }
  ]
 }

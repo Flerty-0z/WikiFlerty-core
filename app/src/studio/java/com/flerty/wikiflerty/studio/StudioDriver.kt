@@ -347,7 +347,12 @@ class StudioDriver : AccessibilityService() {
                     val bmp = com.flerty.wikiflerty.ui.CoverSearch.bitmap(c.image, 2)
                     android.util.Log.i(TAG, "LOOKUP image ${SystemClock.uptimeMillis() - t2}ms ${bmp?.width}x${bmp?.height} ${c.title} ${c.image.take(120)}")
                 }
-                a.isSuccess && b.isSuccess
+                step.json.optString("isbn").takeIf { it.isNotEmpty() }?.let { code ->
+                    val t3 = SystemClock.uptimeMillis()
+                    val book = com.flerty.wikiflerty.data.BookLookup.isbn(code)
+                    android.util.Log.i(TAG, "LOOKUP isbn ${SystemClock.uptimeMillis() - t3}ms ${book?.title} | ${book?.author} | ${book?.pages} | ${book?.cover} | ${book?.facts}")
+                }
+                !a.getOrNull()?.items.isNullOrEmpty() && !b.getOrNull()?.items.isNullOrEmpty()
             }
             "listenfirst" -> {
                 val app = applicationContext as com.flerty.wikiflerty.App
