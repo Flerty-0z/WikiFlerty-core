@@ -20,8 +20,8 @@
    "after": 4000
   },
   {
-   "do": "snap",
-   "text": "base"
+   "do": "pause",
+   "ms": 800
   },
   {
    "do": "pause",
@@ -35,8 +35,8 @@
    "ms": 1500
   },
   {
-   "do": "snap",
-   "text": "nofrozen"
+   "do": "pause",
+   "ms": 800
   },
   {
    "do": "pause",
