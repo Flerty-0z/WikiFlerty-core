@@ -1,0 +1,611 @@
+{
+ "title": "Зимняя страница",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 3500
+  },
+  {
+   "do": "shot",
+   "text": "shelf1"
+  },
+  {
+   "do": "pause",
+   "ms": 2500
+  },
+  {
+   "do": "shot",
+   "text": "shelf2"
+  },
+  {
+   "do": "dump",
+   "text": "shelf"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.7,
+   "x2": 0.5,
+   "y2": 0.52,
+   "ms": 900,
+   "after": 2500
+  },
+  {
+   "do": "shot",
+   "text": "shelf3"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.52,
+   "x2": 0.5,
+   "y2": 0.75,
+   "ms": 900,
+   "after": 1800
+  },
+  {
+   "do": "tap",
+   "text": "Случайная книга",
+   "after": 2000,
+   "timeout": 5000,
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Выбрать книгу",
+   "after": 5500,
+   "timeout": 5000
+  },
+  {
+   "do": "shot",
+   "text": "random"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 3500
+  },
+  {
+   "do": "tap",
+   "text": "Добавить книгу",
+   "after": 2600,
+   "timeout": 5000,
+   "desc": true
+  },
+  {
+   "do": "shot",
+   "text": "add"
+  },
+  {
+   "do": "dump",
+   "text": "add"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 3500
+  },
+  {
+   "do": "tap",
+   "text": "Ночь перед Рождеством",
+   "after": 3200,
+   "timeout": 5000,
+   "desc": true,
+   "region": [
+    0,
+    0.2,
+    1,
+    0.95
+   ]
+  },
+  {
+   "do": "shot",
+   "text": "card1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.62,
+   "y": 0.37,
+   "x2": 0.42,
+   "y2": 0.37,
+   "ms": 900,
+   "after": 500
+  },
+  {
+   "do": "shot",
+   "text": "card2"
+  },
+  {
+   "do": "pause",
+   "ms": 1500
+  },
+  {
+   "do": "shot",
+   "text": "card3"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 3500
+  },
+  {
+   "do": "tap",
+   "text": "Капитанская дочка",
+   "after": 3200,
+   "timeout": 5000,
+   "desc": true,
+   "region": [
+    0,
+    0.2,
+    1,
+    0.5
+   ],
+   "index": 0
+  },
+  {
+   "do": "shot",
+   "text": "audio1"
+  },
+  {
+   "do": "dump",
+   "text": "audio"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.75,
+   "x2": 0.5,
+   "y2": 0.6,
+   "ms": 900,
+   "after": 1500
+  },
+  {
+   "do": "shot",
+   "text": "audio2"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 3500
+  },
+  {
+   "do": "tap",
+   "text": "Щелкунчик",
+   "after": 3200,
+   "timeout": 5000,
+   "desc": true,
+   "region": [
+    0,
+    0.2,
+    1,
+    0.95
+   ]
+  },
+  {
+   "do": "shot",
+   "text": "audio3"
+  },
+  {
+   "do": "dump",
+   "text": "audio3"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 3500
+  },
+  {
+   "do": "tap",
+   "text": "Итоги",
+   "after": 3500,
+   "timeout": 5000,
+   "region": [
+    0,
+    0.88,
+    1,
+    1
+   ]
+  },
+  {
+   "do": "shot",
+   "text": "stats1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.75,
+   "x2": 0.5,
+   "y2": 0.55,
+   "ms": 900,
+   "after": 2500
+  },
+  {
+   "do": "shot",
+   "text": "stats2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.4,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 600,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Твой год в книгах",
+   "after": 1600,
+   "timeout": 5000,
+   "scroll": 4
+  },
+  {
+   "do": "shot",
+   "text": "year0"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 1900
+  },
+  {
+   "do": "shot",
+   "text": "year1"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 1900
+  },
+  {
+   "do": "shot",
+   "text": "year2"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 1900
+  },
+  {
+   "do": "shot",
+   "text": "year3"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 1900
+  },
+  {
+   "do": "shot",
+   "text": "year4"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 1900
+  },
+  {
+   "do": "shot",
+   "text": "year5"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 1900
+  },
+  {
+   "do": "shot",
+   "text": "year6"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 1900
+  },
+  {
+   "do": "shot",
+   "text": "year7"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 1900
+  },
+  {
+   "do": "shot",
+   "text": "year8"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 3500
+  },
+  {
+   "do": "tap",
+   "text": "Словарь",
+   "after": 2500,
+   "timeout": 5000,
+   "region": [
+    0,
+    0.88,
+    1,
+    1
+   ]
+  },
+  {
+   "do": "shot",
+   "text": "dict"
+  },
+  {
+   "do": "tap",
+   "text": "Учить",
+   "after": 2600,
+   "timeout": 5000
+  },
+  {
+   "do": "shot",
+   "text": "word1"
+  },
+  {
+   "do": "tap",
+   "text": "Показать ответ",
+   "after": 1900,
+   "timeout": 5000
+  },
+  {
+   "do": "shot",
+   "text": "word2"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 3500
+  },
+  {
+   "do": "tap",
+   "text": "Заметки",
+   "after": 2500,
+   "timeout": 5000,
+   "region": [
+    0,
+    0.88,
+    1,
+    1
+   ]
+  },
+  {
+   "do": "shot",
+   "text": "notes"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 3500
+  },
+  {
+   "do": "listenfirst",
+   "ms": 400
+  },
+  {
+   "do": "pagebg",
+   "ms": 600
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6500
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "after": 900,
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "page0"
+  },
+  {
+   "do": "dump",
+   "text": "page0"
+  },
+  {
+   "do": "longAt",
+   "x": 0.45,
+   "y": 0.42,
+   "ms": 900,
+   "after": 1800
+  },
+  {
+   "do": "shot",
+   "text": "sel0"
+  },
+  {
+   "do": "handle",
+   "x2": 0.72,
+   "y2": 0.5,
+   "ms": 1100,
+   "rest": 500,
+   "after": 1800
+  },
+  {
+   "do": "shot",
+   "text": "sel1"
+  },
+  {
+   "do": "dump",
+   "text": "sel"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "show",
+   "text": "Ещё",
+   "desc": true,
+   "exact": true,
+   "x": 0.5,
+   "y": 0.75,
+   "after": 900
+  },
+  {
+   "do": "tap",
+   "text": "Ещё",
+   "after": 2000,
+   "timeout": 5000,
+   "desc": true,
+   "exact": true
+  },
+  {
+   "do": "tap",
+   "text": "Персонажи",
+   "after": 2600,
+   "timeout": 5000
+  },
+  {
+   "do": "shot",
+   "text": "people"
+  },
+  {
+   "do": "tap",
+   "text": "Савельич",
+   "after": 3000,
+   "timeout": 5000
+  },
+  {
+   "do": "shot",
+   "text": "hero"
+  },
+  {
+   "do": "dump",
+   "text": "hero"
+  },
+  {
+   "do": "tap",
+   "text": "Цвет флажка",
+   "after": 2200,
+   "timeout": 5000,
+   "desc": true
+  },
+  {
+   "do": "shot",
+   "text": "flag"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "backIf",
+   "text": "Персонажи",
+   "timeout": 900,
+   "after": 1500
+  },
+  {
+   "do": "hide",
+   "text": "Ещё",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.75
+  },
+  {
+   "do": "shot",
+   "text": "page1"
+  },
+  {
+   "do": "longAt",
+   "x": 0.45,
+   "y": 0.42,
+   "ms": 900,
+   "after": 1600
+  },
+  {
+   "do": "tap",
+   "text": "Слушать отсюда",
+   "after": 9000,
+   "timeout": 5000
+  },
+  {
+   "do": "shot",
+   "text": "listen"
+  },
+  {
+   "do": "pause",
+   "ms": 3000
+  },
+  {
+   "do": "shot",
+   "text": "listen2"
+  }
+ ]
+}

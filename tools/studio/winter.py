@@ -61,6 +61,10 @@ def main():
     for name in ("back_photo.jpg", "night_spine.jpg"):
         with open(os.path.join(covers, name), "rb") as a, open(os.path.join(files, name), "wb") as b:
             b.write(a.read())
+    sound = covers.rstrip("/") + "audio"
+    for name in os.listdir(sound) if os.path.isdir(sound) else []:
+        with open(os.path.join(sound, name), "rb") as a, open(os.path.join(files, "audio_" + name), "wb") as b:
+            b.write(a.read())
 
 
 main()

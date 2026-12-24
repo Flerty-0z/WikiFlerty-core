@@ -55,6 +55,8 @@ if command -v espeak-ng >/dev/null 2>&1 || sudo apt-get install -y -qq espeak-ng
   rm -f a.wav
 fi
 ls -la $A/audio || true
+mkdir -p $A/winteraudio
+[ -f "$A/audio/01.mp3" ] && ffmpeg -v error -y -stream_loop -1 -i "$A/audio/01.mp3" -t 1680 -map_metadata -1 -ac 1 -ar 8000 -b:a 8k "$A/winteraudio/01.mp3" || true
 mkdir -p $A/audio2
 if curl -fsSL --retry 3 -o belkin.mp3 "https://archive.org/download/belkintales_1406_librivox/belkintales_00_pushkin_64kb.mp3" && curl -fsSL --retry 3 -o belkin.txt "http://lib.ru/LITRA/PUSHKIN/belkin.txt"; then
   ffmpeg -v error -y -i belkin.mp3 -map_metadata -1 -metadata album="Повести Белкина" -metadata artist="Пушкин" -metadata title="От издателя" -c copy "$A/audio2/01.mp3" || true

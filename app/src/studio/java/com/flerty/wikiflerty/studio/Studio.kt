@@ -19,7 +19,7 @@ import java.io.File
 object Studio {
     suspend fun prepare(context: Context, scene: String = ""): Pair<Int, Int> = withContext(Dispatchers.IO) {
         val app = context.applicationContext as App
-        if (scene.startsWith("promowinter")) return@withContext winter(context, app) to 0
+        if (scene.startsWith("promowinter")) return@withContext winter(context, app, scene) to 0
         var books = 0
         var files = 0
         runCatching {
@@ -77,7 +77,7 @@ object Studio {
         books to files
     }
 
-    private suspend fun winter(context: Context, app: App): Int {
+    private suspend fun winter(context: Context, app: App, scene: String): Int {
         val ids = ArrayList<String>()
         val dir = File(context.cacheDir, "studio-winter").apply { mkdirs() }
         context.assets.list("studio/winter")?.sorted()?.forEach { name ->
@@ -109,8 +109,67 @@ object Studio {
             hero("Марья Ивановна", "Дочь коменданта Белогорской крепости", "Возлюбленная Петра", listOf("Маша Миронова", "Маша"), 0xFFF08FA8L)
             hero("Швабрин", "Офицер, сосланный в крепость за дуэль", "Соперник Петра", listOf("Алексей Иванович"), 0xFF6FA8F5L)
         }
+        if (scene == "promowinterpage") runCatching { page(context, app) }.onFailure { android.util.Log.w(StudioDriver.TAG, "page seed failed", it) }
         quiet(context)
         return ids.size
+    }
+
+    private suspend fun page(context: Context, app: App) {
+        val books = app.library.books.value
+        fun book(title: String) = books.firstOrNull { it.title.startsWith(title) }
+        val zone = java.time.ZoneId.systemDefault()
+        val today = java.time.LocalDate.now()
+        val done = listOf("Белый Клык", "Маленькая принцесса", "Анна Каренина", "Приключения Шерлока", "Гордость и", "Остров сокровищ", "Евгений Онегин", "Дракула", "Портрет Дориана").mapNotNull { book(it) }
+        done.forEachIndexed { i, b ->
+            app.library.setRating(b.id, if (i % 4 == 3) 4.5f else 5f, "")
+            val end = today.withDayOfYear((today.dayOfYear - 6) * (i + 1) / done.size).atTime(20, 0).atZone(zone).toInstant().toEpochMilli()
+            app.library.setDates(b.id, end - 12 * 86_400_000L, end)
+        }
+        listOf("Зов предков", "Моби Дик", "Вишнёвый сад", "Преступление").mapNotNull { book(it) }.forEach { app.library.setStatus(it.id, com.flerty.wikiflerty.data.ReadStatus.Planned) }
+        val now = System.currentTimeMillis()
+        book("Ночь перед")?.let { app.library.applyProgress(it.id, null, 0.62, now - 90_000_000L); app.library.setRating(it.id, 5f, ""); app.library.setStatus(it.id, com.flerty.wikiflerty.data.ReadStatus.Reading) }
+        val kd = book("Капитанская") ?: return
+        app.library.applyProgress(kd.id, null, 0.37, now - 600_000L)
+        val pool = done + kd
+        val rnd = java.util.Random(24)
+        val days = JSONObject()
+        var d = today
+        var i = 0
+        while (d.year == today.year) {
+            if (i < 16 || rnd.nextFloat() < 0.62f) {
+                val b = if (i < 6) kd else pool[(i / 38) % pool.size]
+                val minutes = if (i < 16) 26 + rnd.nextInt(38) else 14 + rnd.nextInt(if (d.dayOfWeek.value >= 6) 70 else 44)
+                days.put(d.toString(), JSONObject().put(b.statsKey, JSONObject().put("ms", minutes * 60_000L).put("pages", minutes * 9 / 10 + rnd.nextInt(8))))
+            }
+            d = d.minusDays(1)
+            i++
+        }
+        app.stats.merge(days)
+        app.stats.save()
+        listOf(
+            Triple("недоросль", "Дворянский юноша, ещё не поступивший на службу. В шутку — недоучка.", "Я жил недорослем, гоняя голубей."),
+            Triple("буран", "Сильная метель в степи.", "Ну, барин, беда: буран!"),
+            Triple("тулуп", "Длинная меховая шуба, не крытая сукном.", "Заячий тулуп пришёлся вожатому не впору."),
+            Triple("ямщик", "Возница на почтовых и ямских лошадях.", "Ямщик поскакал, но всё поглядывал на восток."),
+            Triple("черевички", "Нарядные женские сапожки на каблуке.", "Кузнец Вакула летит за черевичками для Оксаны."),
+            Triple("кибитка", "Крытая дорожная повозка, зимой — сани с верхом.", "Кибитка тихо подвигалась, то въезжая на сугроб, то обрушаясь в овраг."),
+        ).forEach { (word, meaning, line) -> app.dictionary.add(word, meaning, line, kd.id, kd.title, null) }
+        withContext(Dispatchers.Main) { app.libraryPrefs.update { it.copy(dailyGoalMinutes = 30, dailyGoalPages = true, yearGoalBooks = 12) } }
+        val sound = File(context.filesDir, "winter.mp3")
+        context.assets.open("studio/winteraudio/01.mp3").use { input -> sound.outputStream().use { input.copyTo(it) } }
+        suspend fun audio(key: String, title: String, author: String, names: List<String>, at: Int, ms: Long, link: String?) {
+            val made = app.audiobooks.importFiles(listOf(Uri.fromFile(sound)), title) ?: return
+            val r = java.util.Random(title.hashCode().toLong())
+            val tracks = names.map { made.tracks.first().copy(title = it, durationMs = 900_000L + r.nextInt(740_000)) }
+            app.audiobooks.update(made.id) { a ->
+                a.copy(title = title, author = author, tracks = tracks, chapters = tracks.mapIndexed { n, t -> com.flerty.wikiflerty.audio.AudioChapter(t.title, n, 0) }, track = at, positionMs = ms, bookId = link, lastPlayedAt = now - 3_600_000L)
+            }
+            app.audiobooks.cover(made.id).apply { parentFile?.mkdirs() }.writeBytes(File(context.filesDir, "audio_$key.jpg").readBytes())
+        }
+        audio("sherlock", "Приключения Шерлока Холмса", "Артур Конан Дойл", listOf("Скандал в Богемии", "Союз рыжих", "Голубой карбункул", "Пёстрая лента"), 1, 300_000, null)
+        audio("queen", "Снежная королева", "Ганс Христиан Андерсен", listOf("Зеркало и его осколки", "Мальчик и девочка", "Цветник", "Принц и принцесса", "Маленькая разбойница"), 2, 420_000, null)
+        audio("nut", "Щелкунчик", "Эрнст Гофман", listOf("Сочельник", "Подарки", "Любимец", "Чудеса", "Битва", "Болезнь", "Сказка о твёрдом орехе", "Столица", "Заключение"), 3, 512_000, null)
+        audio("kd", "Капитанская дочка", "Александр Пушкин", listOf("Сержант гвардии", "Вожатый", "Крепость", "Поединок", "Любовь", "Пугачёвщина", "Приступ", "Незваный гость", "Разлука", "Осада города", "Мятежная слобода", "Сирота", "Арест", "Суд"), 5, 634_000, kd.id)
     }
 
     private suspend fun seed(app: App) {
