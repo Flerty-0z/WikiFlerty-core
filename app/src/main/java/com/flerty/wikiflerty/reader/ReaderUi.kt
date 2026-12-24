@@ -1993,6 +1993,7 @@ private fun SheetContent(
                     title,
                     icon = when (sheet) {
                         ReaderSheet.HeroChat -> AppIcons.Voice
+                        ReaderSheet.Flag -> AppIcons.Clock
                         ReaderSheet.AiChat -> AppIcons.Sparkle
                         else -> null
                     },

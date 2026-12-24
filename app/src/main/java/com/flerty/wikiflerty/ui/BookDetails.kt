@@ -634,7 +634,7 @@ fun BookSeriesSheet(book: Book, onDismiss: () -> Unit) {
 @Composable
 private fun LookupCard(result: LookupResult, busy: Boolean, onClick: () -> Unit) {
     val shape = appCorner(16)
-    val image by produceState<ImageBitmap?>(null, result.cover) { value = result.cover?.let { CoverSearch.bitmap(it, 2)?.asImageBitmap() } }
+    val image by produceState<ImageBitmap?>(null, result.cover) { value = result.cover?.let { CoverSearch.preview(it)?.asImageBitmap() } }
     Row(
         Modifier
             .fillMaxWidth()

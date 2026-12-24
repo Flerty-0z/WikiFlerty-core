@@ -218,6 +218,11 @@ object CoverSearch {
         Outcome(merged.distinctBy { it.image.substringBefore("&fife") }.take(24), offline)
     }
 
+    suspend fun preview(url: String): android.graphics.Bitmap? {
+        val small = if ("litres.ru/pub/c/cover/" in url) url.replace("/pub/c/cover/", "/pub/c/cover_415/") else url
+        return (if (small != url) bitmap(small, 1) else null) ?: bitmap(url, 2)
+    }
+
     suspend fun bitmap(url: String, sample: Int): android.graphics.Bitmap? = withContext(Dispatchers.IO) {
         runCatching {
             val conn = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -305,7 +310,7 @@ private fun CandidateTile(c: CoverSearch.Candidate, loading: Boolean, onBroken: 
     val shape = appCorner(10)
     val image by produceState<ImageBitmap?>(null, c.image) {
         value = null
-        value = CoverSearch.bitmap(c.image, 2)?.asImageBitmap()
+        value = CoverSearch.preview(c.image)?.asImageBitmap()
         if (value == null) onBroken()
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
