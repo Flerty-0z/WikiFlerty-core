@@ -284,7 +284,7 @@ object Studio {
     }
 }
 
-private suspend fun promoDemo(app: App) {
+internal suspend fun promoDemo(app: App) {
     val books = app.library.books.value
     fun book(title: String) = books.firstOrNull { it.title.contains(title, true) }
     val done = listOf("Отцы и дети", "Муму", "Вий", "Гранатовый браслет", "Белая гвардия", "Дама с собачкой").mapNotNull { book(it) }

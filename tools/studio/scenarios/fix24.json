@@ -1,0 +1,700 @@
+{
+ "title": "Проверка 24",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 12000,
+   "after": 1000
+  },
+  {
+   "do": "seed",
+   "text": "rich",
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Все книги",
+   "timeout": 4000,
+   "after": 2200,
+   "mark": "show"
+  },
+  {
+   "do": "shot",
+   "text": "show0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 500,
+   "after": 900
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 500,
+   "after": 900
+  },
+  {
+   "do": "shot",
+   "text": "show1"
+  },
+  {
+   "do": "dump",
+   "text": "show"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Итоги",
+   "timeout": 4000,
+   "after": 2500,
+   "region": [
+    0,
+    0.88,
+    1,
+    1
+   ],
+   "mark": "stats"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 500
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 500
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 500
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 500
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 500
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 500
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 500
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 500
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 500
+  },
+  {
+   "do": "shot",
+   "text": "stats_low"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.35,
+   "x2": 0.5,
+   "y2": 0.75,
+   "ms": 900,
+   "after": 700,
+   "mark": "up0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.35,
+   "x2": 0.5,
+   "y2": 0.75,
+   "ms": 900,
+   "after": 700,
+   "mark": "up1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.35,
+   "x2": 0.5,
+   "y2": 0.75,
+   "ms": 900,
+   "after": 700,
+   "mark": "up2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.35,
+   "x2": 0.5,
+   "y2": 0.75,
+   "ms": 900,
+   "after": 700,
+   "mark": "up3"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.35,
+   "x2": 0.5,
+   "y2": 0.75,
+   "ms": 900,
+   "after": 700,
+   "mark": "up4"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.35,
+   "x2": 0.5,
+   "y2": 0.75,
+   "ms": 900,
+   "after": 700,
+   "mark": "up5"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.35,
+   "x2": 0.5,
+   "y2": 0.75,
+   "ms": 900,
+   "after": 700,
+   "mark": "up6"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.35,
+   "x2": 0.5,
+   "y2": 0.75,
+   "ms": 900,
+   "after": 700,
+   "mark": "up7"
+  },
+  {
+   "do": "shot",
+   "text": "stats_up"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.7,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 900,
+   "after": 700,
+   "mark": "dn0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.7,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 900,
+   "after": 700,
+   "mark": "dn1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.7,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 900,
+   "after": 700,
+   "mark": "dn2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.7,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 900,
+   "after": 700,
+   "mark": "dn3"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.7,
+   "x2": 0.5,
+   "y2": 0.35,
+   "ms": 900,
+   "after": 700,
+   "mark": "dn4"
+  },
+  {
+   "do": "tap",
+   "text": "Словарь",
+   "timeout": 4000,
+   "after": 2200,
+   "region": [
+    0,
+    0.88,
+    1,
+    1
+   ]
+  },
+  {
+   "do": "tap",
+   "text": "ментор",
+   "timeout": 4000,
+   "after": 1800,
+   "mark": "wopen",
+   "scroll": 3
+  },
+  {
+   "do": "shot",
+   "text": "word"
+  },
+  {
+   "do": "tap",
+   "text": "ментор",
+   "timeout": 4000,
+   "after": 1500,
+   "mark": "wclose"
+  },
+  {
+   "do": "tap",
+   "text": "ментор",
+   "timeout": 4000,
+   "after": 1800,
+   "mark": "wopen2"
+  },
+  {
+   "do": "tap",
+   "text": "ментор",
+   "timeout": 4000,
+   "after": 1500,
+   "mark": "wclose2"
+  },
+  {
+   "do": "tap",
+   "text": "Полка",
+   "timeout": 4000,
+   "after": 1800,
+   "region": [
+    0,
+    0.88,
+    1,
+    1
+   ]
+  },
+  {
+   "do": "tap",
+   "text": "Капитанская дочка",
+   "timeout": 6000,
+   "after": 2500,
+   "desc": true,
+   "region": [
+    0,
+    0.15,
+    1,
+    0.95
+   ]
+  },
+  {
+   "do": "dump",
+   "text": "card"
+  },
+  {
+   "do": "shot",
+   "text": "card"
+  },
+  {
+   "do": "tap",
+   "text": "Теги",
+   "timeout": 1500,
+   "after": 1800,
+   "desc": true,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "любимое",
+   "timeout": 2000,
+   "after": 2200,
+   "scroll": 5,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "tags"
+  },
+  {
+   "do": "shot",
+   "text": "tags0"
+  },
+  {
+   "do": "tap",
+   "text": "#школа",
+   "timeout": 1500,
+   "after": 900,
+   "region": [
+    0,
+    0.45,
+    1,
+    1
+   ],
+   "optional": true,
+   "mark": "add_школа",
+   "index": 0
+  },
+  {
+   "do": "tap",
+   "text": "#короткое",
+   "timeout": 1500,
+   "after": 900,
+   "region": [
+    0,
+    0.45,
+    1,
+    1
+   ],
+   "optional": true,
+   "mark": "add_короткое",
+   "index": 0
+  },
+  {
+   "do": "tap",
+   "text": "#мистика",
+   "timeout": 1500,
+   "after": 900,
+   "region": [
+    0,
+    0.45,
+    1,
+    1
+   ],
+   "optional": true,
+   "mark": "add_мистика",
+   "index": 0
+  },
+  {
+   "do": "tap",
+   "text": "#война",
+   "timeout": 1500,
+   "after": 900,
+   "region": [
+    0,
+    0.45,
+    1,
+    1
+   ],
+   "optional": true,
+   "mark": "add_война",
+   "index": 0
+  },
+  {
+   "do": "shot",
+   "text": "tags1"
+  },
+  {
+   "do": "tap",
+   "text": "Убрать тег",
+   "timeout": 4000,
+   "after": 900,
+   "desc": true,
+   "mark": "del1"
+  },
+  {
+   "do": "tap",
+   "text": "Убрать тег",
+   "timeout": 4000,
+   "after": 900,
+   "desc": true,
+   "mark": "del2"
+  },
+  {
+   "do": "shot",
+   "text": "tags2"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 12000,
+   "after": 800
+  },
+  {
+   "do": "listenfirst",
+   "ms": 400
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "after": 600,
+   "optional": true
+  },
+  {
+   "do": "tapAt",
+   "x": 0.5,
+   "y": 0.5,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Ещё",
+   "timeout": 4000,
+   "after": 1800,
+   "desc": true,
+   "exact": true
+  },
+  {
+   "do": "tap",
+   "text": "Персонажи",
+   "timeout": 4000,
+   "after": 2400
+  },
+  {
+   "do": "tap",
+   "text": "Савельич",
+   "timeout": 4000,
+   "after": 2600
+  },
+  {
+   "do": "tap",
+   "text": "Цвет флажка",
+   "timeout": 4000,
+   "after": 1800,
+   "desc": true,
+   "mark": "flag"
+  },
+  {
+   "do": "shot",
+   "text": "flag"
+  },
+  {
+   "do": "back",
+   "after": 1300
+  },
+  {
+   "do": "tap",
+   "text": "Цитаты",
+   "timeout": 4000,
+   "after": 1800,
+   "exact": true,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "quotes"
+  },
+  {
+   "do": "shot",
+   "text": "quotes"
+  },
+  {
+   "do": "tap",
+   "text": "Убрать цитату",
+   "timeout": 4000,
+   "after": 1800,
+   "desc": true,
+   "mark": "qdel",
+   "scroll": 3
+  },
+  {
+   "do": "shot",
+   "text": "qconfirm"
+  },
+  {
+   "do": "tap",
+   "text": "Удалить",
+   "timeout": 4000,
+   "after": 1800,
+   "exact": true
+  },
+  {
+   "do": "shot",
+   "text": "qafter"
+  },
+  {
+   "do": "back",
+   "after": 1300
+  },
+  {
+   "do": "backIf",
+   "text": "Персонажи",
+   "timeout": 900,
+   "after": 1300
+  },
+  {
+   "do": "seed",
+   "text": "audio",
+   "ms": 2500
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.5,
+   "after": 600
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "timeout": 4000,
+   "after": 1800,
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Чтение вслух",
+   "timeout": 4000,
+   "after": 2000,
+   "exact": true,
+   "scroll": 6
+  },
+  {
+   "do": "tap",
+   "text": "Чтение вслух",
+   "timeout": 4000,
+   "after": 900,
+   "exact": true,
+   "index": 1,
+   "mark": "block1"
+  },
+  {
+   "do": "shot",
+   "text": "block1"
+  },
+  {
+   "do": "pause",
+   "ms": 3000
+  },
+  {
+   "do": "back",
+   "after": 1300
+  },
+  {
+   "do": "tap",
+   "text": "Листание",
+   "timeout": 2000,
+   "after": 1800,
+   "exact": true,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Автопрокрутка",
+   "timeout": 4000,
+   "after": 900,
+   "exact": true,
+   "index": 1,
+   "scroll": 3,
+   "mark": "block2"
+  },
+  {
+   "do": "shot",
+   "text": "block2"
+  },
+  {
+   "do": "tap",
+   "text": "Скорочтение по слову",
+   "timeout": 4000,
+   "after": 900,
+   "scroll": 3,
+   "mark": "block3"
+  },
+  {
+   "do": "shot",
+   "text": "block3"
+  },
+  {
+   "do": "seed",
+   "text": "audiostop",
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Скорочтение по слову",
+   "timeout": 4000,
+   "after": 2500,
+   "scroll": 3,
+   "mark": "speed"
+  },
+  {
+   "do": "shot",
+   "text": "speed"
+  }
+ ]
+}

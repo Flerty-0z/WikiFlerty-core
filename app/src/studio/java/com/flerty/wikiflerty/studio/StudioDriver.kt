@@ -222,6 +222,16 @@ class StudioDriver : AccessibilityService() {
                     when (step.text) {
                         "goals" -> app.libraryPrefs.update { it.copy(dailyGoalMinutes = 30, yearGoalBooks = 12) }
                         "audio" -> app.audiobooks.books.value.firstOrNull()?.let { app.audio.open(it.id, true) }
+                        "rich" -> {
+                            promoDemo(app)
+                            val books = app.library.books.value.filter { !it.paper }
+                            app.libraryPrefs.update { it.copy(shelves = listOf("Зимние вечера", "Школа")) }
+                            books.take(5).forEach { app.library.setShelves(it.id, listOf("Зимние вечера")) }
+                            books.drop(5).take(3).forEach { app.library.setShelves(it.id, listOf("Школа")) }
+                            app.characters.characters.value.firstOrNull { it.name == "Савельич" }?.let { c ->
+                                app.characters.edit(c.id) { it.copy(quotes = listOf("Вот тебе и государевы потехи!", "Не думал, не гадал, а беда сама пришла.")) }
+                            }
+                        }
                         "timer" -> app.library.books.value.firstOrNull { it.title.contains("Капитанская") }?.let { app.readingTimer.start(it.id, it.progress) }
                         "timerstop" -> app.readingTimer.stop()
                         "opds" -> {
