@@ -78,11 +78,14 @@ class StudioDriver : AccessibilityService() {
                 skipping = false
                 val begin = SystemClock.uptimeMillis()
                 val beginNs = System.nanoTime()
+                val cpu0 = android.os.Process.getElapsedCpuTime()
                 lastRect = null
                 val ok = runCatching { perform(step) }.getOrElse { android.util.Log.w(TAG, "step ${i + 1} crashed", it); false }
                 val end = SystemClock.uptimeMillis()
                 if (step.after > 0 && step.kind != "pause") delay(step.after)
                 val frames = FrameProbe.slice(beginNs, System.nanoTime())
+                val cpu = android.os.Process.getElapsedCpuTime() - cpu0
+                val wall = SystemClock.uptimeMillis() - begin
                 StackProbe.report(step.json.optString("mark").ifEmpty { step.text ?: step.kind })
                 marks.put(
                     org.json.JSONObject()
@@ -94,7 +97,10 @@ class StudioDriver : AccessibilityService() {
                         .put("ok", ok)
                         .apply { lastRect?.let { put("rect", org.json.JSONArray().put(it.left).put(it.top).put(it.right).put(it.bottom)) } }
                         .apply { step.json.optString("mark").takeIf { it.isNotEmpty() }?.let { put("mark", it) } }
-                        .apply { frames?.let { put("fr", it) } },
+                        .apply { frames?.let { put("fr", it) } }
+                        .put("cpu", cpu)
+                        .put("wall", wall)
+                        .apply { if (step.json.has("mark")) put("mem", withContext(Dispatchers.Default) { memory() }) },
                 )
                 android.util.Log.i(TAG, "step ${i + 1} ${step.label()} ok=$ok ${end - begin}ms rect=$lastRect")
                 if (!ok && !step.optional) {
@@ -150,6 +156,15 @@ class StudioDriver : AccessibilityService() {
         val until = SystemClock.uptimeMillis() + 8000
         while (f.exists() && SystemClock.uptimeMillis() < until) delay(60)
         return !f.exists()
+    }
+
+    private fun memory(): org.json.JSONObject {
+        val mi = android.os.Debug.MemoryInfo()
+        android.os.Debug.getMemoryInfo(mi)
+        val o = org.json.JSONObject()
+        listOf("java-heap", "native-heap", "graphics", "code", "total-pss").forEach { k -> o.put(k, (mi.getMemoryStat("summary.$k")?.toLongOrNull() ?: 0L) / 1024) }
+        val rt = Runtime.getRuntime()
+        return o.put("used", (rt.totalMemory() - rt.freeMemory()) / 1_048_576).put("threads", Thread.getAllStackTraces().size)
     }
 
     private suspend fun perform(step: Step): Boolean {
@@ -243,6 +258,8 @@ class StudioDriver : AccessibilityService() {
                             val book = app.library.addPaper("Бумажный том", "Проба", 366, null)
                             app.paper.add(book, 0, 110, System.currentTimeMillis() - 7_200_000, 3_600_000, "")
                         }
+                        "many" -> Heavy.library(app)
+                        "bigbook" -> android.util.Log.i(TAG, Heavy.book(app))
                         "long" -> repeat(12) { app.library.addPaper("Невероятные приключения старого капитана в далёких северных морях, часть ${it + 1}", "Проба", 200, null) }
                     }
                 }

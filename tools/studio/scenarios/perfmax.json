@@ -1,0 +1,1039 @@
+{
+ "title": "Большой замер",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2500,
+   "mark": "start"
+  },
+  {
+   "do": "pause",
+   "ms": 3000,
+   "mark": "idle_small"
+  },
+  {
+   "do": "seed",
+   "text": "many",
+   "ms": 4000,
+   "mark": "seedmany"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3500
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 3500,
+   "mark": "shelf_big"
+  },
+  {
+   "do": "pause",
+   "ms": 4000,
+   "mark": "idle_big"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 900,
+   "mark": "down0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 900,
+   "mark": "down1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 900,
+   "mark": "down2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 900,
+   "mark": "down3"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 900,
+   "mark": "down4"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 900,
+   "mark": "down5"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.25,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 350,
+   "after": 900,
+   "mark": "up0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.25,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 350,
+   "after": 900,
+   "mark": "up1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.25,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 350,
+   "after": 900,
+   "mark": "up2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.25,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 350,
+   "after": 900,
+   "mark": "up3"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.25,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 350,
+   "after": 900,
+   "mark": "up4"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.25,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 350,
+   "after": 900,
+   "mark": "up5"
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800,
+   "mark": "sheet_Сетка"
+  },
+  {
+   "do": "tap",
+   "text": "Сетка",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1800,
+   "scroll": 3,
+   "mark": "to_Сетка"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "close_Сетка"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 900,
+   "mark": "grid0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 900,
+   "mark": "grid1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 900,
+   "mark": "grid2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 900,
+   "mark": "grid3"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 900,
+   "mark": "grid4"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.25,
+   "ms": 350,
+   "after": 900,
+   "mark": "grid5"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.25,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 350,
+   "after": 900,
+   "mark": "gridup0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.25,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 350,
+   "after": 900,
+   "mark": "gridup1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.25,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 350,
+   "after": 900,
+   "mark": "gridup2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.25,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 350,
+   "after": 900,
+   "mark": "gridup3"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.25,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 350,
+   "after": 900,
+   "mark": "gridup4"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.25,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 350,
+   "after": 900,
+   "mark": "gridup5"
+  },
+  {
+   "do": "tap",
+   "text": "Вид и сортировка",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800,
+   "mark": "sheet_Полки"
+  },
+  {
+   "do": "tap",
+   "text": "Полки",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1800,
+   "scroll": 3,
+   "mark": "to_Полки"
+  },
+  {
+   "do": "back",
+   "after": 1500,
+   "mark": "close_Полки"
+  },
+  {
+   "do": "tap",
+   "text": "Заметки",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2200,
+   "mark": "notes",
+   "region": [
+    0,
+    0.88,
+    1,
+    1
+   ]
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "notes0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "notes1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "notes2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "notes3"
+  },
+  {
+   "do": "tap",
+   "text": "Словарь",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2200,
+   "mark": "dict",
+   "region": [
+    0,
+    0.88,
+    1,
+    1
+   ]
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "dict0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "dict1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "dict2"
+  },
+  {
+   "do": "tap",
+   "text": "Итоги",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2200,
+   "mark": "stats",
+   "region": [
+    0,
+    0.88,
+    1,
+    1
+   ]
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "stats0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "stats1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "stats2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "stats3"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.8,
+   "x2": 0.5,
+   "y2": 0.3,
+   "ms": 350,
+   "after": 900,
+   "mark": "stats4"
+  },
+  {
+   "do": "tap",
+   "text": "Полка",
+   "exact": true,
+   "timeout": 4000,
+   "after": 2200,
+   "mark": "shelfback",
+   "region": [
+    0,
+    0.88,
+    1,
+    1
+   ]
+  },
+  {
+   "do": "seed",
+   "text": "bigbook",
+   "ms": 2500,
+   "mark": "bigbook"
+  },
+  {
+   "do": "open",
+   "text": "Огромная книга",
+   "after": 5000,
+   "mark": "open_huge"
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "huge0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "huge1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "huge2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "huge3"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "huge4"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "huge5"
+  },
+  {
+   "do": "reader",
+   "turn": "fade",
+   "ms": 1200
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "fade0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "fade1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "fade2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "fade3"
+  },
+  {
+   "do": "reader",
+   "turn": "curl",
+   "ms": 1200
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "curl0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "curl1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "curl2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "curl3"
+  },
+  {
+   "do": "reader",
+   "turn": "flip",
+   "ms": 1200
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "flip0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "flip1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "flip2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "flip3"
+  },
+  {
+   "do": "reader",
+   "turn": "cover",
+   "ms": 1200
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "cover0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "cover1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "cover2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "cover3"
+  },
+  {
+   "do": "reader",
+   "turn": "depth",
+   "ms": 1200
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "depth0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "depth1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "depth2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "depth3"
+  },
+  {
+   "do": "pause",
+   "ms": 8000,
+   "mark": "idle_reader"
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "after": 1500,
+   "mark": "panels"
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "after": 1800,
+   "timeout": 4000,
+   "desc": true,
+   "mark": "options"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "back",
+   "after": 2500,
+   "mark": "toshelf"
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 5000,
+   "mark": "open_small"
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "small0"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "small1"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "small2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "small3"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "small4"
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "small5"
+  },
+  {
+   "do": "back",
+   "after": 2500,
+   "mark": "toshelf2"
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 5000,
+   "mark": "open_again0"
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "again0t"
+  },
+  {
+   "do": "back",
+   "after": 2000
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 5000,
+   "mark": "open_again1"
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "again1t"
+  },
+  {
+   "do": "back",
+   "after": 2000
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 5000,
+   "mark": "open_again2"
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "again2t"
+  },
+  {
+   "do": "back",
+   "after": 2000
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 5000,
+   "mark": "open_again3"
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true,
+   "after": 600
+  },
+  {
+   "do": "swipe",
+   "x": 0.88,
+   "y": 0.55,
+   "x2": 0.12,
+   "y2": 0.55,
+   "ms": 300,
+   "after": 900,
+   "mark": "again3t"
+  },
+  {
+   "do": "back",
+   "after": 2000
+  },
+  {
+   "do": "pause",
+   "ms": 4000,
+   "mark": "idle_end"
+  }
+ ]
+}

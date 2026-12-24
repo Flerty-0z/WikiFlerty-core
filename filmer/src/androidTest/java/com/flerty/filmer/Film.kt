@@ -118,6 +118,7 @@ class Film {
         stopRecording()
 
         log("done=$done")
+        if (scene.startsWith("perf")) cold()
         log(sh("cat $appDir/app.log"))
         val raw = sh("cat $appDir/marks.json")
         if (raw.trim().startsWith("{")) {
@@ -138,6 +139,48 @@ class Film {
 
         assertTrue("Съёмка не закончилась", done.isNotEmpty())
         assertTrue("Сценарий: $done", done == "ok")
+    }
+
+    private fun cold() {
+        val main = "$pkg/com.flerty.wikiflerty.ui.MainActivity"
+        fun round(name: String) {
+            val times = ArrayList<Int>()
+            repeat(7) {
+                sh("am force-stop $pkg")
+                SystemClock.sleep(2500)
+                val r = sh("am start -W -n $main")
+                Regex("TotalTime: (\\d+)").find(r)?.groupValues?.get(1)?.toIntOrNull()?.let { times += it }
+                SystemClock.sleep(3500)
+            }
+            log("COLD $name ${times.joinToString(",")} median=${times.sorted().getOrNull(times.size / 2)}")
+        }
+        log("COLD state " + sh("dumpsys package dexopt").lines().dropWhile { !it.contains("[$pkg]") }.take(4).joinToString(" ") { it.trim() })
+        round("asis")
+        sh("cmd package compile -m verify -f $pkg")
+        round("verify")
+        sh("cmd package compile -m speed-profile -f $pkg")
+        round("profile")
+        SystemClock.sleep(6000)
+        log("MEMSHELF " + sh("dumpsys meminfo $pkg").lines().filter { l -> listOf("Java Heap:", "Native Heap:", "Graphics:", "TOTAL PSS:", "Code:", "Views:", "Activities:", "WebViews:").any { l.contains(it) } }.joinToString(" | ") { it.trim().replace(Regex("\\s+"), " ") })
+        val before = sh("dumpsys cpuinfo")
+        sh("dumpsys gfxinfo $pkg reset")
+        val a = ticks()
+        SystemClock.sleep(20_000)
+        val b = ticks()
+        log("IDLESHELF ticks=${b - a} per 20s")
+        sh("input keyevent KEYCODE_HOME")
+        SystemClock.sleep(8_000)
+        val c = ticks()
+        SystemClock.sleep(30_000)
+        log("BACKGROUND ticks=${ticks() - c} per 30s")
+        if (before.isEmpty()) log("-")
+    }
+
+    private fun ticks(): Long {
+        val pid = sh("pidof $pkg").trim().split(' ').firstOrNull().orEmpty()
+        if (pid.isEmpty()) return -1
+        val f = sh("cat /proc/$pid/stat").substringAfterLast(") ").split(' ')
+        return (f.getOrNull(11)?.toLongOrNull() ?: 0) + (f.getOrNull(12)?.toLongOrNull() ?: 0)
     }
 
     private fun net() {
