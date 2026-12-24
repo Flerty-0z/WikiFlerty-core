@@ -1,0 +1,242 @@
+{
+ "title": "Зимняя страница 3",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 3500
+  },
+  {
+   "do": "shot",
+   "text": "shelf1"
+  },
+  {
+   "do": "pause",
+   "ms": 1700
+  },
+  {
+   "do": "shot",
+   "text": "shelf2"
+  },
+  {
+   "do": "pause",
+   "ms": 1300
+  },
+  {
+   "do": "shot",
+   "text": "shelf3"
+  },
+  {
+   "do": "tap",
+   "text": "Итоги",
+   "after": 4500,
+   "timeout": 5000,
+   "region": [
+    0,
+    0.88,
+    1,
+    1
+   ]
+  },
+  {
+   "do": "shot",
+   "text": "stats1"
+  },
+  {
+   "do": "pause",
+   "ms": 1500
+  },
+  {
+   "do": "shot",
+   "text": "stats1b"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.75,
+   "x2": 0.5,
+   "y2": 0.63,
+   "ms": 900,
+   "after": 3000
+  },
+  {
+   "do": "shot",
+   "text": "stats2"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 3500
+  },
+  {
+   "do": "pagebg",
+   "ms": 600
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6500
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "after": 900,
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "page0"
+  },
+  {
+   "do": "dump",
+   "text": "page"
+  },
+  {
+   "do": "show",
+   "text": "Ещё",
+   "desc": true,
+   "exact": true,
+   "x": 0.5,
+   "y": 0.8,
+   "after": 900
+  },
+  {
+   "do": "tap",
+   "text": "Ещё",
+   "after": 2000,
+   "timeout": 5000,
+   "desc": true,
+   "exact": true
+  },
+  {
+   "do": "tap",
+   "text": "Персонажи",
+   "after": 2800,
+   "timeout": 5000
+  },
+  {
+   "do": "shot",
+   "text": "people"
+  },
+  {
+   "do": "tap",
+   "text": "Марья Ивановна",
+   "after": 3500,
+   "timeout": 5000
+  },
+  {
+   "do": "shot",
+   "text": "hero"
+  },
+  {
+   "do": "dump",
+   "text": "hero"
+  },
+  {
+   "do": "tap",
+   "text": "Связи",
+   "after": 2200,
+   "timeout": 5000,
+   "exact": true
+  },
+  {
+   "do": "shot",
+   "text": "ties"
+  },
+  {
+   "do": "tap",
+   "text": "О нём",
+   "after": 1500,
+   "timeout": 5000,
+   "exact": true,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "О ней",
+   "after": 800,
+   "timeout": 800,
+   "exact": true,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Цвет флажка",
+   "after": 2400,
+   "timeout": 5000,
+   "desc": true
+  },
+  {
+   "do": "shot",
+   "text": "flag"
+  },
+  {
+   "do": "back",
+   "after": 1300
+  },
+  {
+   "do": "back",
+   "after": 1300
+  },
+  {
+   "do": "backIf",
+   "text": "Персонажи",
+   "timeout": 900,
+   "after": 1500
+  },
+  {
+   "do": "backIf",
+   "text": "Добавить персонажа",
+   "timeout": 900,
+   "after": 1500
+  },
+  {
+   "do": "hide",
+   "text": "Ещё",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.8
+  },
+  {
+   "do": "shot",
+   "text": "page1"
+  },
+  {
+   "do": "longAt",
+   "x": 0.3,
+   "y": 0.54,
+   "ms": 900,
+   "after": 1800
+  },
+  {
+   "do": "shot",
+   "text": "sel0"
+  },
+  {
+   "do": "handle",
+   "x2": 0.75,
+   "y2": 0.605,
+   "ms": 1100,
+   "rest": 500,
+   "after": 1800
+  },
+  {
+   "do": "shot",
+   "text": "sel1"
+  }
+ ]
+}

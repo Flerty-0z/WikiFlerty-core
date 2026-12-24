@@ -138,7 +138,7 @@ object Studio {
         while (d.year == today.year) {
             if (i < 16 || rnd.nextFloat() < 0.62f) {
                 val b = if (i < 6) kd else pool[(i / 38) % pool.size]
-                val minutes = if (i < 16) 26 + rnd.nextInt(38) else 14 + rnd.nextInt(if (d.dayOfWeek.value >= 6) 70 else 44)
+                val minutes = if (i < 16) 38 + rnd.nextInt(30) else 14 + rnd.nextInt(if (d.dayOfWeek.value >= 6) 70 else 44)
                 days.put(d.toString(), JSONObject().put(b.statsKey, JSONObject().put("ms", minutes * 60_000L).put("pages", minutes * 9 / 10 + rnd.nextInt(8))))
             }
             d = d.minusDays(1)
@@ -154,7 +154,7 @@ object Studio {
             Triple("черевички", "Нарядные женские сапожки на каблуке.", "Кузнец Вакула летит за черевичками для Оксаны."),
             Triple("кибитка", "Крытая дорожная повозка, зимой — сани с верхом.", "Кибитка тихо подвигалась, то въезжая на сугроб, то обрушаясь в овраг."),
         ).forEach { (word, meaning, line) -> app.dictionary.add(word, meaning, line, kd.id, kd.title, null) }
-        withContext(Dispatchers.Main) { app.libraryPrefs.update { it.copy(dailyGoalMinutes = 30, dailyGoalPages = true, yearGoalBooks = 12) } }
+        withContext(Dispatchers.Main) { app.libraryPrefs.update { it.copy(dailyGoalMinutes = 30, dailyGoalPages = true, yearGoalBooks = 10) } }
         app.readerSettings.update { it.copy(fontSize = 1.25) }
         app.characters.characters.value.firstOrNull { it.bookId == kd.id && it.name == "Марья Ивановна" }?.let { c ->
             app.characters.edit(c.id) {
