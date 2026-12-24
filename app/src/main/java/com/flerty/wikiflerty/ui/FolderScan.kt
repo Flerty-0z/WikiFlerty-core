@@ -172,7 +172,7 @@ fun FolderScanSheet(onDismiss: () -> Unit, onImport: (List<Uri>) -> Unit) {
                     checked.clear()
                     checked.addAll(shown.filter { !it.known }.map { it.uri })
                 }
-                TabbedFrame(s.folder, icon = AppIcons.Folder, trailing = { CountBadge(found.size) }) {
+                TabbedFrame(s.folder, icon = AppIcons.Folder) {
                     Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (found.isEmpty()) {
                             Text(tr("Книг в этой папке не нашлось"), color = AppColors.Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 12.dp))

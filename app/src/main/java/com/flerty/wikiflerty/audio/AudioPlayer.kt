@@ -173,6 +173,10 @@ class AudioPlayer(private val app: App) {
     fun play() {
         val s = _state.value
         if (s.bookId == null) return
+        if (!com.flerty.wikiflerty.reader.ReadingModes.allow(app, com.flerty.wikiflerty.reader.ReadingMode.Audio)) {
+            if (s.playing) _state.value = s.copy(playing = false)
+            return
+        }
         runCatching { app.readAloud.stop() }
         if (player == null || loadedTrack != s.track) {
             _state.value = s.copy(playing = true)

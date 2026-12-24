@@ -251,15 +251,17 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
                     TagPill(badge, srsIcon(entry.srs), badgeColor, small = true)
                 }
                 val definition = remember(entry.definition) { markdown(entry.definition) }
+                val ease = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
+                Column(Modifier.fillMaxWidth()) {
                 SelectionContainer {
                     ExpandingText(definition, open, 2, AppColors.Text.copy(alpha = 0.86f), 14.5.sp, 21.sp, Modifier.fillMaxWidth())
                 }
                 AnimatedVisibility(
                     visible = open,
-                    enter = expandVertically(androidx.compose.animation.core.tween(Motion.ms(420), easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))) + fadeIn(androidx.compose.animation.core.tween(Motion.ms(260), Motion.ms(80))),
-                    exit = shrinkVertically(androidx.compose.animation.core.tween(Motion.ms(380), easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))) + fadeOut(androidx.compose.animation.core.tween(Motion.ms(160))),
+                    enter = expandVertically(androidx.compose.animation.core.tween(Motion.ms(420), easing = ease), expandFrom = Alignment.Top) + fadeIn(androidx.compose.animation.core.tween(Motion.ms(260), Motion.ms(80))),
+                    exit = shrinkVertically(androidx.compose.animation.core.tween(Motion.ms(420), easing = ease), shrinkTowards = Alignment.Top) + fadeOut(androidx.compose.animation.core.tween(Motion.ms(240))),
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 10.dp)) {
                         if (entry.context.isNotBlank()) {
                             Text(
                                 remember(entry.context, entry.word) { "«${contextAround(entry.context, entry.word)}»" },
@@ -294,6 +296,7 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
                             ) { Icon(AppIcons.Trash, tr("Удалить слово"), tint = AppColors.Bad, modifier = Modifier.size(18.dp)) }
                         }
                     }
+                }
                 }
             }
         }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -112,6 +113,7 @@ fun ExpandingText(
     val self = remember { arrayOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
     LaunchedEffect(expanded) {
         val target = if (expanded) 1f else 0f
+        if (anim.value == target) return@LaunchedEffect
         if (!Motion.enabled) {
             anim.snapTo(target)
             return@LaunchedEffect
@@ -137,6 +139,7 @@ fun ExpandingText(
             }
             prev = v
         }
+        repeat(2) { androidx.compose.runtime.withFrameNanos { } }
         } finally {
             LiveResize.active--
         }
@@ -196,8 +199,11 @@ fun ChipsFold(
 ) {
     var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val scroll = androidx.compose.foundation.rememberScrollState()
-    var overflow by remember { androidx.compose.runtime.mutableStateOf(false) }
-    if (!open && scroll.maxValue > 0) overflow = true
+    var overflow by remember { androidx.compose.runtime.mutableStateOf(open) }
+    val born = remember { android.os.SystemClock.uptimeMillis() }
+    LaunchedEffect(scroll.maxValue, open) {
+        if (!open && scroll.maxValue != Int.MAX_VALUE) overflow = scroll.maxValue > 0
+    }
     androidx.compose.foundation.layout.Column(modifier) {
         androidx.compose.animation.AnimatedContent(
             open,
@@ -209,7 +215,7 @@ fun ChipsFold(
         ) { expanded ->
             if (expanded) {
                 androidx.compose.foundation.layout.FlowRow(
-                    Modifier.fillMaxWidth().padding(rowPadding),
+                    Modifier.fillMaxWidth().padding(rowPadding).then(if (Motion.enabled) Modifier.animateContentSize(tween(Motion.ms(300), easing = ExpandEase)) else Modifier),
                     horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(spacing, androidx.compose.ui.Alignment.CenterHorizontally),
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(spacing),
                 ) { content() }
@@ -221,7 +227,12 @@ fun ChipsFold(
                 ) { content() }
             }
         }
-        if (overflow) {
+        val early = android.os.SystemClock.uptimeMillis() - born < 500
+        androidx.compose.animation.AnimatedVisibility(
+            overflow,
+            enter = if (early) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.expandVertically(tween(Motion.ms(300), easing = ExpandEase)) + androidx.compose.animation.fadeIn(tween(Motion.ms(200))),
+            exit = androidx.compose.animation.shrinkVertically(tween(Motion.ms(300), easing = ExpandEase)) + androidx.compose.animation.fadeOut(tween(Motion.ms(140))),
+        ) {
             val turn by androidx.compose.animation.core.animateFloatAsState(if (open) -90f else 90f, tween(Motion.ms(320)), label = "chips-turn")
             androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
                 androidx.compose.foundation.layout.Box(

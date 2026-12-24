@@ -76,5 +76,9 @@ fun AudioFollowPill(playing: Boolean, onHere: () -> Unit) {
                 Icon(if (on) AppIcons.Pause else AppIcons.Play, if (on) tr("Пауза") else tr("Слушать"), tint = AppColors.Accent, modifier = Modifier.size(18.dp))
             }
         }
+        Box(
+            Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Close, pressedScale = 0.85f) { app.audio.close() },
+            contentAlignment = Alignment.Center,
+        ) { Icon(AppIcons.Close, tr("Закрыть аудио"), tint = AppColors.Muted, modifier = Modifier.size(16.dp)) }
     }
 }

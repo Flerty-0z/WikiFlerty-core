@@ -171,7 +171,7 @@ fun DuplicatesSheet(onDismiss: () -> Unit) {
             val gk = Duplicates.groupKey(group)
             val keep = chosen[gk]?.takeIf { id -> group.any { it.id == id } } ?: group.first().id
             val dim by animateFloatAsState(if (busy == gk) 0.5f else 1f, Motion.fade(200), label = "dup-dim")
-            TabbedFrame(group.first().title, icon = AppIcons.Copy, modifier = Modifier.graphicsLayer { alpha = dim }, trailing = { CountBadge(group.size) }) {
+            TabbedFrame(group.first().title, icon = AppIcons.Copy, modifier = Modifier.graphicsLayer { alpha = dim }) {
                 Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     group.forEach { b ->
                         CopyRow(

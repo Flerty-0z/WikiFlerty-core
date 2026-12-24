@@ -111,7 +111,7 @@ fun AiSettingsContent(ai: AiManager, modifier: Modifier = Modifier) {
         }
 
         if (connected.isNotEmpty()) {
-            TabbedFrame(tr("Подключены"), icon = AppIcons.Sparkle, trailing = { CountBadge(connected.size) }) {
+            TabbedFrame(tr("Подключены"), icon = AppIcons.Sparkle) {
                 Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     connected.forEach { card(it) }
                 }

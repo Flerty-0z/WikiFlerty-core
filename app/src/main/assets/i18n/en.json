@@ -3405,5 +3405,10 @@
 "Книга и цитата месяца, можно отправить картинкой": "Book and quote of the month, shareable as an image",
 "Новая иконка": "New icon",
 "«Корешки» во всех стилях": "“Spines” in every style",
-"Чтение вслух, «Открыть с помощью» и другие исправления": "Read aloud, “Open with” and other fixes"
+"Чтение вслух, «Открыть с помощью» и другие исправления": "Read aloud, “Open with” and other fixes",
+"Аудиофайл": "Audio file",
+"В режиме «{0}» нельзя включить «{1}»": "You can't turn on “{1}” while “{0}” is on",
+"Здесь появятся твои теги": "Your tags will appear here",
+"Все теги уже у этой книги": "This book already has all your tags",
+"Закрыть аудио": "Close audio"
 }

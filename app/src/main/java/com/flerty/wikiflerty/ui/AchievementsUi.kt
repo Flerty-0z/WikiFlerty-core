@@ -586,7 +586,7 @@ fun AchievementsPage(modifier: Modifier = Modifier, embedded: Boolean = false, o
         if (embedded) modifier else modifier.revealScroll().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        if (!embedded) PageBar(tr("Достижения"), onBack, icon = AppIcons.Trophy, trailing = { CountBadge(earned) })
+        if (!embedded) PageBar(tr("Достижения"), onBack, icon = AppIcons.Trophy)
 
         Row(
             Modifier.fillMaxWidth().scrollReveal().fieldSurface(appCorner(22)).padding(16.dp),

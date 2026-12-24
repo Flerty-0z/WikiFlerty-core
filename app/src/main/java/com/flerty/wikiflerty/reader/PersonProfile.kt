@@ -237,6 +237,7 @@ internal fun PersonProfileSheet(
     var field by remember { mutableStateOf<ProfileField?>(null) }
     var fateShown by remember(person.id) { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var quoteDrop by remember { mutableStateOf<String?>(null) }
     var flagging by remember { mutableStateOf(false) }
     val readerSettings by app.readerSettings.settings.collectAsStateWithLifecycle()
     var linking by remember { mutableStateOf(false) }
@@ -480,7 +481,7 @@ internal fun PersonProfileSheet(
                     else -> {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             ProfileLabel(tr("Цитаты") + " · " + person.quotes.size)
-                            person.quotes.forEach { q -> androidx.compose.runtime.key(q) { QuoteCard(q) { actions.onUpdate(person.copy(quotes = person.quotes - q)) } } }
+                            person.quotes.forEach { q -> androidx.compose.runtime.key(q) { QuoteCard(q) { quoteDrop = q } } }
                             ProfileButton(tr("Добавить цитату"), AppIcons.Plus) {
                                 field = ProfileField(tr("Цитата"), tr("Реплика персонажа"), "", 600, true) { c, v -> if (v.isBlank()) c else c.copy(quotes = (c.quotes + v).distinct()) }
                             }
@@ -539,6 +540,15 @@ internal fun PersonProfileSheet(
                 person.color,
                 onPick = { v -> actions.onUpdate(person.copy(color = v)) },
                 onDismiss = { flagging = false },
+            )
+        }
+        quoteDrop?.let { q ->
+            ConfirmSheet(
+                title = tr("Удалить цитату?"),
+                text = "«" + q.trim().trim('«', '»', '"').take(120) + "»",
+                confirm = tr("Удалить"),
+                onConfirm = { actions.onUpdate(person.copy(quotes = person.quotes - q)) },
+                onDismiss = { quoteDrop = null },
             )
         }
         if (confirmDelete) {

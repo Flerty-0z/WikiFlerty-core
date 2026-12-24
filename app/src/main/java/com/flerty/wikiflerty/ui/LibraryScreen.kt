@@ -898,8 +898,8 @@ private fun RandomBookSheet(
             }
         }
         if (shelves.isNotEmpty()) {
-            TabbedFrame(tr("Полки"), icon = AppIcons.Shelf, trailing = { CountBadge(shelves.size) }) {
-                Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            TabbedFrame(tr("Полки"), icon = AppIcons.Shelf, inset = false) {
+                Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     shelves.forEach { f ->
                         val on = everything || f.title in picked
                         StatusRow(f, coversFor[f.id].orEmpty(), left[f.id] ?: 0, on, sound = if (on) FeedbackSound.Uncheck else FeedbackSound.Check) {
@@ -1093,7 +1093,7 @@ private fun LibraryFilterSheet(
         }
         val genres = filters.filter { it.id.startsWith(GenreFilterPrefix) }
         if (genres.isNotEmpty()) {
-            TabbedFrame(tr("Жанры"), icon = AppIcons.Book, trailing = { CountBadge(genres.size) }) {
+            TabbedFrame(tr("Жанры"), icon = AppIcons.Book) {
                 Ribbon(genres, key = { it.id }, preview = 4, maxHeight = 420.dp, spacing = 8.dp, modifier = Modifier.padding(vertical = 8.dp)) { _, f ->
                     FilterRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, f.id == selectedId, onEdit = null) {
                         onSelect(f.id)
@@ -1104,11 +1104,13 @@ private fun LibraryFilterSheet(
         }
         val shelves = filters.filter { it.isPlank }
         if (shelves.isNotEmpty()) {
-            TabbedFrame(tr("Полки"), icon = AppIcons.Shelf, trailing = { CountBadge(shelves.size) }) {
-                ShelfOrderList(shelves, onReorder, gapDp = 2) { f, mod ->
-                    StatusRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, f.id == selectedId, modifier = mod, onEdit = { onEditShelf(f.id) }) {
-                        onSelect(f.id)
-                        close()
+            TabbedFrame(tr("Полки"), icon = AppIcons.Shelf, inset = false) {
+                Box(Modifier.padding(4.dp)) {
+                    ShelfOrderList(shelves, onReorder, gapDp = 2) { f, mod ->
+                        StatusRow(f, coversFor[f.id].orEmpty(), counts[f.id] ?: 0, f.id == selectedId, modifier = mod, onEdit = { onEditShelf(f.id) }) {
+                            onSelect(f.id)
+                            close()
+                        }
                     }
                 }
             }
@@ -1162,6 +1164,7 @@ private fun StatusRow(filter: LibraryFilter, ids: List<String>, count: Int, sele
             if (onEdit != null) Text("$count", color = if (selected) AppColors.Accent else AppColors.Faint, fontSize = 11.5.sp, maxLines = 1, softWrap = false)
         }
         if (ids.isNotEmpty()) CoverStack(ids, 20.dp)
+        Box(Modifier.widthIn(min = 36.dp), contentAlignment = Alignment.Center) {
         if (onEdit != null) {
             Box(
                 Modifier.size(36.dp).liveClick(CircleShape, sound = FeedbackSound.Edit, pressedScale = 0.88f, onClick = onEdit).background(AppColors.Line, CircleShape),
@@ -1172,6 +1175,7 @@ private fun StatusRow(filter: LibraryFilter, ids: List<String>, count: Int, sele
             Box(Modifier.heightIn(min = 24.dp).widthIn(min = 30.dp).background(pill, CircleShape).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
                 Text("$count", color = if (selected) AppColors.OnAccent else AppColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
             }
+        }
         }
     }
 }

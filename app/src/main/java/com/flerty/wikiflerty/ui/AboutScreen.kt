@@ -210,7 +210,7 @@ fun shareText(context: Context, text: String, subject: String) {
 const val TELEGRAM_URL = "https://t.me/wikiflerty"
 const val RUSTORE_URL = "https://www.rustore.ru/catalog/app/com.flerty.wikiflerty"
 
-const val DONATE_URL = "https://www.donationalerts.com/r/f1erty0z"
+const val DONATE_URL = "https://pay.cloudtips.ru/p/222915f7"
 
 private val RibbonTop = Color(0xFFB3412F)
 private val RibbonBottom = Color(0xFF7D2418)

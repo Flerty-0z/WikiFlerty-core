@@ -184,7 +184,7 @@ fun TagCloudSheet(active: List<String>, onApply: (List<String>) -> Unit, onDismi
         if (counts.isEmpty()) {
             EmptyNote(AppIcons.Hash, tr("Тегов пока нет"), tr("Добавь их в карточке книги"))
         } else {
-            TabbedFrame(tr("Облако"), icon = AppIcons.Hash, trailing = { CountBadge(counts.size) }) {
+            TabbedFrame(tr("Облако"), icon = AppIcons.Hash) {
                 if (counts.size > 12) SearchField(tagQuery, { tagQuery = it }, Modifier.fillMaxWidth().padding(top = 10.dp), placeholder = tr("Найти тег"))
                 val cloud = remember(counts, tagQuery, chosen) {
                     val q = tagQuery.trim().removePrefix("#").lowercase()
@@ -264,7 +264,7 @@ fun TagCloudSheet(active: List<String>, onApply: (List<String>) -> Unit, onDismi
                     val count = counts.firstOrNull { it.name.equals(name, true) }?.count ?: 0
                     val pinned = prefs.tagShelves.any { it.equals(name, true) }
                     val fan = remember(books, name) { books.filter { it.hasTag(name) }.sortedByDescending { it.lastReadAt ?: it.addedAt }.take(5) }
-                    TabbedFrame("#$name", icon = AppIcons.Pencil, trailing = { CountBadge(count) }) {
+                    TabbedFrame("#$name", icon = AppIcons.Pencil) {
                         Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(136.dp), contentAlignment = Alignment.Center) {
                             if (fan.isNotEmpty()) TagFan(fan) else Text(tr("Книг с этим тегом нет"), color = AppColors.Faint, fontSize = 13.sp)
                         }
@@ -661,10 +661,11 @@ private fun PodiumStep(tag: TagCount, place: Int, height: androidx.compose.ui.un
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = Modifier.graphicsLayer { alpha = grow.coerceIn(0f, 1f) },
         )
+        Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.BottomCenter) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(height * (0.25f + 0.75f * grow))
+                .height(height * (0.25f + 0.75f * grow).coerceIn(0f, 1f))
                 .clip(shape)
                 .background(
                     if (first) androidx.compose.ui.graphics.Brush.verticalGradient(listOf(AppColors.Accent, androidx.compose.ui.graphics.lerp(AppColors.Accent, Color.Black, 0.22f)))
@@ -677,6 +678,7 @@ private fun PodiumStep(tag: TagCount, place: Int, height: androidx.compose.ui.un
                 Text("$place", color = if (first) AppColors.OnAccent else AppColors.Accent, fontSize = if (first) 24.sp else 19.sp, fontWeight = FontWeight.Black, maxLines = 1)
                 Text("${tag.count} ${themeBooks(tag.count)}", color = if (first) AppColors.OnAccent.copy(alpha = 0.8f) else AppColors.Muted, fontSize = 10.5.sp, maxLines = 1, softWrap = false)
             }
+        }
         }
     }
 }

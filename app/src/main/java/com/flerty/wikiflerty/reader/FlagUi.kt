@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.contentDescription
@@ -55,15 +56,18 @@ import com.flerty.wikiflerty.ui.liveClick
 import com.flerty.wikiflerty.ui.sheetClose
 
 private const val PREVIEW = "Гринёв поднял глаза: перед ним стоял Пугачёв. За его спиной Швабрин молча отвёл взгляд."
+private val FlagHook: Path by lazy {
+    androidx.compose.ui.graphics.vector.PathParser().parsePathString("M10.6 6.6c.3-1.5 1.6-2.4 3.2-2.4 1.9 0 3.2 1.1 3.2 2.7 0 1.2-.7 1.9-1.6 2.5-.8.5-1 .8-1 1.6").toPath()
+}
 private val NAMES = listOf(tr("Гринёв"), tr("Пугачёв"), tr("Швабрин"))
 
 @Composable
 fun FlagSheet(settings: ReaderSettings, onSettingsChange: ((ReaderSettings) -> ReaderSettings) -> Unit, onDismiss: () -> Unit) {
-    FlagColorSheet(settings, tr("Флажок персонажа"), settings.heroFlag, onPick = { v -> onSettingsChange { it.copy(heroFlag = v) } }, onDismiss = onDismiss)
+    FlagColorSheet(settings, tr("Флажок персонажа"), settings.heroFlag, onPick = { v -> onSettingsChange { it.copy(heroFlag = v) } }, common = true, onDismiss = onDismiss)
 }
 
 @androidx.compose.runtime.Composable
-fun FlagColorSheet(settings: ReaderSettings, title: String, value: Long, onPick: (Long) -> Unit = {}, onDone: (Long) -> Unit = {}, onDismiss: () -> Unit) {
+fun FlagColorSheet(settings: ReaderSettings, title: String, value: Long, onPick: (Long) -> Unit = {}, onDone: (Long) -> Unit = {}, common: Boolean = false, onDismiss: () -> Unit) {
     val accent = AppColors.Accent
     val palette = settings.noteColors
     var custom by remember { mutableStateOf(false) }
@@ -88,7 +92,7 @@ fun FlagColorSheet(settings: ReaderSettings, title: String, value: Long, onPick:
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AccentDot(accent, selected = chosen == 0L && !custom) {
+                AccentDot(if (common) accent else fallback, selected = chosen == 0L && !custom) {
                     custom = false
                     pick(0L)
                 }
@@ -193,12 +197,13 @@ private fun FlagPreview(settings: ReaderSettings, flag: Color) {
             modifier = Modifier.drawWithContent {
                 drawContent()
                 val l = layout ?: return@drawWithContent
-                val h = 15.dp.toPx()
-                val w = h * 26f / 30f
+                val fs = 17.sp.toPx()
+                val h = fs
                 starts.forEach { at ->
                     if (at < 0) return@forEach
                     val box = l.getBoundingBox(at)
-                    translate(box.left - w * 0.12f, box.top - h * 0.62f) {
+                    val base = l.getLineBaseline(l.getLineForOffset(at))
+                    translate(box.left - fs * 0.22f, base - fs * 1.23f) {
                         val k = h / 30f
                         drawRect(flag, topLeft = Offset(1f * k, 1f * k), size = androidx.compose.ui.geometry.Size(2.6f * k, 28f * k))
                         val p = Path().apply {
@@ -212,6 +217,10 @@ private fun FlagPreview(settings: ReaderSettings, flag: Color) {
                             close()
                         }
                         drawPath(p, flag)
+                        scale(k, k, pivot = Offset.Zero) {
+                            drawPath(FlagHook, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(1.8f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                            drawCircle(Color.White, 1.05f, Offset(14.4f, 13.3f))
+                        }
                     }
                 }
             },

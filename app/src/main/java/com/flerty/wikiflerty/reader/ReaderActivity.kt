@@ -395,6 +395,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private fun startListening(from: org.readium.r2.shared.publication.Locator? = null, fromText: String? = null) {
         val pub = publication ?: return
+        if (!ReadingModes.allow(app, ReadingMode.Listen, bookId)) return
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
@@ -1517,13 +1518,14 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 val selection = ui.selection
                 val audioBook = app.audiobooks.forBook(bookId)?.takeIf { app.audioSync.has(it.id) }
                 val audioMs = if (selection != null && audioBook != null) app.audioSync.msFor(audioBook.id, selection.locator) else null
-                if (selection != null && audioBook != null && audioMs != null) {
+                if (selection != null && audioBook != null && audioMs != null && mySession == null) {
                     endSelection()
-                    app.readAloud.stop()
-                    app.audio.open(audioBook.id, play = false)
-                    app.audio.seekGlobal(audioMs)
-                    app.audio.play()
-                    manualTurnAt = 0L
+                    if (ReadingModes.allow(app, ReadingMode.Audio, bookId)) {
+                        app.audio.open(audioBook.id, play = false)
+                        app.audio.seekGlobal(audioMs)
+                        app.audio.play()
+                        manualTurnAt = 0L
+                    }
                 } else if (selection != null) {
                     val tail = selection.locator.text.after.orEmpty()
                     val snippet = (selection.text + tail).replace(Regex("\\s+"), " ").trim().take(160)
@@ -2129,8 +2131,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private fun startSpeed() {
         val pub = publication ?: return
+        if (!ReadingModes.allow(app, ReadingMode.Speed, bookId)) return
         ui.sheet = null
-        if (ui.autoActive) stopAuto()
         val start = navigator.currentLocator.value
         lifecycleScope.launch {
             val built = withContext(Dispatchers.Default) { runCatching { buildSpeed(pub, start) }.getOrNull() }
@@ -2185,6 +2187,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private fun startAuto() {
+        if (!ReadingModes.allow(app, ReadingMode.Auto, bookId)) return
         endSelection()
         ui.hideAll()
         ui.footnote = null
@@ -2485,6 +2488,13 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             return
         }
 
+        ReadingModes.attach(this) {
+            when {
+                ui.speed != null -> ReadingMode.Speed
+                ui.autoActive -> ReadingMode.Auto
+                else -> null
+            }
+        }
         fonts = FontCatalog.available(this)
         lifecycleScope.launch {
             UserFonts.entries.collect { own ->
@@ -3048,12 +3058,12 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 android.widget.Toast.makeText(this@ReaderActivity, tr("На этой странице нет сопоставленного текста"), android.widget.Toast.LENGTH_SHORT).show()
                 return@launch
             }
-            app.readAloud.stop()
+            if (!ReadingModes.allow(app, ReadingMode.Audio, bookId)) return@launch
             app.audio.open(ab.id, play = false)
             app.audio.seekGlobal(ms)
             app.audio.play()
             manualTurnAt = 0L
-            android.widget.Toast.makeText(this@ReaderActivity, tr("Аудио с этой страницы"), android.widget.Toast.LENGTH_SHORT).show()
+            if (app.audio.state.value.playing) android.widget.Toast.makeText(this@ReaderActivity, tr("Аудио с этой страницы"), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -5309,6 +5319,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     override fun onDestroy() {
         PdfViewNav.toPages = null
         if (ReaderReveal.run != null) ReaderReveal.run = null
+        ReadingModes.detach(this)
         if (ReaderPageBg.changed === pageBgHook) ReaderPageBg.changed = null
         flushProgress()
         super.onDestroy()

@@ -123,7 +123,7 @@ private fun CatalogList() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp).navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TabbedFrame(tr("Мои каталоги"), icon = AppIcons.Globe, trailing = { CountBadge(catalogs.size) }) {
+        TabbedFrame(tr("Мои каталоги"), icon = AppIcons.Globe) {
             Column(Modifier.padding(vertical = 8.dp), verticalArrangement = smoothSpacedBy(8.dp)) {
                 AnimatedVisibility(catalogs.isEmpty(), enter = expandVertically(Motion.tween(260)) + fadeIn(Motion.fade(200)), exit = shrinkVertically(Motion.tween(220)) + fadeOut(Motion.fade(120))) {
                     Text(tr("Пока пусто — добавь адрес каталога"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))

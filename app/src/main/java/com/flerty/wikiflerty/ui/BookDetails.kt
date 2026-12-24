@@ -765,16 +765,20 @@ fun BookTagsSheet(book: Book, onDismiss: () -> Unit) {
                 CardButton(tr("Новый тег"), AppIcons.Plus, Modifier.fillMaxWidth().padding(top = 8.dp)) { adding = true }
             }
         }
-        val lastPopular = remember { arrayOf(popular) }
-        if (popular.isNotEmpty()) lastPopular[0] = popular
-        androidx.compose.animation.AnimatedVisibility(
-            visible = popular.isNotEmpty(),
-            enter = androidx.compose.animation.expandVertically(Motion.tween(300)) + androidx.compose.animation.fadeIn(Motion.fade(240)),
-            exit = androidx.compose.animation.shrinkVertically(Motion.tween(300)) + androidx.compose.animation.fadeOut(Motion.fade(160)),
-        ) {
-            TabbedFrame(tr("Мои теги"), icon = AppIcons.Hash, inset = false) {
-                ChipsFold(Modifier.padding(vertical = 12.dp), rowPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp)) {
-                    lastPopular[0].forEach { t -> androidx.compose.runtime.key(t) { InfoChip("#$t", AppIcons.Plus) { save(current.tags + t) } } }
+        TabbedFrame(tr("Мои теги"), icon = AppIcons.Hash, inset = false) {
+            Box(Modifier.fillMaxWidth().heightIn(min = 56.dp), contentAlignment = Alignment.Center) {
+                val none by androidx.compose.animation.core.animateFloatAsState(if (popular.isEmpty()) 1f else 0f, Motion.fade(220), label = "tags-none")
+                ChipsFold(Modifier.graphicsLayer { alpha = 1f - none }.padding(vertical = 12.dp), rowPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp)) {
+                    popular.forEach { t -> androidx.compose.runtime.key(t) { InfoChip("#$t", AppIcons.Plus) { save(current.tags + t) } } }
+                }
+                if (none > 0f) {
+                    Text(
+                        if (current.tags.isEmpty()) tr("Здесь появятся твои теги") else tr("Все теги уже у этой книги"),
+                        color = AppColors.Faint,
+                        fontSize = 13.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.graphicsLayer { alpha = none }.padding(horizontal = 14.dp),
+                    )
                 }
             }
         }

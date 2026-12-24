@@ -70,7 +70,7 @@ fun KitTuneSheet(kit: Kit, onDismiss: () -> Unit) {
             val reader by app.readerSettings.settings.collectAsStateWithLifecycle()
             val pageTheme = reader.pageTheme
             val light = pageTheme.isLight
-            TabbedFrame(tr("Фон страницы"), icon = AppIcons.Image, trailing = { CountBadge(PageBackgrounds.forKit(kit.id).size) }) {
+            TabbedFrame(tr("Фон страницы"), icon = AppIcons.Image) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                     PageBgRow(
                         kit.id,

@@ -195,14 +195,14 @@ internal fun OtherReadersSheet(backup: com.flerty.wikiflerty.sync.OtherReaders.B
                 }
             }
             if (have.isNotEmpty()) {
-                TabbedFrame(tr("Найдены в библиотеке"), icon = AppIcons.Check, trailing = { CountBadge(have.size) }) {
+                TabbedFrame(tr("Найдены в библиотеке"), icon = AppIcons.Check) {
                     Ribbon(have, key = { it.item.title + it.item.file }, modifier = Modifier.padding(vertical = 8.dp), preview = 4, spacing = 6.dp) { _, m ->
                         OtherBookRow(m, true)
                     }
                 }
             }
             if (lost.isNotEmpty()) {
-                TabbedFrame(tr("Нет в библиотеке"), icon = AppIcons.Alert, trailing = { CountBadge(lost.size) }) {
+                TabbedFrame(tr("Нет в библиотеке"), icon = AppIcons.Alert) {
                     Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Ribbon(lost, key = { it.item.title + it.item.file }, preview = 3, spacing = 6.dp) { _, m -> OtherBookRow(m, false) }
                         HintNote(tr("Добавь файлы этих книг через «+» → «Скан» или «Файл» и перенеси копию ещё раз — повторов не будет."), AppIcons.FolderSearch)

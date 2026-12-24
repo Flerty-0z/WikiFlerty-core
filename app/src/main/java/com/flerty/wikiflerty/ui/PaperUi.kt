@@ -503,7 +503,6 @@ fun PaperMain(book: Book, onEdit: () -> Unit) {
 
     val allNotes by app.notes.notes.collectAsStateWithLifecycle()
     val quotes = remember(allNotes, book.id) { allNotes.filter { it.bookId == book.id }.sortedByDescending { it.createdAt } }
-    val quotesByDay = remember(quotes) { quotes.groupingBy { it.day }.eachCount() }
     var tab by remember(book.id) { mutableIntStateOf(0) }
     TabbedFrame(tr("Сеансы"), icon = AppIcons.Clock, inset = false) {
         val total = book.positions.coerceAtLeast(1)
@@ -539,7 +538,7 @@ fun PaperMain(book: Book, onEdit: () -> Unit) {
                         }
                         val add = { form = SessionForm(null, current, current, System.currentTimeMillis(), 0L, fromStopwatch = false) }
                         Ribbon(groups, key = { it.first }, preview = 4, maxHeight = 420.dp, spacing = 12.dp) { index, (day, list) ->
-                            DayCard(day, list, total, quotesByDay[day] ?: 0, Modifier.riseIn(day.toString(), index), onQuotes = { tab = 1 }, onAdd = if (day == today) add else null) { s ->
+                            DayCard(day, list, total, Modifier.riseIn(day.toString(), index), onAdd = if (day == today) add else null) { s ->
                                 form = SessionForm(s, s.fromPage, s.toPage, s.startAt, s.durationMs, fromStopwatch = false)
                             }
                         }
@@ -682,14 +681,13 @@ internal fun SessionPill(icon: androidx.compose.ui.graphics.vector.ImageVector, 
 }
 
 @Composable
-private fun DayCard(day: LocalDate, list: List<PaperSession>, total: Int, quotes: Int, modifier: Modifier = Modifier, onQuotes: () -> Unit = {}, onAdd: (() -> Unit)? = null, onEdit: (PaperSession) -> Unit) {
+private fun DayCard(day: LocalDate, list: List<PaperSession>, total: Int, modifier: Modifier = Modifier, onAdd: (() -> Unit)? = null, onEdit: (PaperSession) -> Unit) {
     val pages = list.sumOf { it.pages }
     val ms = list.sumOf { it.durationMs }
     Column(modifier.fillMaxWidth().fieldSurface(appCorner(16))) {
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 10.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             FitText(dayTitle(day), AppColors.Text, 14.sp, Modifier.weight(1f).padding(end = 8.dp), weight = FontWeight.ExtraBold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (quotes > 0) SessionPill(AppIcons.Quote, quotes.toString(), Modifier.liveClick(CircleShape, sound = FeedbackSound.Open, pressedScale = 0.92f, onClick = onQuotes))
                 if (list.isNotEmpty()) SessionPill(AppIcons.Pages, tr("+{0} стр.", pages))
                 if (ms >= 60_000) SessionPill(AppIcons.Clock, StatsCalc.duration(ms))
             }

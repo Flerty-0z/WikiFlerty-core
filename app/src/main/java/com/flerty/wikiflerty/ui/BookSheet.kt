@@ -147,7 +147,7 @@ fun sheetMaxHeight(): androidx.compose.ui.unit.Dp = (androidx.compose.ui.platfor
 
 
 object LiveResize {
-    var active = 0
+    var active by androidx.compose.runtime.mutableIntStateOf(0)
 
     fun hold(scope: kotlinx.coroutines.CoroutineScope, ms: Int = 480) {
         active++
