@@ -1,0 +1,298 @@
+{
+ "title": "Проверка 24б",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 12000,
+   "after": 1500
+  },
+  {
+   "do": "wait",
+   "text": "Аудиокниги",
+   "timeout": 6000,
+   "after": 800
+  },
+  {
+   "do": "tap",
+   "text": "Аудиокнига «Повести Белкина",
+   "timeout": 5000,
+   "after": 2000,
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Книга",
+   "timeout": 4000,
+   "after": 2000,
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Сопоставить с текстом",
+   "timeout": 4000,
+   "after": 1000
+  },
+  {
+   "do": "wait",
+   "text": "совпало",
+   "timeout": 180000,
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Открыть в книге",
+   "timeout": 5000,
+   "after": 7000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "after": 600,
+   "optional": true
+  },
+  {
+   "do": "dump",
+   "text": "pill"
+  },
+  {
+   "do": "shot",
+   "text": "pill"
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 600
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "timeout": 4000,
+   "after": 1800,
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Листание",
+   "timeout": 4000,
+   "after": 1800,
+   "exact": true
+  },
+  {
+   "do": "scrollTo",
+   "text": "Скорочтение по слову",
+   "after": 800
+  },
+  {
+   "do": "tap",
+   "text": "Автопрокрутка",
+   "timeout": 4000,
+   "after": 900,
+   "exact": true,
+   "index": 1,
+   "mark": "b1"
+  },
+  {
+   "do": "shot",
+   "text": "b_auto"
+  },
+  {
+   "do": "pause",
+   "ms": 3500
+  },
+  {
+   "do": "tap",
+   "text": "Скорочтение по слову",
+   "timeout": 4000,
+   "after": 900
+  },
+  {
+   "do": "shot",
+   "text": "b_speed"
+  },
+  {
+   "do": "pause",
+   "ms": 3500
+  },
+  {
+   "do": "back",
+   "after": 1300
+  },
+  {
+   "do": "backIf",
+   "text": "Опции",
+   "timeout": 900,
+   "after": 1200
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 600
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "timeout": 4000,
+   "after": 1800,
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Чтение вслух",
+   "timeout": 4000,
+   "after": 2000,
+   "exact": true,
+   "scroll": 6
+  },
+  {
+   "do": "tap",
+   "text": "Чтение вслух",
+   "timeout": 4000,
+   "after": 900,
+   "exact": true,
+   "index": 1
+  },
+  {
+   "do": "shot",
+   "text": "b_tts"
+  },
+  {
+   "do": "pause",
+   "ms": 3500
+  },
+  {
+   "do": "back",
+   "after": 1300
+  },
+  {
+   "do": "backIf",
+   "text": "Опции",
+   "timeout": 900,
+   "after": 1200
+  },
+  {
+   "do": "hide",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 1200
+  },
+  {
+   "do": "shot",
+   "text": "pill2"
+  },
+  {
+   "do": "tap",
+   "text": "Закрыть аудио",
+   "timeout": 4000,
+   "after": 1500,
+   "desc": true
+  },
+  {
+   "do": "shot",
+   "text": "closed"
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 600
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "timeout": 4000,
+   "after": 1800,
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Листание",
+   "timeout": 4000,
+   "after": 1800,
+   "exact": true
+  },
+  {
+   "do": "scrollTo",
+   "text": "Скорочтение по слову",
+   "after": 800
+  },
+  {
+   "do": "tap",
+   "text": "Автопрокрутка",
+   "timeout": 4000,
+   "after": 2500,
+   "exact": true,
+   "index": 1
+  },
+  {
+   "do": "shot",
+   "text": "auto_on"
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 600
+  },
+  {
+   "do": "tap",
+   "text": "Опции",
+   "timeout": 4000,
+   "after": 1800,
+   "desc": true
+  },
+  {
+   "do": "tap",
+   "text": "Чтение вслух",
+   "timeout": 4000,
+   "after": 2000,
+   "exact": true,
+   "scroll": 6
+  },
+  {
+   "do": "tap",
+   "text": "Чтение вслух",
+   "timeout": 4000,
+   "after": 900,
+   "exact": true,
+   "index": 1
+  },
+  {
+   "do": "shot",
+   "text": "b_tts2"
+  },
+  {
+   "do": "pause",
+   "ms": 3500
+  },
+  {
+   "do": "back",
+   "after": 1300
+  },
+  {
+   "do": "backIf",
+   "text": "Опции",
+   "timeout": 900,
+   "after": 1200
+  }
+ ]
+}
