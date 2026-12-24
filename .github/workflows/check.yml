@@ -21,5 +21,5 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: |
           set -o pipefail
-          ./gradlew :app:compileStudioKotlin 2>&1 | tee build.log | grep -E "^e:|BUILD|FAILED" || true
+          ./gradlew :app:compileStudioKotlin :app:testDebugUnitTest 2>&1 | tee build.log | grep -E "^e:|BUILD|FAILED|PASSED|Assertion|expected" || true
           grep -q "BUILD SUCCESSFUL" build.log
