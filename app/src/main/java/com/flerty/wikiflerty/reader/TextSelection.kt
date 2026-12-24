@@ -26,6 +26,9 @@ internal object TextSelection {
 
     fun script(accent: String): String = SCRIPT.replace("__ACCENT__", accent) + "\n" + NOTES + "\n" + AUTO + "\n" + PEOPLE.replace("__ACCENT__", accent) + "\n" + FEED + "\n" + BIONIC + "\n" + KITBOOK + "\n" + IMAGES + "\n" + BREAKS
 
+    private val NAME_SPLIT = Regex("\\s*[,;/()]\\s*|\\s+или\\s+")
+    private val WORD_SPLIT = Regex("[\\s\\-\u2010\u2011]+")
+
     private val WORD_ENDINGS = listOf(
         "ться", "ется", "ются", "лась", "лось", "лись", "ыми", "ими", "ами", "ями", "ого", "его", "ому", "ему", "ешь", "ишь", "ете", "ите", "лся",
         "ой", "ей", "ою", "ею", "ом", "ем", "ам", "ям", "ах", "ях", "ов", "ев", "ий", "ия", "ию", "ии", "ый", "ое", "ее", "ая", "яя", "ые", "ие", "ым", "им", "ую", "юю", "ых", "их",
@@ -60,8 +63,8 @@ internal object TextSelection {
         val exact = HashMap<String, MutableSet<String>>()
         val tolerance = HashMap<String, Int>()
         people.forEach { p ->
-            (p.name.split(Regex("\\s*[,;/()]\\s*|\\s+или\\s+")) + p.aliases).map { it.trim() }.filter { it.isNotEmpty() }.distinct().forEach { variant ->
-                val words = variant.split(Regex("[\\s\\-\u2010\u2011]+")).map { it.trim('.', ',', '«', '»', '"', '\'', '(', ')') }
+            (p.name.split(NAME_SPLIT) + p.aliases).map { it.trim() }.filter { it.isNotEmpty() }.distinct().forEach { variant ->
+                val words = variant.split(WORD_SPLIT).map { it.trim('.', ',', '«', '»', '"', '\'', '(', ')') }
                     .filter { it.length >= 2 && it.first().isLetter() }
                     .map { stem(it) }
                 if (words.isEmpty()) return@forEach
@@ -89,7 +92,7 @@ internal object TextSelection {
             .filter { (_, w) -> w.length in 2..40 && w.any { it.isLetter() } }
             .take(3000)
             .forEach { (e, w) ->
-                val parts = w.split(Regex("[\\s\\-\u2010\u2011]+")).map { it.trim('.', ',', '«', '»', '"', '\'', '(', ')', '!', '?', ':', ';') }.filter { it.isNotEmpty() }
+                val parts = w.split(WORD_SPLIT).map { it.trim('.', ',', '«', '»', '"', '\'', '(', ')', '!', '?', ':', ';') }.filter { it.isNotEmpty() }
                 if (parts.isEmpty() || parts.size > 4) return@forEach
                 val list = org.json.JSONArray()
                 parts.forEach { part ->
