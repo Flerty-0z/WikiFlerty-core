@@ -113,6 +113,7 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        studioMark("app")
         Lang.init(this)
         com.flerty.wikiflerty.reader.Translator.backup = { text, language ->
             val s = ai.settings.value
@@ -144,6 +145,7 @@ class App : Application() {
         Thread({ android.os.SystemClock.sleep(6_000); runCatching { com.flerty.wikiflerty.reader.FontCatalog.warm(this) }; runCatching { if (android.os.Build.VERSION.SDK_INT >= 24) deleteSharedPreferences("reader_textlen2"); java.io.File(filesDir, "charmap").deleteRecursively(); java.io.File(filesDir, "pet.json").delete() } }, "font-warm").apply { priority = Thread.MIN_PRIORITY }.start()
         style = StyleStore(this)
         readerSettings = ReaderSettingsStore(this)
+        studioMark("stores")
         kotlinx.coroutines.runBlocking {
             library = lib.await()
             notes = notesJob.await()
@@ -153,6 +155,7 @@ class App : Application() {
             sync = syncJob.await()
         }
 
+        studioMark("ready")
         notes.onDeleted = { sync.noteDeleted(it) }
         dictionary.onDeleted = { sync.wordDeleted(it) }
         bookmarks.onDeleted = { sync.bookmarkDeleted(it) }
@@ -207,6 +210,7 @@ class App : Application() {
             kotlinx.coroutines.delay(20_000)
             autoBackup.runIfDue()
         }
+        studioMark("created")
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             private var started = 0
             override fun onActivityStarted(activity: android.app.Activity) {
@@ -238,6 +242,10 @@ class App : Application() {
         })
     }
 
+    fun studioMark(what: String) {
+        if (packageName.endsWith(".studio")) android.util.Log.i("WFStudio", "start $what ${android.os.SystemClock.elapsedRealtime() - (if (android.os.Build.VERSION.SDK_INT >= 24) android.os.Process.getStartElapsedRealtime() else 0L)}")
+    }
+
     private var shelfWarmed = false
 
     private suspend fun warmShelf() = kotlinx.coroutines.coroutineScope {
@@ -252,6 +260,7 @@ class App : Application() {
         val first = if (grid) 9 else 14
         warm(files.take(first)).forEach { it.await() }
         coversWarm.complete(Unit)
+        studioMark("covers")
         kotlinx.coroutines.delay(1_200)
         warm(files.drop(first).take(if (grid) 12 else 34)).forEach { it.await() }
         com.flerty.wikiflerty.ui.CoverCache.saveTones()

@@ -4126,11 +4126,13 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
+    private val lowRam by lazy { getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice == true }
+
     private fun rasterWebViews(root: View) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
         fun walk(v: View) {
             if (v is android.webkit.WebView) {
-                val want = mySession == null
+                val want = mySession == null && !lowRam
                 if (v.settings.offscreenPreRaster != want) v.settings.offscreenPreRaster = want
                 if (!v.settings.blockNetworkLoads) v.settings.blockNetworkLoads = true
                 if (v.isVerticalScrollBarEnabled) v.isVerticalScrollBarEnabled = false
@@ -4258,19 +4260,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private fun preRasterPages() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || !::bookArea.isInitialized) return
-        fun walk(v: View) {
-            if (v is android.webkit.WebView) {
-                val want = mySession == null
-                if (v.settings.offscreenPreRaster != want) v.settings.offscreenPreRaster = want
-                if (!v.settings.blockNetworkLoads) v.settings.blockNetworkLoads = true
-                if (v.isVerticalScrollBarEnabled) v.isVerticalScrollBarEnabled = false
-                if (v.isHorizontalScrollBarEnabled) v.isHorizontalScrollBarEnabled = false
-                return
-            }
-            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
-        }
-        walk(bookArea)
+        if (::bookArea.isInitialized) rasterWebViews(bookArea)
     }
 
     private val inkPainted = java.util.WeakHashMap<android.webkit.WebView, Int>()

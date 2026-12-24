@@ -20,6 +20,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         HighRefresh.apply(window)
         enableEdgeToEdge()
+        (application as App).studioMark("activity")
         if (savedInstanceState == null) holdFirstFrame()
         if (savedInstanceState == null) runCatching { if (AppIconStyle.current(this) == AppIconStyle.Pixel) AppIconStyle.apply(this, AppIconStyle.Cream) }
         setContent {
@@ -48,6 +49,7 @@ class MainActivity : ComponentActivity() {
             override fun onPreDraw(): Boolean {
                 val ready = warm.isCompleted || android.os.SystemClock.uptimeMillis() >= until
                 if (ready) {
+                    (application as App).studioMark("frame")
                     content.viewTreeObserver.removeOnPreDrawListener(this)
                 } else {
                     content.postDelayed({ content.invalidate() }, 16)
@@ -55,6 +57,11 @@ class MainActivity : ComponentActivity() {
                 return ready
             }
         })
+    }
+
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) { runCatching { ClockTicker.tune(applicationContext) } }
     }
 
     override fun onNewIntent(intent: Intent) {
