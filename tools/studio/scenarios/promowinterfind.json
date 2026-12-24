@@ -1,0 +1,118 @@
+{
+ "title": "Поиск",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Грозовой перевал",
+   "after": 2600,
+   "timeout": 5000,
+   "desc": true,
+   "region": [
+    0,
+    0.2,
+    1,
+    0.95
+   ]
+  },
+  {
+   "do": "tap",
+   "text": "Найти сведения",
+   "after": 1500,
+   "timeout": 5000,
+   "desc": true
+  },
+  {
+   "do": "shot",
+   "text": "info1"
+  },
+  {
+   "do": "pause",
+   "ms": 4000
+  },
+  {
+   "do": "shot",
+   "text": "info2"
+  },
+  {
+   "do": "pause",
+   "ms": 12000
+  },
+  {
+   "do": "shot",
+   "text": "info3"
+  },
+  {
+   "do": "dump",
+   "text": "info"
+  },
+  {
+   "do": "back",
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Изменить книгу",
+   "after": 2600,
+   "timeout": 5000,
+   "desc": true
+  },
+  {
+   "do": "dump",
+   "text": "edit"
+  },
+  {
+   "do": "tap",
+   "text": "Найти",
+   "after": 1500,
+   "timeout": 5000
+  },
+  {
+   "do": "shot",
+   "text": "cover1"
+  },
+  {
+   "do": "pause",
+   "ms": 5000
+  },
+  {
+   "do": "shot",
+   "text": "cover2"
+  },
+  {
+   "do": "pause",
+   "ms": 14000
+  },
+  {
+   "do": "shot",
+   "text": "cover3"
+  },
+  {
+   "do": "dump",
+   "text": "cover"
+  },
+  {
+   "do": "lookup",
+   "text": "Остров сокровищ|Роберт Льюис Стивенсон"
+  },
+  {
+   "do": "lookup",
+   "text": "Мастер и Маргарита|Михаил Булгаков"
+  },
+  {
+   "do": "lookup",
+   "text": "Гарри Поттер и философский камень|Дж. К. Роулинг"
+  }
+ ]
+}

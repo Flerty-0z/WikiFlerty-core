@@ -332,6 +332,23 @@ class StudioDriver : AccessibilityService() {
                 delay(step.ms.takeIf { it > 0 } ?: 500)
                 ok
             }
+            "lookup" -> {
+                val parts = step.text.orEmpty().split('|')
+                val title = parts.first()
+                val author = parts.getOrElse(1) { "" }
+                val t0 = SystemClock.uptimeMillis()
+                val a = runCatching { com.flerty.wikiflerty.data.BookLookup.find(title, author) }
+                android.util.Log.i(TAG, "LOOKUP info ${SystemClock.uptimeMillis() - t0}ms offline=${a.getOrNull()?.offline} ${a.exceptionOrNull()} ${a.getOrNull()?.items?.map { it.source + ":" + it.title + ":" + it.brings.size + ":" + it.cover }}")
+                val t1 = SystemClock.uptimeMillis()
+                val b = runCatching { com.flerty.wikiflerty.ui.CoverSearch.find(title, author) }
+                android.util.Log.i(TAG, "LOOKUP covers ${SystemClock.uptimeMillis() - t1}ms offline=${b.getOrNull()?.offline} n=${b.getOrNull()?.items?.size} ${b.exceptionOrNull()}")
+                b.getOrNull()?.items?.take(12)?.forEach { c ->
+                    val t2 = SystemClock.uptimeMillis()
+                    val bmp = com.flerty.wikiflerty.ui.CoverSearch.bitmap(c.image, 2)
+                    android.util.Log.i(TAG, "LOOKUP image ${SystemClock.uptimeMillis() - t2}ms ${bmp?.width}x${bmp?.height} ${c.title} ${c.image.take(120)}")
+                }
+                a.isSuccess && b.isSuccess
+            }
             "listenfirst" -> {
                 val app = applicationContext as com.flerty.wikiflerty.App
                 withContext(Dispatchers.Main) { app.readerSettings.update { it.copy(selectionMore = listOf("listen") + it.selectionMore.filter { x -> x != "listen" }) } }
