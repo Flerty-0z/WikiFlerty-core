@@ -1,0 +1,371 @@
+{
+ "title": "Зимняя страница 2",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 3500
+  },
+  {
+   "do": "shot",
+   "text": "shelf4"
+  },
+  {
+   "do": "tap",
+   "text": "Итоги",
+   "after": 4000,
+   "timeout": 5000,
+   "region": [
+    0,
+    0.88,
+    1,
+    1
+   ]
+  },
+  {
+   "do": "shot",
+   "text": "stats1"
+  },
+  {
+   "do": "dump",
+   "text": "stats"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.75,
+   "x2": 0.5,
+   "y2": 0.57,
+   "ms": 900,
+   "after": 2800
+  },
+  {
+   "do": "shot",
+   "text": "stats2"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.75,
+   "x2": 0.5,
+   "y2": 0.45,
+   "ms": 900,
+   "after": 2800
+  },
+  {
+   "do": "shot",
+   "text": "stats3"
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.35,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 500,
+   "after": 900
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.35,
+   "x2": 0.5,
+   "y2": 0.85,
+   "ms": 500,
+   "after": 1500
+  },
+  {
+   "do": "tap",
+   "text": "Твой год в книгах",
+   "after": 1500,
+   "timeout": 5000,
+   "scroll": 5
+  },
+  {
+   "do": "shot",
+   "text": "year0"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 2300
+  },
+  {
+   "do": "shot",
+   "text": "year1"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 2300
+  },
+  {
+   "do": "shot",
+   "text": "year2"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 2300
+  },
+  {
+   "do": "shot",
+   "text": "year3"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 2300
+  },
+  {
+   "do": "shot",
+   "text": "year4"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 2300
+  },
+  {
+   "do": "shot",
+   "text": "year5"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 2300
+  },
+  {
+   "do": "shot",
+   "text": "year6"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 2300
+  },
+  {
+   "do": "shot",
+   "text": "year7"
+  },
+  {
+   "do": "tapAt",
+   "x": 0.85,
+   "y": 0.5,
+   "after": 2300
+  },
+  {
+   "do": "shot",
+   "text": "year8"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 3500
+  },
+  {
+   "do": "tap",
+   "text": "Словарь",
+   "after": 2800,
+   "timeout": 5000,
+   "region": [
+    0,
+    0.88,
+    1,
+    1
+   ]
+  },
+  {
+   "do": "shot",
+   "text": "dict"
+  },
+  {
+   "do": "tap",
+   "text": "Учить",
+   "after": 2800,
+   "timeout": 5000
+  },
+  {
+   "do": "shot",
+   "text": "word1"
+  },
+  {
+   "do": "tap",
+   "text": "Показать ответ",
+   "after": 2200,
+   "timeout": 5000
+  },
+  {
+   "do": "shot",
+   "text": "word2"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 3500
+  },
+  {
+   "do": "tap",
+   "text": "Заметки",
+   "after": 3000,
+   "timeout": 5000,
+   "region": [
+    0,
+    0.88,
+    1,
+    1
+   ]
+  },
+  {
+   "do": "shot",
+   "text": "notes"
+  },
+  {
+   "do": "dump",
+   "text": "notes"
+  },
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 3000
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 15000,
+   "after": 3500
+  },
+  {
+   "do": "pagebg",
+   "ms": 600
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "after": 6500
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "after": 900,
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "page0"
+  },
+  {
+   "do": "longAt",
+   "x": 0.45,
+   "y": 0.42,
+   "ms": 900,
+   "after": 1800
+  },
+  {
+   "do": "handle",
+   "x2": 0.75,
+   "y2": 0.5,
+   "ms": 1100,
+   "rest": 500,
+   "after": 1800
+  },
+  {
+   "do": "shot",
+   "text": "sel1"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "show",
+   "text": "Ещё",
+   "desc": true,
+   "exact": true,
+   "x": 0.5,
+   "y": 0.75,
+   "after": 900
+  },
+  {
+   "do": "tap",
+   "text": "Ещё",
+   "after": 2000,
+   "timeout": 5000,
+   "desc": true,
+   "exact": true
+  },
+  {
+   "do": "tap",
+   "text": "Персонажи",
+   "after": 2800,
+   "timeout": 5000
+  },
+  {
+   "do": "shot",
+   "text": "people"
+  },
+  {
+   "do": "tap",
+   "text": "Марья Ивановна",
+   "after": 3200,
+   "timeout": 5000
+  },
+  {
+   "do": "shot",
+   "text": "hero"
+  },
+  {
+   "do": "dump",
+   "text": "hero"
+  },
+  {
+   "do": "tap",
+   "text": "Связи",
+   "after": 2200,
+   "timeout": 5000,
+   "exact": true
+  },
+  {
+   "do": "shot",
+   "text": "ties"
+  },
+  {
+   "do": "tap",
+   "text": "Цвет флажка",
+   "after": 2200,
+   "timeout": 5000,
+   "desc": true
+  },
+  {
+   "do": "shot",
+   "text": "flag"
+  }
+ ]
+}

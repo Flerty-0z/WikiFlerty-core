@@ -109,7 +109,7 @@ object Studio {
             hero("Марья Ивановна", "Дочь коменданта Белогорской крепости", "Возлюбленная Петра", listOf("Маша Миронова", "Маша"), 0xFFF08FA8L)
             hero("Швабрин", "Офицер, сосланный в крепость за дуэль", "Соперник Петра", listOf("Алексей Иванович"), 0xFF6FA8F5L)
         }
-        if (scene == "promowinterpage") runCatching { page(context, app) }.onFailure { android.util.Log.w(StudioDriver.TAG, "page seed failed", it) }
+        if (scene.startsWith("promowinterpage")) runCatching { page(context, app) }.onFailure { android.util.Log.w(StudioDriver.TAG, "page seed failed", it) }
         quiet(context)
         return ids.size
     }
@@ -155,6 +155,27 @@ object Studio {
             Triple("кибитка", "Крытая дорожная повозка, зимой — сани с верхом.", "Кибитка тихо подвигалась, то въезжая на сугроб, то обрушаясь в овраг."),
         ).forEach { (word, meaning, line) -> app.dictionary.add(word, meaning, line, kd.id, kd.title, null) }
         withContext(Dispatchers.Main) { app.libraryPrefs.update { it.copy(dailyGoalMinutes = 30, dailyGoalPages = true, yearGoalBooks = 12) } }
+        app.readerSettings.update { it.copy(fontSize = 1.25) }
+        app.characters.characters.value.firstOrNull { it.bookId == kd.id && it.name == "Марья Ивановна" }?.let { c ->
+            app.characters.edit(c.id) {
+                it.copy(
+                    looks = "Лет восемнадцати, круглолицая, румяная, светло-русые волосы гладко зачёсаны за уши",
+                    ties = "Пётр Гринёв — жених\nВасилиса Егоровна — мать\nШвабрин — держал её под замком\nСавельич — вёз письма и берёг",
+                    quotes = listOf("Без их благословения не будет тебе счастия.", "Я приехала просить милости, а не правосудия."),
+                )
+            }
+            app.characters.setAvatar(c.id, Uri.fromFile(File(context.filesDir, "audio_masha.jpg")))
+        }
+        val tints = com.flerty.wikiflerty.data.NoteColors.presets.map { it.second }
+        suspend fun note(title: String, page: Int, text: String, thought: String, tint: Int) {
+            val b = book(title) ?: return
+            app.notes.create(b.id, com.flerty.wikiflerty.ui.paperLocator(page, 400), text, thought, tints[tint], null)
+        }
+        note("Анна Каренина", 1, "Все счастливые семьи похожи друг на друга, каждая несчастливая семья несчастлива по-своему.", "Лучшее начало романа", 3)
+        note("Преступление", 210, "Человек он умный, но чтоб умно поступать — одного ума мало.", "", 2)
+        note("Евгений Онегин", 96, "Мы все учились понемногу чему-нибудь и как-нибудь.", "Про меня", 1)
+        note("Мёртвые души", 262, "И какой же русский не любит быстрой езды?", "Выучить весь отрывок", 5)
+        note("Капитанская", 3, "Береги честь смолоду.", "Главная мысль всей книги", 0)
         val sound = File(context.filesDir, "winter.mp3")
         context.assets.open("studio/winteraudio/01.mp3").use { input -> sound.outputStream().use { input.copyTo(it) } }
         suspend fun audio(key: String, title: String, author: String, names: List<String>, at: Int, ms: Long, link: String?) {
