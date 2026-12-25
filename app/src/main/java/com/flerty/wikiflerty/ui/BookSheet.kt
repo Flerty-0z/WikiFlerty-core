@@ -648,8 +648,10 @@ fun BookSheet(
         val bodyAlpha = remember { androidx.compose.animation.core.Animatable(1f) }
         val switchScope = rememberCoroutineScope()
         val switching = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
+        var heading by remember(book.id) { mutableStateOf(showStats) }
         val switchTo: (Boolean) -> Unit = { stats ->
-            if (stats != showStats) {
+            if (stats != heading) {
+                heading = stats
                 switching[0]?.cancel()
                 switching[0] = switchScope.launch {
                     val sc = statsViewport?.scroll
@@ -666,7 +668,7 @@ fun BookSheet(
             }
         }
         val sheetPages = LocalSheetPages.current
-        androidx.activity.compose.BackHandler(enabled = showStats && sheetPages?.stack?.none { !it.leaving } != false) { switchTo(false) }
+        androidx.activity.compose.BackHandler(enabled = heading && sheetPages?.stack?.none { !it.leaving } != false) { switchTo(false) }
         Box(
             Modifier
                 .onGloballyPositioned { c ->

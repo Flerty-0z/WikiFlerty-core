@@ -1,6 +1,7 @@
 package com.flerty.wikiflerty.ui
 
 import com.flerty.wikiflerty.tr
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -160,6 +161,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
                     val shape = appCorner(18)
                     Box(
                         Modifier
+                            .animateContentSize(Motion.tween(260))
                             .height(36.dp)
                             .liveClick(shape, sound = FeedbackSound.Toggle) { colorFilter = null }
                             .background(if (colorFilter == null) AppColors.Accent else AppColors.Field, shape)

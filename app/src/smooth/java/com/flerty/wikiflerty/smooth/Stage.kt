@@ -58,6 +58,8 @@ class Stage(val activity: ComponentActivity, val step: Long = 16) {
         frames++
     }
 
+    fun settleLayout() = roots().forEach { it.measureAndLayoutForTest() }
+
     fun run(ms: Long) = repeat((ms / step).toInt()) { frame() }
 
     fun real(ms: Long) {

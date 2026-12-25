@@ -330,6 +330,9 @@ private fun Modifier.revealCore(edgeDp: Float, liftDp: Float, delayMs: Int = 0, 
     val fromAbove = remember { androidx.compose.runtime.mutableStateOf(false) }
     val exit = remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
     val away = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    val ride = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val origin = remember { floatArrayOf(Float.NaN) }
+    val reach = with(density) { 150.dp.toPx() }
     LaunchedEffect(shown.value) {
         if (shown.value) enter.animateTo(1f, tween(Motion.ms(540), delayMillis = Motion.ms(delayMs), easing = androidx.compose.animation.core.FastOutSlowInEasing)) else enter.snapTo(0f)
     }
@@ -353,15 +356,21 @@ private fun Modifier.revealCore(edgeDp: Float, liftDp: Float, delayMs: Int = 0, 
             }
             if (!shown.value && visible) {
                 fromAbove.value = hiddenTop > 1f
+                origin[0] = top
+                ride.floatValue = 0f
                 shown.value = true
             } else if (shown.value && !visible) {
                 if (away.longValue == 0L) away.longValue = android.os.SystemClock.uptimeMillis()
             }
             if (visible && away.longValue != 0L) away.longValue = 0L
+            if (visible && ride.floatValue < 1f && !origin[0].isNaN()) {
+                val gone = (kotlin.math.abs(top - origin[0]) / reach).coerceIn(0f, 1f)
+                if (gone > ride.floatValue) ride.floatValue = gone
+            }
             exit.floatValue = if (hiddenTop <= 0f) 1f else ((h - hiddenTop) / minOf(edge, h)).coerceIn(0f, 1f)
         }
         .graphicsLayer {
-            val v = enter.value
+            val v = maxOf(enter.value, ride.floatValue)
             alpha = v * exit.floatValue
             translationY = (1f - v) * lift * (if (fromAbove.value) -1f else 1f)
             if (scaleFrom < 1f) {

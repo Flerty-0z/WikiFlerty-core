@@ -175,6 +175,7 @@ class SmoothTest {
             stage.back()
             stage.run(700)
         }
+        if (path.isEmpty()) targets().firstOrNull { it.label == "Полка" }?.let { press(it); stage.run(900) }
         for (k in path) {
             if (k.startsWith("#")) { restore?.invoke(); continue }
             val t = targets().firstOrNull { it.key == k } ?: run {
@@ -479,6 +480,149 @@ class SmoothTest {
     }
 
     private var restore: (() -> Unit)? = null
+
+    @Test
+    fun cut() {
+        org.junit.Assume.assumeTrue(System.getProperty("lab.mode") == "cut")
+        log = File(out, "cut.jsonl").apply { delete() }
+        boot()
+        val blocks = File("/home/claude/lab/cut.txt").readText().trim().split("\n\n")
+        if (blocks.any { it.contains("#r-") }) enterReader()
+        var tests = 0
+        for (block in blocks) {
+            val lines = block.trim().split("\n").filter { it != "-" }
+            fun base(): Boolean {
+                if (!lines[0].startsWith("#")) goto(emptyList())
+                settle()
+                for (k in lines.dropLast(1)) {
+                    if (k.startsWith("#")) { com.flerty.wikiflerty.studio.Gallery.clear(); stage.run(700); com.flerty.wikiflerty.studio.Gallery.show(k.drop(1)); stage.run(1200); settle(); continue }
+                    val t = find(k) ?: return false
+                    bring(t); settle(); press(find(k) ?: t); stage.real(100); stage.run(1200)
+                }
+                settle()
+                return true
+            }
+            if (!base()) { println("CUT нет пути $lines"); continue }
+            val home = place()
+            for (cut in listOf(1, 3, 6, 10, 16, 24, 34, 44, 54, -1, -2)) {
+                val t = find(lines.last())
+                if (t == null) { println("CUT нет ${lines.last()} на $cut; ${targets().take(12).joinToString(" ; ") { it.key }}"); base(); continue }
+                bring(t); settle()
+                val live = find(lines.last()) ?: t
+                val r = live.node.boundsInRoot
+                val loc = IntArray(2).also { live.view.getLocationInWindow(it) }
+                val dec = live.view.rootView
+                val tr = press(live)
+                tests++
+                if (cut > 0) {
+                    tr.record(cut, cut, 999)
+                    stage.back()
+                } else {
+                    tr.record(if (cut == -1) 2 else 9, if (cut == -1) 2 else 9, 999)
+                    val d = stage.down(dec, loc[0] + r.center.x, loc[1] + r.center.y)
+                    stage.frame(); tr.snap()
+                    stage.up(dec, d, loc[0] + r.center.x, loc[1] + r.center.y)
+                }
+                tr.record(130)
+                report(lines, "cut$cut", "cut", tr)
+                settle()
+                if (cut < 0) { if (stage.roots().size > home.roots + 1) println("CUT двойное окно $lines $cut roots=${stage.roots().size}"); if (!same(home, place())) { stage.back(); stage.run(900); settle() } }
+                if (!same(home, place())) {
+                    val now = place()
+                    println("CUT не вернулось $lines $cut roots ${home.roots}->${now.roots} +${(now.words - home.words).take(4)} -${(home.words - now.words).take(4)}")
+                    if (!base()) break
+                }
+            }
+        }
+        println("CUT DONE tests=$tests frames=${stage.frames}")
+    }
+
+    private fun emptiest(b: Bitmap, top: Int, bottom: Int): Int {
+        var run = 0
+        var best = 0
+        val row = IntArray(b.width)
+        for (y in top until bottom) {
+            b.getPixels(row, 0, b.width, 0, y, b.width, 1)
+            var lo = 255; var hi = 0
+            for (x in 12 until b.width - 12) { val g = (row[x] shr 8) and 255; if (g < lo) lo = g; if (g > hi) hi = g }
+            if (hi - lo < 14) { run++; if (run > best) best = run } else run = 0
+        }
+        return best
+    }
+
+    private fun swipe(root: View, x: Float, from: Float, to: Float, ms: Int, after: (Int) -> Unit, tail: Int) {
+        val n = maxOf(2, (ms / stage.step).toInt())
+        val d = stage.down(root, x, from)
+        for (i in 1..n) {
+            stage.looper.idleFor(java.time.Duration.ofMillis(stage.step / 2))
+            stage.move(root, d, x, from + (to - from) * i / n)
+            stage.looper.idleFor(java.time.Duration.ofMillis(stage.step / 2))
+            stage.settleLayout()
+            after(i)
+        }
+        stage.up(root, d, x, to)
+        for (i in 0 until tail) { stage.frame(); after(n + 1 + i) }
+    }
+
+    @Test
+    fun scroll() {
+        org.junit.Assume.assumeTrue(System.getProperty("lab.mode") == "scroll")
+        boot()
+        if (System.getProperty("lab.only")?.contains("heavy") == true) { launch { com.flerty.wikiflerty.studio.Heavy.library(app) }; stage.real(2500) }
+        val places = File("/home/claude/lab/scroll.txt").readText().trim().split("\n\n")
+        for (block in places) {
+            goto(emptyList()); settle()
+            val lines = block.trim().split("\n")
+            var ok = true
+            for (k in lines.filter { it.isNotBlank() && it != "-" }) {
+                val t = find(k)
+                if (t == null) { println("  нет $k"); ok = false; break }
+                bring(t); settle(); press(find(k) ?: t); stage.real(150); stage.run(1200)
+            }
+            if (!ok) continue
+            settle()
+            val root = stage.roots().last().view.rootView
+            val w = root.width.toFloat(); val h = root.height.toFloat()
+            val tr = Trace(stage)
+            tr.snap()
+            var empty = 0
+            var worst: Bitmap? = null
+            var slow = 0L
+            val rest = film(0).let { emptiest(it, (it.height * 0.16f).toInt(), (it.height * 0.86f).toInt()) }
+            val times = ArrayList<Long>()
+            val step: (Int) -> Unit = { i ->
+                tr.snap()
+                if (i % 2 == 0) { val b = film(i); val e = emptiest(b, (b.height * 0.16f).toInt(), (b.height * 0.86f).toInt()); if (e > empty) { empty = e; worst = b } }
+            }
+            repeat(3) { swipe(root, w * 0.5f, h * 0.75f, h * 0.3f, 90, step, 40) }
+            repeat(3) { swipe(root, w * 0.5f, h * 0.35f, h * 0.8f, 90, step, 40) }
+            swipe(root, w * 0.5f, h * 0.75f, h * 0.45f, 700, step, 30)
+            swipe(root, w * 0.5f, h * 0.45f, h * 0.75f, 700, step, 30)
+            val j = drift(tr)
+            println("SCROLL ${lines.joinToString(" > ")}: кадров ${tr.shots.size}, пусто ${empty * 3} px (в покое ${rest * 3}), сдвигов ${j.size} ${j.take(4)}")
+            worst?.let { b -> File(out, "scroll-${places.indexOf(block)}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } }
+        }
+    }
+
+    private fun drift(tr: Trace): List<String> {
+        val res = LinkedHashMap<String, String>()
+        for (i in 2 until tr.shots.size - 1) {
+            val a = tr.shots[i - 1].associateBy { it.id }
+            val b = tr.shots[i].associateBy { it.id }
+            val c = tr.shots[i + 1].associateBy { it.id }
+            val moves = b.values.mapNotNull { n -> a[n.id]?.let { n.y - it.y } }.filter { it != 0f }.sorted()
+            if (moves.size < 6) continue
+            val mid = moves[moves.size / 2]
+            for (n in b.values) {
+                val p = a[n.id] ?: continue
+                val q = c[n.id] ?: continue
+                if (n.vh <= 1 || n.label.isEmpty() || p.w != n.w) continue
+                val off = (n.y - p.y) - mid
+                if (n.y != p.y && kotlin.math.abs(off) > 6f && kotlin.math.abs(off) > kotlin.math.abs(mid) * 0.35f + 6f && kotlin.math.abs(q.y - n.y - (n.y - p.y)) > 6f) res.putIfAbsent(n.label, "${n.label} f$i ${Math.round(off)}/${Math.round(mid)}")
+            }
+        }
+        return res.values.toList()
+    }
 
     private fun find(k: String): Target? {
         val q = if (k.contains('@')) k else "$k@1"

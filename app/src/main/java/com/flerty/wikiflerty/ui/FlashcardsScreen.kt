@@ -513,10 +513,10 @@ private fun CardFront(entry: DictionaryEntry, reverse: Boolean, onSpeak: () -> U
             fontWeight = FontWeight.SemiBold,
         )
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Column(
+            LiveColumn(
                 Modifier.fillMaxWidth().revealScroll(),
+                spacing = 14.dp,
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 if (reverse) {
                     val masked = remember(entry.definition, entry.word) { maskWord(markdown(entry.definition).text, entry.word).take(320) }
@@ -529,12 +529,14 @@ private fun CardFront(entry: DictionaryEntry, reverse: Boolean, onSpeak: () -> U
                         maxLines = 9,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (hint) {
+                    Appear(hint) {
                         Text(
                             tr("{0}… · букв: {1}", entry.word.trim().take(1), entry.word.trim().length),
                             color = AppColors.Accent,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 } else {
@@ -547,7 +549,7 @@ private fun CardFront(entry: DictionaryEntry, reverse: Boolean, onSpeak: () -> U
                         autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 32.sp, stepSize = 1.sp),
                     )
                     SpeakButton(onSpeak)
-                    if (hint && entry.context.isNotBlank()) {
+                    Appear(hint && entry.context.isNotBlank()) {
                         Text(
                             highlightWord("«${entry.context.take(260)}»", entry.word, AppColors.Accent),
                             color = AppColors.Muted,
@@ -556,6 +558,7 @@ private fun CardFront(entry: DictionaryEntry, reverse: Boolean, onSpeak: () -> U
                             textAlign = TextAlign.Center,
                             maxLines = 6,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
