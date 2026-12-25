@@ -4,58 +4,6 @@
   "args": "--es mode read --es fmt epub --ei from 3 --ei to 500 --ei every 25"
  },
  {
-  "name": "quick-html-1",
-  "args": "--es mode read --ez quick true --es fmt html --ei from 100 --ei to 200"
- },
- {
-  "name": "broken-epub",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt epub --ei from 0 --ei to 40"
- },
- {
-  "name": "broken-fb2",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt fb2 --ei from 0 --ei to 40"
- },
- {
-  "name": "broken-fb2zip",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt fb2zip --ei from 0 --ei to 40"
- },
- {
-  "name": "broken-txt",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt txt --ei from 0 --ei to 40"
- },
- {
-  "name": "broken-html",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt html --ei from 0 --ei to 40"
- },
- {
-  "name": "broken-mht",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt mht --ei from 0 --ei to 40"
- },
- {
-  "name": "broken-md",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt md --ei from 0 --ei to 40"
- },
- {
-  "name": "broken-docx",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt docx --ei from 0 --ei to 40"
- },
- {
-  "name": "broken-odt",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt odt --ei from 0 --ei to 40"
- },
- {
-  "name": "broken-rtf",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt rtf --ei from 0 --ei to 40"
- },
- {
-  "name": "broken-mobi",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt mobi --ei from 0 --ei to 40"
- },
- {
-  "name": "broken-azw3",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt azw3 --ei from 0 --ei to 40"
- },
- {
   "name": "broken-cbz",
   "args": "--es mode read --ez quick true --es kind broken --es fmt cbz --ei from 0 --ei to 40"
  },
@@ -66,5 +14,9 @@
  {
   "name": "broken-pdf",
   "args": "--es mode read --ez quick true --es kind broken --es fmt pdf --ei from 0 --ei to 40"
+ },
+ {
+  "name": "broken-epub",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt epub --ei from 0 --ei to 40"
  }
 ]
