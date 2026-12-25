@@ -325,6 +325,7 @@ object FileLab {
         repeat(6) { withContext(Dispatchers.Main) { nav()?.goForward(animated = false) }; delay(60) }
         repeat(4) { withContext(Dispatchers.Main) { nav()?.goBackward(animated = false) }; delay(60) }
         if (!quick) repeat(12) { withContext(Dispatchers.Main) { nav()?.goForward(animated = false) }; delay(8) }
+        if (!quick) say("TURNS ${s.id} at=${here()?.href?.toString()?.takeLast(12)} webs=${webs()}")
         lap("turns")
         val order = pub.readingOrder.map { it.url().toString() }
         for (p in if (quick) listOf(0.55) else listOf(0.1, 0.25, 0.5, 0.75, 0.9, 1.0, 0.0)) {
@@ -332,7 +333,7 @@ object FileLab {
             withContext(Dispatchers.Main) { jump(loc) }
             val want = order.indexOf(loc.href.toString().substringBefore('#'))
             val ok = withTimeoutOrNull(9000) { while (here()?.href?.toString()?.substringBefore('#')?.let { order.indexOf(it) } != want) delay(20); true }
-            if (ok == null) issues += "jump $p stuck"
+            if (ok == null) { issues += "jump $p stuck"; say("JUMP ${s.id} $p want=$want have=${here()?.href?.toString()?.substringBefore('#')?.let { order.indexOf(it) }} of=${order.size} webs=${webs()}") }
             val st = ready(9000)
             if (st == null) { if (full) issues += "jump $p no text" } else {
                 if (st[2] > 0) issues += "jump $p page error"
