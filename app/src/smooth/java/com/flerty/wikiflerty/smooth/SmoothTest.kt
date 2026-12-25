@@ -550,6 +550,65 @@ class SmoothTest {
     }
 
     @Test
+    fun kits() {
+        org.junit.Assume.assumeTrue(System.getProperty("lab.mode") == "kits")
+        log = File(out, "kits.jsonl").apply { delete() }
+        boot()
+        val list = "freeze rating tagcloud cards export session remove number".split(' ')
+        for (kit in com.flerty.wikiflerty.ui.Kit.entries) for (light in listOf(false, true)) {
+            app.style.update { kit.applyTo(it.copy(mode = (if (light) com.flerty.wikiflerty.ui.ThemeMode.Light else com.flerty.wikiflerty.ui.ThemeMode.Dark).id), light) }
+            stage.real(200); stage.run(1500)
+            var bad = 0
+            var acts = 0
+            val kinds = java.util.TreeMap<String, Int>()
+            fun mark(tr: Trace, name: String) {
+                acts++
+                val j = tr.jolts().filter { it.kind != "size-h" }
+                if (j.isNotEmpty()) { bad++; j.take(1).forEach { kinds.merge("$name ${it.kind} ${Math.round(it.px)} ${it.label.take(24)}", 1, Int::plus) } }
+            }
+            for (n in listOf("Заметки", "Словарь", "Итоги", "Полка", "<Настройки>")) targets().firstOrNull { it.label.equals(n, true) }?.let { t -> mark(press(t).also { it.record(90) }, n); settle() }
+            stage.back(); stage.run(700)
+            for (w in list) {
+                val tr = Trace(stage); tr.snap(); stage.frame(); tr.snap()
+                com.flerty.wikiflerty.studio.Gallery.show(w)
+                tr.record(90); mark(tr, w)
+                stage.back(); stage.run(420)
+                com.flerty.wikiflerty.studio.Gallery.clear(); stage.run(32)
+            }
+            println("KIT ${kit.id} ${if (light) "светлая" else "тёмная"}: действий $acts, с рывком $bad $kinds")
+        }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    @Test
+    fun huge() {
+        org.junit.Assume.assumeTrue(System.getProperty("lab.mode") == "huge")
+        boot()
+        val f = com.flerty.wikiflerty.data.LibraryRepository::class.java.getDeclaredField("_books").apply { isAccessible = true }
+        val flow = f.get(app.library) as kotlinx.coroutines.flow.MutableStateFlow<List<com.flerty.wikiflerty.data.Book>>
+        val base = flow.value
+        for (n in listOf(10, 100, 1000, 5000, 10000)) {
+            flow.value = (0 until n).map { i -> base[i % base.size].let { it.copy(id = "h$i", title = "${it.title} $i") } }
+            stage.real(1500); stage.run(1500)
+            for (view in com.flerty.wikiflerty.data.LibraryView.entries) {
+                app.libraryPrefs.update { it.copy(view = view) }
+                stage.real(800); stage.run(1200)
+                val root = stage.roots().last().view.rootView
+                val w = root.width.toFloat(); val h = root.height.toFloat()
+                val tr = Trace(stage); tr.snap()
+                val ms = ArrayList<Double>()
+                var last = System.nanoTime()
+                val step: (Int) -> Unit = { val now = System.nanoTime(); ms += (now - last) / 1e6; tr.snap(); last = System.nanoTime() }
+                repeat(4) { swipe(root, w * 0.5f, h * 0.75f, h * 0.3f, 90, step, 45) }
+                repeat(4) { swipe(root, w * 0.5f, h * 0.35f, h * 0.8f, 90, step, 45) }
+                ms.sort()
+                val j = tr.jolts().filter { it.kind != "size-h" }
+                println("HUGE $n ${view.name}: кадров ${ms.size}, расчёт кадра мс p50 %.1f p95 %.1f max %.1f, рывков ${j.size} ${j.take(2).map { it.kind + " " + Math.round(it.px) + " " + it.label.take(20) + " " + it.detail }}, память ${used()} МБ".format(ms[ms.size / 2], ms[(ms.size * 0.95).toInt()], ms.last()))
+            }
+        }
+    }
+
+    @Test
     fun pills() {
         org.junit.Assume.assumeTrue(System.getProperty("lab.mode") == "pills")
         boot(); enterReader()
