@@ -481,6 +481,90 @@ class SmoothTest {
 
     private var restore: (() -> Unit)? = null
 
+    private fun used(): Long { repeat(3) { System.gc(); Thread.sleep(60) }; return Runtime.getRuntime().let { it.totalMemory() - it.freeMemory() } / 1_048_576 }
+
+    @Test
+    fun soak() {
+        org.junit.Assume.assumeTrue(System.getProperty("lab.mode") == "soak")
+        boot()
+        val part = System.getProperty("lab.only") ?: "sections"
+        val kinds = java.util.TreeMap<String, Int>()
+        var bad = 0
+        val m0 = used()
+        fun mark(tr: Trace, name: String) {
+            val j = tr.jolts().filter { it.kind != "size-h" }
+            if (j.isNotEmpty()) { bad++; j.take(2).forEach { kinds.merge("$name ${it.kind} ${Math.round(it.px)} ${it.label.take(28)} ${it.detail}", 1, Int::plus) } }
+        }
+        if (part == "sections") {
+            val names = listOf("Полка", "Заметки", "Словарь", "Итоги")
+            repeat(1000) { i ->
+                val n = names[(i * 7 + 1 + i / 4) % 4]
+                val t = targets().firstOrNull { it.label == n } ?: error("нет $n на $i")
+                val tr = press(t); tr.record(if (i % 3 == 0) 8 else 40, if (i % 3 == 0) 8 else 26, 8)
+                mark(tr, n)
+            }
+        } else {
+            val list = "freeze duplicates rating lookup tagactions tagcloud series ownword cards number export spine back otherreaders support privacy session manual day catalog remove focus".split(' ')
+            var opened = 0
+            repeat(50) { for (w in list) {
+                val tr = Trace(stage); tr.snap(); stage.frame(); tr.snap()
+                com.flerty.wikiflerty.studio.Gallery.show(w)
+                tr.record(62, 56, 6)
+                if (stage.roots().size > 1) opened++
+                mark(tr, w)
+                stage.back(); stage.run(420)
+                com.flerty.wikiflerty.studio.Gallery.clear(); stage.run(32)
+            } }
+            println("SOAK открыто $opened из ${50 * list.size}")
+        }
+        stage.run(1500)
+        println("SOAK $part: с рывком $bad, корней ${stage.roots().size}, память $m0→${used()} МБ")
+        kinds.entries.sortedByDescending { it.value }.take(20).forEach { println("   ${it.value} × ${it.key}") }
+    }
+
+    @Test
+    fun soakreader() {
+        org.junit.Assume.assumeTrue(System.getProperty("lab.mode") == "soakreader")
+        boot(); enterReader()
+        val f = com.flerty.wikiflerty.reader.ReaderActivity::class.java.getDeclaredField("ui").apply { isAccessible = true }
+        val ui = f.get(stage.activity) as com.flerty.wikiflerty.reader.ReaderUiState
+        val m0 = used()
+        val sheets = listOf("Options", "Text", "Theme", "Scroll", "Panel", "Flag", "Selection", "Listen", "Toc", "Notes", "Bookmarks", "People", "Search", "Jump").map { com.flerty.wikiflerty.reader.ReaderSheet.valueOf(it) }
+        var bad = 0
+        repeat(600) { i ->
+            val tr = Trace(stage); tr.snap(); stage.frame(); tr.snap()
+            ui.panelsVisible = i % 2 == 0
+            tr.record(26, 22, 6)
+            ui.sheet = sheets[i % sheets.size]
+            tr.record(if (i % 3 == 0) 7 else 50, if (i % 3 == 0) 7 else 34, 8)
+            if (i % 2 == 0) { ui.sheet = sheets[(i + 5) % sheets.size]; tr.record(40, 30, 6) }
+            ui.sheet = null
+            tr.record(if (i % 5 == 0) 5 else 40, if (i % 5 == 0) 5 else 26, 6)
+            if (tr.jolts().any { it.kind != "size-h" }) bad++
+        }
+        stage.run(1000)
+        println("SOAK панели читалки 600, с рывком $bad, память $m0→${used()} МБ")
+    }
+
+    @Test
+    fun pills() {
+        org.junit.Assume.assumeTrue(System.getProperty("lab.mode") == "pills")
+        boot(); enterReader()
+        val f = com.flerty.wikiflerty.reader.ReaderActivity::class.java.getDeclaredField("ui").apply { isAccessible = true }
+        val ui = f.get(stage.activity) as com.flerty.wikiflerty.reader.ReaderUiState
+        for (w in listOf("audio", "tts", "ttsmini", "auto", "automini", "return", "previously", "next", "finished", "problem")) {
+            com.flerty.wikiflerty.studio.Gallery.show("r-$w")
+            fun run(ms: Long) = if (w == "audio") repeat((ms / 16).toInt()) { ui.audioLinked = true; stage.frame() } else stage.run(ms)
+            run(1500)
+            val a = words().size
+            ui.selectionMoves = true; run(1200)
+            val b = words().size
+            ui.selectionMoves = false; run(1200)
+            println("PILL $w: $a → $b → ${words().size}")
+            com.flerty.wikiflerty.studio.Gallery.clear(); stage.run(600)
+        }
+    }
+
     @Test
     fun cut() {
         org.junit.Assume.assumeTrue(System.getProperty("lab.mode") == "cut")

@@ -681,36 +681,55 @@ internal fun markQuery(text: String, q: String, accent: Color): androidx.compose
 @Composable
 fun GuideContent(onTour: () -> Unit) {
     var query by remember { mutableStateOf(SettingsNav.guideQuery.also { SettingsNav.guideQuery = "" }) }
+    var live by remember { mutableStateOf(query.isNotBlank()) }
+    var applied by remember { mutableStateOf(query) }
+    LaunchedEffect(query) {
+        if (!live && query.isNotBlank()) {
+            live = true
+            androidx.compose.runtime.withFrameNanos { }
+        }
+        applied = query
+    }
+    val fresh = remember { (SettingsNav.scrolls["Guide"]?.value ?: 0) == 0 && query.isBlank() }
+    val total = remember { GuideGroups.sumOf { it.entries.size } }
+    val staged = rememberStaged(total, 10, 4, enabled = fresh)
     LiveColumn(spacing = 12.dp) {
         SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = tr("Что ищешь? Например, «перевод»"))
-        val q = query.trim().lowercase()
-        val staged = rememberStaged(GuideGroups.size, 1)
-        GuideGroups.take(staged).forEach { group ->
-            val shown = if (q.isEmpty()) group.entries else group.entries.filter { (it.title + " " + it.how + " " + it.keys).lowercase().contains(q) }
-            SearchBlock(shown) { list ->
-                TabbedFrame(group.title, icon = group.icon, inset = false) {
-                    AnimatedItems(list, key = { it.title }, gap = 0.dp) { e ->
-                        Column {
-                            if (list.firstOrNull() != e) ListDivider(Modifier.padding(horizontal = 14.dp))
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                SettingIcon(e.icon, 32.dp)
-                                Column(Modifier.weight(1f)) {
-                                    val mark = AppColors.Accent
-                                    Text(markQuery(e.title, q, mark), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                    Text(markQuery(e.how, q, mark), color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 2.dp))
-                                    val key = if (q.isEmpty() || e.title.lowercase().contains(q) || e.how.lowercase().contains(q)) null else e.keys.split(' ').firstOrNull { it.lowercase().contains(q) }
-                                    val held = remember { arrayOf("") }
-                                    if (key != null) held[0] = key
-                                    Appear(key != null) {
-                                        Text(markQuery(held[0], q, mark), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                                    }
-                                }
-                            }
-                        }
+        val q = applied.trim().lowercase()
+        var before = 0
+        GuideGroups.forEach { group ->
+            val room = staged - before
+            before += group.entries.size
+            if (live) {
+                val shown = if (q.isEmpty()) group.entries else group.entries.filter { (it.title + " " + it.how + " " + it.keys).lowercase().contains(q) }
+                SearchBlock(shown) { list ->
+                    TabbedFrame(group.title, icon = group.icon, inset = false) {
+                        AnimatedItems(list, key = { it.title }, gap = 0.dp) { e -> GuideRow(e, list.firstOrNull() != e, q) }
                     }
+                }
+            } else if (room > 0) {
+                TabbedFrame(group.title, icon = group.icon, inset = false) {
+                    group.entries.take(room).forEachIndexed { i, e -> androidx.compose.runtime.key(e.title) { GuideRow(e, i > 0, "") } }
                 }
             }
         }
         AppButton(tr("Пройти знакомство заново"), primary = false, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), onClick = onTour)
+    }
+}
+
+@Composable
+private fun GuideRow(e: GuideEntry, divider: Boolean, q: String) {
+    Column {
+        if (divider) ListDivider(Modifier.padding(horizontal = 14.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SettingIcon(e.icon, 32.dp)
+            Column(Modifier.weight(1f)) {
+                val mark = AppColors.Accent
+                Text(markQuery(e.title, q, mark), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(markQuery(e.how, q, mark), color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 2.dp))
+                val key = if (q.isEmpty() || e.title.lowercase().contains(q) || e.how.lowercase().contains(q)) null else e.keys.split(' ').firstOrNull { it.lowercase().contains(q) }
+                AppearValue(key) { Text(markQuery(it, q, mark), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)) }
+            }
+        }
     }
 }

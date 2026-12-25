@@ -1095,6 +1095,7 @@ fun LibraryViewSheet(
     }
     AppSheet(onDismiss, title = tr("Вид и сортировка")) {
         pages()
+        val stage = rememberSheetStages(4)
         val close = sheetClose(onDismiss)
         TabbedFrame(tr("Сортировка"), icon = AppIcons.Sort) {
             Column(Modifier.padding(vertical = 10.dp)) {
@@ -1160,7 +1161,7 @@ fun LibraryViewSheet(
                 }
             }
         }
-        if (series > 0 || tags > 0) {
+        if (stage > 1 && (series > 0 || tags > 0)) {
             TabbedFrame(tr("Свои полки"), icon = AppIcons.Shelf) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (series > 0) OwnShelfTile(tr("Серии"), AppIcons.Series, series, seriesName, seriesBooks, Modifier.weight(1f), onSeries)
@@ -1168,7 +1169,7 @@ fun LibraryViewSheet(
                 }
             }
         }
-        TabbedFrame(tr("Вид"), icon = AppIcons.Grid) {
+        if (stage > 2) TabbedFrame(tr("Вид"), icon = AppIcons.Grid) {
             Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LibraryView.entries.forEachIndexed { i, v ->
@@ -1218,7 +1219,7 @@ fun LibraryViewSheet(
                 }
             }
         }
-        DuplicatesCard(dupGroups, books) {
+        if (stage > 3) DuplicatesCard(dupGroups, books) {
             onDuplicates()
             close()
         }
