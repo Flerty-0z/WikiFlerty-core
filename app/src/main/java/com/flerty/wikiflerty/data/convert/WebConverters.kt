@@ -46,7 +46,7 @@ object HtmlConverter {
 }
 
 object MarkdownConverter {
-    private val inline = Regex("\\\\([\\\\`*_{}\\[\\]()#+\\-.!<>&|~\"'$%^=:;,/?@])|`([^`]+)`|!?\\[((?:\\\\.|[^\\]\\\\])*)]\\((?:<([^>]*)>|([^)\\s]*))[^)]*\\)|<(https?://[^>\\s]+|mailto:[^>\\s]+)>|(&(?:#\\d+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);)|(\\*{1,3}|_{1,3}|~~)")
+    private val inline = Regex("\\\\([\\\\`*_{}\\[\\]()#+\\-.!<>&|~\"'$%^=:;,/?@])|`([^`]+)`|!?\\[((?:\\\\.|[^\\]\\\\])*)]\\((?:<([^>]*)>|([^)\\s]*))[^)]*\\)|<(https?://[^>\\s]+|mailto:[^>\\s]+)>|(&(?:#\\d+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);)|(\\*{1,3}|_{1,3}|~~)|\\[((?:\\\\.|[^\\]\\\\\\[])*)]\\{[^}\\n]*\\}|(?<=[)`])\\{[.#][^}\\n]*\\}")
     private val marker = Regex("^([-*+])\\s+(?:\\[([ xX])]\\s+)?")
     private val ordered = Regex("^(\\d{1,9})([.)])\\s+")
     private val heading = Regex("^(#{1,6})\\s+(.*?)(?:\\s+#+)?\\s*$")
@@ -98,6 +98,8 @@ object MarkdownConverter {
                 }
                 m.groups[6] != null -> put(m.groupValues[6].removePrefix("mailto:"), m.groupValues[6])
                 m.groups[7] != null -> put(Entities.unescape(m.value))
+                m.groups[9] != null -> if (depth > 3) put(m.groupValues[9]) else runs(m.groupValues[9], line, bold0, italic0, depth + 1)
+                m.groups[8] == null -> Unit
                 else -> {
                     val pair = closes[i]
                     when {

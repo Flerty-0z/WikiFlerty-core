@@ -257,4 +257,94 @@ class CorpusTest {
         dir.deleteRecursively()
         assertEquals("$fmt $kind", 0, bad + left.size)
     }
+
+    private fun words(s: String) = Regex("[\\p{L}\\p{N}]+").findAll(s.lowercase()).map { it.value }.toList()
+
+    @Test
+    fun dump() {
+        val to = System.getProperty("corpus.dump")
+        assumeTrue(to != null)
+        val dir = File(to!!).apply { mkdirs() }
+        for (f in System.getProperty("corpus.fmt").split(',')) {
+            val fmt = Fmt.entries.first { it.name.equals(f, true) }
+            System.getProperty("corpus.only").split(',').forEach { Lab.valid(fmt, it.toInt(), dir, null) }
+        }
+    }
+
+    @Test
+    fun outside() {
+        val root = System.getProperty("corpus.dir")?.takeIf { it.isNotEmpty() }?.let { File(it) }
+        assumeTrue(root != null && root.isDirectory)
+        val repo = LibraryRepository(context, readium)
+        var bad = 0
+        var n = 0
+        root!!.walkTopDown().filter { it.isFile && it.extension in setOf("epub", "fb2", "txt", "html", "md", "docx", "odt", "rtf", "mobi", "azw3", "cbz", "cbr", "mht") }.sortedBy { it.path }.forEach { f ->
+            n++
+            val issues = ArrayList<String>()
+            val t = System.nanoTime()
+            var info = ""
+            try {
+                runBlocking {
+                    withTimeout(240_000) {
+                        val book = repo.import(Uri.fromFile(f)).getOrThrow()
+                        val took = (System.nanoTime() - t) / 1_000_000
+                        val pub = readium.open(repo.bookFile(book), split = true).getOrThrow()
+                        val all = StringBuilder()
+                        val pages = LinkedHashMap<String, PageText>()
+                        pub.readingOrder.forEach { link ->
+                            val bytes = pub.get(link)?.read()?.getOrElse { null }
+                            if (bytes == null) issues += "unreadable ${link.url()}" else if (link.mediaType?.type != "image") {
+                                val page = try { strict(bytes) } catch (e: Exception) { issues += "not well-formed ${link.url()}: ${e.message?.take(120)}"; null }
+                                if (page != null) {
+                                    pages[decoded(link.url().toString())] = page
+                                    all.append(page.text).append('\n')
+                                    var lost = 0
+                                    page.images.forEach { src -> Url(src)?.let { u -> if ((pub.get(link.url().resolve(u))?.length()?.getOrElse { 0L } ?: 0L) <= 0) lost++ } }
+                                    if (lost > 0) issues += "images lost $lost in ${link.url()}"
+                                }
+                            }
+                        }
+                        var dead = 0
+                        flat(pub.tableOfContents).forEach { l ->
+                            val u = l.url().toString()
+                            val p = pages[decoded(u.substringBefore('#'))]
+                            val frag = decoded(u.substringAfter('#', ""))
+                            if (p == null || (frag.isNotEmpty() && frag !in p.ids)) dead++
+                        }
+                        if (dead > 0) issues += "toc dead $dead/${flat(pub.tableOfContents).size}"
+                        val m = Regex("^([a-z0-9]+)-v(\\d{3})").find(f.name)
+                        if (m != null) {
+                            val fmt = Fmt.entries.first { it.name.equals(m.groupValues[1], true) }
+                            val plan = Lab.plan(fmt, m.groupValues[2].toInt())
+                            val d = Compare.run(plan.probes(), all.toString(), loose = true)
+                            if (d.missing > 0) issues += "text missing ${d.missing}/${d.total}: ${d.first}"
+                            if (d.moved > 0) issues += "text moved ${d.moved}/${d.total}: ${d.first}"
+                            if (d.doubled > 0) issues += "text doubled ${d.doubled}: ${d.first}"
+                        } else File(f.parentFile, f.parentFile.name.let { "pg$it.txt" }).takeIf { it.exists() && it != f }?.let { ref ->
+                            val want = words(ref.readText().substringAfter("*** START").substringBefore("*** END"))
+                            val have = words(all.toString())
+                            val set = HashSet<Int>()
+                            for (i in 0..have.size - 5) set += have.subList(i, i + 5).hashCode()
+                            var hit = 0
+                            var total = 0
+                            for (i in 0..want.size - 5 step 5) { total++; if (want.subList(i, i + 5).hashCode() in set) hit++ }
+                            val share = if (total == 0) 100.0 else hit * 100.0 / total
+                            info += " match=%.1f%%".format(share)
+                            if (share < 95) issues += "text match %.1f%%".format(share)
+                        }
+                        info = "import=${took}ms title='${book.title.take(40)}' author='${book.author.take(30)}' cover=${book.coverFileName != null} parts=${pub.readingOrder.size} toc=${flat(pub.tableOfContents).size}$info"
+                        pub.close()
+                        ChapterSplit.clear()
+                        repo.delete(book)
+                    }
+                }
+            } catch (e: Throwable) {
+                issues += "${e::class.simpleName}: ${e.message?.take(200)}"
+            }
+            if (issues.isNotEmpty()) bad++
+            println("${if (issues.isEmpty()) "FINE" else "BAD"} ${f.name} ${f.length() / 1024}KB $info ${issues.take(4).joinToString(" || ").take(500)}")
+        }
+        println("CORPUS outside checked=$n bad=$bad")
+        assertEquals(0, bad)
+    }
 }

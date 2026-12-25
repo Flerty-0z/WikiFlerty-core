@@ -18,7 +18,7 @@ internal object SideNotes {
             fun text(name: String) = zip.getEntry(name)?.let { e -> zip.getInputStream(e).use { Encodings.markup(it.readBytes()) } }
             val opf = text("META-INF/container.xml")?.let { rootfile.find(it)?.groupValues?.get(1) } ?: return emptyList()
             val pack = text(opf) ?: return emptyList()
-            if (!pack.contains("linear")) return emptyList()
+            if (pack.contains(OWN) || !pack.contains("linear")) return emptyList()
             val hidden = itemref.findAll(pack).map { it.value }.filter { attr(it, "linear") == "no" }.mapNotNull { attr(it, "idref") }.toList()
             if (hidden.isEmpty()) return emptyList()
             val shown = itemref.findAll(pack).map { it.value }.filter { attr(it, "linear") != "no" }.mapNotNull { attr(it, "idref") }.toSet()

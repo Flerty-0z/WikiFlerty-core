@@ -87,6 +87,7 @@ object HtmlBlocks {
     private val fontWeight = Regex("font-weight:([a-z0-9]+)")
     private val fontStyle = Regex("font-style:([a-z]+)")
     private val plain = Look(null, false, false, 0)
+    private val pageLike = Regex("title[-_ ]?page|titlepg|page[-_ ]?title|booktitle[-_ ]?page")
     private val tableWalls = setOf("table", "td", "th", "caption")
     private val listWalls = setOf("ul", "ol", "dl", "table", "td", "th")
     private val blockTags = setOf(
@@ -248,7 +249,7 @@ object HtmlBlocks {
             inline.forEach { doc.blocks += Block.Anchor(it) }
             inline.clear()
             if (runs.isEmpty() || runs.plain.trim() == "•") return
-            val h = heading().takeIf { it > 0 } ?: if (chars in 1..160 && bigs * 10 >= chars * 9 && runs.filter { it.href != null }.sumOf { it.text.trim().length } <= 6 && !quote()) level.takeIf { it < 9 } ?: 0 else 0
+            val h = heading().takeIf { it > 0 && (chars <= 200 || stack.any { f -> f.heading > 0 && f.tag[0] == 'h' }) } ?: if (chars in 1..160 && bigs * 10 >= chars * 9 && runs.filter { it.href != null }.sumOf { it.text.trim().length } <= 6 && !quote()) level.takeIf { it < 9 } ?: 0 else 0
             doc.blocks += if (h > 0) Block.Heading(h, runs) else Block.Para(runs, align(), quote())
         }
 
@@ -341,7 +342,7 @@ object HtmlBlocks {
                         val it = look.italic
                         val h = if (name.length == 2 && name[0] == 'h' && name[1].isDigit()) name[1].digitToInt() else 0
                         val cls = (a["class"] ?: "").lowercase()
-                        val isTitle = h == 0 && (cls.contains("title") || cls.contains("chapter") || cls.contains("heading")) && name in setOf("p", "div")
+                        val isTitle = h == 0 && cls.isNotEmpty() && (name == "p" && (cls.contains("title") || cls.contains("chapter") || cls.contains("heading")) || name == "div" && (cls.contains("title") || cls.contains("heading"))) && !pageLike.containsMatchIn(cls)
                         val q = name == "blockquote" || name == "epigraph" || cls.contains("epigraph") || cls.contains("cite")
                         stack += Frame(name, if (isTitle) 2 else h, if (name == "center") Align.Center else al, q, b, it, false, null, look.big)
                         if (name == "li") line.add("• ")

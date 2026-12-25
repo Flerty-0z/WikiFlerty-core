@@ -54,7 +54,8 @@ class ReadiumServices(context: Context) {
                 }
                 val pages = (spine + manifest.resources).filter { it.mediaType?.isHtml == true }.mapTo(HashSet()) { ChapterSplit.decoded(it.url()) }
                 val page: (Url) -> Boolean = { url -> isPage(url) || ChapterSplit.decoded(url).let { it in pages || it.contains(".wfp") } }
-                val clean = CleanContainer(container, file, page)
+                val own = manifest.metadata.identifier?.startsWith(OWN) == true
+                val clean = CleanContainer(container, file, if (own) ({ false }) else page)
                 container = UserFontsContainer(TransformingContainer(if (parts) ChapterSplit.container(clean) else clean) { url, resource -> if (page(url)) boot(resource) else resource }, appContext)
                 manifest = manifest.copy(
                     readingOrder = if (parts) ChapterSplit.readingOrder(spine) else spine,
@@ -155,6 +156,8 @@ private class CleanContainer(
     override fun close() = inner.close()
 }
 
+private val good: MutableSet<String> = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap())
+
 private class CleanResource(private val inner: Resource, private val file: File, private val url: Url) : Resource {
     private var ready: ByteArray? = null
 
@@ -174,7 +177,14 @@ private class CleanResource(private val inner: Resource, private val file: File,
         val bytes = raw.getOrElse { e ->
             com.flerty.wikiflerty.data.convert.ZipRescue.partial(file, ChapterSplit.decoded(url)) ?: return Try.failure(e)
         }
-        return Try.success(CleanPage.fix(bytes).also { ready = it })
+        val key = file.name + "|" + file.length() + "|" + url
+        if (raw.isSuccess && key in good) return Try.success(bytes.also { ready = it })
+        val fixed = CleanPage.fix(bytes)
+        if (fixed === bytes) {
+            if (good.size > 20_000) good.clear()
+            good += key
+        }
+        return Try.success(fixed.also { ready = it })
     }
 
     override suspend fun read(range: LongRange?): Try<ByteArray, org.readium.r2.shared.util.data.ReadError> = whole().map { b ->
@@ -189,6 +199,8 @@ private class CleanResource(private val inner: Resource, private val file: File,
         runCatching { inner.close() }
     }
 }
+
+internal const val OWN = "urn:wikiflerty:"
 
 private fun isPage(url: Url): Boolean {
     val path = url.toString().substringBefore('#').substringBefore('?').lowercase()

@@ -31,7 +31,6 @@ object Encodings {
         val half = n / 2
         if (odd * 5 >= half && even * 20 <= odd) return Charsets.UTF_16LE
         if (even * 5 >= half && odd * 20 <= even) return Charsets.UTF_16BE
-        if (even > half / 50 || odd > half / 50) return null
         var le = 0
         var be = 0
         var i = 0

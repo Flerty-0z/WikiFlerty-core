@@ -17,6 +17,7 @@ internal object CleanPage {
     private val closedTag = Regex("<([a-zA-Z][\\w:.-]*)((?:\\s+[\\w:.-]+(?:\\s*=\\s*(?:\"[^\"<]*\"|'[^'<]*'|[^\\s\"'<>/]+))?)*)\\s*/>")
     private val void = setOf("br", "img", "hr", "meta", "link", "input", "col", "area", "base", "wbr", "source", "embed", "param", "track")
     private val prefix = Regex("[<\\s]/?([a-zA-Z][\\w-]*):[a-zA-Z]")
+    private val factory by lazy { SAXParserFactory.newInstance().apply { isNamespaceAware = true } }
     private const val DECL = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
     private const val XHTML = "http://www.w3.org/1999/xhtml"
     private val spaces = mapOf(
@@ -73,8 +74,7 @@ internal object CleanPage {
     private fun shell(body: String) = "$DECL\n<!DOCTYPE html>\n<html xmlns=\"$XHTML\"><head><title></title></head><body>$body</body></html>"
 
     fun strict(text: String): Boolean = runCatching {
-        val f = SAXParserFactory.newInstance().apply { isNamespaceAware = true }
-        f.newSAXParser().parse(InputSource(StringReader(text)), object : DefaultHandler() {
+        synchronized(factory) { factory.newSAXParser() }.parse(InputSource(StringReader(text)), object : DefaultHandler() {
             override fun resolveEntity(publicId: String?, systemId: String?): InputSource = InputSource(StringReader(""))
             override fun fatalError(e: org.xml.sax.SAXParseException) = throw e
             override fun skippedEntity(name: String?) = throw IllegalStateException()

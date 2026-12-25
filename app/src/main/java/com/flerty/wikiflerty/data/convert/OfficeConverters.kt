@@ -756,9 +756,9 @@ object RtfConverter {
                             "super" -> { drain(); st.sup = true; st.sub = false }
                             "sub" -> { drain(); st.sub = true; st.sup = false }
                             "nosupersub" -> { drain(); st.sup = false; st.sub = false }
-                            "tab" -> out(" ")
-                            "cell" -> out("  ·  ")
-                            "row" -> flush()
+                            "tab" -> { drain(); out(" ") }
+                            "cell", "nestcell" -> { drain(); out("  ·  ") }
+                            "row", "nestrow" -> flush()
                             "emdash" -> { drain(); out("—") }
                             "endash" -> { drain(); out("–") }
                             "bullet" -> { drain(); out("•") }

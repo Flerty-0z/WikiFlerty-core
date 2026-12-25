@@ -90,6 +90,7 @@ object ChapterSplit {
         runCatching {
             java.util.zip.ZipFile(file).use { zip ->
                 val entries = zip.entries().toList()
+                val own = zip.getEntry("OEBPS/content.opf")?.let { e -> zip.getInputStream(e).use { i -> ByteArray(700).let { b -> String(b, 0, i.read(b).coerceAtLeast(0), Charsets.ISO_8859_1) } } }?.contains(OWN) == true
                 for (e in entries) {
                     val n = e.name.lowercase()
                     val named = n.endsWith(".xhtml") || n.endsWith(".html") || n.endsWith(".htm")
@@ -97,7 +98,7 @@ object ChapterSplit {
                     if (e.size in 0..LIMIT.toLong()) continue
                     val bytes = zip.getInputStream(e).use { it.readBytes() }
                     if (!named && !CleanPage.looksLikePage(bytes)) continue
-                    val text = com.flerty.wikiflerty.data.convert.LongParagraphs.split(CleanPage.fix(bytes).toString(Charsets.UTF_8))
+                    val text = com.flerty.wikiflerty.data.convert.LongParagraphs.split((if (own) bytes else CleanPage.fix(bytes)).toString(Charsets.UTF_8))
                     if (text.length < LIMIT) continue
                     plan(e.name, text)?.let { plans[e.name] = it }
                 }

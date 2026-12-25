@@ -417,7 +417,7 @@ object TextWriters {
         var i = 0
         while (i < s.length) {
             val cp = s.codePointAt(i)
-            if (cp < 0x10000 && e.canEncode(cp.toChar())) sb.append(cp.toChar()) else sb.append("&#$cp;")
+            if (cp < 0x10000 && (cp < 128 || e.canEncode(cp.toChar()) && String(cp.toChar().toString().toByteArray(c), c)[0] == cp.toChar())) sb.append(cp.toChar()) else sb.append("&#$cp;")
             i += Character.charCount(cp)
         }
         return sb.toString().toByteArray(c)
