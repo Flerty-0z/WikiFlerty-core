@@ -180,7 +180,7 @@ object FileLab {
             }
             lap("parse")
             s.plan?.let { p ->
-                val d = withContext(Dispatchers.Default) { Compare.run(p.probes(), text.toString(), loose = true) }
+                val d = withContext(Dispatchers.Default) { Compare.run(if (s.fmt == Fmt.Pdf) p.probes().map { font.keep(it) } else p.probes(), text.toString(), loose = true) }
                 if (d.missing > 0) issues += "text missing ${d.missing}/${d.total}: ${d.first}"
                 if (s.expect == Expect.Opens && d.moved > 0) issues += "text moved ${d.moved}/${d.total}: ${d.first}"
                 if (d.doubled > 0) issues += "text doubled ${d.doubled}"

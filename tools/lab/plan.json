@@ -1,4 +1,12 @@
 [
- {"name":"try-epub","args":"--es mode read --es fmt epub,mobi,pdf,cbz --ei from 1 --ei to 9 --es kind valid"},
- {"name":"try-stress","args":"--es mode stress --es what turns --ei count 600"}
+ {"name":"a34","args":"--es mode stress --es what turns --ei count 100"},
+ {"name":"a34guest","gpu":"guest","args":"--es mode stress --es what turns --ei count 100"},
+ {"name":"a34angle","gpu":"swangle_indirect","args":"--es mode stress --es what turns --ei count 100"},
+ {"name":"a34soft","gpu":"software","args":"--es mode stress --es what turns --ei count 100"},
+ {"name":"a30","api":30,"args":"--es mode stress --es what turns --ei count 100"},
+ {"name":"a31","api":31,"args":"--es mode stress --es what turns --ei count 100"},
+ {"name":"a33","api":33,"args":"--es mode stress --es what turns --ei count 100"},
+ {"name":"a35","api":35,"args":"--es mode stress --es what turns --ei count 100"},
+ {"name":"a34small","ram":"2560M","heap":"512M","args":"--es mode stress --es what turns --ei count 100"},
+ {"name":"files34","args":"--es mode import --es fmt epub,mobi,pdf --ei from 1 --ei to 5"}
 ]

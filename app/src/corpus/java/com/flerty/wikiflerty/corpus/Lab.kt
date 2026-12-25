@@ -135,7 +135,7 @@ object Compare {
         return sb.toString().trim()
     }
 
-    fun tight(s: String): String = buildString(s.length) { s.forEach { c -> if (!c.isWhitespace() && c != '\u00a0' && c != '\u00ad') if (c == '…') append("...") else append(c) } }
+    fun tight(s: String): String = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFC).let { t -> buildString(t.length) { t.forEach { c -> if (!c.isWhitespace() && c != '\u00a0' && c != '\u00ad') if (c == '…') append("...") else append(c) } } }
 
     class Diff(val missing: Int, val moved: Int, val doubled: Int, val total: Int, val first: String)
 

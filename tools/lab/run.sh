@@ -25,6 +25,12 @@ while true; do
   tail -n 1 "$OUT/lab.txt" | grep -q LABDONE && break
   NOW=$(wc -l < "$OUT/lab.txt")
   if [ "$NOW" = "$LAST" ]; then SAME=$((SAME+1)); else SAME=0; LAST=$NOW; fi
+  if ! timeout 20 adb shell true 2>/dev/null; then
+    echo "LABEMU offline" | tee -a "$OUT/crash.txt"
+    pgrep -fa qemu | head -2 >> "$OUT/crash.txt"; free -m >> "$OUT/crash.txt"; sudo dmesg | tail -20 >> "$OUT/crash.txt"
+    ls -la ~/.android/avd /tmp/android-* 2>/dev/null | tail -20 >> "$OUT/crash.txt"
+    break
+  fi
   PID=$(adb shell pidof $PKG | tr -d '\r')
   if [ -z "$PID" ] || [ $SAME -gt 60 ]; then
     CRASHES=$((CRASHES+1))
@@ -43,8 +49,8 @@ while true; do
     SAME=0
   fi
 done
-adb logcat -d > "$OUT/logcat.txt"
-adb exec-out screencap -p > "$OUT/last.png"
+timeout 60 adb logcat -d > "$OUT/logcat.txt"
+timeout 30 adb exec-out screencap -p > "$OUT/last.png"
 grep -cE "FATAL EXCEPTION|ANR in" "$OUT/logcat.txt" | sed 's/^/LABFATAL /'
 grep -E "BAD|LABSUM|STRESS|LABFAIL|LABTIME" "$OUT/lab.txt" | cut -c1-420 | tail -60
 echo "LABCRASHES $CRASHES"

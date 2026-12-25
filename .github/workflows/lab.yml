@@ -59,7 +59,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.job.api || 34 }}
-          target: google_apis
+          target: ${{ matrix.job.target || 'google_apis' }}
           arch: x86_64
           profile: pixel_6
           cores: 4
@@ -67,7 +67,7 @@ jobs:
           heap-size: ${{ matrix.job.heap || '512M' }}
           disk-size: 8G
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ matrix.job.gpu || 'swiftshader_indirect' }} -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: bash tools/lab/run.sh lab.apk "${{ matrix.job.args }}" out
       - uses: actions/upload-artifact@v4
         if: always()
