@@ -59,11 +59,6 @@ class MainActivity : ComponentActivity() {
         })
     }
 
-    override fun onResume() {
-        super.onResume()
-        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) { runCatching { ClockTicker.tune(applicationContext) } }
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIncomingBook(intent)

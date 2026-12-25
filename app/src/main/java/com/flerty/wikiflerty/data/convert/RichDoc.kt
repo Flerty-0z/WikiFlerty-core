@@ -72,15 +72,49 @@ class LineBuilder {
 
 object Entities {
     private val entity = Regex("&(#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z][a-zA-Z0-9]*);")
-    private val named = mapOf(
-        "amp" to "&", "lt" to "<", "gt" to ">", "quot" to "\"", "apos" to "'", "nbsp" to " ",
-        "mdash" to "—", "ndash" to "–", "laquo" to "«", "raquo" to "»", "hellip" to "…", "bull" to "•", "middot" to "·",
-        "bdquo" to "„", "ldquo" to "“", "rdquo" to "”", "lsquo" to "‘", "rsquo" to "’", "sbquo" to "‚",
-        "shy" to "", "thinsp" to " ", "ensp" to " ", "emsp" to " ", "zwj" to "", "zwnj" to "",
-        "copy" to "©", "reg" to "®", "trade" to "™", "deg" to "°", "times" to "×", "minus" to "−", "plusmn" to "±",
-        "sect" to "§", "para" to "¶", "prime" to "′", "Prime" to "″", "dagger" to "†", "Dagger" to "‡", "euro" to "€",
-        "frac12" to "½", "frac14" to "¼", "frac34" to "¾", "iexcl" to "¡", "iquest" to "¿",
-    )
+    private const val TABLE = "nbsp160 iexcl161 cent162 pound163 curren164 yen165 brvbar166 sect167 uml168 copy169 ordf170 laquo171 not172 shy173 reg174 macr175 deg176 plusmn177 sup2178 sup3179 acute180 " +
+        "micro181 para182 middot183 cedil184 sup1185 ordm186 raquo187 frac14188 frac12189 frac34190 iquest191 Agrave192 Aacute193 Acirc194 Atilde195 Auml196 Aring197 AElig198 " +
+        "Ccedil199 Egrave200 Eacute201 Ecirc202 Euml203 Igrave204 Iacute205 Icirc206 Iuml207 ETH208 Ntilde209 Ograve210 Oacute211 Ocirc212 Otilde213 Ouml214 times215 Oslash216 " +
+        "Ugrave217 Uacute218 Ucirc219 Uuml220 Yacute221 THORN222 szlig223 agrave224 aacute225 acirc226 atilde227 auml228 aring229 aelig230 ccedil231 egrave232 eacute233 ecirc234 " +
+        "euml235 igrave236 iacute237 icirc238 iuml239 eth240 ntilde241 ograve242 oacute243 ocirc244 otilde245 ouml246 divide247 oslash248 ugrave249 uacute250 ucirc251 uuml252 " +
+        "yacute253 thorn254 yuml255 OElig338 oelig339 Scaron352 scaron353 Yuml376 fnof402 circ710 tilde732 Alpha913 Beta914 Gamma915 Delta916 Epsilon917 Zeta918 Eta919 Theta920 " +
+        "Iota921 Kappa922 Lambda923 Mu924 Nu925 Xi926 Omicron927 Pi928 Rho929 Sigma931 Tau932 Upsilon933 Phi934 Chi935 Psi936 Omega937 alpha945 beta946 gamma947 delta948 epsilon949 " +
+        "zeta950 eta951 theta952 iota953 kappa954 lambda955 mu956 nu957 xi958 omicron959 pi960 rho961 sigmaf962 sigma963 tau964 upsilon965 phi966 chi967 psi968 omega969 thetasym977 " +
+        "upsih978 piv982 ensp8194 emsp8195 thinsp8201 zwnj8204 zwj8205 lrm8206 rlm8207 ndash8211 mdash8212 lsquo8216 rsquo8217 sbquo8218 ldquo8220 rdquo8221 bdquo8222 dagger8224 " +
+        "Dagger8225 bull8226 hellip8230 permil8240 prime8242 Prime8243 lsaquo8249 rsaquo8250 oline8254 frasl8260 euro8364 image8465 weierp8472 real8476 trade8482 alefsym8501 " +
+        "larr8592 uarr8593 rarr8594 darr8595 harr8596 crarr8629 lArr8656 uArr8657 rArr8658 dArr8659 hArr8660 forall8704 part8706 exist8707 empty8709 nabla8711 isin8712 notin8713 " +
+        "ni8715 prod8719 sum8721 minus8722 lowast8727 radic8730 prop8733 infin8734 ang8736 and8743 or8744 cap8745 cup8746 int8747 there48756 sim8764 cong8773 asymp8776 ne8800 " +
+        "equiv8801 le8804 ge8805 sub8834 sup8835 nsub8836 sube8838 supe8839 oplus8853 otimes8855 perp8869 sdot8901 lceil8968 rceil8969 lfloor8970 rfloor8971 lang9001 rang9002 " +
+        "loz9674 spades9824 clubs9827 hearts9829 diams9830"
+
+    private val named: Map<String, String> = HashMap<String, String>().apply {
+        TABLE.split(' ').forEach { e ->
+            val at = e.length - e.reversed().indexOfFirst { !it.isDigit() }
+            var k = at
+            if (e.startsWith("frac")) k = 6
+            if (e.startsWith("sup1") || e.startsWith("sup2") || e.startsWith("sup3") || e.startsWith("there4")) k = if (e.startsWith("there4")) 6 else 4
+            put(e.substring(0, k), String(Character.toChars(e.substring(k).toInt())))
+        }
+        put("amp", "&")
+        put("lt", "<")
+        put("gt", ">")
+        put("quot", "\"")
+        put("apos", "'")
+        put("nbsp", "\u00a0")
+        put("shy", "")
+        put("zwj", "")
+        put("zwnj", "")
+        put("thinsp", " ")
+        put("ensp", " ")
+        put("emsp", " ")
+    }
+
+    fun find(name: String): String? = when (name) {
+        "shy" -> "\u00ad"
+        "zwj" -> "\u200d"
+        "zwnj" -> "\u200c"
+        else -> named[name] ?: named[name.lowercase()]
+    }
 
     fun unescape(s: String): String {
         if (s.indexOf('&') < 0) return s

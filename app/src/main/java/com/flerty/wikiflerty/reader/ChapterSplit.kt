@@ -92,9 +92,12 @@ object ChapterSplit {
                 val entries = zip.entries().toList()
                 for (e in entries) {
                     val n = e.name.lowercase()
-                    if (!(n.endsWith(".xhtml") || n.endsWith(".html") || n.endsWith(".htm"))) continue
+                    val named = n.endsWith(".xhtml") || n.endsWith(".html") || n.endsWith(".htm")
+                    if (!named && !n.endsWith(".xml")) continue
                     if (e.size in 0..LIMIT.toLong()) continue
-                    val text = zip.getInputStream(e).use { it.readBytes() }.toString(Charsets.UTF_8)
+                    val bytes = zip.getInputStream(e).use { it.readBytes() }
+                    if (!named && !CleanPage.looksLikePage(bytes)) continue
+                    val text = com.flerty.wikiflerty.data.convert.LongParagraphs.split(CleanPage.fix(bytes).toString(Charsets.UTF_8))
                     if (text.length < LIMIT) continue
                     plan(e.name, text)?.let { plans[e.name] = it }
                 }

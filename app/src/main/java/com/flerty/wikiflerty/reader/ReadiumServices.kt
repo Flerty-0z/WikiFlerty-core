@@ -40,6 +40,7 @@ class ReadiumServices(context: Context) {
         val t0 = android.os.SystemClock.uptimeMillis()
         if (split) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ChapterSplit.prepare(file) }
         if (probe) android.util.Log.i("WFStudio", "split ${android.os.SystemClock.uptimeMillis() - t0}ms parts=" + ChapterSplit.active.values.sumOf { it.parts.size })
+        val tail = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { SideNotes.find(file) }
         val asset = assetRetriever.retrieve(file).getOrElse {
             return Result.failure(Exception(tr("Формат файла не распознан ({0})", it.message)))
         }
@@ -48,9 +49,18 @@ class ReadiumServices(context: Context) {
             allowUserInteraction = false,
             onCreatePublication = {
                 val parts = split && ChapterSplit.active.isNotEmpty()
-                container = UserFontsContainer(TransformingContainer(if (parts) ChapterSplit.container(container) else container, ::boot), appContext)
+                val spine = manifest.readingOrder.map(::readable) + tail.mapNotNull { path ->
+                    manifest.resources.firstOrNull { ChapterSplit.decoded(it.url()) == path }?.let(::readable)
+                }
+                val pages = (spine + manifest.resources).filter { it.mediaType?.isHtml == true }.mapTo(HashSet()) { ChapterSplit.decoded(it.url()) }
+                val page: (Url) -> Boolean = { url -> isPage(url) || ChapterSplit.decoded(url).let { it in pages || it.contains(".wfp") } }
+                val clean = TransformingContainer(container) { url, resource ->
+                    if (page(url)) resource.map { bytes -> Try.success(CleanPage.fix(bytes)) } else resource
+                }
+                container = UserFontsContainer(TransformingContainer(if (parts) ChapterSplit.container(clean) else clean) { url, resource -> if (page(url)) boot(resource) else resource }, appContext)
                 manifest = manifest.copy(
-                    readingOrder = (if (parts) ChapterSplit.readingOrder(manifest.readingOrder) else manifest.readingOrder).map(::readable),
+                    readingOrder = if (parts) ChapterSplit.readingOrder(spine) else spine,
+                    resources = if (tail.isEmpty()) manifest.resources else manifest.resources.filterNot { ChapterSplit.decoded(it.url()) in tail },
                     tableOfContents = if (parts) ChapterSplit.toc(manifest.tableOfContents) else manifest.tableOfContents,
                 )
                 servicesBuilder.contentServiceFactory = org.readium.r2.shared.publication.services.content.DefaultContentService.createFactory(
@@ -130,9 +140,12 @@ private class SafeResource(private val inner: Resource) : Resource {
         }
 }
 
-private fun boot(url: Url, resource: Resource): Resource {
-    val path = url.toString().substringBefore('?').lowercase()
-    if (!(path.endsWith(".xhtml") || path.endsWith(".html") || path.endsWith(".htm"))) return resource
+private fun isPage(url: Url): Boolean {
+    val path = url.toString().substringBefore('#').substringBefore('?').lowercase()
+    return path.endsWith(".xhtml") || path.endsWith(".html") || path.endsWith(".htm")
+}
+
+private fun boot(resource: Resource): Resource {
     return resource.map { bytes ->
         val raw = String(bytes, Charsets.UTF_8)
         val text = com.flerty.wikiflerty.data.convert.LongParagraphs.split(raw)
@@ -148,7 +161,7 @@ private fun boot(url: Url, resource: Resource): Resource {
 private fun readable(link: org.readium.r2.shared.publication.Link): org.readium.r2.shared.publication.Link {
     val type = link.mediaType
     if (type?.type == "image") return link
-    if (type != null && (type.isHtml || type.isBitmap || type.isAudio || type.isVideo || type.matches(org.readium.r2.shared.util.mediatype.MediaType.PDF))) return link
+    if (type != null && ((type.isHtml && type.subtype != "html") || type.isBitmap || type.isAudio || type.isVideo || type.matches(org.readium.r2.shared.util.mediatype.MediaType.PDF))) return link
     val path = link.href.toString().substringBefore('#').substringBefore('?').lowercase()
     val html = path.endsWith(".xhtml") || path.endsWith(".html") || path.endsWith(".htm") || path.endsWith(".xml") || type == null || type.subtype.contains("xml") || type.subtype.contains("html")
     return if (html) link.copy(mediaType = org.readium.r2.shared.util.mediatype.MediaType.XHTML) else link

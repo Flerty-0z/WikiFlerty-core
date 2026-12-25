@@ -621,16 +621,6 @@ object ClockTicker {
     private var owner: kotlinx.coroutines.CoroutineScope? = null
     private var job: kotlinx.coroutines.Job? = null
 
-    private var step = 20L
-
-    fun tune(context: android.content.Context) {
-        val memory = context.getSystemService(android.app.ActivityManager::class.java)
-        val total = android.app.ActivityManager.MemoryInfo().also { runCatching { memory?.getMemoryInfo(it) } }.totalMem
-        val weak = memory?.isLowRamDevice == true || (total in 1 until 2_600_000_000L) || Runtime.getRuntime().availableProcessors() < 4
-        val saving = context.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true
-        step = if (weak || saving) 34L else 20L
-    }
-
     fun enter(scope: kotlinx.coroutines.CoroutineScope) {
         users += scope
         if (job == null) start(scope)
@@ -660,7 +650,7 @@ object ClockTicker {
                     kotlinx.coroutines.delay(90)
                     continue
                 }
-                kotlinx.coroutines.delay(step)
+                kotlinx.coroutines.delay(20)
                 androidx.compose.runtime.withFrameNanos { }
                 tick()
             }
