@@ -516,7 +516,7 @@ private fun LabelTool(icon: ImageVector, label: String, modifier: Modifier, acti
     val shape = appCorner(14)
     val pop = remember { androidx.compose.animation.core.Animatable(1f) }
     LaunchedEffect(active) {
-        pop.snapTo(0.84f)
+        pop.dip(0.84f)
         pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f, visibilityThreshold = FINE))
     }
     Row(

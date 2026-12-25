@@ -677,7 +677,9 @@ fun ReaderOverlay(
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.Center),
         ) {
-            BrightnessHint(state.brightnessHint ?: 0)
+            val last = remember { intArrayOf(0) }
+            state.brightnessHint?.let { last[0] = it }
+            BrightnessHint(last[0])
         }
 
         if (bookId.isNotEmpty()) {
@@ -2716,7 +2718,7 @@ private fun HandleStyleTile(style: HandleStyle, selected: Boolean, onClick: () -
             drawSelectionHandle(style, true, mark, androidx.compose.ui.geometry.Offset(sx, y1 + lineH + 1.5f * u), u)
             drawSelectionHandle(style, false, mark, androidx.compose.ui.geometry.Offset(ex, y2 + lineH + 1.5f * u), u)
         }
-        Text(style.title, color = if (selected) AppColors.Text else AppColors.Muted, fontSize = 11.5.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+        com.flerty.wikiflerty.ui.WeightText(style.title, selected, color = if (selected) AppColors.Text else AppColors.Muted, fontSize = 11.5.sp, on = FontWeight.SemiBold, off = FontWeight.Normal)
     }
 }
 
@@ -2735,13 +2737,14 @@ private fun SelectionButtonList(
     onUp: (SelectionButton) -> Unit,
     onMove: (SelectionButton) -> Unit,
 ) {
-    Column(Modifier.clip(appCorner(16)).background(AppColors.Field).animateContentSize(Motion.tween(260))) {
-        if (buttons.isEmpty()) {
+    Column(Modifier.clip(appCorner(16)).background(AppColors.Field)) {
+        com.flerty.wikiflerty.ui.Unfold(buttons.isEmpty()) {
             Text(tr("Пусто"), color = AppColors.Faint, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 15.dp))
         }
-        buttons.forEachIndexed { index, button ->
-            key(button) {
-                if (index > 0) com.flerty.wikiflerty.ui.ListDivider()
+        com.flerty.wikiflerty.ui.AnimatedItems(buttons, key = { it.id }, gap = 0.dp) { button ->
+            val index = buttons.indexOf(button).let { if (it < 0) 1 else it }
+            Column {
+                com.flerty.wikiflerty.ui.Appear(index > 0) { com.flerty.wikiflerty.ui.ListDivider() }
                 Row(
                     modifier = Modifier.fillMaxWidth().height(50.dp).padding(start = 14.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,

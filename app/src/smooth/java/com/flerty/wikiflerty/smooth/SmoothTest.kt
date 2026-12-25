@@ -364,12 +364,14 @@ class SmoothTest {
         val file = File("/home/claude/lab/probe.txt")
         org.junit.Assume.assumeTrue(System.getProperty("lab.mode") == "probe" && file.exists())
         boot()
+        if (file.readText().contains("#r-")) enterReader()
         file.readText().trim().split("\n\n").forEach { block ->
-            goto(emptyList())
-            settle()
             val lines = block.trim().split("\n")
+            if (!lines[0].startsWith("#")) goto(emptyList())
+            settle()
             println("PROBE " + lines.joinToString(" > "))
             for (k in lines.dropLast(1)) {
+                if (k.startsWith("#")) { com.flerty.wikiflerty.studio.Gallery.clear(); stage.run(600); com.flerty.wikiflerty.studio.Gallery.show(k.drop(1)); stage.run(1200); settle(); continue }
                 if (k == "~back") { stage.back(); stage.run(900); settle(); continue }
                 val t = find(k)
                 if (t == null) { println("  нет: $k; есть: " + targets().joinToString(" ; ") { it.key }); return@forEach }
@@ -438,6 +440,14 @@ class SmoothTest {
         println("DONE frames=${stage.frames}")
     }
 
+    private fun enterReader() {
+        val book = app.library.books.value.first { !it.paper }
+        launch { println("OPEN " + app.prepareReader(book)) }
+        val c = Robolectric.buildActivity(com.flerty.wikiflerty.reader.ReaderActivity::class.java).setup()
+        stage = Stage(c.get())
+        stage.real(1500)
+    }
+
     private val overlays = "finished next previously problem problem2 footnote person persondraft profile word translate translating return auto automini tts ttsmini audio brightness coach markname flag quote options toc text scroll theme panel gestures screen sound atmosphere selection dual listen profiles fonts notes bookmarks people gallery aimenu aichat aisetup search jump aichapter heroes aihistory".split(' ')
 
     @Test
@@ -445,12 +455,7 @@ class SmoothTest {
         org.junit.Assume.assumeTrue(System.getProperty("lab.mode") == "reader")
         log = File(out, "reader.jsonl").apply { delete() }
         boot()
-        val book = app.library.books.value.first { !it.paper }
-        launch { println("OPEN " + app.prepareReader(book)) }
-        val c = Robolectric.buildActivity(com.flerty.wikiflerty.reader.ReaderActivity::class.java).setup()
-        stage = Stage(c.get())
-        stage.real(1500)
-        println("READER " + stage.roots().size + " " + stage.nodes().size + " fin=" + c.get().isFinishing + " " + targets().joinToString(" ; ") { it.key })
+        enterReader()
         val only = System.getProperty("lab.only")?.split(',')
         for (w in overlays) {
             if (only != null && w !in only) continue

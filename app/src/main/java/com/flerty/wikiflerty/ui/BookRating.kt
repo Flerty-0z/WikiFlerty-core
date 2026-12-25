@@ -125,7 +125,7 @@ private fun AnimatedStar(fill: Float, size: Dp, index: Int, interactive: Boolean
         if (!interactive || !Motion.enabled) return@LaunchedEffect
         if (grew) {
             scope.launch {
-                pop.snapTo(0.82f)
+                pop.dip(0.82f)
                 pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.32f, stiffness = 520f, visibilityThreshold = FINE))
             }
             if (fill >= 1f) scope.launch {
@@ -135,7 +135,7 @@ private fun AnimatedStar(fill: Float, size: Dp, index: Int, interactive: Boolean
         } else if (shrank) {
             scope.launch { burst.snapTo(1f) }
             scope.launch {
-                pop.snapTo(0.9f)
+                pop.dip(0.9f)
                 pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 700f, visibilityThreshold = FINE))
             }
             scope.launch {

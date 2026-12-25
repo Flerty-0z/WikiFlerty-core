@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.ui.dip
 import com.flerty.wikiflerty.tr
 import com.flerty.wikiflerty.ui.Reveal
 import androidx.compose.animation.animateColorAsState
@@ -322,7 +323,7 @@ internal fun BookmarkButton(active: Boolean, onClick: () -> Unit) {
     val scale = remember { Animatable(1f) }
     LaunchedEffect(pulse) {
         if (pulse > 0) {
-            scale.snapTo(0.55f)
+            scale.dip(0.55f)
             scale.animateTo(1f, Motion.springFine())
         }
     }

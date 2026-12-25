@@ -470,10 +470,10 @@ private fun FavoriteButton(on: Boolean, modifier: Modifier = Modifier.size(40.dp
         if (!Motion.enabled) return@LaunchedEffect
         if (on) {
             burst++
-            pop.snapTo(0.6f)
+            pop.dip(0.6f)
             pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.35f, stiffness = 420f, visibilityThreshold = FINE))
         } else {
-            pop.snapTo(0.85f)
+            pop.dip(0.85f)
             pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 600f, visibilityThreshold = FINE))
         }
     }
@@ -1414,7 +1414,7 @@ private fun ViewTile(view: LibraryView, label: String, selected: Boolean, modifi
                 }
             }
         }
-        Text(label, color = text, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+        WeightText(label, selected, color = text, fontSize = 14.sp, on = FontWeight.SemiBold, off = FontWeight.Normal)
     }
 }
 

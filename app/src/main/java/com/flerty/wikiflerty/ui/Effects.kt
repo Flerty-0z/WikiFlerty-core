@@ -763,7 +763,7 @@ fun Modifier.countPop(count: Int, colors: List<Color>, sparks: Int = 8, reach: F
         if (count > seen) spark++
         seen = count
         if (!Motion.enabled) return@LaunchedEffect
-        pop.snapTo(1.28f)
+        pop.dip(1.28f)
         pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 500f, visibilityThreshold = FINE))
     }
     return graphicsLayer { scaleX = pop.value; scaleY = pop.value }.sparkBurst(spark, colors, count = sparks, reach = reach)

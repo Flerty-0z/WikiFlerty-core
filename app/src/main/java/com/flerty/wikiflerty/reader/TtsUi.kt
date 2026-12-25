@@ -316,7 +316,7 @@ private fun PiperVoiceRow(
         com.flerty.wikiflerty.ui.SettingIcon(AppIcons.Voice)
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
             val titleColor by androidx.compose.animation.animateColorAsState(if (isSel) AppColors.Accent else AppColors.Text, com.flerty.wikiflerty.ui.Motion.fade(220), label = "voice-title")
-            Text(v.title, color = titleColor, fontSize = 15.sp, fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+            com.flerty.wikiflerty.ui.WeightText(v.title, isSel, color = titleColor, fontSize = 15.sp, on = FontWeight.SemiBold, off = FontWeight.Normal)
             Text(
                 if (p != null) tr("Скачиваю… {0}%", (p * 100).toInt()) else v.hint,
                 color = if (p != null) AppColors.Accent else AppColors.Faint,

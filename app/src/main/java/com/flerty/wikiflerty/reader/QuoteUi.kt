@@ -199,13 +199,7 @@ private fun LookSwatch(look: QuoteLook, selected: Boolean, modifier: Modifier, o
         ) {
             Icon(AppIcons.Quote, null, tint = mark, modifier = Modifier.size(20.dp))
         }
-        Text(
-            look.title,
-            color = if (selected) AppColors.Text else AppColors.Muted,
-            fontSize = 12.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1,
-        )
+        com.flerty.wikiflerty.ui.WeightText(look.title, selected, color = if (selected) AppColors.Text else AppColors.Muted, fontSize = 12.sp)
     }
 }
 

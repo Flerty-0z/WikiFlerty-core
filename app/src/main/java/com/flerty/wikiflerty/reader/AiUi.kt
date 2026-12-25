@@ -552,7 +552,7 @@ fun AiChatContent(bridge: AiBridge, modifier: Modifier = Modifier) {
                                 .border(1.dp, if (tint == AppColors.Text) AppColors.Line else tint.copy(alpha = 0.5f), shape)
                                 .padding(horizontal = 12.dp),
                             contentAlignment = Alignment.Center,
-                        ) { Text(label, color = tint, fontSize = 13.sp, fontWeight = if (tint == AppColors.Text) FontWeight.Normal else FontWeight.SemiBold, maxLines = 1) }
+                        ) { com.flerty.wikiflerty.ui.WeightText(label, tint == AppColors.Text, color = tint, fontSize = 13.sp, on = FontWeight.Normal, off = FontWeight.SemiBold) }
                     }
                 }
                 if (chat.action == AiAction.Debate) {

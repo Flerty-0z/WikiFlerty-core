@@ -1,5 +1,6 @@
 package com.flerty.wikiflerty.reader
 
+import com.flerty.wikiflerty.ui.dip
 import com.flerty.wikiflerty.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -379,7 +380,7 @@ fun IllustrationViewer(
                     val beat = remember { Animatable(1f) }
                     LaunchedEffect(favorite) {
                         if (favorite) {
-                            beat.snapTo(0.7f)
+                            beat.dip(0.7f)
                             beat.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 600f, visibilityThreshold = com.flerty.wikiflerty.ui.FINE))
                         }
                     }

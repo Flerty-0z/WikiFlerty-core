@@ -914,7 +914,7 @@ private fun Modifier.propDraggable(unit: ShelfUnit.Prop, plank: String): Modifie
         if (!dragging && was[0]) {
             was[0] = false
             feedback?.prop(decor, kind, place = true)
-            settle.snapTo(0.84f)
+            settle.dip(0.84f)
             settle.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 620f, visibilityThreshold = FINE))
         }
     }
@@ -1230,7 +1230,7 @@ private fun Modifier.shelfDraggable(book: Book, plank: String, spec: LyingSpec? 
                 dimAnim.snapTo(1f)
                 wasLanding[0] = false
                 feedback?.play(FeedbackSound.Place)
-                settle.snapTo(0.94f)
+                settle.dip(0.94f)
                 settle.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 900f, visibilityThreshold = FINE))
             }
             else -> dimAnim.animateTo(target, Motion.tween(if (hidden) 160 else 220))

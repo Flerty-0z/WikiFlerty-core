@@ -376,7 +376,7 @@ internal fun PersonProfileSheet(
             Stamp(ties.size, tr("связи"), Modifier.weight(1f)) { tab = 1 }
             Stamp(linked.size + 1, tr("книги"), Modifier.weight(1f)) { tab = 0 }
         }
-        if (aiError != null) HintNote(aiError, AppIcons.Alert)
+        com.flerty.wikiflerty.ui.AppearValue(aiError) { HintNote(it, AppIcons.Alert) }
         DossierTabs(listOf(tr("О нём"), tr("Связи"), tr("Цитаты")), tab) { tab = it }
         AnimatedContent(
             tab,
@@ -817,7 +817,7 @@ private fun DossierTabs(titles: List<String>, selected: Int, onSelect: (Int) -> 
                 Box(
                     Modifier.weight(1f).fillMaxSize().liveClick(inner, sound = FeedbackSound.Segment, pressedScale = 0.96f) { onSelect(i) },
                     contentAlignment = Alignment.Center,
-                ) { Text(t, color = color, fontSize = 13.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, maxLines = 1) }
+                ) { com.flerty.wikiflerty.ui.WeightText(t, on, color = color, fontSize = 13.5.sp, on = FontWeight.Bold, off = FontWeight.Normal) }
             }
         }
     }

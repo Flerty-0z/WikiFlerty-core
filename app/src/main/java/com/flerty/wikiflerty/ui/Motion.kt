@@ -109,6 +109,10 @@ object Motion {
     }
 }
 
+suspend fun androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>.dip(to: Float) {
+    animateTo(to, androidx.compose.animation.core.tween(Motion.ms(90), easing = FastOutSlowInEasing))
+}
+
 fun androidx.compose.foundation.lazy.LazyItemScope.motionItem(): androidx.compose.ui.Modifier =
     androidx.compose.ui.Modifier.animateItem(
         fadeInSpec = if (Motion.enabled) Motion.fade(260) else null,

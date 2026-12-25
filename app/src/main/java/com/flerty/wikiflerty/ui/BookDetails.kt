@@ -384,7 +384,7 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
     val sequel = remember(library, book.id, finished) { if (finished) nextInSeries(library, book) else null }
     val empty = description.isBlank() && facts.isEmpty() && book.series.isEmpty()
     TabbedFrame(tr("О книге"), icon = AppIcons.Info) {
-        Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LiveColumn(Modifier.padding(vertical = 10.dp), spacing = 12.dp) {
             var long by remember(description) { mutableStateOf(false) }
             if (description.isNotBlank()) {
                     ExpandingText(
@@ -427,16 +427,14 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
                 }
                 ListDivider()
             }
-            if (empty) {
+            Appear(empty) {
                 CardButton(tr("Найти сведения"), AppIcons.Search, Modifier.fillMaxWidth()) { lookup = true }
             }
-            if (book.series.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { book.series.forEach { s -> SeriesLine(s) { series = s } } }
-            }
-            sequel?.let { (next, s) ->
+            AnimatedItems(book.series, key = { it.name }, gap = 6.dp) { s -> SeriesLine(s) { series = s } }
+            AppearValue(sequel) { (next, s) ->
                 NextInSeriesCard(next, s, app.library.coverFile(next), onClick = onOpenBook?.let { go -> { go(next) } })
             }
-            if (facts.isNotEmpty()) FactGrid(facts)
+            SearchBlock(facts) { FactGrid(it) }
             TagStrip(book.tags, hide = !finished && !reveal, onReveal = { reveal = true }, onOpen = { tagging = true })
         }
     }

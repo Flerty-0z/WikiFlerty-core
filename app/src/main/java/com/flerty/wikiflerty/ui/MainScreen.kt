@@ -782,7 +782,7 @@ private fun AccountItem(on: Boolean, modifier: Modifier, onClick: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
         Icon(AppIcons.Chart, null, tint = color, modifier = Modifier.size(22.dp))
-        Text(tr("Итоги"), color = color, fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        WeightText(tr("Итоги"), on, color = color, fontSize = 11.sp, on = FontWeight.Bold, off = FontWeight.Medium)
     }
 }
 
@@ -798,7 +798,7 @@ private fun BottomItem(item: Section, label: String, current: Section, onSelect:
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
         Icon(item.icon, null, tint = color, modifier = Modifier.size(22.dp))
-        Text(label, color = color, fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        WeightText(label, on, color = color, fontSize = 11.sp, on = FontWeight.Bold, off = FontWeight.Medium)
     }
 }
 

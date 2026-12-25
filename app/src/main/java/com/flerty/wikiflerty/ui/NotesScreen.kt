@@ -1,7 +1,6 @@
 package com.flerty.wikiflerty.ui
 
 import com.flerty.wikiflerty.tr
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -155,8 +154,7 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
             item(key = "colors") {
                 Box(motionItem().fillMaxWidth().fieldSurface(appCorner(20)).clip(appCorner(20))) {
                 Row(
-                    Modifier.animateContentSize(Motion.tween(300)).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val shape = appCorner(18)
@@ -176,8 +174,8 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
-                    usedColors.forEach { color ->
-                      androidx.compose.runtime.key(color) {
+                    AnimatedChips(usedColors, key = { it }) { color ->
+                      Box {
                         val selected = colorFilter == color
                         Box(
                             Modifier

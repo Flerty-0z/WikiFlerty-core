@@ -227,15 +227,7 @@ private fun ProviderStrip(all: List<AiProvider>, keys: Map<String, String>, pick
                 Box(Modifier.size(52.dp).border(2.dp, ring, CircleShape).padding(4.dp), contentAlignment = Alignment.Center) {
                     ProviderIcon(provider, 44.dp)
                 }
-                Text(
-                    title,
-                    color = if (selected) AppColors.Text else AppColors.Muted,
-                    fontSize = 11.sp,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Clip,
-                )
+                WeightText(title, selected, color = if (selected) AppColors.Text else AppColors.Muted, fontSize = 11.sp, on = FontWeight.Bold)
             }
         }
     }

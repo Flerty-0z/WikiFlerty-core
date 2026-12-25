@@ -404,7 +404,7 @@ fun rememberPop(trigger: Int): Animatable<Float, AnimationVector1D> {
     val pop = remember { Animatable(1f) }
     LaunchedEffect(trigger) {
         if (trigger <= 0 || !Motion.enabled) return@LaunchedEffect
-        pop.snapTo(0.55f)
+        pop.dip(0.6f)
         pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.38f, stiffness = 420f, visibilityThreshold = FINE))
     }
     return pop
