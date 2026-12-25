@@ -114,8 +114,10 @@ class LibraryRepository(
                     val name = shownName?.substringBeforeLast('.')?.removeSuffix(".fb2")?.replace('_', ' ')?.trim()?.takeIf { it.isNotBlank() } ?: tr("Без названия")
                     if (kind != BookConverter.Kind.Cbz && kind != BookConverter.Kind.Cbr) {
                         val rt = Runtime.getRuntime()
+                        val need = BookConverter.weight(source, kind)
+                        if (need > rt.maxMemory() - (rt.totalMemory() - rt.freeMemory())) rt.gc()
                         val free = rt.maxMemory() - (rt.totalMemory() - rt.freeMemory())
-                        if (source.length() * 5 > free) {
+                        if (need > free) {
                             source.delete()
                             return@withContext Result.failure(Exception(tr("Файл слишком большой для телефона")))
                         }

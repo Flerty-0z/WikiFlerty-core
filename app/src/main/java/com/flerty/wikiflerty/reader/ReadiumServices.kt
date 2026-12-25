@@ -44,10 +44,13 @@ class ReadiumServices(context: Context) {
         val asset = assetRetriever.retrieve(file).getOrElse {
             return Result.failure(Exception(tr("Не удалось прочитать {0}: файл повреждён или в необычном формате", file.extension.uppercase())))
         }
+        var tuned = false
         val publication = publicationOpener.open(
             asset,
             allowUserInteraction = false,
-            onCreatePublication = {
+            onCreatePublication = tune@{
+                if (tuned) return@tune
+                tuned = true
                 val parts = split && ChapterSplit.active.isNotEmpty()
                 val spine = manifest.readingOrder.map(::readable) + tail.mapNotNull { path ->
                     manifest.resources.firstOrNull { ChapterSplit.decoded(it.url()) == path }?.let(::readable)

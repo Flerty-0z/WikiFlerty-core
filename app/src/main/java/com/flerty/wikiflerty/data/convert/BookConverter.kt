@@ -104,9 +104,46 @@ object BookConverter {
 
     fun toEpub(source: File, kind: Kind, target: File, fallbackTitle: String, identifier: String, name: String? = null, hint: Hint? = null): com.flerty.wikiflerty.data.FileMeta? {
         val ext = name?.lowercase()?.substringAfterLast('.', "").orEmpty()
-        val own = convert(source, kind, target, fallbackTitle, identifier, ext, hint)
+        val own = Spool.use { convert(source, kind, target, fallbackTitle, identifier, ext, hint) }
         val extra = hint?.meta ?: return own
         return (own ?: com.flerty.wikiflerty.data.FileMeta()).over(extra)
+    }
+
+    fun weight(source: File, kind: Kind): Long {
+        val size = source.length()
+        val base = 24L * 1024 * 1024
+        fun inside(vararg names: String): Long = runCatching {
+            ZipFile(source).use { zip -> zip.entries().asSequence().filter { e -> names.any { e.name.endsWith(it, true) } }.sumOf { it.size.coerceAtLeast(it.compressedSize).coerceAtLeast(0) } }
+        }.getOrDefault(size)
+        return when (kind) {
+            Kind.Fb2 -> base + textPart(source) * 6
+            Kind.Fb2Zip -> base + inside(".fb2") * 3
+            Kind.Docx -> base + inside("word/document.xml", "word/footnotes.xml", "word/endnotes.xml") * 7
+            Kind.Odt -> base + inside("content.xml") * 9
+            Kind.Mobi -> base + MobiConverter.textSize(source) * 9
+            Kind.Cbz, Kind.Cbr -> 0
+            else -> size * 5
+        }
+    }
+
+    private fun textPart(source: File): Long {
+        val mark = "<binary".toByteArray(Charsets.US_ASCII)
+        var hit = 0
+        var at = 0L
+        source.inputStream().use { input ->
+            val buf = ByteArray(1 shl 16)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) return at
+                for (i in 0 until n) {
+                    hit = if (buf[i] == mark[hit]) hit + 1 else if (buf[i] == mark[0]) 1 else 0
+                    at++
+                    if (hit == mark.size) return at
+                }
+            }
+        }
+        @Suppress("UNREACHABLE_CODE")
+        return at
     }
 
     private fun apply(doc: RichDoc, hint: Hint?): RichDoc {

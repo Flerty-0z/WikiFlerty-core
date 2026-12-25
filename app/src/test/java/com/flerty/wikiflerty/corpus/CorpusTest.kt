@@ -72,7 +72,7 @@ class CorpusTest {
 
     private fun decoded(s: String) = runCatching { java.net.URLDecoder.decode(s.replace("+", "%2B"), "UTF-8") }.getOrDefault(s)
 
-    class Result(val ok: Boolean, val state: String, val issues: List<String>, val ms: LinkedHashMap<String, Long>, val chars: Int, val parts: Int, val heap: Long)
+    class Result(val ok: Boolean, val state: String, val issues: List<String>, val ms: LinkedHashMap<String, Long>, val chars: Int, val parts: Int, val heap: Long, val print: String = "")
 
     private suspend fun check(s: Sample, repo: LibraryRepository): Result {
         val issues = ArrayList<String>()
@@ -93,7 +93,7 @@ class CorpusTest {
             val namedTitle = s.fmt !in setOf(Fmt.Txt) && !(s.fmt == Fmt.Md && !s.file.readText().startsWith("---")) && !((s.fmt == Fmt.Cbz || s.fmt == Fmt.Cbr) && !ComicWriter.hasInfo(plan))
             if (namedTitle && Compare.norm(book.title) != Compare.norm(plan.title) && !(s.fmt == Fmt.Html || s.fmt == Fmt.Mht)) issues += "title: '${book.title}' vs '${plan.title}'"
             if (namedTitle && plan.authors.isNotEmpty() && Compare.norm(book.author) != Compare.norm(plan.authors.joinToString(", "))) issues += "author: '${book.author}' vs '${plan.authors.joinToString(", ")}'"
-            val cover = plan.cover != null && s.fmt in setOf(Fmt.Epub, Fmt.Fb2, Fmt.Fb2Zip, Fmt.Mobi, Fmt.Azw3) || s.fmt == Fmt.Cbz || s.fmt == Fmt.Cbr
+            val cover = s.traits != "big" && plan.cover != null && s.fmt in setOf(Fmt.Epub, Fmt.Fb2, Fmt.Fb2Zip, Fmt.Mobi, Fmt.Azw3) || s.fmt == Fmt.Cbz || s.fmt == Fmt.Cbr
             if (cover && repo.coverFile(book)?.let { it.length() > 100 } != true) issues += "cover lost"
         }
         val file = repo.bookFile(book)
@@ -163,7 +163,7 @@ class CorpusTest {
         }
         repo.delete(book)
         val rt = Runtime.getRuntime()
-        return Result(issues.isEmpty(), "opened", issues, ms, chars, pages.size, (rt.totalMemory() - rt.freeMemory()) shr 20)
+        return Result(issues.isEmpty(), "opened", issues, ms, chars, pages.size, (rt.totalMemory() - rt.freeMemory()) shr 20, book.fingerprint.orEmpty().take(16))
     }
 
     private fun flat(l: List<Link>): List<Link> = l.flatMap { listOf(it) + flat(it.children) }
@@ -227,28 +227,29 @@ class CorpusTest {
         assumeTrue(fmt != null && fmt != Fmt.Pdf)
         val kind = System.getProperty("corpus.kind") ?: "valid"
         val from = System.getProperty("corpus.from")?.toInt() ?: 0
-        val to = System.getProperty("corpus.to")?.toInt() ?: if (kind == "valid") Lab.VALID else Lab.BROKEN
+        val to = System.getProperty("corpus.to")?.toInt() ?: if (kind == "valid") Lab.VALID else if (kind == "big") Lab.ladder.size else Lab.BROKEN
         val dir = kotlin.io.path.createTempDirectory("corpus").toFile()
         val out = File(System.getProperty("corpus.out") ?: dir.path).apply { mkdirs() }
         val log = File(out, "${fmt!!.name.lowercase()}-$kind-$from.tsv").printWriter()
-        log.println("id\tsha256\tbytes\tformat\ttraits\texpect\tstate\tok\timport\topen\tread\tsearch\tjumps\tchars\tpages\theapMB\tissues")
+        log.println("id\tsha256\tbytes\tformat\ttraits\texpect\tstate\tok\timport\topen\tread\tsearch\tjumps\tchars\tpages\theapMB\tprint\tissues")
         val only = System.getProperty("corpus.only")?.split(',')?.map { it.toInt() }
         var bad = 0
         var n = 0
         val repo = LibraryRepository(context, readium)
         for (i in from until to) {
             if (only != null && i !in only) continue
-            val s = if (kind == "valid") Lab.valid(fmt, i, dir, null) else Lab.broken(fmt, i, dir, null)
+            val s = when (kind) { "valid" -> Lab.valid(fmt, i, dir, null); "big" -> Lab.big(fmt, i, dir, null) ?: continue; else -> Lab.broken(fmt, i, dir, null) }
             val r = try {
-                runBlocking { withTimeout(120_000) { check(s, repo) } }
+                runBlocking { withTimeout(if (kind == "big") 600_000 else 120_000) { check(s, repo) } }
             } catch (e: Throwable) {
                 Result(false, "crash", listOf("crash ${e::class.qualifiedName}: ${e.message?.take(200)} @ ${e.stackTrace.firstOrNull { it.className.contains("flerty") }}"), LinkedHashMap(), 0, 0, 0)
             }
             n++
             if (!r.ok) { bad++; println("BAD ${s.id} [${s.traits}] ${r.issues.take(3).joinToString(" || ").take(500)}") }
-            log.println(listOf(s.id, Lab.sha(s.file), s.file.length(), fmt.name, s.traits, s.expect, r.state.replace(Regex("\\s"), " "), r.ok, r.ms["import"] ?: "", r.ms["open"] ?: "", r.ms["read"] ?: "", r.ms["search"] ?: "", r.ms["jumps"] ?: "", r.chars, r.parts, r.heap, r.issues.joinToString(" || ").replace(Regex("\\s"), " ").take(600)).joinToString("\t"))
+            log.println(listOf(s.id, Lab.sha(s.file), s.file.length(), fmt.name, s.traits, s.expect, r.state.replace(Regex("\\s"), " "), r.ok, r.ms["import"] ?: "", r.ms["open"] ?: "", r.ms["read"] ?: "", r.ms["search"] ?: "", r.ms["jumps"] ?: "", r.chars, r.parts, r.heap, r.print, r.issues.joinToString(" || ").replace(Regex("\\s"), " ").take(600)).joinToString("\t"))
             log.flush()
-            if (r.ok || System.getProperty("corpus.keep") == null) s.file.delete()
+            if (kind == "big") println("CORPUS BIG ${s.id} ${s.file.length() shr 20}MB ${r.state} ${r.ms} heap=${r.heap}")
+            s.file.delete()
         }
         log.close()
         val left = File(context.filesDir, "books").listFiles().orEmpty().map { it.name } + File(context.filesDir, "covers").listFiles().orEmpty().map { it.name }
@@ -259,6 +260,79 @@ class CorpusTest {
     }
 
     private fun words(s: String) = Regex("[\\p{L}\\p{N}]+").findAll(s.lowercase()).map { it.value }.toList()
+
+    @Test
+    fun guard() {
+        assumeTrue(System.getProperty("corpus.fmt") == null && System.getProperty("corpus.dir") == null)
+        val repo = LibraryRepository(context, readium)
+        val dir = kotlin.io.path.createTempDirectory("guard").toFile()
+        val picks = listOf(0, 1, 2, 4, 5, 6, 7, 8, 9, 12, 17, 18, 19, 24, 49, 78, 88)
+        val wrong = ArrayList<String>()
+        fun run(s: Sample) {
+            val r = try {
+                runBlocking { withTimeout(60_000) { check(s, repo) } }
+            } catch (e: Throwable) {
+                Result(false, "crash", listOf(e.toString()), LinkedHashMap(), 0, 0, 0)
+            }
+            if (!r.ok) wrong += s.id + " " + s.traits + " " + r.issues.take(2)
+            s.file.delete()
+        }
+        Fmt.entries.filter { it != Fmt.Pdf }.forEach { f ->
+            picks.forEach { run(Lab.valid(f, it, dir, null)) }
+            for (i in 0 until 40) run(Lab.broken(f, i, dir, null))
+        }
+        assertEquals(emptyList<String>(), wrong)
+        assertEquals(0, File(context.filesDir, "books").listFiles().orEmpty().size)
+    }
+
+    private fun imported(name: String, bytes: ByteArray, look: suspend (com.flerty.wikiflerty.data.Book, Publication, String) -> Unit) = runBlocking {
+        val repo = LibraryRepository(context, readium)
+        val f = File(kotlin.io.path.createTempDirectory("one").toFile(), name).apply { writeBytes(bytes) }
+        val book = repo.import(Uri.fromFile(f)).getOrThrow()
+        val pub = readium.open(repo.bookFile(book), split = true).getOrThrow()
+        look(book, pub, pub.readingOrder.map { strict(pub.get(it)!!.read().getOrElse { null }!!).text }.joinToString("\n"))
+        pub.close()
+        repo.delete(book)
+    }
+
+    @Test
+    fun chapterBlocksAreNotHeadings() {
+        val body = (1..6).joinToString("") { c -> "<div class=\"chapter\"><h2>Глава $c</h2>" + (1..30).joinToString("") { "<p>Абзац $it главы $c, обычный текст книги.</p>" } + "</div>" }
+        imported("book.html", "<html><head><title>Книга</title></head><body>$body</body></html>".toByteArray()) { _, pub, text ->
+            assertEquals(6, flat(pub.tableOfContents).size)
+            assertEquals(1, Regex("Абзац 17 главы 4,").findAll(text).count())
+        }
+    }
+
+    @Test
+    fun oneBadByteKeepsRussianText() {
+        val t = (1..200).joinToString("\n\n") { "Абзац $it: ёлка, снег и долгая дорога домой." }.toByteArray()
+        t[5000] = 0xFF.toByte()
+        imported("book.txt", t) { _, _, text -> org.junit.Assert.assertTrue(text.contains("Абзац 150: ёлка, снег")) }
+    }
+
+    @Test
+    fun cutEpubStillOpens() {
+        val dir = kotlin.io.path.createTempDirectory("cut").toFile()
+        val s = Lab.valid(Fmt.Epub, 3, dir, null)
+        val all = s.file.readBytes()
+        imported("cut.epub", all.copyOf(all.size * 7 / 10)) { _, pub, text ->
+            org.junit.Assert.assertTrue(pub.readingOrder.size > 2)
+            org.junit.Assert.assertTrue(text.length > 5000)
+        }
+    }
+
+    @Test
+    fun setupRunsOnce() {
+        val dir = kotlin.io.path.createTempDirectory("boot").toFile()
+        val s = Lab.valid(Fmt.Epub, 2, dir, null)
+        runBlocking {
+            val pub = readium.open(s.file, split = true).getOrThrow()
+            val html = String(pub.get(pub.readingOrder[0])!!.read().getOrElse { null }!!)
+            assertEquals(1, Regex("wf-boot'\\;|id='wf-boot'|st\\.id='wf-boot'").findAll(html).count())
+            pub.close()
+        }
+    }
 
     @Test
     fun dump() {

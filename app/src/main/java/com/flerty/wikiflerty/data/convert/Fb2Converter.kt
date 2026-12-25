@@ -19,10 +19,10 @@ class Fb2Converter(private val identifier: String) {
 
     private class El(val name: String, val attrs: Map<String, String>) {
         val children: MutableList<Any> = ArrayList(2)
-        var data: ByteArray? = null
+        var data: Spool.Slice? = null
 
         fun unpack() {
-            data = runCatching { Base64.decode(text(), Base64.DEFAULT) }.getOrNull()
+            data = runCatching { Base64.decode(text(), Base64.DEFAULT) }.getOrNull()?.let { Spool.hold(it) }
             children.clear()
         }
 
@@ -38,7 +38,7 @@ class Fb2Converter(private val identifier: String) {
         }
     }
 
-    private class Image(val href: String, val mediaType: String, val data: ByteArray)
+    private class Image(val href: String, val mediaType: String, val data: Spool.Slice)
 
     private val images = mutableMapOf<String, Image>()
     private var noteIds = setOf<String>()

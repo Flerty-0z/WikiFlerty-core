@@ -154,7 +154,7 @@ object Entities {
 
 class RichDoc(var title: String, var authors: List<String> = emptyList(), var language: String? = null) {
     val blocks = mutableListOf<Block>()
-    private val images = LinkedHashMap<String, Pair<String, ByteArray>>()
+    private val images = LinkedHashMap<String, Pair<String, Spool.Slice>>()
     var cover: String? = null
     var description: String? = null
     val toc = mutableListOf<TocItem>()
@@ -162,7 +162,7 @@ class RichDoc(var title: String, var authors: List<String> = emptyList(), var la
     fun addImage(data: ByteArray): String? {
         val (mime, ext) = imageType(data) ?: return null
         val href = "img/i${images.size + 1}.$ext"
-        images[href] = mime to data
+        images[href] = mime to Spool.hold(data)
         return href
     }
 
