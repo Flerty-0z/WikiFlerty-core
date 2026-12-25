@@ -74,6 +74,7 @@ object FileLab {
         val count = intent.getIntExtra("count", 100)
         val limit = SystemClock.uptimeMillis() + intent.getIntExtra("minutes", 300) * 60_000L
         app.appScope.launch(Dispatchers.Default) {
+            withContext(Dispatchers.Main) { app.libraryPrefs.update { it.copy(autoInfo = false) } }
             runCatching {
                 when (mode) {
                     "stress" -> stress(app, intent.getStringExtra("what") ?: "turns", count, limit)

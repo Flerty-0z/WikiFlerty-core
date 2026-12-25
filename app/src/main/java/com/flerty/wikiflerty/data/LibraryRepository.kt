@@ -789,7 +789,17 @@ class LibraryRepository(
         if (book.isPdf) {
             pdfFile(book).delete()
             File(context.filesDir, "pdfmeta").listFiles()?.filter { it.name.startsWith(book.id) }?.forEach { it.delete() }
+            pdfFailMark(book.id).delete()
         }
+        File(infoDir, "${book.id}.json").delete()
+        File(context.filesDir, "textlen/${book.id}.txt").delete()
+        File(context.filesDir, "return/${book.id}.txt").delete()
+    }
+
+    fun sweep() {
+        val old = System.currentTimeMillis() - 3_600_000L
+        booksDir.listFiles()?.filter { f -> (f.name.endsWith(".src") || f.name.endsWith(".fix") || f.name.endsWith(".in") || f.name.endsWith(".part")) && f.lastModified() < old }?.forEach { it.delete() }
+        context.cacheDir.listFiles()?.filter { it.isFile && it.name.startsWith("book") && it.name.endsWith(".tmp") && it.lastModified() < old }?.forEach { it.delete() }
     }
 
     suspend fun markOpened(bookId: String) {

@@ -194,6 +194,7 @@ class App : Application() {
             runCatching { com.flerty.wikiflerty.system.ReturnNotify.schedule(this@App) }
             library.ensureFingerprints()
             library.ensureScan()
+            runCatching { library.sweep() }
         }
         backgroundAudio.install()
         appScope.launch {
