@@ -151,7 +151,8 @@ class Film {
         val jobs = when (scene) {
             "labread" -> listOf("--es mode read --es fmt $all --ei from 2 --ei to 5 --ei minutes 20")
             "labread2" -> listOf("--es mode read --es fmt $all --ei from 5 --ei to 8 --ei minutes 20")
-            "labstress2" -> listOf("--es mode stress --es what turns --ei count 10000 --ei minutes 12", "--es mode stress --es what search --ei count 300 --ei minutes 4", "--es mode stress --es what hide --ei count 100 --ei minutes 4")
+"labmix" -> listOf("turns --ei count 10000", "chapters --ei count 1000", "settings --ei count 1000", "search --ei count 1000", "marks --ei count 1000", "hide --ei count 500", "switch --ei count 200").map { "--es mode stress --es what $it --ei minutes 7" }
+            "labopens" -> listOf("--es mode stress --es what opens --ei count 1700 --ei minutes 20")
             else -> listOf(
                 "--es mode stress --es what chapters --ei count 200 --ei minutes 4",
                 "--es mode stress --es what chapters --ei count 60 --ei pace 700 --ei minutes 3",
