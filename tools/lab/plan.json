@@ -1,30 +1,18 @@
 [
  {
-  "name": "read0",
-  "args": "--es mode read --es fmt epub,fb2,fb2zip,txt --ei from 2 --ei to 5"
+  "name": "ch60",
+  "args": "--es mode stress --es what chapters --ei count 40"
  },
  {
-  "name": "read1",
-  "args": "--es mode read --es fmt html,mht,md,docx --ei from 2 --ei to 5"
+  "name": "ch250",
+  "args": "--es mode stress --es what chapters --ei count 40 --ei pace 250"
  },
  {
-  "name": "read2",
-  "args": "--es mode read --es fmt odt,rtf,mobi,azw3 --ei from 2 --ei to 5"
+  "name": "ch1000",
+  "args": "--es mode stress --es what chapters --ei count 40 --ei pace 1000"
  },
  {
-  "name": "read3",
-  "args": "--es mode read --es fmt cbz,cbr,pdf --ei from 2 --ei to 5"
- },
- {
-  "name": "s-opens",
-  "args": "--es mode stress --es what opens --ei count 60"
- },
- {
-  "name": "s-switch",
-  "args": "--es mode stress --es what switch --ei count 60"
- },
- {
-  "name": "s-chapters",
-  "args": "--es mode stress --es what chapters --ei count 80"
+  "name": "opens300",
+  "args": "--es mode stress --es what opens --ei count 300"
  }
 ]

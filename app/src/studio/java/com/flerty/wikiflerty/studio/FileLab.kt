@@ -77,7 +77,7 @@ object FileLab {
             withContext(Dispatchers.Main) { app.libraryPrefs.update { it.copy(autoInfo = false) } }
             runCatching {
                 when (mode) {
-                    "stress" -> stress(app, intent.getStringExtra("what") ?: "turns", count, limit)
+                    "stress" -> stress(app, intent.getStringExtra("what") ?: "turns", count, limit, intent.getIntExtra("pace", 60).toLong())
                     else -> files(app, fmts, kind, from, to, every, mode == "read", limit)
                 }
             }.onFailure { say("LABFAIL ${it::class.simpleName}: ${it.message}") }
@@ -424,7 +424,24 @@ object FileLab {
         return list
     }
 
-    private suspend fun stress(app: App, what: String, count: Int, limit: Long) {
+    private suspend fun webs(): String = withContext(Dispatchers.Main) {
+        val out = StringBuilder()
+        fun walk(v: android.view.View) {
+            if (v is android.webkit.WebView) {
+                val r = android.graphics.Rect()
+                out.append("[${v.url?.takeLast(12)} ${v.progress}% vis=${v.visibility} on=${v.getGlobalVisibleRect(r)} h=${v.contentHeight}]")
+            }
+            if (v is android.view.ViewGroup) for (k in 0 until v.childCount) walk(v.getChildAt(k))
+        }
+        reader?.window?.decorView?.let { walk(it) }
+        out.toString()
+    }
+
+    private fun busy(): String = Thread.getAllStackTraces().entries
+        .filter { (t, st) -> st.any { it.className.contains("wikiflerty") || it.className.contains("readium") } && t != Thread.currentThread() }
+        .joinToString(" || ") { (t, st) -> t.name + ":" + st.take(14).joinToString("<") { it.className.substringAfterLast('.') + "." + it.methodName + ":" + it.lineNumber } }
+
+    private suspend fun stress(app: App, what: String, count: Int, limit: Long, pace: Long) {
         app.library.books.value.forEach { app.library.delete(it) }
         val books = shelf(app, if (what == "opens" || what == "switch") 28 else 3)
         if (what == "big") return bulk(app, count)
@@ -487,11 +504,17 @@ object FileLab {
                     val link = pub?.readingOrder?.let { it[(i * 7) % it.size] }
                     val loc = link?.let { pub.locatorFromLink(it) }
                     if (loc != null) withContext(Dispatchers.Main) { nav()?.go(loc, animated = false) }
-                    delay(60)
+                    delay(pace)
                     if (i % 20 == 19) {
-                        ready(8000)
-                        val ok = withTimeoutOrNull(5000) { while (here()?.href != loc?.href) delay(30); true }
-                        if (ok == null) { fails++; say("chapter $i stuck want=${loc?.href} have=${here()?.href} head=${js("document.body.innerText.substring(0,60)")}") }
+                        val at = SystemClock.elapsedRealtime()
+                        suspend fun arrived(ms: Long) = withTimeoutOrNull(ms) { while (here()?.href != loc?.href) delay(30); true } == true
+                        if (!arrived(12_000)) {
+                            fails++
+                            say("chapter $i stuck want=${loc?.href?.toString()?.takeLast(10)} have=${here()?.href?.toString()?.takeLast(10)} webs=${webs()}")
+                            say("threads ${busy()}")
+                            val late = arrived(45_000)
+                            say("chapter $i late=$late after ${SystemClock.elapsedRealtime() - at} webs=${webs()}")
+                        } else say("chapter $i in ${SystemClock.elapsedRealtime() - at}")
                     }
                 }
                 "marks" -> {
