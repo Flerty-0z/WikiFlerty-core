@@ -10,13 +10,14 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all { test ->
-            test.maxHeapSize = "1536m"
+            test.maxHeapSize = System.getProperty("corpus.heap") ?: "1536m"
             test.testLogging { events("passed", "failed", "standard_out") }
-            listOf("corpus.fmt", "corpus.from", "corpus.to", "corpus.kind", "corpus.out", "corpus.only").forEach { k -> System.getProperty(k)?.let { test.systemProperty(k, it) } }
+            listOf("corpus.fmt", "corpus.from", "corpus.to", "corpus.kind", "corpus.out", "corpus.only", "corpus.dir", "corpus.dump").forEach { k -> System.getProperty(k)?.let { test.systemProperty(k, it) } }
         }
     }
     sourceSets {
         getByName("test").kotlin.directories.add("src/corpus/java")
+        maybeCreate("studio").kotlin.directories.add("src/corpus/java")
     }
     namespace = "com.flerty.wikiflerty"
     compileSdk = 37

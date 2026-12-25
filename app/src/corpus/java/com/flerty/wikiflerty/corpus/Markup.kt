@@ -54,7 +54,7 @@ object EpubWriter {
             v2 = v2,
             root = listOf("OEBPS/", "", "EPUB/", "content/книга 1/", "OPS/", "item/")[r.nextInt(6)],
             textDir = listOf("", "text/", "xhtml/", "Глава/")[r.nextInt(4)],
-            enc = if (plainEnc && r.nextInt(5) == 0) "windows-1251" else if (r.nextInt(12) == 0) "UTF-16" else if (r.nextInt(9) == 0) "utf8bom" else "UTF-8",
+            enc = if (plan.simple) "UTF-8" else if (plainEnc && r.nextInt(5) == 0) "windows-1251" else if (r.nextInt(12) == 0) "UTF-16" else if (r.nextInt(9) == 0) "utf8bom" else "UTF-8",
             doctype = if (v2) 1 + r.nextInt(2) else r.nextInt(2) * 3,
             entities = v2 && r.nextInt(3) == 0,
             single = r.nextInt(8) == 0,
@@ -212,7 +212,7 @@ object Fb2Writer {
         if (p.note > 0) append("<a l:href=\"#n_${p.note}\" type=\"note\">[${p.note}]</a>")
     }
 
-    private fun section(plan: Plan, c: Chapter): String = buildString {
+    private fun section(names: List<String>, c: Chapter): String = buildString {
         append("<section>")
         if (c.title.isNotEmpty()) append("<title><p>${xml(c.title)}</p></title>\n")
         c.pieces.forEach { p ->
@@ -223,13 +223,13 @@ object Fb2Writer {
                 }
                 is Piece.Sub -> append("<subtitle>${xml(p.text)}</subtitle>\n")
                 is Piece.Table -> append(p.rows.joinToString("", "<table>", "</table>\n") { r -> r.joinToString("", "<tr>", "</tr>") { "<td>${xml(it)}</td>" } })
-                is Piece.Pic -> append("<image l:href=\"#${plan.pics[p.index].name}\"/>\n")
+                is Piece.Pic -> append("<image l:href=\"#${names[p.index]}\"/>\n")
             }
         }
         append("</section>\n")
     }
 
-    fun text(plan: Plan, encName: String): String {
+    fun text(plan: Plan, encName: String, names: List<String> = plan.pics.map { it.name }): String {
         val r = plan.rnd
         val sb = StringBuilder("<?xml version=\"1.0\" encoding=\"$encName\"?>\n<FictionBook xmlns=\"http://www.gribuser.ru/xml/fictionbook/2.0\" xmlns:l=\"http://www.w3.org/1999/xlink\">\n")
         sb.append("<description><title-info><genre>prose_contemporary</genre>")
@@ -247,9 +247,9 @@ object Fb2Writer {
         val nest = r.nextInt(5) == 0 && plan.chapters.size > 6 && plan.chapters.all { it.title.isNotEmpty() }
         if (nest) plan.chapters.chunked(5).forEachIndexed { k, part ->
             sb.append("<section><title><p>Part ${k + 1}</p></title>")
-            part.forEach { sb.append(section(plan, it)) }
+            part.forEach { sb.append(section(names, it)) }
             sb.append("</section>\n")
-        } else plan.chapters.forEach { sb.append(section(plan, it)) }
+        } else plan.chapters.forEach { sb.append(section(names, it)) }
         sb.append("</body>\n")
         if (plan.notes.isNotEmpty()) {
             sb.append("<body name=\"notes\"><title><p>Примечания</p></title>")
@@ -265,6 +265,7 @@ object Fb2Writer {
     fun bytes(plan: Plan): ByteArray {
         val r = Random(plan.seed + 5)
         val single = plan.lang in setOf("ru", "en") && r.nextInt(3) == 0
+        if (plan.simple) return text(plan, "UTF-8").toByteArray()
         return when {
             single -> buildString { val e = charset("windows-1251").newEncoder(); text(plan, "windows-1251").let { t ->
                 var i = 0
@@ -281,6 +282,13 @@ object Fb2Writer {
     }
 
     fun write(plan: Plan, file: File) = file.writeBytes(bytes(plan))
+
+    fun stream(plan: Plan, file: File) = file.outputStream().buffered(1 shl 16).use { o ->
+        val bare = Plan(plan.title, plan.authors, plan.lang, plan.chapters, plan.notes, emptyList(), null, plan.series, plan.seriesNo, plan.about, plan.traits, plan.seed)
+        o.write(text(bare, "UTF-8", plan.pics.map { it.name }).removeSuffix("</FictionBook>").toByteArray())
+        plan.pics.forEach { p -> o.write("<binary id=\"${p.name}\" content-type=\"${p.mime}\">".toByteArray()); o.write(Base64.getEncoder().encode(p.bytes)); o.write("</binary>\n".toByteArray()) }
+        o.write("</FictionBook>".toByteArray())
+    }
 
     fun writeZip(plan: Plan, file: File) = ZipBox(file).use { z ->
         val name = listOf("book.fb2", "Книга ${plan.seed}.fb2", "dir/book.FB2")[plan.seed.mod(3)]
@@ -410,13 +418,13 @@ object TextWriters {
     }
 
     fun encodeRef(s: String, cs: String): ByteArray {
-        val c = charset(cs)
+        val c = charset(if (cs == "Shift_JIS") "windows-31j" else cs)
         val e = c.newEncoder()
         val sb = StringBuilder(s.length)
         var i = 0
         while (i < s.length) {
             val cp = s.codePointAt(i)
-            if (cp < 0x10000 && e.canEncode(cp.toChar())) sb.append(cp.toChar()) else sb.append("&#$cp;")
+            if (cp < 0x10000 && (cp < 128 || e.canEncode(cp.toChar()) && String(cp.toChar().toString().toByteArray(c), c)[0] == cp.toChar())) sb.append(cp.toChar()) else sb.append("&#$cp;")
             i += Character.charCount(cp)
         }
         return sb.toString().toByteArray(c)
@@ -424,7 +432,7 @@ object TextWriters {
 
     private fun pick(plan: Plan): String {
         val r = Random(plan.seed + 3)
-        if (r.nextInt(3) != 0) return "utf-8"
+        if (plan.simple || r.nextInt(3) != 0) return "utf-8"
         return when (plan.lang) {
             "ru", "uk", "be" -> if (r.nextInt(3) == 0) "koi8-r" else "windows-1251"
             "de", "fr", "es" -> "iso-8859-1"

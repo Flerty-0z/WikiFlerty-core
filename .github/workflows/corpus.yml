@@ -29,8 +29,13 @@ jobs:
       - name: Files
         run: |
           mkdir -p "$PWD/res"
-          for k in valid broken; do
-            ./gradlew :app:testDebugUnitTest --tests '*CorpusTest*' -Dcorpus.fmt=${{ matrix.fmt }} -Dcorpus.kind=$k -Dcorpus.out="$PWD/res" --console=plain > log-$k.txt 2>&1 || true
+          for k in valid broken big; do
+            for t in 1 2 3; do
+              ./gradlew :app:testDebugUnitTest --tests '*CorpusTest*' -Dcorpus.fmt=${{ matrix.fmt }} -Dcorpus.kind=$k $([ $k = big ] && echo -Dcorpus.heap=640m) -Dcorpus.out="$PWD/res" --console=plain > log-$k.txt 2>&1 || true
+              grep -q "CORPUS " log-$k.txt && break
+              tail -40 log-$k.txt
+              sleep 20
+            done
             grep -E "BAD |CORPUS |LEFT|^e: |BUILD|OutOfMemory" log-$k.txt | tee -a res/${{ matrix.fmt }}.log | cut -c1-400 | tail -60
           done
       - uses: actions/upload-artifact@v4

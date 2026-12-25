@@ -23,7 +23,11 @@ sealed class Piece {
 
 class Chapter(val title: String, val pieces: List<Piece>)
 
-class Pic(val name: String, val mime: String, val bytes: ByteArray)
+class Pic(val name: String, val mime: String, private val make: () -> ByteArray) {
+    constructor(name: String, mime: String, data: ByteArray) : this(name, mime, { data })
+
+    val bytes: ByteArray get() = make()
+}
 
 class Plan(
     val title: String,
@@ -39,6 +43,8 @@ class Plan(
     val traits: Set<String>,
     val seed: Int,
 ) {
+    var simple = false
+
     val rnd: Random get() = Random(seed * 7919 + 17)
 
     fun probes(): List<String> {
@@ -225,9 +231,10 @@ object Planner {
         if (special) traits += "special"
         val nPics = r.nextInt(shape.pics.first, shape.pics.last + 1)
         val pics = List(nPics) { k ->
-            if (k % 7 == 6) Pic("pic${k + 1}.gif", "image/gif", Images.gif(r)) else {
+            if (k % 7 == 6 && shape.name != "big") Pic("pic${k + 1}.gif", "image/gif", Images.gif(r)) else {
                 val side = Images.side((shape.picBytes * (0.5 + r.nextDouble())).toInt())
-                Pic("pic${k + 1}.png", "image/png", Images.png(r, side, side, k % 2 == 0))
+                val key = r.nextInt()
+                if (shape.name == "big") Pic("pic${k + 1}.png", "image/png") { Images.png(Random(key), side, side, true) } else Pic("pic${k + 1}.png", "image/png", Images.png(r, side, side, k % 2 == 0))
             }
         }
         if (nPics > 0) traits += "images"

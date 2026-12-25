@@ -64,6 +64,29 @@ object Lab {
         return Sample(id, fmt, file, plan, plan.traits.joinToString(","), Expect.Opens)
     }
 
+    val ladder = listOf(3, 8, 18, 38, 75, 150, 350, 700, 1100)
+
+    fun big(fmt: Fmt, step: Int, dir: File, font: Ttf?): Sample? {
+        val mb = ladder[step]
+        val sd = seed(fmt, 9000 + step)
+        val textual = fmt in setOf(Fmt.Txt)
+        val limit = when (fmt) { Fmt.Epub, Fmt.Cbz, Fmt.Cbr, Fmt.Pdf -> 1100; Fmt.Rtf, Fmt.Md, Fmt.Html, Fmt.Txt, Fmt.Mht, Fmt.Fb2Zip -> 75; else -> 350 }
+        if (mb > limit) return null
+        val bytes = mb * 1024L * 1024L
+        val inflate = when (fmt) { Fmt.Fb2, Fmt.Html, Fmt.Mht, Fmt.Md -> 0.72; Fmt.Rtf -> 0.49; else -> 0.97 }
+        val nPics = (mb / 2).coerceIn(4, 260)
+        val plan = when {
+            fmt == Fmt.Cbz || fmt == Fmt.Cbr -> ComicWriter.plan(step, sd, nPics..nPics, (bytes / nPics).toInt())
+            textual -> Planner.make(fmt, 0, Shape("big", (mb * 3)..(mb * 3), 300..300, 95..100), sd)
+            fmt == Fmt.Pdf -> { var q = sd; var p = Planner.make(fmt, 0, Shape("big", 6..6, 20..20, 20..60), q); while (p.lang !in PdfWriter.langs) { q += 77_777; p = Planner.make(fmt, 0, Shape("big", 6..6, 20..20, 20..60), q) }; p }
+            else -> Planner.make(fmt, 0, Shape("big", 10..10, 20..20, 20..60, pics = nPics..nPics, picBytes = (bytes * inflate / nPics).toInt()), sd)
+        }
+        val id = "${fmt.name.lowercase()}-big$mb"
+        val file = File(dir, "$id.${fmt.ext}")
+        if (fmt == Fmt.Pdf) PdfWriter.write(plan, file, font!!, (bytes / 40).toInt()) else if (fmt == Fmt.Fb2) Fb2Writer.stream(plan, file) else write(fmt, plan, file, font)
+        return Sample(id, fmt, file, plan, "big", Expect.Opens)
+    }
+
     fun broken(fmt: Fmt, i: Int, dir: File, font: Ttf?): Sample {
         val r = Random(seed(fmt, i) + 500_009)
         val base = when (fmt) {
@@ -72,9 +95,10 @@ object Lab {
         }
         val id = "${fmt.name.lowercase()}-b%03d".format(i)
         val src = File(dir, "$id.base")
+        val markup = fmt in setOf(Fmt.Epub, Fmt.Fb2, Fmt.Html)
+        base.simple = markup && i % 3 == 0
         write(fmt, base, src, font)
         val out = File(dir, "$id.${fmt.ext}")
-        val markup = fmt in setOf(Fmt.Epub, Fmt.Fb2, Fmt.Html)
         val zip = fmt in Broken.zipped
         var keeps = false
         val name = when {

@@ -67,7 +67,7 @@ object ComicWriter {
         val pics = List(n) { k ->
             if (k % 17 == 16) Pic("p$k.gif", "image/gif", Images.gif(r)) else {
                 val side = Images.side((bytes * (0.4 + r.nextDouble() * 1.2)).toInt())
-                Pic("p$k.png", "image/png", Images.png(r, side, side + r.nextInt(side), r.nextInt(3) == 0))
+                if (bytes > 1_000_000) { val key = r.nextInt(); Pic("p$k.png", "image/png") { Images.png(Random(key), side, side, true) } } else Pic("p$k.png", "image/png", Images.png(r, side, side + r.nextInt(side), r.nextInt(3) == 0))
             }
         }
         return Plan(Words.phrase(r, lang, 2) + " " + Integer.toString(seed and 0xFFFFF, 36), listOf(Words.phrase(r, lang, 2)), lang, emptyList(), emptyList(), pics, null, null, 0, null, setOf("comic", "pages-$n"), seed)
