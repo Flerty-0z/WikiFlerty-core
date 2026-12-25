@@ -1,12 +1,94 @@
 package com.flerty.wikiflerty.data.convert
 
-import com.flerty.wikiflerty.scan
-
 object HtmlBlocks {
-    private val drop = Regex("(?is)<!--.*?-->|<\\?.*?\\?>|<!\\[CDATA\\[.*?]]>|<(script|style|head|title|noscript|svg:svg|svg|template|iframe|object|button|select|form|nav)\\b[^>]*?(?:/>|>.*?</\\1\\s*>)")
-    private val token = Regex("<(/?)([a-zA-Z][\\w:.-]*)((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>|([^<]+)|(<)")
+    private val dropped = hashSetOf("script", "style", "head", "title", "noscript", "svg:svg", "svg", "template", "iframe", "object", "button", "select", "form", "nav")
+
+    private fun nameChar(c: Char) = c.isLetterOrDigit() || c == '_' || c == ':' || c == '.' || c == '-'
+
+    private fun tagEnd(s: String, from: Int): Int {
+        var i = from
+        while (i < s.length) {
+            val c = s[i]
+            if (c == '>') return i
+            if (c == '"' || c == '\'') {
+                val close = s.indexOf(c, i + 1)
+                if (close < 0) return s.indexOf('>', i)
+                if (close - i > 4096 && !s.startsWith("data:", i + 1)) {
+                    val gt = s.indexOf('>', i)
+                    if (gt in 0 until close) return gt
+                }
+                i = close + 1
+                continue
+            }
+            i++
+        }
+        return -1
+    }
+
+    private fun walk(s: String, from: Int, onText: (String) -> Unit, onTag: (Boolean, String, String) -> Unit) {
+        val n = s.length
+        var i = from
+        val gone = HashSet<String>()
+        while (i < n) {
+            val lt = s.indexOf('<', i)
+            if (lt < 0) {
+                onText(s.substring(i))
+                return
+            }
+            if (lt > i) onText(s.substring(i, lt))
+            val c = s.getOrNull(lt + 1)
+            if (c == '!' || c == '?') {
+                val mark = if (s.startsWith("<!--", lt)) "-->" else if (s.startsWith("<![CDATA[", lt)) "]]>" else if (c == '?') "?>" else ">"
+                val end = s.indexOf(mark, lt + 2).let { if (it < 0) s.indexOf('>', lt).let { g -> if (g < 0) n else g + 1 } else it + mark.length }
+                onText(" ")
+                i = end
+                continue
+            }
+            val closing = c == '/'
+            var k = if (closing) lt + 2 else lt + 1
+            if (k >= n || !(s[k] in 'a'..'z' || s[k] in 'A'..'Z')) {
+                onText("<")
+                i = lt + 1
+                continue
+            }
+            val at = k
+            while (k < n && nameChar(s[k])) k++
+            val name = s.substring(at, k)
+            val end = tagEnd(s, k)
+            if (end < 0) {
+                onText("<")
+                i = lt + 1
+                continue
+            }
+            val rest = s.substring(k, end)
+            i = end + 1
+            val low = name.lowercase()
+            if (!closing && low in dropped) {
+                if (rest.endsWith("/")) {
+                    onText(" ")
+                    continue
+                }
+                val stop = if (low in gone) -1 else s.indexOf("</$name", i, ignoreCase = true)
+                if (stop >= 0) {
+                    onText(" ")
+                    i = s.indexOf('>', stop).let { if (it < 0) n else it + 1 }
+                    continue
+                }
+                gone += low
+            }
+            onTag(closing, name, rest)
+        }
+    }
+
     private val attr = Regex("([a-zA-Z_:][\\w:.-]*)\\s*=\\s*(\"([^\"]*)\"|'([^']*)'|([^\\s>]+))")
 
+    private val fontSize = Regex("font-size:([^;]+)")
+    private val relative = Regex("^([0-9.]+)(em|rem|%)$")
+    private val fontWeight = Regex("font-weight:([a-z0-9]+)")
+    private val fontStyle = Regex("font-style:([a-z]+)")
+    private val plain = Look(null, false, false, 0)
+    private val tableWalls = setOf("table", "td", "th", "caption")
+    private val listWalls = setOf("ul", "ol", "dl", "table", "td", "th")
     private val blockTags = setOf(
         "p", "div", "li", "ul", "ol", "dl", "dd", "dt", "blockquote", "section", "article", "main", "aside", "header", "footer",
         "address", "center", "pre", "table", "tr", "thead", "tbody", "tfoot", "caption", "figure", "figcaption", "body", "html",
@@ -39,8 +121,9 @@ object HtmlBlocks {
                 else -> v.toIntOrNull()?.let { return if (it >= 6) 1 else if (it == 5) 2 else 0 }
             }
         }
-        val size = Regex("font-size:([^;]+)").findAll(style).lastOrNull()?.groupValues?.get(1)?.trim() ?: return 0
-        val n = Regex("^([0-9.]+)(em|rem|%)$").find(size)
+        if (style.isEmpty()) return 0
+        val size = fontSize.findAll(style).lastOrNull()?.groupValues?.get(1)?.trim() ?: return 0
+        val n = relative.find(size)
         if (n != null) {
             val v = n.groupValues[1].toDoubleOrNull() ?: return 0
             val em = if (n.groupValues[2] == "%") v / 100 else v
@@ -54,6 +137,7 @@ object HtmlBlocks {
     }
 
     fun attrs(raw: String): Map<String, String> {
+        if (raw.indexOf('=') < 0) return emptyMap()
         val out = HashMap<String, String>()
         attr.findAll(raw).forEach { m ->
             val v = m.groups[3]?.value ?: m.groups[4]?.value ?: m.groups[5]?.value ?: ""
@@ -63,6 +147,7 @@ object HtmlBlocks {
     }
 
     private fun styleOf(tag: String, a: Map<String, String>, css: Map<String, String>): Look {
+        if (a.isEmpty()) return plain
         val own = (a["style"] ?: "").lowercase().replace(" ", "")
         val cls = a["class"]?.split(' ', '\t')?.mapNotNull { css[it.trim()] }.orEmpty().joinToString(";")
         val style = if (cls.isEmpty()) own else "$cls;$own"
@@ -71,9 +156,9 @@ object HtmlBlocks {
             a["align"]?.lowercase() == "right" || style.contains("text-align:right") || style.contains("text-align:end") -> Align.End
             else -> null
         }
-        val weight = Regex("font-weight:([a-z0-9]+)").findAll(style).lastOrNull()?.groupValues?.get(1)
+        val weight = fontWeight.findAll(style).lastOrNull()?.groupValues?.get(1)
         val bold = weight == "bold" || weight == "bolder" || (weight?.toIntOrNull() ?: 0) >= 600
-        val italic = Regex("font-style:([a-z]+)").findAll(style).lastOrNull()?.groupValues?.get(1).let { it == "italic" || it == "oblique" }
+        val italic = fontStyle.findAll(style).lastOrNull()?.groupValues?.get(1).let { it == "italic" || it == "oblique" }
         return Look(align, bold, italic, bigOf(tag, a, style))
     }
 
@@ -91,7 +176,6 @@ object HtmlBlocks {
     fun parse(html: String, doc: RichDoc, css: Map<String, String> = emptyMap(), image: (String, Map<String, String>) -> String?) {
         val bodyAt = Regex("(?i)<body\\b[^>]*>").find(html)
         val start = bodyAt?.range?.last?.plus(1) ?: 0
-        val clean = drop.replace(html.substring(start), " ")
         val stack = ArrayList<Frame>()
         val line = LineBuilder()
         var bold = 0
@@ -113,6 +197,33 @@ object HtmlBlocks {
         var bigChars = 0
         var bigLevel = 9
         val inline = ArrayList<String>()
+
+        fun drop(tag: String, walls: Set<String>) {
+            var i = stack.lastIndex
+            while (i >= 0) {
+                val t = stack[i].tag
+                if (t == tag) {
+                    while (stack.size > i) stack.removeAt(stack.lastIndex)
+                    return
+                }
+                if (t in walls) return
+                i--
+            }
+        }
+
+        fun implied(tag: String) {
+            if (stack.isEmpty()) return
+            if (tag != "body" && tag != "html") drop("p", tableWalls)
+            when (tag) {
+                "li" -> drop("li", listWalls)
+                "dd", "dt" -> {
+                    drop("dd", listWalls)
+                    drop("dt", listWalls)
+                }
+                "tr", "tbody", "thead", "tfoot" -> drop("tr", tableWalls)
+                "h1", "h2", "h3", "h4", "h5", "h6" -> stack.lastOrNull()?.let { if (it.tag.length == 2 && it.tag[0] == 'h' && it.tag[1].isDigit()) stack.removeAt(stack.lastIndex) }
+            }
+        }
 
         fun anchor(a: Map<String, String>, tag: String) {
             val id = a["id"] ?: (if (tag == "a") a["name"] else null) ?: return
@@ -168,19 +279,8 @@ object HtmlBlocks {
             line.add(s, bold > 0 || frameBold(), italic > 0 || frameItalic(), underline > 0 || frameUnderline(), sup > 0, sub > 0, link())
         }
 
-        token.scan(clean).forEach { m ->
-            val raw = m.groups[4]?.value
-            if (raw != null) {
-                text(raw)
-                return@forEach
-            }
-            if (m.groups[5] != null) {
-                text("<")
-                return@forEach
-            }
-            val closing = m.groupValues[1] == "/"
-            val name = m.groupValues[2].lowercase().substringAfter(':').let { if (m.groupValues[2].lowercase() == "mbp:pagebreak") "pagebreak" else it }
-            val rest = m.groupValues[3]
+        walk(html, start, ::text) tag@{ closing, tagName, rest ->
+            val name = tagName.lowercase().let { if (it == "mbp:pagebreak") "pagebreak" else it.substringAfter(':') }
             val selfClosing = rest.trimEnd().endsWith("/")
             when (name) {
                 "pagebreak" -> {
@@ -193,7 +293,7 @@ object HtmlBlocks {
                     doc.blocks += Block.Rule
                 }
                 "img", "image" -> {
-                    if (closing) return@forEach
+                    if (closing) return@tag
                     val a = attrs(rest)
                     val src = a["src"] ?: a["xlink:href"] ?: a["href"] ?: a["recindex"]?.let { "recindex:$it" } ?: ""
                     val href = image(src, a)
@@ -231,9 +331,10 @@ object HtmlBlocks {
                         if (i >= 0) while (stack.size > i) stack.removeAt(stack.lastIndex)
                         if (name == "pre") pre = (pre - 1).coerceAtLeast(0)
                     } else {
+                        implied(name)
                         val a = attrs(rest)
                         anchor(a, name)
-                        if (selfClosing) return@forEach
+                        if (selfClosing) return@tag
                         val look = styleOf(name, a, css)
                         val al = look.align
                         val b = look.bold

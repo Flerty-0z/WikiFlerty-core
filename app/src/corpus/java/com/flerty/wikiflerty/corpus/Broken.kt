@@ -62,9 +62,9 @@ object Broken {
     class Text(val name: String, val keeps: Boolean, val edit: (String, Random) -> String)
 
     val markup = listOf(
-        Text("entity-unknown", true) { s, _ -> after(s) { it.replaceFirst("z</", "z&nbsp;&foo;</") } },
-        Text("amp-bare", true) { s, _ -> after(s) { it.replace(". ", ". R&D & co ").replace("! ", "! AT&T ") } },
-        Text("lt-bare", true) { s, _ -> after(s) { it.replaceFirst(" z<", " 5 < 7 z<") } },
+        Text("entity-unknown", true) { s, _ -> after(s) { it.replace(" z</", " z&nbsp;&foo;</") } },
+        Text("amp-bare", true) { s, _ -> after(s) { it.replace(" z</", " z R&D & co AT&T</") } },
+        Text("lt-bare", true) { s, _ -> after(s) { it.replace(" z<", " z 5 < 7 <= 8<") } },
         Text("unclosed-p", true) { s, r -> dropSome(s, "</p>", r) },
         Text("unclosed-inline", true) { s, _ -> after(s) { it.replace("</b>", "").replace("</em>", "").replace("</strong>", "").replace("</emphasis>", "") } },
         Text("no-tail", true) { s, _ -> s.substringBeforeLast("</body>").substringBeforeLast("</html>") },

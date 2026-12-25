@@ -72,9 +72,10 @@ object Lab {
         }
         val id = "${fmt.name.lowercase()}-b%03d".format(i)
         val src = File(dir, "$id.base")
+        val markup = fmt in setOf(Fmt.Epub, Fmt.Fb2, Fmt.Html)
+        base.simple = markup && i % 3 == 0
         write(fmt, base, src, font)
         val out = File(dir, "$id.${fmt.ext}")
-        val markup = fmt in setOf(Fmt.Epub, Fmt.Fb2, Fmt.Html)
         val zip = fmt in Broken.zipped
         var keeps = false
         val name = when {

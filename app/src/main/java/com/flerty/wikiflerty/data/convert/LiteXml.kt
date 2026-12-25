@@ -15,9 +15,15 @@ internal object Lite {
         "bCs", "iCs", "rtl", "cs", "ind", "keepNext", "keepLines", "widowControl", "contextualSpacing", "snapToGrid",
         "tblPr", "tblGrid", "trPr", "tcPr", "sectPr", "Fallback", "effectExtent", "docPr", "cNvGraphicFramePr", "spPr", "nvPicPr", "srcRect", "stretch", "extLst",
     )
-    private val keptAttrs = hashSetOf("val", "id", "type", "styleId", "embed", "Id", "Target", "TargetMode", "name", "anchor")
+    private val keptAttrs = hashSetOf("val", "id", "type", "styleId", "embed", "Id", "Target", "TargetMode", "name", "anchor", "char")
 
-    fun parse(input: InputStream): XEl? = runCatching {
+    fun parse(input: InputStream): XEl? {
+        var root: XEl? = null
+        runCatching { root = walk(input) { root = it } }.exceptionOrNull()?.let { if (it is OutOfMemoryError) throw it }
+        return root
+    }
+
+    private fun walk(input: InputStream, begun: (XEl) -> Unit): XEl? {
         val parser = XmlPullParserFactory.newInstance().apply { isNamespaceAware = true }.newPullParser()
         parser.setInput(input, null)
         val stack = ArrayList<XEl>()
@@ -42,7 +48,10 @@ internal object Lite {
                         }
                         val el = XEl(name, attrs?.toTypedArray())
                         val parent = stack.lastOrNull()
-                        if (parent == null) root = el else (parent.children ?: ArrayList<XEl>(4).also { parent.children = it }).add(el)
+                        if (parent == null) {
+                            root = el
+                            begun(el)
+                        } else (parent.children ?: ArrayList<XEl>(4).also { parent.children = it }).add(el)
                         stack += el
                     }
                 }
@@ -61,8 +70,8 @@ internal object Lite {
             }
             event = parser.next()
         }
-        root
-    }.getOrNull()
+        return root
+    }
 
     fun XEl.local(): String = name
 

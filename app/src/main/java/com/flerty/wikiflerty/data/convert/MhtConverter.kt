@@ -138,8 +138,10 @@ object MhtConverter {
     }
 
     private fun text(part: Part): String {
-        val cs = part.param("charset")?.let { runCatching { charset(it) }.getOrNull() }
-        return if (cs != null) String(part.body, cs).removePrefix("\uFEFF") else HtmlConverter.decode(part.body)
+        val cs = Encodings.named(part.param("charset"))
+        if (cs == null || Encodings.bom(part.body) != null) return Encodings.markup(part.body)
+        if (cs == Charsets.UTF_8 && Encodings.utf8(part.body).let { it.bad > it.multi }) return Encodings.markup(part.body)
+        return String(part.body, cs)
     }
 
     private fun norm(s: String): String {

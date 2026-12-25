@@ -39,25 +39,42 @@ val List<Run>.plain: String get() = joinToString("") { it.text }
 fun List<Run>.unbold(): List<Run> = map { it.with(bold = false) }
 
 class LineBuilder {
-    val runs = mutableListOf<Run>()
+    private val list = mutableListOf<Run>()
+    private var tail: StringBuilder? = null
 
-    val isEmpty: Boolean get() = runs.all { it.text.isBlank() }
+    val runs: MutableList<Run> get() {
+        settle()
+        return list
+    }
+
+    val isEmpty: Boolean get() = list.all { it.text.isBlank() } && (tail?.isBlank() ?: true)
+
+    private fun settle() {
+        val t = tail ?: return
+        tail = null
+        if (list.isNotEmpty()) list[list.lastIndex] = list.last().with(text = t.toString())
+    }
 
     fun add(text: String, bold: Boolean = false, italic: Boolean = false, underline: Boolean = false, sup: Boolean = false, sub: Boolean = false, href: String? = null) {
         if (text.isEmpty()) return
-        val run = Run(text, bold, italic, underline, sup, sub, href)
-        val last = runs.lastOrNull()
-        if (last != null && last.same(run)) runs[runs.lastIndex] = last.with(text = last.text + text) else runs += run
+        val last = list.lastOrNull()
+        if (last != null && last.bold == bold && last.italic == italic && last.underline == underline && last.sup == sup && last.sub == sub && last.href == href) {
+            (tail ?: StringBuilder(last.text).also { tail = it }).append(text)
+        } else {
+            settle()
+            list += Run(text, bold, italic, underline, sup, sub, href)
+        }
     }
 
     fun take(): List<Run> {
+        settle()
         val out = mutableListOf<Run>()
-        runs.forEach { r ->
-            var t = r.text.replace(' ', ' ').replace(Regex("[ \\t\\r\\n]+"), " ")
+        list.forEach { r ->
+            var t = blanks.replace(r.text.replace('\u00a0', ' '), " ")
             if (t.startsWith(" ") && (out.isEmpty() || out.last().text.endsWith(" "))) t = t.substring(1)
             if (t.isNotEmpty()) out += r.with(text = t)
         }
-        runs.clear()
+        list.clear()
         while (out.isNotEmpty() && out.first().text.isBlank()) out.removeAt(0)
         while (out.isNotEmpty() && out.last().text.isBlank()) out.removeAt(out.lastIndex)
         if (out.isNotEmpty()) {
@@ -67,6 +84,10 @@ class LineBuilder {
             out[out.lastIndex] = l.with(text = l.text.trimEnd())
         }
         return out.filter { it.text.isNotEmpty() }
+    }
+
+    private companion object {
+        val blanks = Regex("[ \\t\\r\\n]+")
     }
 }
 
@@ -156,11 +177,16 @@ class RichDoc(var title: String, var authors: List<String> = emptyList(), var la
         val book = EpubBuilder(identifier, title.ifBlank { "Без названия" }, authors.filter { it.isNotBlank() }, lang)
         book.description = description
         images.forEach { (href, v) -> book.addImage(href, v.first, v.second, cover = href == cover) }
-        val norm = normalize(blocks)
+        var norm = normalize(blocks, true)
         val known = norm.mapNotNullTo(HashSet()) { (it as? Block.Anchor)?.id }
         val explicit = toc.filter { it.target in known && it.title.isNotBlank() && !noteText.matches(it.title.trim()) }.distinctBy { it.target to it.title }
         val manual = explicit.size >= 2
-        val chapters = if (manual) splitAt(norm, explicit.mapTo(HashSet()) { it.target }) else split(norm)
+        fun cut() = if (manual) splitAt(norm, explicit.mapTo(HashSet()) { it.target }) else split(norm)
+        var chapters = cut()
+        if (headless && (manual || cover != null || chapters.any { it.title != null })) {
+            norm = normalize(blocks, false)
+            chapters = cut()
+        }
         class Plan(val href: String, val chapter: Chapter, val blocks: List<Block>, val first: Boolean, val ci: Int)
         val plans = ArrayList<Plan>()
         var page = 0
@@ -280,8 +306,9 @@ class RichDoc(var title: String, var authors: List<String> = emptyList(), var la
     private fun tidyPara(p: Block.Para): Block.Para? {
         val t = p.runs.plain
         val bare = t.trim()
-        if (bare.length >= 40 && bare.none { it.isWhitespace() } && Regex("\\d{12,}").containsMatchIn(bare) && !bare.contains("://")) return null
-        val glued = Regex("(?<=[\\p{L}\\d])(Глава|Часть|Книга|Chapter|Part)[\\s\u00a0]?[0-9IVXLC]+").findAll(t).toList()
+        if (bare.length >= 40 && bare.none { it.isWhitespace() } && bare.all { it.code < 128 } && digits.containsMatchIn(bare) && !bare.contains("://")) return null
+        if (parts.none { t.contains(it) }) return p
+        val glued = joined.findAll(t).toList()
         if (glued.size < 5) return p
         val first = glued.first().range.first
         val stop = t.substring(0, first).indexOfLast { it == '.' || it == '!' || it == '?' || it == '…' }
@@ -303,7 +330,7 @@ class RichDoc(var title: String, var authors: List<String> = emptyList(), var la
         val number = Regex("^[\\[(]?(\\d{1,4})[\\])]?$")
         val lead = Regex("^[\\[(]?(\\d{1,4})[\\].)]\\s+\\S")
         val textOf = { b: Block -> (b as? Block.Heading)?.runs?.plain?.trim() ?: (b as? Block.Para)?.runs?.plain?.trim() }
-        val head = list.indexOfLast { b -> b is Block.Heading && Regex("(?i)^(сноски|примечания|комментарии|notes|footnotes|endnotes)$").matches(b.runs.plain.trim()) }
+        val head = list.indexOfLast { b -> b is Block.Heading && notesHead.matches(b.runs.plain.trim()) }
         val from = if (head >= 0) head + 1 else list.size / 2
         val targets = LinkedHashMap<String, Int>()
         for (i in from until list.size) {
@@ -337,7 +364,7 @@ class RichDoc(var title: String, var authors: List<String> = emptyList(), var la
         }
     }
 
-    private fun clean(t: String) = t.replace(Regex("\\s*[\\[(]\\d{1,4}[\\])]"), "").replace(Regex("\\s+"), " ").trim().ifEmpty { t.trim() }
+    private fun clean(t: String) = spaces.replace(refs.replace(t, ""), " ").trim().ifEmpty { t.trim() }
 
     private fun splitAt(src: List<Block>, targets: Set<String>): List<Chapter> {
         val titles = toc.associate { it.target to it.title }
@@ -368,15 +395,18 @@ class RichDoc(var title: String, var authors: List<String> = emptyList(), var la
 
     private class Chapter(val title: String?, val head: Block.Heading?, val level: Int, val blocks: MutableList<Block>)
 
-    private fun normalize(input: List<Block>): List<Block> {
+    private var headless = false
+
+    private fun normalize(input: List<Block>, strip: Boolean): List<Block> {
         val src = input.toMutableList()
         val key = { s: String -> s.lowercase().filter { it.isLetterOrDigit() } }
         val first = src.indexOfFirst { it is Block.Heading || it is Block.Para }
-        if (first >= 0 && first < 3) {
+        if (strip && first >= 0 && first < 3) {
             val b = src[first]
             val t = (b as? Block.Heading)?.runs?.plain ?: (b as? Block.Para)?.runs?.plain
             if (t != null && key(t) == key(title) && key(t).isNotEmpty()) {
                 src.removeAt(first)
+                headless = true
                 val next = src.getOrNull(first)
                 val nt = (next as? Block.Para)?.runs?.plain ?: (next as? Block.Heading)?.runs?.plain
                 if (nt != null && authors.any { key(it) == key(nt) }) src.removeAt(first)
@@ -389,12 +419,12 @@ class RichDoc(var title: String, var authors: List<String> = emptyList(), var la
                     val b = tidyPara(b) ?: return@forEach
                     val t = b.runs.plain.trim()
                     if (t.isEmpty()) return@forEach
-                    if (Regex("^[*·•\\-–—~#\\s]{3,}$").matches(t) && t.count { !it.isWhitespace() } in 1..12) out += Block.Rule else out += b
+                    if (stars.matches(t) && t.count { !it.isWhitespace() } in 1..12) out += Block.Rule else out += b
                 }
                 is Block.Heading -> {
                     val t = b.runs.plain.trim()
                     if (t.isEmpty()) return@forEach
-                    if (Regex("^[*·•\\-–—~#\\s]{3,}$").matches(t) && t.count { !it.isWhitespace() } in 1..12) out += Block.Rule else out += b
+                    if (stars.matches(t) && t.count { !it.isWhitespace() } in 1..12) out += Block.Rule else out += b
                 }
                 Block.Break -> if (out.lastOrNull() != Block.Break) out += b
                 else -> out += b
@@ -472,6 +502,13 @@ class RichDoc(var title: String, var authors: List<String> = emptyList(), var la
     }
 
     companion object {
+        private val digits = Regex("\\d{12,}")
+        private val parts = listOf("Глава", "Часть", "Книга", "Chapter", "Part")
+        private val joined = Regex("(?<=[\\p{L}\\d])(Глава|Часть|Книга|Chapter|Part)[\\s\\u00a0]?[0-9IVXLC]+")
+        private val notesHead = Regex("(?i)^(сноски|примечания|комментарии|notes|footnotes|endnotes)$")
+        private val stars = Regex("^[*·•\\-–—~#\\s]{3,}$")
+        private val refs = Regex("\\s*[\\[(]\\d{1,4}[\\])]")
+        private val spaces = Regex("\\s+")
         private val noteText = Regex("^[\\[({]?(\\d{1,4}|[*†‡]{1,3})[\\])}]?$")
 
         fun safeId(id: String): String {

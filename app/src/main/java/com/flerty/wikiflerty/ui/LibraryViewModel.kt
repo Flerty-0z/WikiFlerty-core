@@ -46,7 +46,9 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             _busy.value = tr("Добавляю книгу…")
             app.library.import(uri)
                 .onSuccess { book ->
-                    if (openAfterImport) open(book) else _messages.emit(tr("Добавлено: {0}", book.title))
+                    val mended = app.library.rescued.remove(book.id)
+                    if (openAfterImport) open(book)
+                    if (mended) _messages.emit(tr("Файл был повреждён, книга восстановлена не полностью")) else if (!openAfterImport) _messages.emit(tr("Добавлено: {0}", book.title))
                 }
                 .onFailure { _messages.emit(it.message ?: tr("Не удалось добавить книгу")) }
             _busy.value = null

@@ -52,18 +52,21 @@ internal object CleanPage {
             if (!fine) text = DECL + text.substring(decl.range.last + 1)
         } else if (text.startsWith("\uFEFF") || text.firstOrNull()?.isWhitespace() == true) text = text.trimStart('\uFEFF', ' ', '\t', '\r', '\n')
         text = references(text)
-        if (text.contains("<head/>", true) || text.contains("<head />", true)) text = emptyHead.replace(text, "<head$1></head>")
-        val dt = doctype.find(text.substring(0, minOf(text.length, 4000)))
-        if (dt != null && dt.groups[1] != null) text = text.replaceRange(dt.range, "<!DOCTYPE html>")
-        val tag = root.find(text)
-        if (tag != null) {
-            if (!tag.value.contains("xmlns=")) text = text.replaceRange(tag.range, tag.value.dropLast(1) + " xmlns=\"$XHTML\">")
-            if (head.find(text) == null || text.indexOf("</head>", ignoreCase = true) < 0) {
-                val at = root.find(text)!!.range.last + 1
-                if (head.find(text) == null && body.containsMatchIn(text)) text = text.substring(0, at) + "<head></head>" + text.substring(at)
-            }
+        val bodyAt = text.indexOf("<body").let { if (it < 0) body.find(text)?.range?.first ?: -1 else it }
+        val top = text.substring(0, if (bodyAt < 0) minOf(text.length, 20_000) else bodyAt)
+        if (bodyAt < 0) return repair(text)
+        var head0 = top
+        if (head0.contains("<head", true) && emptyHead.containsMatchIn(head0)) head0 = emptyHead.replace(head0, "<head$1></head>")
+        val dt = doctype.find(head0)
+        if (dt != null && dt.groups[1] != null) head0 = head0.replaceRange(dt.range, "<!DOCTYPE html>")
+        val tag = root.find(head0) ?: return repair(text)
+        if (!tag.value.contains("xmlns=")) head0 = head0.replaceRange(tag.range, tag.value.dropLast(1) + " xmlns=\"$XHTML\">")
+        if (head.find(head0) == null) {
+            val at = root.find(head0)!!.range.last + 1
+            head0 = head0.substring(0, at) + "<head></head>" + head0.substring(at)
         }
-        if (tag != null && head.containsMatchIn(text) && text.contains("</head>", true) && body.containsMatchIn(text) && strict(text)) return text
+        if (head0 != top) text = head0 + text.substring(bodyAt)
+        if (head0.contains("</head>", true) && !text.contains("</BODY>") && !text.contains("</P>") && strict(text)) return text
         return repair(text)
     }
 

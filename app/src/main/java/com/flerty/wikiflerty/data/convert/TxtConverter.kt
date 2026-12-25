@@ -4,14 +4,11 @@ import com.flerty.wikiflerty.data.convert.EpubBuilder.Companion.XHTML_END
 import com.flerty.wikiflerty.data.convert.EpubBuilder.Companion.esc
 import com.flerty.wikiflerty.data.convert.EpubBuilder.Companion.xhtmlHead
 import java.io.File
-import java.nio.ByteBuffer
-import java.nio.charset.CharacterCodingException
-import java.nio.charset.Charset
-import java.nio.charset.CodingErrorAction
 
 class TxtConverter(private val identifier: String) {
     fun convert(bytes: ByteArray, target: File, title: String) {
-        val text = decode(bytes).replace("\r\n", "\n").replace('\r', '\n').replace("\u0000", "")
+        val text = Encodings.text(bytes).removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n').replace("\u0000", "")
+        if (text.none { it.isLetterOrDigit() }) throw IllegalArgumentException("В файле не нашлось текста")
         val language = if (Regex("[а-яё]", RegexOption.IGNORE_CASE).containsMatchIn(text.take(20_000))) "ru" else "en"
         val paragraphs = paragraphs(text)
         val book = EpubBuilder(identifier, title, emptyList(), language)
@@ -71,9 +68,10 @@ class TxtConverter(private val identifier: String) {
         } else {
             lines.forEach { if (it.isNotBlank()) result += it.trim() }
         }
-        return result.map { it.replace(Regex("[ \\t]{2,}"), " ") }
+        return result.map { spaces.replace(it, " ") }
     }
 
+    private val spaces = Regex("[ \\t]{2,}")
     private var lastNumber = 0
 
     private fun isHeading(p: String): Boolean {
@@ -84,35 +82,5 @@ class TxtConverter(private val identifier: String) {
             return true
         }
         return false
-    }
-
-    private fun decode(bytes: ByteArray): String {
-        if (bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte()) {
-            return String(bytes, 3, bytes.size - 3, Charsets.UTF_8)
-        }
-        if (bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte()) return String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE)
-        if (bytes.size >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte()) return String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE)
-        return try {
-            Charsets.UTF_8.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT)
-                .decode(ByteBuffer.wrap(bytes))
-                .toString()
-        } catch (e: CharacterCodingException) {
-            val cp1251 = runCatching { Charset.forName("windows-1251") }.getOrNull()
-            val koi8 = runCatching { Charset.forName("KOI8-R") }.getOrNull()
-            val a = cp1251?.let { String(bytes, it) }
-            val b = koi8?.let { String(bytes, it) }
-            when {
-                a != null && b != null -> if (score(a) >= score(b)) a else b
-                a != null -> a
-                else -> String(bytes, Charsets.ISO_8859_1)
-            }
-        }
-    }
-
-    private fun score(text: String): Int {
-        val sample = text.take(20_000)
-        return Regex("[оеаинтсрвл]").findAll(sample).count() - Regex("[ЁЮЯ][а-я]|[ъь][аеиоуыэюя]").findAll(sample).count() * 5
     }
 }

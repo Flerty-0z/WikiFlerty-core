@@ -8,6 +8,7 @@ import android.provider.OpenableColumns
 import com.flerty.wikiflerty.reader.ReadiumServices
 import com.flerty.wikiflerty.data.convert.BookConverter
 import com.flerty.wikiflerty.data.convert.PdfSupport
+import com.flerty.wikiflerty.data.convert.ZipRescue
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -85,7 +86,23 @@ class LibraryRepository(
             val shownName = displayName(uri)
             val wrapped = BookConverter.unwrap(source, shownName)
             val hint = BookConverter.hint(wrapped.fbd)
-            val kind = BookConverter.detect(source, wrapped.name)
+            var kind = BookConverter.detect(source, wrapped.name)
+            var mended = false
+            fun mend(): Boolean {
+                if (mended || !ZipRescue.smells(source)) return false
+                val fixed = File(booksDir, "$id.fix")
+                mended = true
+                if (!ZipRescue.run(source, fixed)) return false
+                source.delete()
+                if (!fixed.renameTo(source)) {
+                    fixed.copyTo(source, overwrite = true)
+                    fixed.delete()
+                }
+                kind = BookConverter.detect(source, wrapped.name)
+                rescued += id
+                return kind != BookConverter.Kind.Unknown
+            }
+            if (kind == BookConverter.Kind.Unknown) mend()
             var converted: FileMeta? = null
             when (kind) {
                 BookConverter.Kind.Epub -> if (!source.renameTo(file)) {
@@ -104,7 +121,13 @@ class LibraryRepository(
                         }
                     }
                     try {
-                        converted = BookConverter.toEpub(source, kind, file, name, fingerprintOf(source).take(24), wrapped.name, hint)
+                        val key = fingerprintOf(source).take(24)
+                        converted = try {
+                            BookConverter.toEpub(source, kind, file, name, key, wrapped.name, hint)
+                        } catch (e: Exception) {
+                            if (e is com.flerty.wikiflerty.data.convert.DrmException || !mend() || kind == BookConverter.Kind.Epub) throw e
+                            BookConverter.toEpub(source, kind, file, name, key, wrapped.name, hint)
+                        }
                         keepOriginal(id, source, shownName, kind)
                     } catch (e: Throwable) {
                         file.delete()
@@ -126,13 +149,30 @@ class LibraryRepository(
                     return@withContext Result.failure(Exception(tr("Этот формат не поддерживается. Подойдут EPUB, FB2, MOBI, AZW3, DOCX, ODT, RTF, TXT, HTML, PDF и комиксы CBZ/CBR")))
                 }
             }
-            val fingerprint = fingerprintOf(file)
-
-            val publication = readium.open(file).getOrElse {
+            var opened = readium.open(file)
+            if (converted == null && kind == BookConverter.Kind.Epub && !mended && opened.fold({ !readable(it) }, { true })) {
+                opened.getOrNull()?.close()
+                mended = true
+                val fixed = File(booksDir, "$id.fix")
+                if (ZipRescue.run(file, fixed)) {
+                    fixed.copyTo(file, overwrite = true)
+                    rescued += id
+                }
+                fixed.delete()
+                opened = readium.open(file)
+            }
+            val publication = opened.getOrElse {
                 file.delete()
                 dropOriginal(id)
                 return@withContext Result.failure(it)
             }
+            if (kind == BookConverter.Kind.Epub && !readable(publication)) {
+                publication.close()
+                file.delete()
+                dropOriginal(id)
+                return@withContext Result.failure(Exception(tr("Не удалось прочитать {0}: файл повреждён или в необычном формате", "EPUB")))
+            }
+            val fingerprint = fingerprintOf(file)
             try {
                 val title = publication.metadata.title?.trim()?.takeIf { it.isNotEmpty() && !placeholderName(it) }
                     ?: displayName(uri)?.substringBeforeLast('.')?.trim()?.takeIf { it.isNotEmpty() }
@@ -183,9 +223,37 @@ class LibraryRepository(
         } catch (e: Throwable) {
             file.delete()
             source.delete()
+            File(booksDir, "$id.fix").delete()
+            dropOriginal(id)
             if (e is kotlinx.coroutines.CancellationException) throw e
-            Result.failure(if (e is OutOfMemoryError) Exception(tr("Книга слишком большая для памяти телефона")) else e)
+            Result.failure(Exception(trouble(e)))
         }
+    }
+
+    val rescued: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
+
+    private fun trouble(e: Throwable): String {
+        val text = e.message.orEmpty()
+        return when {
+            e is OutOfMemoryError -> tr("Книга слишком большая для памяти телефона")
+            text.contains("ENOSPC") || text.contains("No space left") -> tr("Не хватает места на телефоне")
+            text.any { it in 'а'..'я' } -> text
+            else -> tr("Не удалось прочитать файл")
+        }
+    }
+
+    private suspend fun readable(publication: org.readium.r2.shared.publication.Publication): Boolean {
+        for (link in publication.readingOrder) {
+            if (link.mediaType?.type == "image") return true
+            val res = publication.get(link) ?: continue
+            val bytes = try {
+                res.read().getOrNull()
+            } finally {
+                res.close()
+            } ?: continue
+            if (com.flerty.wikiflerty.reader.TextCount.of(String(bytes, Charsets.UTF_8)).let { it.text > 0 || it.images > 0 }) return true
+        }
+        return false
     }
 
     fun pdfFile(book: Book): File = File(booksDir, "${book.id}.pdf")

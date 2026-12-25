@@ -39,6 +39,8 @@ class Plan(
     val traits: Set<String>,
     val seed: Int,
 ) {
+    var simple = false
+
     val rnd: Random get() = Random(seed * 7919 + 17)
 
     fun probes(): List<String> {

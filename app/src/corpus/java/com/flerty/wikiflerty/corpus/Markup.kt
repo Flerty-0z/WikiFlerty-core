@@ -54,7 +54,7 @@ object EpubWriter {
             v2 = v2,
             root = listOf("OEBPS/", "", "EPUB/", "content/книга 1/", "OPS/", "item/")[r.nextInt(6)],
             textDir = listOf("", "text/", "xhtml/", "Глава/")[r.nextInt(4)],
-            enc = if (plainEnc && r.nextInt(5) == 0) "windows-1251" else if (r.nextInt(12) == 0) "UTF-16" else if (r.nextInt(9) == 0) "utf8bom" else "UTF-8",
+            enc = if (plan.simple) "UTF-8" else if (plainEnc && r.nextInt(5) == 0) "windows-1251" else if (r.nextInt(12) == 0) "UTF-16" else if (r.nextInt(9) == 0) "utf8bom" else "UTF-8",
             doctype = if (v2) 1 + r.nextInt(2) else r.nextInt(2) * 3,
             entities = v2 && r.nextInt(3) == 0,
             single = r.nextInt(8) == 0,
@@ -265,6 +265,7 @@ object Fb2Writer {
     fun bytes(plan: Plan): ByteArray {
         val r = Random(plan.seed + 5)
         val single = plan.lang in setOf("ru", "en") && r.nextInt(3) == 0
+        if (plan.simple) return text(plan, "UTF-8").toByteArray()
         return when {
             single -> buildString { val e = charset("windows-1251").newEncoder(); text(plan, "windows-1251").let { t ->
                 var i = 0
@@ -410,7 +411,7 @@ object TextWriters {
     }
 
     fun encodeRef(s: String, cs: String): ByteArray {
-        val c = charset(cs)
+        val c = charset(if (cs == "Shift_JIS") "windows-31j" else cs)
         val e = c.newEncoder()
         val sb = StringBuilder(s.length)
         var i = 0
@@ -424,7 +425,7 @@ object TextWriters {
 
     private fun pick(plan: Plan): String {
         val r = Random(plan.seed + 3)
-        if (r.nextInt(3) != 0) return "utf-8"
+        if (plan.simple || r.nextInt(3) != 0) return "utf-8"
         return when (plan.lang) {
             "ru", "uk", "be" -> if (r.nextInt(3) == 0) "koi8-r" else "windows-1251"
             "de", "fr", "es" -> "iso-8859-1"

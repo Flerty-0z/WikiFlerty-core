@@ -130,7 +130,20 @@ object Encodings {
         return sum
     }
 
-    fun guess(b: ByteArray): String {
+    fun guess(b: ByteArray): String = read(b, guessed(b))
+
+    fun sniff(sample: ByteArray): Pair<Charset, Int> {
+        bom(sample)?.let { return it }
+        wide(sample)?.let { return it to 0 }
+        val cs = named(label.find(String(sample, 0, minOf(sample.size, 1024), Charsets.ISO_8859_1))?.groupValues?.get(1))
+        val check = utf8(sample)
+        if (check.bad == 0 && (check.multi > 0 || cs == null)) return Charsets.UTF_8 to 0
+        if (cs != null && cs != Charsets.UTF_8 && !cs.name().startsWith("UTF-16")) return cs to 0
+        if (check.multi > check.bad * 4 || check.bad == 0) return Charsets.UTF_8 to 0
+        return guessed(sample) to 0
+    }
+
+    private fun guessed(b: ByteArray): Charset {
         val start = (0 until b.size).firstOrNull { b[it] < 0 }?.let { (it - 200).coerceAtLeast(0) } ?: 0
         val sample = b.copyOfRange(start, minOf(b.size, start + 24_000))
         var high = 0
@@ -139,9 +152,9 @@ object Encodings {
         val dense = high > ascii
         val cyr = listOf("windows-1251", "KOI8-R", "IBM866", "x-MacCyrillic").mapNotNull { named(it) ?: runCatching { Charset.forName(it) }.getOrNull() }
         val best = cyr.map { it to score(String(sample, it)) }.maxByOrNull { it.second }
-        if (dense || (best != null && high * 3 > ascii && best.second > high * 3 / 2)) return read(b, best?.first ?: Charsets.ISO_8859_1)
+        if (dense || (best != null && high * 3 > ascii && best.second > high * 3 / 2)) return best?.first ?: Charsets.ISO_8859_1
         val west = listOf("windows-1252", "windows-1250", "windows-1254").mapNotNull { runCatching { Charset.forName(it) }.getOrNull() }
         val w = west.map { it to latin(String(sample, it)) }.maxByOrNull { it.second }
-        return read(b, w?.first ?: Charsets.ISO_8859_1)
+        return w?.first ?: Charsets.ISO_8859_1
     }
 }

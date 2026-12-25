@@ -115,7 +115,7 @@ class EpubBuilder(
     }
 
     companion object {
-        private const val FIXED_TIME = 315532800000L + 43_200_000L
+        internal const val FIXED_TIME = 315532800000L + 43_200_000L
 
         fun esc(text: String): String = buildString(text.length) {
             text.forEach { c ->

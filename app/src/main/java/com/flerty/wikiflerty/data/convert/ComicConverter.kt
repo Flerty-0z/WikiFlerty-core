@@ -136,11 +136,12 @@ object ComicConverter {
                 size = mimetype.size.toLong()
                 compressedSize = mimetype.size.toLong()
                 crc = CRC32().apply { update(mimetype) }.value
+                time = EpubBuilder.FIXED_TIME
             })
             zip.write(mimetype)
             zip.closeEntry()
             fun text(name: String, body: String) {
-                zip.putNextEntry(ZipEntry(name))
+                zip.putNextEntry(ZipEntry(name).apply { time = EpubBuilder.FIXED_TIME })
                 zip.write(body.toByteArray(Charsets.UTF_8))
                 zip.closeEntry()
             }
@@ -159,6 +160,7 @@ object ComicConverter {
                     size = bytes.size.toLong()
                     compressedSize = bytes.size.toLong()
                     crc = CRC32().apply { update(bytes) }.value
+                    time = EpubBuilder.FIXED_TIME
                 })
                 zip.write(bytes)
                 zip.closeEntry()

@@ -42,7 +42,7 @@ class ReadiumServices(context: Context) {
         if (probe) android.util.Log.i("WFStudio", "split ${android.os.SystemClock.uptimeMillis() - t0}ms parts=" + ChapterSplit.active.values.sumOf { it.parts.size })
         val tail = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { SideNotes.find(file) }
         val asset = assetRetriever.retrieve(file).getOrElse {
-            return Result.failure(Exception(tr("Формат файла не распознан ({0})", it.message)))
+            return Result.failure(Exception(tr("Не удалось прочитать {0}: файл повреждён или в необычном формате", file.extension.uppercase())))
         }
         val publication = publicationOpener.open(
             asset,
@@ -54,9 +54,7 @@ class ReadiumServices(context: Context) {
                 }
                 val pages = (spine + manifest.resources).filter { it.mediaType?.isHtml == true }.mapTo(HashSet()) { ChapterSplit.decoded(it.url()) }
                 val page: (Url) -> Boolean = { url -> isPage(url) || ChapterSplit.decoded(url).let { it in pages || it.contains(".wfp") } }
-                val clean = TransformingContainer(container) { url, resource ->
-                    if (page(url)) resource.map { bytes -> Try.success(CleanPage.fix(bytes)) } else resource
-                }
+                val clean = CleanContainer(container, file, page)
                 container = UserFontsContainer(TransformingContainer(if (parts) ChapterSplit.container(clean) else clean) { url, resource -> if (page(url)) boot(resource) else resource }, appContext)
                 manifest = manifest.copy(
                     readingOrder = if (parts) ChapterSplit.readingOrder(spine) else spine,
@@ -69,7 +67,7 @@ class ReadiumServices(context: Context) {
             },
         ).getOrElse {
             asset.close()
-            return Result.failure(Exception(tr("Не удалось открыть книгу ({0})", it.message)))
+            return Result.failure(Exception(tr("Не удалось прочитать {0}: файл повреждён или в необычном формате", file.extension.uppercase())))
         }
         if (probe) android.util.Log.i("WFStudio", "opened ${android.os.SystemClock.uptimeMillis() - t0}ms")
         return Result.success(publication)
@@ -138,6 +136,58 @@ private class SafeResource(private val inner: Resource) : Resource {
         } catch (e: Exception) {
             Try.failure(org.readium.r2.shared.util.data.ReadError.Decoding(e))
         }
+}
+
+private class CleanContainer(
+    private val inner: org.readium.r2.shared.util.data.Container<Resource>,
+    private val file: File,
+    private val page: (Url) -> Boolean,
+) : org.readium.r2.shared.util.data.Container<Resource> {
+    override val entries: Set<Url> get() = inner.entries
+
+    private val folded: Map<String, Url> by lazy { inner.entries.associateBy { ChapterSplit.decoded(it).lowercase() } }
+
+    override fun get(url: Url): Resource? {
+        val found = inner[url] ?: folded[ChapterSplit.decoded(url).lowercase()]?.let { inner[it] } ?: return null
+        return if (page(url)) CleanResource(found, file, url) else found
+    }
+
+    override fun close() = inner.close()
+}
+
+private class CleanResource(private val inner: Resource, private val file: File, private val url: Url) : Resource {
+    private var ready: ByteArray? = null
+
+    override val sourceUrl: org.readium.r2.shared.util.AbsoluteUrl? get() = inner.sourceUrl
+    override suspend fun properties(): Try<Resource.Properties, org.readium.r2.shared.util.data.ReadError> = inner.properties()
+    override suspend fun length(): Try<Long, org.readium.r2.shared.util.data.ReadError> = whole().map { it.size.toLong() }
+
+    private suspend fun whole(): Try<ByteArray, org.readium.r2.shared.util.data.ReadError> {
+        ready?.let { return Try.success(it) }
+        val raw = try {
+            inner.read()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Try.failure(org.readium.r2.shared.util.data.ReadError.Decoding(e))
+        }
+        val bytes = raw.getOrElse { e ->
+            com.flerty.wikiflerty.data.convert.ZipRescue.partial(file, ChapterSplit.decoded(url)) ?: return Try.failure(e)
+        }
+        return Try.success(CleanPage.fix(bytes).also { ready = it })
+    }
+
+    override suspend fun read(range: LongRange?): Try<ByteArray, org.readium.r2.shared.util.data.ReadError> = whole().map { b ->
+        if (range == null) b else {
+            val from = range.first.coerceIn(0, b.size.toLong()).toInt()
+            b.copyOfRange(from, (range.last + 1).coerceIn(from.toLong(), b.size.toLong()).toInt())
+        }
+    }
+
+    override fun close() {
+        ready = null
+        runCatching { inner.close() }
+    }
 }
 
 private fun isPage(url: Url): Boolean {
