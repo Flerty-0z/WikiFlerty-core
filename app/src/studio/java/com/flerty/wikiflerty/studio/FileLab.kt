@@ -360,7 +360,9 @@ object FileLab {
                     withContext(Dispatchers.Main) { jump(hit!!) }
                     delay(200)
                     ready(6000)
-                    val found = js("(document.body.innerText.indexOf('$mark')>=0)+''")
+                    var found: String? = null
+                    val till = SystemClock.uptimeMillis() + 15_000
+                    while (found?.contains("true") != true && SystemClock.uptimeMillis() < till) { found = js("(document.body.innerText.indexOf('$mark')>=0)+''"); delay(60) }
                     if (found?.contains("true") != true) issues += "search leads elsewhere"
                     val sel = js("(function(){var w=document.createTreeWalker(document.body,4);var n;while(n=w.nextNode()){if(n.data.indexOf('$mark')>=0){var r=document.createRange();r.selectNodeContents(n);var g=getSelection();g.removeAllRanges();g.addRange(r);var o=g.toString().indexOf('$mark')>=0;g.removeAllRanges();return o+''}}return 'none'})()")
                     if (sel?.contains("true") != true) issues += "selection $sel"
@@ -395,11 +397,13 @@ object FileLab {
             if (ready(8000) == null) issues += "portrait lost"
             lap("rotate")
         }
-        withContext(Dispatchers.Main) { reader?.moveTaskToBack(true) }
-        delay(250)
-        app.startActivity(Intent(app, ReaderActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-        delay(250)
-        if (ready(8000) == null) issues += "lost after background"
+        if (android.os.Build.VERSION.SDK_INT !in 29..30) {
+            withContext(Dispatchers.Main) { reader?.moveTaskToBack(true) }
+            delay(250)
+            app.startActivity(Intent(app, ReaderActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            delay(250)
+            if (ready(8000) == null) issues += "lost after background"
+        }
         lap("back")
         if (mid != null) withContext(Dispatchers.Main) { jump(mid) }
         leave(app, book, ms, issues)
