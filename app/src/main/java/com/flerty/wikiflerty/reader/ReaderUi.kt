@@ -382,7 +382,7 @@ private fun SelectionHandleLayer(state: ReaderUiState, handleStyle: String) {
     LaunchedEffect(showNext) { if (!showNext) placed[0] = false }
     androidx.compose.animation.AnimatedVisibility(
         visible = showNext,
-        enter = fadeIn(Motion.fade(220)) + scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 420f), initialScale = 0.6f),
+        enter = fadeIn(Motion.fade(220)) + scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 420f, visibilityThreshold = com.flerty.wikiflerty.ui.FINE), initialScale = 0.6f),
         exit = fadeOut(Motion.fade(CARRY_FADE)),
         modifier = Modifier.offset {
             val p = if (placed[0]) pos.value else (spot ?: androidx.compose.ui.geometry.Offset.Zero)
@@ -2259,7 +2259,7 @@ private fun TextOptions(
         format = { String.format(Locale.US, "%.2f", it) },
         onCommit = { v -> onSettingsChange { it.copy(marginsV = v) } },
     )
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    com.flerty.wikiflerty.ui.LiveColumn(spacing = 8.dp) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ToggleTile(tr("Жирный"), settings.bold, Modifier.weight(1f), onClick = { onSettingsChange { it.copy(bold = !it.bold) } }) {
             Text(tr("Ж"), color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
@@ -2286,7 +2286,7 @@ private fun TextOptions(
     }
     SwitchRow(tr("Переносы"), settings.hyphens, icon = AppIcons.Wrap) { v -> onSettingsChange { it.copy(hyphens = v) } }
     SwitchRow(tr("Бионическое чтение"), settings.bionic, icon = AppIcons.Eye) { v -> onSettingsChange { it.copy(bionic = v) } }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    com.flerty.wikiflerty.ui.LiveColumn(spacing = 8.dp) {
     Column(Modifier.alpha(if (settings.scroll) 0.45f else 1f)) {
         Segmented(
             tr("Колонки"),
@@ -2688,7 +2688,7 @@ private fun HandleStyleTile(style: HandleStyle, selected: Boolean, onClick: () -
     val shape = appCorner(14)
     val edge by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent else AppColors.PanelBorder, Motion.fade(200), label = "handle-edge")
     val fill by androidx.compose.animation.animateColorAsState(if (selected) AppColors.AccentTintStrong else AppColors.Field, Motion.fade(200), label = "handle-fill")
-    val lift by animateFloatAsState(if (selected) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 500f), label = "handle-lift")
+    val lift by animateFloatAsState(if (selected) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 500f), visibilityThreshold = com.flerty.wikiflerty.ui.FINE, label = "handle-lift")
     val ink = AppColors.Faint
     val mark = Color(0xFF8FB3FF)
     Column(
@@ -3091,7 +3091,7 @@ private fun TocTool(label: String, icon: ImageVector, busy: Boolean, modifier: M
 @Composable
 internal fun Group(label: String, icon: ImageVector? = null, content: @Composable () -> Unit) {
     if (LocalInOptionFrame.current) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        com.flerty.wikiflerty.ui.LiveColumn(spacing = 10.dp) {
             Row(Modifier.heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
                 SettingIcon(icon ?: com.flerty.wikiflerty.ui.titleIcon(label), 30.dp)
                 Spacer(Modifier.width(12.dp))

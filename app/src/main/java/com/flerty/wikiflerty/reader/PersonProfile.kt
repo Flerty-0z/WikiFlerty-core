@@ -826,7 +826,7 @@ private fun DossierTabs(titles: List<String>, selected: Int, onSelect: (Int) -> 
 @Composable
 private fun DossierSection(label: String, trailing: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
     val bar = AppColors.Accent.copy(alpha = 0.7f)
-    Column(
+    com.flerty.wikiflerty.ui.LiveColumn(
         Modifier
             .fillMaxWidth()
             .drawBehind {
@@ -834,7 +834,7 @@ private fun DossierSection(label: String, trailing: (@Composable () -> Unit)? = 
                 drawRoundRect(bar, size = androidx.compose.ui.geometry.Size(w, size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w))
             }
             .padding(start = 14.dp, top = 2.dp, bottom = 2.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        spacing = 6.dp,
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             ProfileLabel(label, Modifier.weight(1f))

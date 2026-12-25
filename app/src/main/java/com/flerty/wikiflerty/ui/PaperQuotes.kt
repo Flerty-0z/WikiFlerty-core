@@ -90,13 +90,13 @@ internal fun QuoteAddRow(text: String, onClick: () -> Unit) {
 @Composable
 internal fun PaperQuoteCard(note: Note, onClick: () -> Unit) {
     val shape = appCorner(14)
-    Column(
+    LiveColumn(
         Modifier
             .fillMaxWidth()
             .liveClick(shape, sound = FeedbackSound.Open, pressedScale = 0.98f, onClick = onClick)
             .fieldSurface(shape)
             .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        spacing = 6.dp,
     ) {
         var open by remember(note.id) { mutableStateOf(false) }
         var long by remember(note.id) { mutableStateOf(false) }

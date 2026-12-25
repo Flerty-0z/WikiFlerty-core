@@ -115,9 +115,9 @@ fun StreakCard(perDay: Map<LocalDate, DayEntry>, today: LocalDate) {
     val lit = current > 0 && Motion.enabled
     val flicker by pulseWhile(lit, 0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart), idle = 0f)
 
-    Column(
+    LiveColumn(
         Modifier.fillMaxWidth().glowFrame({ val f = fire.value; if (f >= 1f) 0f else (phase(f, 0.45f, 0.75f) - phase(f, 0.85f, 1f)).coerceAtLeast(0f) * 0.9f }, CelebrateFire, 20.dp * AppStyle.corners).frostBloom(snow, IceColor, 20f * AppStyle.corners).snowfall(snow, IceColor, count = 12, durationMs = 2800).thawMelt(thaw, IceColor, AppColors.Accent, 20f * AppStyle.corners).fieldSurface(shape).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        spacing = 12.dp,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             val pop = rememberPop(snow + thaw)
@@ -186,14 +186,14 @@ fun StreakCard(perDay: Map<LocalDate, DayEntry>, today: LocalDate) {
             cooldown > 0 -> tr("Заморозка через {0}", StatsCalc.days(cooldown))
             else -> null
         }
-        if (line != null) {
+        AppearValue(line) { text ->
             Row(
                 Modifier.fillMaxWidth().clip(appCorner(12)).background(IceColor.copy(alpha = 0.08f)).padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(AppIcons.Snow, null, tint = IceColor, modifier = Modifier.size(14.dp))
-                Text(line, color = IceColor, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(text, color = IceColor, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 if (active != null && cooldown > 0) Text(tr("{0} дн.", cooldown), color = IceColor.copy(alpha = 0.7f), fontSize = 12.sp, maxLines = 1)
             }
         }
@@ -326,9 +326,9 @@ private fun IceStep(icon: androidx.compose.ui.graphics.vector.ImageVector, label
 
 @Composable
 private fun FreezeFrame(title: String, content: @Composable () -> Unit) {
-    Column(
+    LiveColumn(
         Modifier.fillMaxWidth().fieldSurface(appCorner(18)).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        spacing = 10.dp,
     ) {
         Text(title, color = AppColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 2.dp))
         content()

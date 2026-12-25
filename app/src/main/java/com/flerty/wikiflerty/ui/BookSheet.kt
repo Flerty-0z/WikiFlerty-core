@@ -46,6 +46,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -186,16 +187,15 @@ internal fun Modifier.sheetResize(): Modifier = composed {
 }
 
 @Composable
-private fun SheetStack(pages: SheetPages, max: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
+private fun SheetStack(max: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
     androidx.compose.ui.layout.Layout(content) { measurables, constraints ->
         val limit = minOf(max.roundToPx(), constraints.maxHeight)
         val inner = constraints.copy(minHeight = 0, maxHeight = limit)
         val placeables = measurables.map { it.measure(inner) }
-        val layers = pages.stack.toList()
-        var h = placeables.firstOrNull()?.height?.toFloat() ?: 0f
-        placeables.drop(1).forEachIndexed { i, p ->
-            val v = layers.getOrNull(i)?.enter?.value ?: 1f
-            h += (p.height - h) * v
+        var h = 0f
+        placeables.forEachIndexed { i, p ->
+            val page = measurables[i].layoutId as? SheetPage
+            h += (p.height - h) * (page?.enter?.value ?: 1f)
         }
         val height = kotlin.math.round(h).toInt().coerceIn(0, limit)
         layout(constraints.maxWidth, height) { placeables.forEach { it.placeRelative(0, 0) } }
@@ -254,12 +254,12 @@ fun AppSheet(
                         }
                         .kitTexture(),
                 ) {
-                    SheetStack(pages, sheetMaxHeight()) {
+                    SheetStack(sheetMaxHeight()) {
                         Column(Modifier.fillMaxWidth().pageDepth(pages, null).then(if (smoothResize) Modifier.sheetResize() else Modifier)) {
                             if (title != null) Box(Modifier.padding(horizontal = 16.dp)) { SheetHeader(title, close) }
-                            Column(
+                            LiveColumn(
                                 Modifier.weight(1f, fill = false).riseEnter().revealViewport(viewport).padding(horizontal = 16.dp).navigationBarsPadding().revealScroll(viewport).padding(top = if (title == null) 16.dp else 14.dp, bottom = 16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                spacing = 12.dp,
                             ) {
                                 content()
                             }
@@ -343,6 +343,7 @@ private fun SheetPageLayer(pages: SheetPages, page: SheetPage, closeAll: () -> U
         val panel = AppColors.Panel
         Column(
             Modifier
+                .layoutId(page)
                 .fillMaxWidth()
                 .graphicsLayer {
                     translationX = size.width * (1f - page.enter.value)
@@ -354,9 +355,9 @@ private fun SheetPageLayer(pages: SheetPages, page: SheetPage, closeAll: () -> U
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {
             if (title != null) Box(Modifier.padding(horizontal = 16.dp)) { PageHeader(title, back, closeAll) }
-            Column(
+            LiveColumn(
                 Modifier.weight(1f, fill = false).riseEnter().revealViewport(viewport).padding(horizontal = 16.dp).navigationBarsPadding().revealScroll(viewport).padding(top = if (title == null) 16.dp else 14.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                spacing = 12.dp,
             ) {
                 page.content?.invoke(this)
             }
@@ -470,10 +471,10 @@ private fun FavoriteButton(on: Boolean, modifier: Modifier = Modifier.size(40.dp
         if (on) {
             burst++
             pop.snapTo(0.6f)
-            pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.35f, stiffness = 420f))
+            pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.35f, stiffness = 420f, visibilityThreshold = FINE))
         } else {
             pop.snapTo(0.85f)
-            pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 600f))
+            pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 600f, visibilityThreshold = FINE))
         }
     }
     val tint by androidx.compose.animation.animateColorAsState(if (on) StarYellow else AppColors.Muted, Motion.fade(220), label = "fav")
@@ -678,7 +679,7 @@ fun BookSheet(
                     translationY = (1f - bodyAlpha.value) * 14.dp.toPx()
                 },
         ) {
-            Column(verticalArrangement = smoothSpacedBy(12.dp)) {
+            LiveColumn(spacing = 12.dp) {
                 if (showStats) {
                     BookStatsContent(app, book, onBack = { switchTo(false) })
                 } else {
@@ -1248,7 +1249,7 @@ internal fun DuplicatesCard(groups: List<List<Book>>?, books: List<Book>, onOpen
         ) { g ->
             val first = g?.firstOrNull()
             val replay = rememberReplay()
-            val spread = rememberGrow(1f, replay, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 170f))
+            val spread = rememberGrow(1f, replay, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 170f, visibilityThreshold = FINE))
             Box(Modifier.replays(replay).size(width = 58.dp, height = 62.dp)) {
                 (first?.take(2) ?: sample).reversed().forEachIndexed { i, b ->
                     SmallCover(
@@ -1332,7 +1333,7 @@ private fun OwnShelfTile(title: String, icon: androidx.compose.ui.graphics.vecto
 private fun CoverFan(covers: List<String>) {
     val ids = covers.take(3).ifEmpty { listOf<String?>(null) }
     val replay = rememberReplay()
-    val spread = rememberGrow(1f, replay, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 170f))
+    val spread = rememberGrow(1f, replay, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 170f, visibilityThreshold = FINE))
     val slots = when (ids.size) {
         1 -> listOf(0f)
         2 -> listOf(-0.6f, 0.6f)
@@ -1573,7 +1574,7 @@ private fun BookPickRow(b: com.flerty.wikiflerty.data.Book, on: Boolean, note: S
             }
         }
         if (single) {
-            val dot by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, Motion.spring(), label = "pick-dot")
+            val dot by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, Motion.spring(), visibilityThreshold = FINE, label = "pick-dot")
             Box(
                 Modifier
                     .size(24.dp)

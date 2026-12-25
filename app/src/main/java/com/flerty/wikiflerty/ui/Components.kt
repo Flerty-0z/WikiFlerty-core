@@ -125,6 +125,7 @@ fun Modifier.liveClick(
     val scale by animateFloatAsState(
         targetValue = if (pressed) Motion.pressScale(pressedScale) else 1f,
         animationSpec = if (Motion.enabled) spring(dampingRatio = if (Motion.kind == MotionStyle.Strict) 0.9f else 0.5f, stiffness = Spring.StiffnessMedium) else androidx.compose.animation.core.snap(),
+        visibilityThreshold = FINE,
         label = "press",
     )
     val feedback = LocalFeedback.current

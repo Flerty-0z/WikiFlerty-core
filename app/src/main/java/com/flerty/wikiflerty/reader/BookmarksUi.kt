@@ -323,7 +323,7 @@ internal fun BookmarkButton(active: Boolean, onClick: () -> Unit) {
     LaunchedEffect(pulse) {
         if (pulse > 0) {
             scale.snapTo(0.55f)
-            scale.animateTo(1f, Motion.spring())
+            scale.animateTo(1f, Motion.springFine())
         }
     }
     val tint by animateColorAsState(if (active) AppColors.Accent else AppColors.Text, label = "mark")

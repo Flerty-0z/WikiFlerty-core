@@ -165,7 +165,7 @@ private fun FocusMoon(modifier: Modifier = Modifier, size: Int = 44) {
     LaunchedEffect(on) {
         if (Motion.enabled) {
             pop.snapTo(0.8f)
-            pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f))
+            pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f, visibilityThreshold = FINE))
         }
     }
     Box(

@@ -86,7 +86,7 @@ fun FlagColorSheet(settings: ReaderSettings, title: String, value: Long, onPick:
     AppSheet(onDismiss, title = title) {
         val close = sheetClose(onDismiss)
         FlagPreview(settings, flagColor)
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        com.flerty.wikiflerty.ui.LiveColumn(spacing = 10.dp) {
             Row(
                 Modifier.fillMaxWidth().fieldSurface(appCorner(20)).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),

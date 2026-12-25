@@ -685,7 +685,7 @@ private fun AddFan(open: Boolean, onClose: () -> Unit, onFile: () -> Unit, onSca
     LaunchedEffect(open) {
         progress.animateTo(
             if (open) 1f else 0f,
-            if (open) androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 420f) else tween(Motion.ms(220)),
+            if (open) androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 420f, visibilityThreshold = FINE) else tween(Motion.ms(220)),
         )
     }
     androidx.activity.compose.BackHandler(enabled = open) { onClose() }
@@ -833,12 +833,13 @@ private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -
                     val rise = remember { androidx.compose.animation.core.Animatable(0f) }
                     LaunchedEffect(Unit) {
                         kotlinx.coroutines.delay(Motion.ms(60 + i * 70).toLong())
-                        rise.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f))
+                        rise.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f, visibilityThreshold = FINE))
                     }
                     val lift by androidx.compose.animation.core.animateFloatAsState(
                         if (picked == i) 1f else 0f,
-                        androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 420f),
-                        label = "spine-lift",
+                        androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 420f, visibilityThreshold = FINE),
+                        visibilityThreshold = FINE,
+        label = "spine-lift",
                     )
                     val dim by androidx.compose.animation.core.animateFloatAsState(if (picked >= 0 && picked != i) 0.45f else 1f, Motion.tween(200), label = "spine-dim")
                     val shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp)

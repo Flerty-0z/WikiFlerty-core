@@ -411,7 +411,7 @@ fun Modifier.popIn(delayMs: Int = 260): Modifier = composed {
     LaunchedEffect(replay.turn) {
         pop.snapTo(0f)
         kotlinx.coroutines.delay(Motion.ms(delayMs).toLong())
-        pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 380f))
+        pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 380f, visibilityThreshold = FINE))
     }
     this.replays(replay).graphicsLayer {
         val v = pop.value
@@ -566,11 +566,18 @@ fun Appear(
 }
 
 @Composable
+fun <T : Any> AppearValue(value: T?, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
+    val last = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(value, androidx.compose.runtime.neverEqualPolicy()) }
+    if (value != null && last.value != value) last.value = value
+    Appear(value != null, modifier) { (value ?: last.value)?.let { content(it) } }
+}
+
+@Composable
 fun Pop(visible: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     androidx.compose.animation.AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = androidx.compose.animation.scaleIn(Motion.spring(), initialScale = 0.3f) + androidx.compose.animation.fadeIn(Motion.tween(160)),
+        enter = androidx.compose.animation.scaleIn(Motion.springFine(), initialScale = 0.3f) + androidx.compose.animation.fadeIn(Motion.tween(160)),
         exit = androidx.compose.animation.scaleOut(Motion.tween(150), targetScale = 0.3f) + androidx.compose.animation.fadeOut(Motion.tween(130)),
     ) { content() }
 }
@@ -757,7 +764,7 @@ fun Modifier.countPop(count: Int, colors: List<Color>, sparks: Int = 8, reach: F
         seen = count
         if (!Motion.enabled) return@LaunchedEffect
         pop.snapTo(1.28f)
-        pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 500f))
+        pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 500f, visibilityThreshold = FINE))
     }
     return graphicsLayer { scaleX = pop.value; scaleY = pop.value }.sparkBurst(spark, colors, count = sparks, reach = reach)
 }

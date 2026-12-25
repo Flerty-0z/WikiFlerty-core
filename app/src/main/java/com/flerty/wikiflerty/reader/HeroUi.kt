@@ -373,7 +373,7 @@ fun HeroChatContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
     val isAuthor = hero.id == Hero.AUTHOR_ID
     FollowBottom(listState, chat.bubbles.size)
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    com.flerty.wikiflerty.ui.LiveColumn(modifier, spacing = 10.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             HeroAvatar(bridge, hero, 44.dp)
             Column(Modifier.weight(1f)) {

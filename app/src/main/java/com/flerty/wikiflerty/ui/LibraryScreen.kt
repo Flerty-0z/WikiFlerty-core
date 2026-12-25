@@ -800,7 +800,8 @@ private fun RandomBookSheet(
     val cardH = 194.dp
     val raise by androidx.compose.animation.core.animateFloatAsState(
         if (reel != null) 1f else 0f,
-        androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f),
+        androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f, visibilityThreshold = FINE),
+        visibilityThreshold = FINE,
         label = "reel-raise",
     )
     val shown = remember { arrayOf<Book?>(null) }
@@ -1283,7 +1284,7 @@ private fun FilterRow(filter: LibraryFilter, ids: List<String>, count: Int, sele
             ) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = checked,
-                    enter = androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 500f)) + androidx.compose.animation.fadeIn(),
+                    enter = androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 500f, visibilityThreshold = FINE)) + androidx.compose.animation.fadeIn(),
                     exit = androidx.compose.animation.scaleOut(Motion.tween(120)) + androidx.compose.animation.fadeOut(Motion.fade(120)),
                 ) { Icon(AppIcons.Check, null, tint = AppColors.OnAccent, modifier = Modifier.size(15.dp)) }
             }
@@ -1548,7 +1549,7 @@ private fun CoverBox(book: Book, file: File?, modifier: Modifier, small: Boolean
                 Spacer(Modifier.weight(1f))
                 androidx.compose.animation.AnimatedVisibility(
                     visible = book.favorite,
-                    enter = androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 500f), initialScale = 0.2f) + androidx.compose.animation.fadeIn(Motion.fade(160)),
+                    enter = androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 500f, visibilityThreshold = FINE), initialScale = 0.2f) + androidx.compose.animation.fadeIn(Motion.fade(160)),
                     exit = androidx.compose.animation.scaleOut(Motion.tween(160), targetScale = 0.4f) + androidx.compose.animation.fadeOut(Motion.fade(140)),
                 ) {
                     Box(

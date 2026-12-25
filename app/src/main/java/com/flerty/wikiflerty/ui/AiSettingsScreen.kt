@@ -634,14 +634,14 @@ private fun QuickConnectCard(ai: AiManager, onConnected: (AiProvider) -> Unit) {
     var help by remember { mutableStateOf(false) }
     val shape = appCorner(18)
 
-    Column(
+    LiveColumn(
         Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(AppColors.AccentSoft)
             .border(1.dp, AppColors.Accent.copy(alpha = 0.3f), shape)
             .padding(14.dp),
-        verticalArrangement = smoothSpacedBy(10.dp),
+        spacing = 10.dp,
     ) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -722,9 +722,9 @@ private fun CustomCard(ai: AiManager, expanded: Boolean, onExpand: () -> Unit) {
             )
         }
         AnimatedVisibility(visible = expanded || LocalCardFixed.current, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            Column(
+            LiveColumn(
                 Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                spacing = 10.dp,
             ) {
                 InputField(url, { url = it.trim(); error = null }, tr("Адрес: api.example.com/v1"), monospace = true)
                 InputField(key, { key = it.trim(); error = null }, tr("API-ключ"), secret = true)
@@ -796,9 +796,9 @@ private fun LocalCard(ai: AiManager, kind: LocalKind, expanded: Boolean, onExpan
             )
         }
         AnimatedVisibility(visible = expanded || LocalCardFixed.current, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            Column(
+            LiveColumn(
                 Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                spacing = 10.dp,
             ) {
                 InputField(url, { url = it.trim(); error = null }, tr("IP компьютера: 192.168.1.5"), monospace = true)
                 InputField(model, { model = it.trim() }, tr("Модель (необязательно)"), monospace = true)

@@ -159,7 +159,7 @@ internal fun TranslatePopup(live: TranslateInfo, actions: TranslateActions, modi
             }
             RoundIconButton(AppIcons.Close, tr("Закрыть"), sound = FeedbackSound.Close, onClick = actions.onClose)
         }
-        Column(Modifier.fillMaxWidth().bottomResize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.flerty.wikiflerty.ui.LiveColumn(Modifier.fillMaxWidth().bottomResize(), spacing = 8.dp) {
             val bodyAlpha = Modifier.graphicsLayer { alpha = dim }
             AnimatedVisibility(
                 visible = picking,

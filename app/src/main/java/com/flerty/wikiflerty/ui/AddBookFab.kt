@@ -72,7 +72,7 @@ private fun FabItem(visible: Boolean, delay: Int, icon: ImageVector, text: Strin
         visible = visible,
         enter = fadeIn(Motion.fade(180 + delay * 60)) +
             slideInVertically(Motion.spring()) { it * (1 + delay) / 2 } +
-            scaleIn(Motion.spring(), initialScale = 0.7f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 1f)),
+            scaleIn(Motion.springFine(), initialScale = 0.7f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 1f)),
         exit = fadeOut(Motion.fade(140)) +
             slideOutVertically(Motion.tween(180)) { it / 2 } +
             scaleOut(Motion.tween(180), targetScale = 0.8f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 1f)),

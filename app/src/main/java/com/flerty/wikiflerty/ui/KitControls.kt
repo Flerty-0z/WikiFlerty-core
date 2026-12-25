@@ -55,7 +55,8 @@ fun KitSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Mo
     val bouncy = decor == Decor.Comic || decor == Decor.Clay
     val p by animateFloatAsState(
         if (checked) 1f else 0f,
-        if (!Motion.enabled) tween(0) else if (bouncy) spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow) else tween(Motion.ms(if (decor == Decor.News) 140 else 240)),
+        if (!Motion.enabled) tween(0) else if (bouncy) spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = FINE) else tween(Motion.ms(if (decor == Decor.News) 140 else 240)),
+        visibilityThreshold = FINE,
         label = "kit-switch",
     )
     val accent = AppColors.Accent

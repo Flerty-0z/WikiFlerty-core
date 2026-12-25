@@ -123,12 +123,12 @@ private fun CatalogList() {
     val free = OpdsStore.suggested.filter { s -> catalogs.none { it.url == s.url } }
     var lastFree by remember { mutableStateOf(free) }
     if (free.isNotEmpty()) lastFree = free
-    Column(
+    LiveColumn(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp).navigationBarsPadding(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        spacing = 12.dp,
     ) {
         TabbedFrame(tr("Мои каталоги"), icon = AppIcons.Globe) {
-            Column(Modifier.padding(vertical = 8.dp), verticalArrangement = smoothSpacedBy(8.dp)) {
+            LiveColumn(Modifier.padding(vertical = 8.dp), spacing = 8.dp) {
                 AnimatedVisibility(catalogs.isEmpty(), enter = expandVertically(Motion.tween(260)) + fadeIn(Motion.fade(200)), exit = shrinkVertically(Motion.tween(220)) + fadeOut(Motion.fade(120))) {
                     Text(tr("Пока пусто — добавь адрес каталога"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
                 }
@@ -201,7 +201,7 @@ internal fun CatalogSheet(initial: OpdsCatalog?, onDismiss: () -> Unit, onRemove
     var error by remember { mutableStateOf<String?>(null) }
     AppSheet(onDismiss = onDismiss, title = if (initial == null) tr("Новый каталог") else tr("Каталог")) {
         val close = sheetClose(onDismiss)
-        Column(verticalArrangement = smoothSpacedBy(10.dp)) {
+        LiveColumn(spacing = 10.dp) {
             InputField(url, { url = it.trim().take(400); error = null }, tr("Адрес каталога"), icon = AppIcons.Link)
             InputField(name, { name = it.take(40) }, tr("Название (необязательно)"), icon = AppIcons.Pencil)
             Column {

@@ -126,7 +126,7 @@ private fun AnimatedStar(fill: Float, size: Dp, index: Int, interactive: Boolean
         if (grew) {
             scope.launch {
                 pop.snapTo(0.82f)
-                pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.32f, stiffness = 520f))
+                pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.32f, stiffness = 520f, visibilityThreshold = FINE))
             }
             if (fill >= 1f) scope.launch {
                 burst.snapTo(0f)
@@ -136,7 +136,7 @@ private fun AnimatedStar(fill: Float, size: Dp, index: Int, interactive: Boolean
             scope.launch { burst.snapTo(1f) }
             scope.launch {
                 pop.snapTo(0.9f)
-                pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 700f))
+                pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 700f, visibilityThreshold = FINE))
             }
             scope.launch {
                 fade.snapTo(0f)
@@ -232,7 +232,7 @@ fun RatingSheet(bookId: String, celebrate: Boolean, onOpenNext: ((Book) -> Unit)
         kotlinx.coroutines.delay(180)
         party = 1
         feedback?.play(FeedbackSound.Success, view)
-        titlePop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 380f))
+        titlePop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 380f, visibilityThreshold = FINE))
     }
 
     AppSheet(onDismiss) {

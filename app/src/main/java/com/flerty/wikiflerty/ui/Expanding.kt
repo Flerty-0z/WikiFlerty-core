@@ -18,6 +18,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -399,4 +400,36 @@ fun Unfold(visible: Boolean, modifier: Modifier = Modifier, fromBottom: Boolean 
                 }
             },
     ) { content() }
+}
+
+fun Modifier.resizeOn(key: Any?, ms: Int = 320): Modifier = composed {
+    val moment = remember { object {
+        var seen = key
+        var from = -1
+        var last = -1
+        var pending = false
+    } }
+    val t = remember { Animatable(1f) }
+    if (moment.seen != key) {
+        moment.seen = key
+        if (Motion.enabled && moment.last >= 0) {
+            moment.from = moment.last
+            moment.pending = true
+        }
+    }
+    LaunchedEffect(key) {
+        if (!moment.pending) return@LaunchedEffect
+        t.snapTo(0f)
+        moment.pending = false
+        t.animateTo(1f, tween(Motion.ms(ms), easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        moment.from = -1
+    }
+    this.clipToBounds().layout { m, c ->
+        val p = m.measure(c)
+        val v = t.value
+        val k = if (moment.pending) 0f else v
+        val h = if (moment.from < 0) p.height else (moment.from + (p.height - moment.from) * k).roundToInt()
+        moment.last = h
+        layout(p.width, h.coerceIn(c.minHeight, c.maxHeight)) { p.place(0, 0) }
+    }
 }

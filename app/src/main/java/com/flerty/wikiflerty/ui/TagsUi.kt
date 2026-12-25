@@ -391,7 +391,7 @@ internal fun TagFan(books: List<Book>, modifier: Modifier = Modifier) {
             played[0] = replay.turn
             open.snapTo(0f)
         }
-        open.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f))
+        open.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f, visibilityThreshold = FINE))
     }
     val cover = 70.dp
     Box(modifier.replays(replay).fillMaxWidth().height(136.dp), contentAlignment = Alignment.Center) {
@@ -692,7 +692,7 @@ private fun themeBooks(n: Int): String {
 @Composable
 private fun ThemesPodium(tags: List<TagCount>) {
     val replay = rememberReplay()
-    val grow = rememberGrow(1f, replay, androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 220f))
+    val grow = rememberGrow(1f, replay, androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 220f, visibilityThreshold = FINE))
     Column(Modifier.replays(replay).padding(top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(AppIcons.Hash, null, tint = AppColors.Accent, modifier = Modifier.size(13.dp))

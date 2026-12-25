@@ -380,7 +380,7 @@ fun AchievementToast(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars), contentAlignment = Alignment.TopCenter) {
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(Motion.fade(220)) + slideInVertically(Motion.spring()) { -it } + scaleIn(Motion.spring(), initialScale = 0.85f),
+            enter = fadeIn(Motion.fade(220)) + slideInVertically(Motion.spring()) { -it } + scaleIn(Motion.springFine(), initialScale = 0.85f),
             exit = fadeOut(Motion.fade(200)) + slideOutVertically(Motion.tween(260)) { -it / 2 },
         ) {
             val item = shown
@@ -708,7 +708,7 @@ private fun ShowcaseMedal(
         if (!onScreen || enter.value >= 1f) return@LaunchedEffect
         revealed += achievement.id
         delay(lead)
-        enter.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f))
+        enter.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f, visibilityThreshold = FINE))
     }
     var bloom by remember(achievement.id) { androidx.compose.runtime.mutableIntStateOf(0) }
     if (fresh) {

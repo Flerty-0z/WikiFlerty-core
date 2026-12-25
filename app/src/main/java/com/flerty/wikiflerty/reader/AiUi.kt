@@ -375,7 +375,7 @@ fun AiMenuContent(bridge: AiBridge, onSetup: () -> Unit, onStarted: () -> Unit, 
     var asking by remember { mutableStateOf(false) }
     var question by remember { mutableStateOf("") }
 
-    Column(modifier.revealScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    com.flerty.wikiflerty.ui.LiveColumn(modifier.revealScroll(), spacing = 10.dp) {
         QuoteBox(bridge.chat.fragment, maxLines = 4)
 
         if (provider == null || keys.isEmpty()) {
@@ -392,7 +392,7 @@ fun AiMenuContent(bridge: AiBridge, onSetup: () -> Unit, onStarted: () -> Unit, 
                 )
                 AccentButton(tr("Подключить нейросеть"), onClick = onSetup)
             }
-            return@Column
+            return@LiveColumn
         }
 
         AiAction.entries.filter { it.forSelection }.forEach { action ->
@@ -475,7 +475,7 @@ fun AiChatContent(bridge: AiBridge, modifier: Modifier = Modifier) {
     var input by remember { mutableStateOf("") }
     FollowBottom(listState, chat.bubbles.size)
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    com.flerty.wikiflerty.ui.LiveColumn(modifier, spacing = 10.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.weight(1f, fill = false)) { ModelChip(bridge) }
             if (chat.action == AiAction.Teacher) TeacherScore(chat.bubbles.filter { !it.fromUser }.map { it.shown })
@@ -886,7 +886,7 @@ private fun VerdictPill(verdict: Verdict, live: Boolean) {
             Verdict.Bad -> feedback?.play(FeedbackSound.Close, view)
         }
         kotlinx.coroutines.coroutineScope {
-            launch { pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.38f, stiffness = 420f)) }
+            launch { pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.38f, stiffness = 420f, visibilityThreshold = com.flerty.wikiflerty.ui.FINE)) }
             if (verdict == Verdict.Bad) launch {
                 listOf(10f, -8f, 6f, -4f, 2f, 0f).forEach { shake.animateTo(it, androidx.compose.animation.core.tween(55)) }
             }

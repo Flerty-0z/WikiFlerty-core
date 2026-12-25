@@ -70,7 +70,7 @@ private fun DotRow(count: Int, content: @Composable (androidx.compose.ui.unit.Dp
 @Composable
 private fun ColorDot(color: Long, selected: Boolean, onClick: () -> Unit, size: androidx.compose.ui.unit.Dp = 40.dp, content: (@Composable () -> Unit)? = null) {
     val ring by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Text else Color.Transparent, com.flerty.wikiflerty.ui.Motion.fade(200), label = "dot-ring")
-    val grow by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0.86f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 520f), label = "dot-grow")
+    val grow by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0.86f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 520f), visibilityThreshold = com.flerty.wikiflerty.ui.FINE, label = "dot-grow")
     Box(
         Modifier.size(size)
             .liveClick(CircleShape, sound = FeedbackSound.Segment, pressedScale = 0.85f, onClick = onClick)
@@ -364,7 +364,7 @@ private fun PiperVoiceRow(
         Box(Modifier.padding(start = 6.dp).size(22.dp), contentAlignment = Alignment.Center) {
             androidx.compose.animation.AnimatedVisibility(
                 isSel,
-                enter = androidx.compose.animation.fadeIn(com.flerty.wikiflerty.ui.Motion.tween(200)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 600f), initialScale = 0.4f),
+                enter = androidx.compose.animation.fadeIn(com.flerty.wikiflerty.ui.Motion.tween(200)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 600f, visibilityThreshold = com.flerty.wikiflerty.ui.FINE), initialScale = 0.4f),
                 exit = androidx.compose.animation.fadeOut(com.flerty.wikiflerty.ui.Motion.tween(140)) + androidx.compose.animation.scaleOut(com.flerty.wikiflerty.ui.Motion.tween(160), targetScale = 0.4f),
             ) { Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
         }

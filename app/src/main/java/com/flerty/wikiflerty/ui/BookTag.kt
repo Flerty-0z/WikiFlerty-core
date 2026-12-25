@@ -88,7 +88,7 @@ fun CoverStack(bookIds: List<String>, width: Dp, modifier: Modifier = Modifier) 
     val step = width * 0.42f
     val angles = listOf(-8f, 5f, -3f, 7f)
     val replay = rememberReplay()
-    val spread = rememberGrow(1f, replay, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 170f))
+    val spread = rememberGrow(1f, replay, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 170f, visibilityThreshold = FINE))
     Box(modifier.replays(replay).size(width = width + step * (shown.size - 1) + 4.dp, height = width * 1.5f + 6.dp), contentAlignment = Alignment.CenterStart) {
         shown.forEachIndexed { i, id ->
             BookCover(

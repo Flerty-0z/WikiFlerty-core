@@ -149,16 +149,16 @@ fun SheetWindow(
         val host = LocalView.current
         LaunchedEffect(Unit) {
             if (Motion.enabled) {
-                val begin = System.nanoTime()
+                val begin = android.os.SystemClock.uptimeMillis() * 1_000_000L
                 var last = -1
                 var steady = 0
-                while (steady < 2 && System.nanoTime() - begin < 240_000_000L) {
+                while (steady < 2 && android.os.SystemClock.uptimeMillis() * 1_000_000L - begin < 240_000_000L) {
                     androidx.compose.runtime.withFrameNanos { }
                     val h = panelH[0]
                     if (h > 0 && h == last) steady++ else steady = 0
                     last = h
                 }
-                while (!host.hasWindowFocus() && System.nanoTime() - begin < 420_000_000L) androidx.compose.runtime.withFrameNanos { }
+                while (!host.hasWindowFocus() && android.os.SystemClock.uptimeMillis() * 1_000_000L - begin < 420_000_000L) androidx.compose.runtime.withFrameNanos { }
                 repeat(2) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         kotlinx.coroutines.withTimeoutOrNull(120) {

@@ -178,7 +178,7 @@ fun ProgressTrack(progress: Float, marks: List<Pair<Float, @Composable () -> Uni
             val appear = remember { androidx.compose.animation.core.Animatable(0f) }
             androidx.compose.runtime.LaunchedEffect(Unit) {
                 kotlinx.coroutines.delay(120L + i * 90L)
-                appear.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 420f))
+                appear.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 420f, visibilityThreshold = FINE))
             }
             Box(Modifier.offset(x = w * at.coerceIn(0f, 1f) - 11.dp).size(22.dp).then(Modifier.graphicsLayer(scaleX = appear.value, scaleY = appear.value)), contentAlignment = Alignment.Center) { content() }
         }

@@ -350,7 +350,7 @@ internal fun CoverFrame(onGallery: () -> Unit, onCamera: () -> Unit, onSearch: (
 @Composable
 internal fun BookFieldsFrame(content: @Composable () -> Unit) {
     TabbedFrame(tr("О книге"), icon = AppIcons.Book) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+        LiveColumn(Modifier.fillMaxWidth().padding(vertical = 8.dp), spacing = 8.dp) { content() }
     }
 }
 

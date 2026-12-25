@@ -380,7 +380,7 @@ fun IllustrationViewer(
                     LaunchedEffect(favorite) {
                         if (favorite) {
                             beat.snapTo(0.7f)
-                            beat.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 600f))
+                            beat.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 600f, visibilityThreshold = com.flerty.wikiflerty.ui.FINE))
                         }
                     }
                     Row(

@@ -561,61 +561,108 @@ val GuideGroups = listOf(
     GuideGroup(
         tr("Библиотека"), AppIcons.Book,
         listOf(
-            GuideEntry(AppIcons.Plus, tr("Добавить книги"), tr("«+» внизу → Файл, Папка или Бумажная книга. Поддерживаются EPUB, FB2, TXT, PDF"), tr("импорт загрузить открыть файл")),
-            GuideEntry(AppIcons.Image, tr("Обложка и описание"), tr("Карточка книги → карандаш на обложке → Из галереи, Сфотографировать или Найти в интернете"), tr("обложка картинка фото название автор")),
-            GuideEntry(AppIcons.Search, tr("Сведения о книге"), tr("Карточка книги → «Найти сведения»: серия, издательство, год, жанры. «Изменить» — вписать вручную"), tr("издательство год isbn переводчик информация описание")),
-            GuideEntry(AppIcons.Series, tr("Серии"), tr("Чип серии в карточке книги открывает все части. Все серии — «Вид и сортировка» → «Свои полки»"), tr("цикл часть следующая том")),
-            GuideEntry(AppIcons.Hash, tr("Теги"), tr("Карточка книги → «Теги». Облако и фильтр — «Вид и сортировка» → «Свои полки». Значок полки ставит тег в шкаф"), tr("тег метка жанр тема хештег")),
-            GuideEntry(AppIcons.Fire, tr("Живые предметы"), tr("Предметы на полках растут от серии чтения и прочитанных книг. Иней — когда действует заморозка"), tr("полка декор растение")),
-            GuideEntry(AppIcons.Dice, tr("Случайная книга"), tr("Кубик рядом с полками → отметь полки или «Все книги» → «Выбрать книгу»"), tr("случайно рандом выбрать кубик")),
-            GuideEntry(AppIcons.Shelf, tr("Перетащить книгу на другую полку"), tr("Зажми книгу на полке и перетащи на нужную. На «Без полки» — убрать с полки"), tr("перетащить перенести полка зажать")),
-            GuideEntry(AppIcons.Sort, tr("Вид полки"), tr("Вид и сортировка → Полка: обычная, с декором или живая"), tr("декор живые украшения")),
-            GuideEntry(AppIcons.Pages, "PDF", tr("Добавь PDF как обычную книгу — он откроется в читалке со всеми функциями. Сканы без текста показываются страницами"), tr("pdf скан документ")),
+            GuideEntry(AppIcons.Plus, tr("Добавить книги"), tr("«+» внизу → Файл, Скан, Бумажная, Аудио или Каталоги. Читаются EPUB, FB2, MOBI, AZW3, PDF, DOCX, ODT, RTF, TXT, MD, HTML, MHT, CBZ и CBR"), tr("импорт загрузить открыть формат")),
+            GuideEntry(AppIcons.Folder, tr("Автоимпорт"), tr("«+» → Скан → «Автоимпорт»: выбери папку, и новые книги добавятся сами. Подпапки могут стать полками"), tr("папка следить автоматически")),
+            GuideEntry(AppIcons.Globe, tr("Каталоги OPDS"), tr("«+» → Каталоги. Есть свободные библиотеки, свой адрес — «Добавить каталог»"), tr("opds скачать интернет сервер")),
+            GuideEntry(AppIcons.Barcode, tr("Бумажная книга"), tr("«+» → Бумажная: штрихкод, поиск или вручную. В карточке — сеансы чтения и цитаты"), tr("isbn сканер штрихкод сеанс")),
+            GuideEntry(AppIcons.Sort, tr("Сортировка и вид"), tr("Значок стрелок вверху полки → «Вид и сортировка»: порядок, полки, сетка или список"), tr("порядок сетка список вид полки")),
+            GuideEntry(AppIcons.Shelf, tr("Полки, статусы и жанры"), tr("Плашка под заголовком полки → «Показать». Там же «Новая полка»"), tr("фильтр читаю прочитано избранное жанр показать")),
+            GuideEntry(AppIcons.Series, tr("Серии"), tr("«Вид и сортировка» → «Свои полки» → Серии. Томы переставляются перетаскиванием. Добавить книгу в серию — в её карточке"), tr("цикл часть следующая том")),
+            GuideEntry(AppIcons.Hash, tr("Теги"), tr("Карточка книги → «Теги». Все теги — «Вид и сортировка» → «Свои полки»"), tr("тег метка хештег облако")),
+            GuideEntry(AppIcons.Dice, tr("Случайная книга"), tr("Кубик рядом с плашкой полок → отметь полки или «Все книги» → «Выбрать книгу»"), tr("случайно рандом выбрать кубик")),
+            GuideEntry(AppIcons.Gesture, tr("Перенести книгу"), tr("Зажми книгу и перетащи на другую полку. На «Без полки» — убрать с полки"), tr("перетащить перенести полка зажать")),
+            GuideEntry(AppIcons.Fire, tr("Предметы на полках"), tr("«Вид и сортировка» → «Расстановка»: расставь предметы сам. Они растут от серии чтения"), tr("полка декор растение живые украшения расстановка")),
+            GuideEntry(AppIcons.Copy, tr("Дубликаты"), tr("«Вид и сортировка» → «Дубликаты» внизу окна"), tr("повторы одинаковые копии")),
+        ),
+    ),
+    GuideGroup(
+        tr("Карточка книги"), AppIcons.Card,
+        listOf(
+            GuideEntry(AppIcons.Image, tr("Обложка"), tr("Карточка книги → карандаш на обложке → Из галереи, Сфотографировать или Найти в интернете"), tr("обложка картинка фото")),
+            GuideEntry(AppIcons.Search, tr("Сведения о книге"), tr("Карточка книги → «Найти сведения»: серия, издательство, год, жанры. «Изменить книгу» — вписать вручную"), tr("издательство год isbn переводчик описание автор название")),
+            GuideEntry(AppIcons.Timer, tr("Таймер чтения"), tr("Карточка книги → «Засечь время». Есть фокус-режим без уведомлений"), tr("засечь сеанс фокус не беспокоить")),
+            GuideEntry(AppIcons.StarFilled, tr("Оценка и отзыв"), tr("Карточка книги → «Оценка». Отзывом можно поделиться картинкой"), tr("звёзды рейтинг")),
+            GuideEntry(AppIcons.Calendar, tr("История чтения"), tr("Карточка книги → «Статистика книги»: дни, даты, чтение вручную и «Прочитать заново»"), tr("перечитать вручную даты прочтение день")),
+            GuideEntry(AppIcons.Share, tr("Поделиться файлом"), tr("Карточка книги → «Поделиться файлом»"), tr("отправить переслать")),
         ),
     ),
     GuideGroup(
         tr("Чтение"), AppIcons.Pages,
         listOf(
-            GuideEntry(AppIcons.Options, tr("Меню чтения"), tr("Тап по центру экрана: главы, заметки, закладки, персонажи и Опции"), tr("панель настройки")),
-            GuideEntry(AppIcons.Scroll, tr("Страницы или лента"), tr("Опции → Листание. В ленте потяни в конце главы — откроется следующая"), tr("прокрутка скролл свайп")),
-            GuideEntry(AppIcons.TextSize, tr("Шрифт и отступы"), tr("Опции → Текст"), tr("размер интервал")),
-            GuideEntry(AppIcons.Eye, tr("Бионическое чтение"), tr("Опции → Текст"), tr("жирный быстрое")),
-            GuideEntry(AppIcons.Palette, tr("Тема страницы и стиль шаблона"), tr("Опции → Тема: фон, ночь по расписанию, буквица и орнамент"), tr("ночь тёмная буквица")),
-            GuideEntry(AppIcons.Fire, tr("Атмосфера"), tr("Опции → Атмосфера: дождь, камин и другие звуки"), tr("звуки фон дождь")),
-            GuideEntry(AppIcons.Panel, tr("Кнопки внизу"), tr("Опции → Панель: до пяти кнопок, например Авто, Поиск, Слушать"), tr("автопрокрутка поиск")),
-            GuideEntry(AppIcons.Clock, tr("Статус Бар"), tr("Опции → Статус Бар: страница главы и книги, проценты, время до конца главы, часы, заряд, положение и размер"), tr("флажок страницы прогресс время часы батарея статус бар")),
-            GuideEntry(AppIcons.Bookmark, tr("Закладки"), tr("Значок закладки в верхней панели. После добавления можно назвать, переименовать — карандаш в списке"), tr("закладка название")),
-            GuideEntry(AppIcons.Toc, tr("Оглавление"), tr("Меню чтения → Главы. Открывается на текущей главе"), tr("главы содержание оглавление")),
-            GuideEntry(AppIcons.Note, tr("Сноски"), tr("Нажми на сноску — откроется окно. «Открыть в книге» — потом кнопка «К тексту» вернёт назад"), tr("примечание ссылка")),
+            GuideEntry(AppIcons.Options, tr("Меню чтения"), tr("Тап по центру страницы. Сверху — поиск, закладка и «⋯», снизу — кнопки и Опции"), tr("панель настройки")),
+            GuideEntry(AppIcons.Toc, tr("Главы, заметки, закладки"), tr("Меню чтения → Главы. Там же вкладки персонажей и иллюстраций"), tr("содержание оглавление вкладки")),
+            GuideEntry(AppIcons.Percent, tr("Перейти к странице"), tr("Меню чтения → «⋯» → «Перейти к странице». Или потяни полоску прогресса"), tr("страница процент переход полоса")),
+            GuideEntry(AppIcons.Search, tr("Поиск по книге"), tr("Меню чтения → лупа вверху"), tr("найти слово фраза")),
+            GuideEntry(AppIcons.Note, tr("Сноски"), tr("Нажми на сноску — откроется окно. После «Открыть в книге» назад вернёт кнопка «К тексту»"), tr("примечание ссылка")),
+            GuideEntry(AppIcons.HeartFilled, tr("Иллюстрации"), tr("Зажми картинку в книге: рисунок, избранное, отправка. Все сразу — вкладка «Иллюстрации» рядом с главами"), tr("картинка галерея рисовать")),
+            GuideEntry(AppIcons.TextSize, tr("Текст"), tr("Опции → Текст: шрифт, размер, интервал, поля, переносы и колонки"), tr("размер интервал отступы шрифт колонки")),
+            GuideEntry(AppIcons.Eye, tr("Бионическое чтение"), tr("Опции → Текст → «Бионическое чтение»"), tr("жирный быстрое")),
+            GuideEntry(AppIcons.Scroll, tr("Листание"), tr("Опции → Листание: страницы или лента, анимация, кнопки громкости"), tr("прокрутка скролл свайп анимация")),
+            GuideEntry(AppIcons.Speed, tr("Автопрокрутка и скорочтение"), tr("Опции → Листание → «Автопрокрутка» или «Скорочтение по слову»"), tr("авто rsvp быстро")),
+            GuideEntry(AppIcons.Comic, tr("Комиксы"), tr("Опции → Листание → Комикс: обычный, манга или вебтун. Тап по кадру открывает его крупно"), tr("манга вебтун cbz cbr панель")),
+            GuideEntry(AppIcons.Theme, tr("Фон страницы и ночь"), tr("Опции → Тема: фон и ночная тема по расписанию"), tr("ночь тёмная фон расписание")),
+            GuideEntry(AppIcons.Clock, tr("Статус Бар"), tr("Опции → Статус Бар: страницы, проценты, время до конца главы, часы и заряд"), tr("страницы прогресс время часы батарея")),
+            GuideEntry(AppIcons.Panel, tr("Кнопки панели"), tr("Опции → Панель: до пяти кнопок внизу, остальные — под «⋯» вверху"), tr("кнопки низ панель")),
+            GuideEntry(AppIcons.Gesture, tr("Жесты"), tr("Опции → Жесты: тапы по краям и яркость свайпом слева"), tr("край тап свайп яркость")),
+            GuideEntry(AppIcons.Screen, tr("Экран"), tr("Опции → Экран: яркость, поворот, полный экран, не гасить экран"), tr("яркость поворот ориентация")),
+            GuideEntry(AppIcons.Sliders, tr("Профили чтения"), tr("Опции → полоса профилей вверху: свои наборы настроек, например «В дороге»"), tr("профиль набор настройки")),
+            GuideEntry(AppIcons.Fire, tr("Атмосфера"), tr("Опции → Атмосфера: дождь, камин и свой микс"), tr("звуки фон дождь")),
+            GuideEntry(AppIcons.Pages, "PDF", tr("Открывается страницами, как в файле. Текстом — Опции → Тема → Вид"), tr("pdf скан документ оригинал")),
         ),
     ),
     GuideGroup(
-        tr("Выделение"), AppIcons.Select,
+        tr("Выделение и слова"), AppIcons.Select,
         listOf(
-            GuideEntry(AppIcons.Select, tr("Меню выделения"), tr("Зажми слово и потяни. Дойди до последней строки и нажми «→» — выделение продолжится на следующей странице. Порядок кнопок — Опции → Выделение"), tr("выделить зажать")),
-            GuideEntry(AppIcons.Translate, tr("Перевод"), tr("Выдели текст → Перевод. Язык — плашка в окне перевода"), tr("переводчик язык")),
-            GuideEntry(AppIcons.TextSize, tr("Толкование и карточки"), tr("Выдели слово → Словарь → «В словарь». Повторяй в разделе Словарь"), tr("значение слово флешкарты")),
-            GuideEntry(AppIcons.Person, tr("Персонажи"), tr("Выдели имя → ⋯ → Персонаж. Перед именем в тексте появится флажок, нажми на него — откроется карточка. Список — в меню чтения на вкладке с человечком"), tr("герой имя")),
-            GuideEntry(AppIcons.Person, tr("Профиль персонажа"), tr("Карточка персонажа: роль, кто это, внешность, отношения, судьба и цитаты. «Заполнить с ИИ» берёт только прочитанное"), tr("анкета герой роль спойлер")),
-            GuideEntry(AppIcons.Quote, tr("Цитата-карточка"), tr("Выдели текст → ⋯ → Цитата"), tr("поделиться картинка")),
+            GuideEntry(AppIcons.Select, tr("Меню выделения"), tr("Зажми слово и потяни за капли. «Далее» продолжит выделение на следующей странице. Порядок кнопок — Опции → Выделение"), tr("выделить зажать капли")),
+            GuideEntry(AppIcons.Quote, tr("Заметки и маркеры"), tr("Выдели текст → «Заметка» или «Маркер». Все заметки — раздел «Заметки» внизу"), tr("цитата маркер цвет")),
+            GuideEntry(AppIcons.Share, tr("Цитата-карточка"), tr("Выдели текст → «⋯» → «Цитата»"), tr("поделиться картинка")),
+            GuideEntry(AppIcons.Translate, tr("Перевод"), tr("Выдели текст → «Перевод». Язык меняется в окне перевода"), tr("переводчик язык")),
+            GuideEntry(AppIcons.Book, tr("Двуязычное чтение"), tr("Опции → Двуязычное: перевод под абзацем, по нажатию или вместо текста"), tr("перевод абзац параллельный")),
+            GuideEntry(AppIcons.Help, tr("Слова из словаря"), tr("Выдели слово → «В словарь». В тексте над ним появится «?» — нажми, и откроется значение"), tr("значение слово вопрос знак толкование")),
+            GuideEntry(AppIcons.Card, tr("Карточки"), tr("Раздел «Словарь» → «Учить»: повторение по расписанию. «Добавить слово» — вписать своё"), tr("флешкарты учить повторять")),
         ),
     ),
     GuideGroup(
-        tr("Слушать и ИИ"), AppIcons.Headphones,
+        tr("Персонажи и ИИ"), AppIcons.People,
         listOf(
-            GuideEntry(AppIcons.Headphones, tr("Чтение вслух"), tr("Опции → Чтение вслух: голос, скорость, таймер сна. Офлайн-голоса скачиваются там же"), tr("озвучка голос tts")),
-            GuideEntry(AppIcons.Sparkle, tr("ИИ-помощник"), tr("Нужен ключ: Настройки → ИИ-помощник. В книге: выдели текст → ИИ"), tr("нейросеть ключ")),
-            GuideEntry(AppIcons.Sparkle, tr("Пересказ, тест, герои"), tr("Опции → Панель → «ИИ в панели»"), tr("пересказ тест герой учитель")),
+            GuideEntry(AppIcons.Person, tr("Персонажи"), tr("Выдели имя → «⋯» → «Персонаж». Перед именем появится флажок: нажатие открывает карточку, удержание — цвет флажка"), tr("герой имя флажок цвет")),
+            GuideEntry(AppIcons.Heart, tr("Анкета персонажа"), tr("Меню чтения → Главы → вкладка с человечком: роль, внешность, связи, судьба и цитаты"), tr("профиль роль спойлер связи")),
+            GuideEntry(AppIcons.Sparkle, tr("Подключить ИИ"), tr("Настройки → ИИ-помощник: вставь ключ любой нейросети. Можно и свою, по адресу"), tr("нейросеть ключ chatgpt gemini ollama")),
+            GuideEntry(AppIcons.Bulb, tr("Спросить ИИ"), tr("Выдели текст → «Спросить ИИ»"), tr("вопрос объяснить")),
+            GuideEntry(AppIcons.Chat, tr("ИИ по главе"), tr("Опции → ИИ по главе: ранее в книге, пересказ, тест, ИИ-Учитель и разговор с героями"), tr("пересказ тест герой учитель автор ранее")),
+        ),
+    ),
+    GuideGroup(
+        tr("Слушать"), AppIcons.Headphones,
+        listOf(
+            GuideEntry(AppIcons.Voice, tr("Чтение вслух"), tr("Опции → Чтение вслух: голос, скорость, подсветка и таймер сна. Голоса без интернета скачиваются там же"), tr("озвучка голос tts офлайн")),
+            GuideEntry(AppIcons.Headphones, tr("Аудиокниги"), tr("«+» → Аудио: файлы или папка. Плеер открывается с полки аудиокниг"), tr("mp3 m4b плеер слушать")),
+            GuideEntry(AppIcons.Link, tr("Аудио вместе с текстом"), tr("Плеер → «Текст этой книги» → «Сопоставить с текстом»: слушай с подсветкой"), tr("синхронизация подсветка сопоставить")),
+        ),
+    ),
+    GuideGroup(
+        tr("Итоги"), AppIcons.Chart,
+        listOf(
+            GuideEntry(AppIcons.Target, tr("Цели"), tr("Итоги → цель на день и на год: в минутах, страницах или книгах"), tr("цель день год норма")),
+            GuideEntry(AppIcons.Snow, tr("Заморозка серии"), tr("Итоги → карточка серии: пауза до 7 дней, раз в 30 дней"), tr("серия пропуск отпуск")),
+            GuideEntry(AppIcons.Trophy, tr("Достижения"), tr("Итоги → «Достижения»"), tr("значки награды")),
+            GuideEntry(AppIcons.Calendar, tr("Итоги месяца и года"), tr("Итоги → «Смотреть». Ими можно поделиться"), tr("год месяц обзор")),
         ),
     ),
     GuideGroup(
         tr("Приложение"), AppIcons.Options,
         listOf(
-            GuideEntry(AppIcons.Palette, tr("Шаблоны оформления"), tr("Настройки → Кастомизация"), tr("тема цвет стиль")),
-            GuideEntry(AppIcons.Sun, tr("Время суток и сезоны"), tr("Настройки → Кастомизация, под шаблонами"), tr("снег осень ночь")),
+            GuideEntry(AppIcons.Palette, tr("Шаблоны оформления"), tr("Настройки → Кастомизация: шаблон, светлая или тёмная тема, цвета"), tr("тема цвет стиль шаблон")),
+            GuideEntry(AppIcons.Sliders, tr("Настроить шаблон"), tr("Настройки → Кастомизация → «Настроить шаблон»: фактура, декор, время суток и сезоны"), tr("снег осень ночь сезон гирлянда")),
+            GuideEntry(AppIcons.Image, tr("Фон и иконка"), tr("Настройки → Кастомизация → «Фон приложения» — картинка или видео. «Иконка приложения» — там же, ниже"), tr("обои видео ярлык значок")),
+            GuideEntry(AppIcons.Animation, tr("Анимации и размер текста"), tr("Настройки → Кастомизация: скорость и характер движения, размер текста интерфейса"), tr("плавность скорость шрифт интерфейса")),
+            GuideEntry(AppIcons.Sound, tr("Звук и отклик"), tr("Настройки → Звук и отклик: звуки кнопок, громкость, вибрация"), tr("вибрация громкость")),
             GuideEntry(AppIcons.Ereader, tr("Режим E-Ink"), tr("Настройки → Режим E-Ink: чёрное на белом, без анимаций, очистка экрана раз в несколько страниц"), tr("электронная книга читалка onyx pocketbook")),
-            GuideEntry(AppIcons.Backup, tr("Резервная копия"), tr("Настройки → Резервная копия"), tr("экспорт файл")),
-            GuideEntry(AppIcons.Calendar, tr("Итоги года"), tr("Статистика → «Итоги»"), tr("год статистика")),
+            GuideEntry(AppIcons.Backup, tr("Резервная копия"), tr("Настройки → Резервная копия: экспорт, импорт и автокопия по расписанию"), tr("экспорт файл перенос автокопия")),
+            GuideEntry(AppIcons.Download, tr("Перенос из другой читалки"), tr("Настройки → Резервная копия → «Из другой читалки»"), tr("moon reader readera импорт")),
+            GuideEntry(AppIcons.Bell, tr("Напомнить о книге"), tr("Настройки → ИИ-помощник → «Напомнить о книге»: через 7 дней без чтения"), tr("уведомление возврат")),
+            GuideEntry(AppIcons.Globe, tr("Язык"), tr("Настройки → Язык"), tr("русский английский language")),
+            GuideEntry(AppIcons.Info, tr("Что нового и сбои"), tr("Настройки → «Что нового?» и «О приложении» → «Журнал сбоев»"), tr("обновление версия ошибка")),
         ),
     ),
 )
@@ -634,24 +681,28 @@ internal fun markQuery(text: String, q: String, accent: Color): androidx.compose
 @Composable
 fun GuideContent(onTour: () -> Unit) {
     var query by remember { mutableStateOf(SettingsNav.guideQuery.also { SettingsNav.guideQuery = "" }) }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LiveColumn(spacing = 12.dp) {
         SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = tr("Что ищешь? Например, «перевод»"))
         val q = query.trim().lowercase()
-        GuideGroups.forEach { group ->
+        val staged = rememberStaged(GuideGroups.size, 2)
+        GuideGroups.take(staged).forEach { group ->
             val shown = if (q.isEmpty()) group.entries else group.entries.filter { (it.title + " " + it.how + " " + it.keys).lowercase().contains(q) }
-            AnimatedVisibility(shown.isNotEmpty(), enter = fadeIn(Motion.fade(200)) + expandVertically(Motion.tween(240)), exit = fadeOut(Motion.fade(140)) + shrinkVertically(Motion.tween(200))) {
+            SearchBlock(shown) { list ->
                 TabbedFrame(group.title, icon = group.icon, inset = false) {
-                    shown.forEachIndexed { i, e ->
-                        if (i > 0) ListDivider(Modifier.padding(horizontal = 14.dp))
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            SettingIcon(e.icon, 32.dp)
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                val mark = AppColors.Accent
-                                Text(markQuery(e.title, q, mark), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                Text(markQuery(e.how, q, mark), color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
-                                if (q.isNotEmpty() && !e.title.lowercase().contains(q) && !e.how.lowercase().contains(q)) {
-                                    e.keys.split(' ').firstOrNull { it.lowercase().contains(q) }?.let { key ->
-                                        Text(markQuery(key, q, mark), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+                    AnimatedItems(list, key = { it.title }, gap = 0.dp) { e ->
+                        Column {
+                            if (list.firstOrNull() != e) ListDivider(Modifier.padding(horizontal = 14.dp))
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                SettingIcon(e.icon, 32.dp)
+                                Column(Modifier.weight(1f)) {
+                                    val mark = AppColors.Accent
+                                    Text(markQuery(e.title, q, mark), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(markQuery(e.how, q, mark), color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 2.dp))
+                                    val key = if (q.isEmpty() || e.title.lowercase().contains(q) || e.how.lowercase().contains(q)) null else e.keys.split(' ').firstOrNull { it.lowercase().contains(q) }
+                                    val held = remember { arrayOf("") }
+                                    if (key != null) held[0] = key
+                                    Appear(key != null) {
+                                        Text(markQuery(held[0], q, mark), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                                     }
                                 }
                             }

@@ -52,6 +52,8 @@ enum class ReadingSound(val id: String, val title: String, val hint: String, val
     }
 }
 
+const val FINE = 0.0005f
+
 object Motion {
     val enabled: Boolean get() = AppStyle.animations
     val speed: MotionSpeed get() = MotionSpeed.of(AppStyle.motionSpeed)
@@ -93,6 +95,11 @@ object Motion {
                 MotionSpeed.Smooth -> Spring.StiffnessLow
             },
         )
+    }
+
+    fun springFine(): FiniteAnimationSpec<Float> = when (val s = spring<Float>()) {
+        is androidx.compose.animation.core.SpringSpec -> spring(s.dampingRatio, s.stiffness, FINE)
+        else -> s
     }
 
     fun pressScale(base: Float): Float {
