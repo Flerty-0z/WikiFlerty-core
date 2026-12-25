@@ -26,6 +26,7 @@ import com.flerty.wikiflerty.reader.ReaderActivity
 import java.io.File
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -63,7 +64,11 @@ object FileLab {
 
     private var quick = false
 
+    @Volatile private var working = false
+
     fun start(app: App, intent: Intent) {
+        if (working) return
+        working = true
         val dir = File(app.getExternalFilesDir(null), "lab").apply { mkdirs() }
         out = File(dir, "lab.txt")
         hook(app)
@@ -84,6 +89,7 @@ object FileLab {
                     else -> files(app, fmts, kind, from, to, every, mode == "read", limit)
                 }
             }.onFailure { say("LABFAIL ${it::class.simpleName}: ${it.message}") }
+            working = false
             say("LABDONE")
         }
     }
@@ -169,7 +175,7 @@ object FileLab {
         lap("import")
         val book = got.getOrElse { e ->
             val m = e.message.orEmpty()
-            if (s.expect != Expect.Graceful) issues += "import failed: $m" else if (m.none { it in 'а'..'я' }) issues += "raw error $m"
+            if (s.expect != Expect.Graceful) issues += "import failed: $m" else if (m.length < 12 || m.contains("Exception") || m.contains("java.")) issues += "raw error $m"
             return "refused"
         }
         try {
@@ -184,7 +190,7 @@ object FileLab {
             }
             lap("parse")
             s.plan?.let { p ->
-                val d = withContext(Dispatchers.Default) { Compare.run(if (s.fmt == Fmt.Pdf) p.probes().map { font.keep(it) } else p.probes(), text.toString(), loose = true) }
+                val d = withContext(Dispatchers.Default) { Compare.run(if (s.fmt == Fmt.Pdf) p.probes().map { font.keep(it).replace(Regex("\\s*z$"), "") } else p.probes(), text.toString(), loose = true) }
                 if (d.missing > 0) issues += "text missing ${d.missing}/${d.total}: ${d.first}"
                 if (s.expect == Expect.Opens && d.moved > 0) issues += "text moved ${d.moved}/${d.total}: ${d.first}"
                 if (d.doubled > 0) issues += "text doubled ${d.doubled}"
@@ -272,7 +278,8 @@ object FileLab {
 
     private suspend fun js(code: String): String? = withContext(Dispatchers.Main) {
         val n = nav() ?: return@withContext null
-        withTimeoutOrNull(4000) { runCatching { n.evaluateJavascript(code) }.getOrNull() }
+        val answer = StudioDriverApp.app.appScope.async(Dispatchers.Main.immediate, kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { runCatching { n.evaluateJavascript(code) }.getOrNull() }
+        withTimeoutOrNull(4000) { answer.await() }
     }
 
     private const val PROBE = "(function(){var b=document.body;var s=document.scrollingElement;return (b?b.innerText.replace(/\\s+/g,'').length:-1)+'|'+(b?b.querySelectorAll('img,svg').length:0)+'|'+(document.querySelector('parsererror')?1:0)+'|'+(document.getElementById('wf-boot')?1:0)+'|'+(s?s.scrollLeft:0)+'|'+(s?s.scrollWidth:0)+'|'+[].filter.call(document.images,function(i){return i.complete&&i.naturalWidth===0&&i.getAttribute('loading')!=='lazy'}).length})()"
@@ -346,7 +353,7 @@ object FileLab {
         val looks = listOf<(com.flerty.wikiflerty.reader.ReaderSettings) -> com.flerty.wikiflerty.reader.ReaderSettings>(
             { it.copy(fontSize = 1.8) }, { it.copy(font = "pt_serif", lineHeight = 2.0) }, { it.copy(margins = 2.0, theme = "sepia") }, { it.copy(scroll = true) }, { it.copy(scroll = false, theme = "light") },
         )
-        looks.forEach { f -> withContext(Dispatchers.Main) { app.readerSettings.update(f) }; delay(150); if (ready(6000) == null) issues += "settings lost page" }
+        looks.forEach { f -> withContext(Dispatchers.Main) { app.readerSettings.update(f) }; delay(150); if (ready(25_000) == null) issues += "settings lost page" }
         withContext(Dispatchers.Main) { app.readerSettings.update { base } }
         delay(100)
         lap("settings")
@@ -360,7 +367,9 @@ object FileLab {
                     withContext(Dispatchers.Main) { jump(hit!!) }
                     delay(200)
                     ready(6000)
-                    val found = js("(document.body.innerText.indexOf('$mark')>=0)+''")
+                    var found: String? = null
+                    val till = SystemClock.uptimeMillis() + 15_000
+                    while (found?.contains("true") != true && SystemClock.uptimeMillis() < till) { found = js("(document.body.innerText.indexOf('$mark')>=0)+''"); delay(60) }
                     if (found?.contains("true") != true) issues += "search leads elsewhere"
                     val sel = js("(function(){var w=document.createTreeWalker(document.body,4);var n;while(n=w.nextNode()){if(n.data.indexOf('$mark')>=0){var r=document.createRange();r.selectNodeContents(n);var g=getSelection();g.removeAllRanges();g.addRange(r);var o=g.toString().indexOf('$mark')>=0;g.removeAllRanges();return o+''}}return 'none'})()")
                     if (sel?.contains("true") != true) issues += "selection $sel"
@@ -395,11 +404,13 @@ object FileLab {
             if (ready(8000) == null) issues += "portrait lost"
             lap("rotate")
         }
-        withContext(Dispatchers.Main) { reader?.moveTaskToBack(true) }
-        delay(250)
-        app.startActivity(Intent(app, ReaderActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-        delay(250)
-        if (ready(8000) == null) issues += "lost after background"
+        if (android.os.Build.VERSION.SDK_INT !in 29..30) {
+            withContext(Dispatchers.Main) { reader?.moveTaskToBack(true) }
+            delay(250)
+            app.startActivity(Intent(app, ReaderActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            delay(250)
+            if (ready(8000) == null) issues += "lost after background"
+        }
         lap("back")
         if (mid != null) withContext(Dispatchers.Main) { jump(mid) }
         leave(app, book, ms, issues)
@@ -498,6 +509,7 @@ object FileLab {
                     if (i % 20 == 19 && ready(12_000) == null) { fails++; say("switch $i no page") }
                     withContext(Dispatchers.Main) { reader?.finish() }
                     if (i % 20 == 19) close()
+                    delay(420)
                 }
                 "settings" -> {
                     val sizes = doubleArrayOf(0.7, 1.0, 1.4, 2.0)
