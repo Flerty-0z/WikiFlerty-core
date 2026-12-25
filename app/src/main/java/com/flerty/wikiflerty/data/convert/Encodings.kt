@@ -68,7 +68,31 @@ object Encodings {
 
     fun plainUtf8(b: ByteArray): Boolean = bom(b) == null && utf8(b).let { it.bad == 0 }
 
-    fun read(b: ByteArray, cs: Charset, from: Int = 0): String = String(b, from, b.size - from, cs)
+    fun read(b: ByteArray, cs: Charset, from: Int = 0): String {
+        val body = if (cs.name().equals("GB18030", true)) euro(b, from) else null
+        return if (body != null) String(body, cs) else String(b, from, b.size - from, cs)
+    }
+
+    private fun euro(b: ByteArray, from: Int): ByteArray? {
+        var out: java.io.ByteArrayOutputStream? = null
+        var copied = from
+        var i = from
+        while (i < b.size) {
+            val c = b[i].toInt() and 0xFF
+            if (c == 0x80) {
+                val o = out ?: java.io.ByteArrayOutputStream(b.size + 64).also { out = it }
+                o.write(b, copied, i - copied)
+                o.write(0xA2)
+                o.write(0xE3)
+                copied = i + 1
+                i++
+            } else if (c > 0x80) i += if (i + 1 < b.size && b[i + 1] in 0x30..0x39) 4 else 2
+            else i++
+        }
+        val o = out ?: return null
+        if (copied < b.size) o.write(b, copied, b.size - copied)
+        return o.toByteArray()
+    }
 
     fun markup(b: ByteArray): String {
         bom(b)?.let { (cs, skip) -> return read(b, cs, skip) }

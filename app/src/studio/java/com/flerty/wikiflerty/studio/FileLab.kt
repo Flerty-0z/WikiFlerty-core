@@ -64,7 +64,11 @@ object FileLab {
 
     private var quick = false
 
+    private var started = 0L
+
     fun start(app: App, intent: Intent) {
+        if (SystemClock.uptimeMillis() - started < 5_000) return
+        started = SystemClock.uptimeMillis()
         val dir = File(app.getExternalFilesDir(null), "lab").apply { mkdirs() }
         out = File(dir, "lab.txt")
         hook(app)

@@ -393,6 +393,13 @@ class CorpusTest {
     }
 
     @Test
+    fun chineseEuroSign() {
+        val gb = java.nio.charset.Charset.forName("GB18030")
+        val b = "价格".toByteArray(gb) + byteArrayOf(0x80.toByte()) + "100 元，書€".toByteArray(gb)
+        assertEquals("价格€100 元，書€", com.flerty.wikiflerty.data.convert.Encodings.read(b, gb))
+    }
+
+    @Test
     fun cutEpubStillOpens() {
         val dir = kotlin.io.path.createTempDirectory("cut").toFile()
         val s = Lab.valid(Fmt.Epub, 3, dir, null)
