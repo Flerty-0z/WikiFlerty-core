@@ -362,7 +362,7 @@ class SmoothTest {
 
     @Test
     fun probe() {
-        val file = File("/home/claude/lab/probe.txt")
+        val file = File("../tools/smooth/probe.txt")
         org.junit.Assume.assumeTrue(System.getProperty("lab.mode") == "probe" && file.exists())
         boot()
         if (file.readText().contains("#r-")) enterReader()
@@ -570,7 +570,7 @@ class SmoothTest {
         org.junit.Assume.assumeTrue(System.getProperty("lab.mode") == "cut")
         log = File(out, "cut.jsonl").apply { delete() }
         boot()
-        val blocks = File("/home/claude/lab/cut.txt").readText().trim().split("\n\n")
+        val blocks = File("../tools/smooth/" + (System.getProperty("lab.only") ?: "cut") + ".txt").readText().trim().split("\n\n")
         if (blocks.any { it.contains("#r-") }) enterReader()
         var tests = 0
         for (block in blocks) {
@@ -653,7 +653,7 @@ class SmoothTest {
         org.junit.Assume.assumeTrue(System.getProperty("lab.mode") == "scroll")
         boot()
         if (System.getProperty("lab.only")?.contains("heavy") == true) { launch { com.flerty.wikiflerty.studio.Heavy.library(app) }; stage.real(2500) }
-        val places = File("/home/claude/lab/scroll.txt").readText().trim().split("\n\n")
+        val places = File("../tools/smooth/scroll.txt").readText().trim().split("\n\n")
         for (block in places) {
             goto(emptyList()); settle()
             val lines = block.trim().split("\n")

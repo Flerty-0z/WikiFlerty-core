@@ -1,0 +1,56 @@
+name: Плавность
+
+on:
+  push:
+    branches: [smooth-lab]
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        run:
+          - "walk library"
+          - "walk notes"
+          - "walk dict"
+          - "walk stats"
+          - "walk settings"
+          - "walk nav"
+          - "gallery"
+          - "reader"
+          - "cut cut"
+          - "cut cutreader"
+          - "scroll"
+          - "scroll heavy"
+          - "soak sections"
+          - "soak windows"
+          - "soakreader"
+          - "pills"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run
+        run: |
+          set -- ${{ matrix.run }}
+          mkdir -p out
+          A="-Dlab.out=$PWD/out"
+          if [ "$1" = walk ]; then A="$A -Dlab.scene=$2 -Dlab.max=700 -Dlab.depth=4"; else A="$A -Dlab.mode=$1"; [ -n "$2" ] && A="$A -Dlab.only=$2"; fi
+          ./gradlew :app:testDebugUnitTest --tests "*SmoothTest.$1" $A --console=plain > full.log 2>&1 || true
+          grep -vE "^> Task|^w: |^$|Incubating|actionable" full.log | cut -c1-900 | tail -150
+          python3 tools/smooth/sum.py out 90 || true
+          grep -q "BUILD SUCCESSFUL" full.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab-${{ strategy.job-index }}
+          path: out
+          retention-days: 3
