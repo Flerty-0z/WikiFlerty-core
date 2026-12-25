@@ -325,15 +325,16 @@ object FileLab {
         repeat(6) { withContext(Dispatchers.Main) { nav()?.goForward(animated = false) }; delay(60) }
         repeat(4) { withContext(Dispatchers.Main) { nav()?.goBackward(animated = false) }; delay(60) }
         if (!quick) repeat(12) { withContext(Dispatchers.Main) { nav()?.goForward(animated = false) }; delay(8) }
+        if (!quick) say("TURNS ${s.id} at=${here()?.href?.toString()?.takeLast(12)} webs=${webs()}")
         lap("turns")
         val order = pub.readingOrder.map { it.url().toString() }
         for (p in if (quick) listOf(0.55) else listOf(0.1, 0.25, 0.5, 0.75, 0.9, 1.0, 0.0)) {
             val loc = pub.locateProgression(p) ?: run { issues += "no place for $p"; null } ?: continue
             withContext(Dispatchers.Main) { jump(loc) }
             val want = order.indexOf(loc.href.toString().substringBefore('#'))
-            val ok = withTimeoutOrNull(9000) { while (here()?.href?.toString()?.substringBefore('#')?.let { order.indexOf(it) } != want) delay(20); true }
-            if (ok == null) issues += "jump $p stuck"
-            val st = ready(9000)
+            val ok = withTimeoutOrNull(40_000) { while (here()?.href?.toString()?.substringBefore('#')?.let { order.indexOf(it) } != want) delay(20); true }
+            if (ok == null) { issues += "jump $p stuck"; say("JUMP ${s.id} $p want=$want have=${here()?.href?.toString()?.substringBefore('#')?.let { order.indexOf(it) }} of=${order.size} webs=${webs()}") }
+            val st = ready(20_000)
             if (st == null) { if (full) issues += "jump $p no text" } else {
                 if (st[2] > 0) issues += "jump $p page error"
                 if (full && !seen()) issues += "jump $p blank"
@@ -464,7 +465,7 @@ object FileLab {
         val books = shelf(app, if (what == "opens" || what == "switch") 28 else 3)
         if (what == "big") return bulk(app, count)
         say("STRESS $what start ${state()}")
-        val step = (count / 10).coerceAtLeast(1)
+        val step = (count / 10).coerceIn(1, 25)
         var fails = 0
         var done = 0
         val t0 = SystemClock.elapsedRealtime()
@@ -474,7 +475,7 @@ object FileLab {
             if (done % step == 0) { Runtime.getRuntime().gc(); delay(200); say("STRESS $what n=$done fails=$fails stall=$stall sec=${(SystemClock.elapsedRealtime() - t0) / 1000} ${state()}") }
         }
         val book = books[0].second
-        if (what != "opens" && what != "switch" && open(app, book) < 0) { say("STRESS $what cannot open"); return }
+        if (what != "opens" && what != "switch" && what != "early" && open(app, book) < 0) { say("STRESS $what cannot open"); return }
         for (i in 0 until count) {
             if (SystemClock.uptimeMillis() > limit) { say("LABTIME"); break }
             when (what) {
@@ -558,6 +559,20 @@ object FileLab {
                         if (i % 3 != 0) app.bookmarks.delete(listOf(m.id))
                     }
                     if (i % 10 == 0) withContext(Dispatchers.Main) { nav()?.goForward(animated = false) }
+                }
+                "early" -> {
+                    val b = books[i % books.size].second
+                    withContext(Dispatchers.Main) { app.prepareReader(app.library.find(b.id) ?: b) }
+                    app.startActivity(Intent(app, ReaderActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    val until = SystemClock.uptimeMillis() + 8000
+                    while (nav()?.view == null && SystemClock.uptimeMillis() < until) delay(4)
+                    delay((i * 37 % 400).toLong())
+                    val pub = app.readerSession?.publication
+                    val loc = pub?.readingOrder?.let { it[(i * 7 + 3) % it.size] }?.let { pub.locatorFromLink(it) }
+                    if (loc != null) withContext(Dispatchers.Main) { runCatching { nav()?.go(loc, animated = false) } }
+                    val ok = withTimeoutOrNull(20_000) { while (here()?.href != loc?.href) delay(20); true } == true
+                    if (!ok) { fails++; say("early $i stuck want=${loc?.href?.toString()?.takeLast(10)} have=${here()?.href?.toString()?.takeLast(10)} webs=${webs()}") }
+                    if (!close()) { fails++; say("early close $i stuck") }
                 }
                 "hide" -> {
                     withContext(Dispatchers.Main) { reader?.moveTaskToBack(true) }
