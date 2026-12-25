@@ -208,7 +208,7 @@ object FileLab {
                 val b = Bitmap.createBitmap(300, 420, Bitmap.Config.ARGB_8888)
                 b.eraseColor(-1)
                 p.render(b)
-                if (spread(b) < 30) issues += "pdf page $k blank"
+                if (inked(b) < 4) issues += "pdf page $k blank"
                 b.recycle()
                 p.close()
             }
@@ -233,6 +233,12 @@ object FileLab {
             if (l > hi) hi = l
         }
         return hi - lo
+    }
+
+    private fun inked(b: Bitmap): Int {
+        val px = IntArray(b.width * b.height)
+        b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
+        return px.count { android.graphics.Color.green(it) < 200 }
     }
 
     private suspend fun shot(): Int = withContext(Dispatchers.Main) {

@@ -1,12 +1,50 @@
 [
- {"name":"a34","args":"--es mode stress --es what turns --ei count 100"},
- {"name":"a34guest","gpu":"guest","args":"--es mode stress --es what turns --ei count 100"},
- {"name":"a34angle","gpu":"swangle_indirect","args":"--es mode stress --es what turns --ei count 100"},
- {"name":"a34soft","gpu":"software","args":"--es mode stress --es what turns --ei count 100"},
- {"name":"a30","api":30,"args":"--es mode stress --es what turns --ei count 100"},
- {"name":"a31","api":31,"args":"--es mode stress --es what turns --ei count 100"},
- {"name":"a33","api":33,"args":"--es mode stress --es what turns --ei count 100"},
- {"name":"a35","api":35,"args":"--es mode stress --es what turns --ei count 100"},
- {"name":"a34small","ram":"2560M","heap":"512M","args":"--es mode stress --es what turns --ei count 100"},
- {"name":"files34","args":"--es mode import --es fmt epub,mobi,pdf --ei from 1 --ei to 5"}
+ {
+  "name": "read0",
+  "args": "--es mode read --es fmt epub,fb2,fb2zip,txt --ei from 2 --ei to 5"
+ },
+ {
+  "name": "read1",
+  "args": "--es mode read --es fmt html,mht,md,docx --ei from 2 --ei to 5"
+ },
+ {
+  "name": "read2",
+  "args": "--es mode read --es fmt odt,rtf,mobi,azw3 --ei from 2 --ei to 5"
+ },
+ {
+  "name": "read3",
+  "args": "--es mode read --es fmt cbz,cbr,pdf --ei from 2 --ei to 5"
+ },
+ {
+  "name": "s-opens",
+  "args": "--es mode stress --es what opens --ei count 40"
+ },
+ {
+  "name": "s-switch",
+  "args": "--es mode stress --es what switch --ei count 40"
+ },
+ {
+  "name": "s-settings",
+  "args": "--es mode stress --es what settings --ei count 60"
+ },
+ {
+  "name": "s-search",
+  "args": "--es mode stress --es what search --ei count 60"
+ },
+ {
+  "name": "s-chapters",
+  "args": "--es mode stress --es what chapters --ei count 60"
+ },
+ {
+  "name": "s-marks",
+  "args": "--es mode stress --es what marks --ei count 60"
+ },
+ {
+  "name": "s-hide",
+  "args": "--es mode stress --es what hide --ei count 20"
+ },
+ {
+  "name": "s-big",
+  "args": "--es mode stress --es what big --ei count 60"
+ }
 ]
