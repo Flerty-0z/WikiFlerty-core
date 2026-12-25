@@ -565,25 +565,30 @@ private fun CardFront(entry: DictionaryEntry, reverse: Boolean, onSpeak: () -> U
             }
         }
         val canHint = reverse || entry.context.isNotBlank()
-        if (canHint && !hint) {
-            Row(
-                Modifier.liveClick(appCorner(12), sound = FeedbackSound.Expand) { hint = true }.padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(if (reverse) AppIcons.Bulb else AppIcons.Eye, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-                Text(
-                    if (reverse) tr("Подсказка") else tr("Показать в книге"),
-                    color = AppColors.Accent,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
+        val tagged = entry.bookId != null || entry.bookTitle != null
+        if (canHint || tagged) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Appear(canHint && !hint) {
+                Box(Modifier.fillMaxWidth().padding(bottom = if (tagged) 14.dp else 0.dp), contentAlignment = Alignment.Center) {
+                    Row(
+                        Modifier.liveClick(appCorner(12), sound = FeedbackSound.Expand) { hint = true }.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(if (reverse) AppIcons.Bulb else AppIcons.Eye, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+                        Text(
+                            if (reverse) tr("Подсказка") else tr("Показать в книге"),
+                            color = AppColors.Accent,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
-        }
-        if (entry.bookId != null || entry.bookTitle != null) {
-            Spacer(Modifier.height(2.dp))
-            BookTag(entry.bookId, entry.bookTitle, coverWidth = 28.dp)
+            if (tagged) {
+                Spacer(Modifier.height(16.dp))
+                BookTag(entry.bookId, entry.bookTitle, coverWidth = 28.dp)
+            }
         }
     }
 }

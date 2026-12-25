@@ -38,6 +38,36 @@ object FrameProbe {
         })
     }
 
+    private val beats = LongArray(CAP)
+    private var beat = 0
+    @Volatile private var pacing = false
+
+    private val pulse = object : android.view.Choreographer.FrameCallback {
+        override fun doFrame(ns: Long) {
+            beats[beat % CAP] = System.nanoTime()
+            beat++
+            if (pacing) android.view.Choreographer.getInstance().postFrameCallback(this)
+        }
+    }
+
+    fun pace(on: Boolean) {
+        Handler(android.os.Looper.getMainLooper()).post {
+            if (on && !pacing) { pacing = true; beat = 0; android.view.Choreographer.getInstance().postFrameCallback(pulse) }
+            if (!on) pacing = false
+        }
+    }
+
+    fun paceReport(): JSONObject? {
+        val n = minOf(beat, CAP)
+        if (n < 10) return null
+        val gaps = (1 until n).map { beats[it] - beats[it - 1] }.sorted()
+        val base = gaps[gaps.size / 2]
+        fun pct(p: Double) = "%.1f".format(gaps[((gaps.size - 1) * p).toInt()] / 1_000_000.0)
+        return JSONObject().put("n", n).put("p50", pct(0.5)).put("p95", pct(0.95)).put("p99", pct(0.99)).put("max", pct(1.0))
+            .put("missed", gaps.sumOf { g -> (Math.round(g.toDouble() / base) - 1).coerceAtLeast(0) })
+            .put("long", gaps.count { it > base * 2.5 })
+    }
+
     private fun attach(window: Window) {
         if (listeners.containsKey(window)) return
         val l = Window.OnFrameMetricsAvailableListener { _, m, _ ->
@@ -104,6 +134,7 @@ object FrameProbe {
             .put("frozen", frozen)
             .put("p50", "%.1f".format(pct(0.5)))
             .put("p90", "%.1f".format(pct(0.9)))
+            .put("p95", "%.1f".format(pct(0.95)))
             .put("p99", "%.1f".format(pct(0.99)))
             .put("max", "%.1f".format(list.last() / 1_000_000.0))
             .put("deadline", "%.1f".format(dl / 1_000_000.0))
