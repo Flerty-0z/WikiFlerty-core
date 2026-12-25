@@ -9,6 +9,8 @@ class Sample(val id: String, val fmt: Fmt, val file: File, val plan: Plan?, val 
 enum class Expect { Opens, KeepsText, Graceful }
 
 object Lab {
+    fun fits(e: java.nio.charset.CharsetEncoder, c: Char): Boolean = c.code < 128 || e.canEncode(c) && !c.isSurrogate() && String(c.toString().toByteArray(e.charset()), e.charset()) == c.toString()
+
     const val VALID = 500
     const val BROKEN = 100
 
@@ -124,24 +126,28 @@ object Lab {
 }
 
 object Compare {
-    fun norm(s: String): String {
-        val sb = StringBuilder(s.length)
+    fun norm(s: String): String = squeeze(s)
+
+    private fun squeeze(s: CharSequence): String {
+        val out = CharArray(s.length + s.count { it == '…' } * 2)
+        var n = 0
         var space = true
-        s.forEach { c ->
-            if (c.isWhitespace() || c == '\u00a0') { if (!space) { sb.append(' '); space = true } }
-            else if (c == '…') { sb.append("..."); space = false }
-            else { sb.append(c); space = false }
+        for (c in s) {
+            if (c.isWhitespace() || c == '\u00a0') { if (!space) { out[n++] = ' '; space = true } }
+            else if (c == '…') { repeat(3) { out[n++] = '.' }; space = false }
+            else { out[n++] = c; space = false }
         }
-        return sb.toString().trim()
+        if (n > 0 && out[n - 1] == ' ') n--
+        return String(out, 0, n)
     }
 
     fun tight(s: String): String = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFC).let { t -> buildString(t.length) { t.forEach { c -> if (!c.isWhitespace() && c != '\u00a0' && c != '\u00ad') if (c == '…') append("...") else append(c) } } }
 
     class Diff(val missing: Int, val moved: Int, val doubled: Int, val total: Int, val first: String)
 
-    fun run(probes: List<String>, text: String, loose: Boolean = false): Diff {
+    fun run(probes: List<String>, text: CharSequence, loose: Boolean = false): Diff {
         val f: (String) -> String = if (loose) ::tight else ::norm
-        val t = f(text)
+        val t = if (loose) tight(text.toString()) else squeeze(text)
         var at = 0
         var missing = 0
         var moved = 0
@@ -155,7 +161,7 @@ object Compare {
             if (k >= 0) at = k + q.length else {
                 val any = t.indexOf(q)
                 if (any >= 0) moved++ else missing++
-                if (first.isEmpty()) first = (if (any >= 0) "moved: " else "missing: ") + q.take(90) + mark.find(q)?.value?.let { m -> t.indexOf(m).let { z -> if (z < 0) " | marker absent" else " | got: " + t.substring(z, minOf(t.length, z + 110)) } }.orEmpty()
+                if (first.isEmpty()) first = (if (any >= 0) "moved: " else "missing: ") + q.take(90) + mark.find(q)?.value?.let { m -> t.indexOf(m).let { z -> if (z < 0) " | marker absent" else " | got: " + t.substring(z, minOf(t.length, z + 110)) + q.commonPrefixWith(t.substring(z, minOf(t.length, z + q.length))).length.let { c -> " | parts at $c: '" + q.substring((c - 12).coerceAtLeast(0), minOf(q.length, c + 40)) + "' / '" + t.substring((z + c - 12).coerceAtLeast(0), minOf(t.length, z + c + 40)) + "'" } } }.orEmpty()
             }
         }
         val seen = HashMap<String, Int>()

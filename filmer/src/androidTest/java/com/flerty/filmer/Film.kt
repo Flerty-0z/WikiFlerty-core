@@ -81,6 +81,11 @@ class Film {
 
         if (scene.endsWith("aot")) log("compile: " + sh("cmd package compile -m speed -f $pkg").trim())
 
+        if (scene.startsWith("lab")) {
+            lab(scene)
+            return
+        }
+
         val recordStart = SystemClock.uptimeMillis()
         startRecording(recordStart)
         SystemClock.sleep(600)
@@ -139,6 +144,38 @@ class Film {
 
         assertTrue("Съёмка не закончилась", done.isNotEmpty())
         assertTrue("Сценарий: $done", done == "ok")
+    }
+
+    private fun lab(scene: String) {
+        val all = "epub,fb2,fb2zip,txt,html,mht,md,docx,odt,rtf,mobi,azw3,cbz,cbr,pdf"
+        val jobs = when (scene) {
+            "labread" -> listOf("--es mode read --es fmt $all --ei from 2 --ei to 5 --ei minutes 20")
+            "labread2" -> listOf("--es mode read --es fmt $all --ei from 5 --ei to 8 --ei minutes 20")
+            "labstress2" -> listOf("--es mode stress --es what turns --ei count 10000 --ei minutes 12", "--es mode stress --es what search --ei count 300 --ei minutes 4", "--es mode stress --es what hide --ei count 100 --ei minutes 4")
+            else -> listOf(
+                "--es mode stress --es what chapters --ei count 200 --ei minutes 4",
+                "--es mode stress --es what chapters --ei count 60 --ei pace 700 --ei minutes 3",
+                "--es mode stress --es what turns --ei count 1500 --ei minutes 4",
+                "--es mode stress --es what opens --ei count 150 --ei minutes 6",
+                "--es mode stress --es what settings --ei count 200 --ei minutes 3",
+            )
+        }
+        val lab = "/sdcard/Android/data/$pkg/files/lab/lab.txt"
+        sh("rm $lab")
+        sh("am start -W -n $pkg/com.flerty.wikiflerty.ui.MainActivity")
+        SystemClock.sleep(8000)
+        val end = SystemClock.uptimeMillis() + 23 * 60_000
+        jobs.forEachIndexed { i, a ->
+            sh("am start -n $pkg/com.flerty.wikiflerty.studio.LabActivity $a")
+            while (SystemClock.uptimeMillis() < end) {
+                SystemClock.sleep(2500)
+                if (sh("grep -c LABDONE $lab").trim().toIntOrNull() ?: 0 > i) break
+                if (sh("pidof $pkg").isBlank()) { log("LABDIED in $a"); break }
+            }
+        }
+        sh("cp $lab $out/lab.txt")
+        sh("cat $lab").lines().filter { l -> !l.startsWith("BEGIN") }.forEach { log(it.take(900)) }
+        put("film.log", File(local, "film.log"))
     }
 
     private fun cold() {
