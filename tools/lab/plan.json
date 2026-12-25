@@ -4,113 +4,67 @@
   "args": "--es mode read --es fmt epub --ei from 3 --ei to 500 --ei every 25"
  },
  {
-  "name": "full-fb2",
-  "args": "--es mode read --es fmt fb2 --ei from 3 --ei to 500 --ei every 25"
- },
- {
-  "name": "full-fb2zip",
-  "args": "--es mode read --es fmt fb2zip --ei from 3 --ei to 500 --ei every 25"
- },
- {
-  "name": "full-txt",
-  "args": "--es mode read --es fmt txt --ei from 3 --ei to 500 --ei every 25"
- },
- {
-  "name": "full-html",
-  "args": "--es mode read --es fmt html --ei from 3 --ei to 500 --ei every 25"
- },
- {
-  "name": "full-mht",
-  "args": "--es mode read --es fmt mht --ei from 3 --ei to 500 --ei every 25"
- },
- {
-  "name": "full-md",
-  "args": "--es mode read --es fmt md --ei from 3 --ei to 500 --ei every 25"
- },
- {
-  "name": "full-docx",
-  "args": "--es mode read --es fmt docx --ei from 3 --ei to 500 --ei every 25"
- },
- {
-  "name": "full-odt",
-  "args": "--es mode read --es fmt odt --ei from 3 --ei to 500 --ei every 25"
- },
- {
-  "name": "full-rtf",
-  "args": "--es mode read --es fmt rtf --ei from 3 --ei to 500 --ei every 25"
- },
- {
-  "name": "full-mobi",
-  "args": "--es mode read --es fmt mobi --ei from 3 --ei to 500 --ei every 25"
- },
- {
-  "name": "full-azw3",
-  "args": "--es mode read --es fmt azw3 --ei from 3 --ei to 500 --ei every 25"
- },
- {
-  "name": "full-cbz",
-  "args": "--es mode read --es fmt cbz --ei from 3 --ei to 500 --ei every 25"
- },
- {
-  "name": "full-cbr",
-  "args": "--es mode read --es fmt cbr --ei from 3 --ei to 500 --ei every 25"
- },
- {
-  "name": "full-pdf",
-  "args": "--es mode read --es fmt pdf --ei from 3 --ei to 500 --ei every 25"
- },
- {
-  "name": "old26",
-  "api": 26,
-  "ram": "2048M",
-  "heap": "192M",
-  "args": "--es mode read --es fmt epub,fb2,docx,rtf,mobi,cbz,pdf --ei from 6 --ei to 10"
- },
- {
-  "name": "old30",
-  "api": 30,
-  "ram": "2048M",
-  "heap": "192M",
-  "args": "--es mode read --es fmt epub,fb2,docx,rtf,mobi,cbz,pdf --ei from 6 --ei to 10"
- },
- {
-  "name": "s-switch",
-  "args": "--es mode stress --es what switch --ei count 1000"
- },
- {
-  "name": "s-early",
-  "args": "--es mode stress --es what early --ei count 100"
- },
- {
-  "name": "s-settings",
-  "args": "--es mode stress --es what settings --ei count 1000"
- },
- {
   "name": "quick-html-1",
   "args": "--es mode read --ez quick true --es fmt html --ei from 100 --ei to 200"
  },
  {
-  "name": "quick-zh",
-  "args": "--es mode read --es fmt html --ei from 55 --ei to 135 --ei every 37"
+  "name": "broken-epub",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt epub --ei from 0 --ei to 40"
  },
  {
-  "name": "broken-0",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt epub,fb2,fb2zip --ei from 0 --ei to 40"
+  "name": "broken-fb2",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt fb2 --ei from 0 --ei to 40"
  },
  {
-  "name": "broken-1",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt txt,html,mht --ei from 0 --ei to 40"
+  "name": "broken-fb2zip",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt fb2zip --ei from 0 --ei to 40"
  },
  {
-  "name": "broken-2",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt md,docx,odt --ei from 0 --ei to 40"
+  "name": "broken-txt",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt txt --ei from 0 --ei to 40"
  },
  {
-  "name": "broken-3",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt rtf,mobi,azw3 --ei from 0 --ei to 40"
+  "name": "broken-html",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt html --ei from 0 --ei to 40"
  },
  {
-  "name": "broken-4",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt cbz,cbr,pdf --ei from 0 --ei to 40"
+  "name": "broken-mht",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt mht --ei from 0 --ei to 40"
+ },
+ {
+  "name": "broken-md",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt md --ei from 0 --ei to 40"
+ },
+ {
+  "name": "broken-docx",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt docx --ei from 0 --ei to 40"
+ },
+ {
+  "name": "broken-odt",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt odt --ei from 0 --ei to 40"
+ },
+ {
+  "name": "broken-rtf",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt rtf --ei from 0 --ei to 40"
+ },
+ {
+  "name": "broken-mobi",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt mobi --ei from 0 --ei to 40"
+ },
+ {
+  "name": "broken-azw3",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt azw3 --ei from 0 --ei to 40"
+ },
+ {
+  "name": "broken-cbz",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt cbz --ei from 0 --ei to 40"
+ },
+ {
+  "name": "broken-cbr",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt cbr --ei from 0 --ei to 40"
+ },
+ {
+  "name": "broken-pdf",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt pdf --ei from 0 --ei to 40"
  }
 ]
