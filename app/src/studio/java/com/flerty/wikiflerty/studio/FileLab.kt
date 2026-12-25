@@ -64,11 +64,11 @@ object FileLab {
 
     private var quick = false
 
-    private var started = 0L
+    @Volatile private var working = false
 
     fun start(app: App, intent: Intent) {
-        if (SystemClock.uptimeMillis() - started < 5_000) return
-        started = SystemClock.uptimeMillis()
+        if (working) return
+        working = true
         val dir = File(app.getExternalFilesDir(null), "lab").apply { mkdirs() }
         out = File(dir, "lab.txt")
         hook(app)
@@ -89,6 +89,7 @@ object FileLab {
                     else -> files(app, fmts, kind, from, to, every, mode == "read", limit)
                 }
             }.onFailure { say("LABFAIL ${it::class.simpleName}: ${it.message}") }
+            working = false
             say("LABDONE")
         }
     }
