@@ -194,6 +194,7 @@ class App : Application() {
             runCatching { com.flerty.wikiflerty.system.ReturnNotify.schedule(this@App) }
             library.ensureFingerprints()
             library.ensureScan()
+            runCatching { library.sweep() }
         }
         backgroundAudio.install()
         appScope.launch {
@@ -282,7 +283,7 @@ class App : Application() {
         val saved = book.locatorJson?.let {
             runCatching { Locator.fromJSON(JSONObject(it)) }.getOrNull()
         }.let { com.flerty.wikiflerty.reader.ChapterSplit.fix(it) }
-        val locator = (startAt?.let { com.flerty.wikiflerty.reader.ChapterSplit.fix(it) }) ?: saved
+        val locator = ((startAt?.let { com.flerty.wikiflerty.reader.ChapterSplit.fix(it) }) ?: saved)?.let { com.flerty.wikiflerty.reader.ChapterSplit.settle(publication, it, book.progress) }
         val start = locator?.let { if (it.locations.progression != null) it.copy(text = Locator.Text()) else it }
         val far = startAt != null && saved != null && book.progress > 0.0 &&
             (saved.href.toString().substringBefore('#') != startAt.href.toString().substringBefore('#') ||

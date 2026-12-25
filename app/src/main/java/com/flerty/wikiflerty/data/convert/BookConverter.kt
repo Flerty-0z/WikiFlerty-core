@@ -59,7 +59,7 @@ object BookConverter {
         if (fbd == null || fbd.isEmpty()) return null
         return runCatching {
             val c = Fb2Converter("hint")
-            c.describe(fbd.inputStream())
+            c.describe { fbd.inputStream() }
             val head = c.head ?: return null
             val base = c.meta ?: com.flerty.wikiflerty.data.FileMeta()
             Hint(head.title, head.authors, head.language, com.flerty.wikiflerty.data.FileMeta(head.annotation.orEmpty(), base.facts, base.series))
@@ -89,23 +89,61 @@ object BookConverter {
         if (read >= 4 && String(head, 0, 4, Charsets.ISO_8859_1) == "Rar!") return Kind.Cbr
         if (read >= 4 && String(head, 0, 4, Charsets.ISO_8859_1) == "%PDF") return Kind.Pdf
         if (MobiConverter.isMobi(head, read)) return Kind.Mobi
-        val sample = String(head, 0, read, Charsets.ISO_8859_1)
+        val wide = Encodings.bom(head.copyOf(read))?.first?.takeIf { it != Charsets.UTF_8 } ?: Encodings.wide(head, read)
+        val sample = if (wide != null) String(head, 0, read and 1.inv(), wide).trimStart('\uFEFF') else String(head, 0, read, Charsets.ISO_8859_1)
         if (sample.trimStart('﻿', 'ï', '»', '¿', ' ', '\n', '\r', '\t').startsWith("{\\rtf")) return Kind.Rtf
         if (sample.contains("<FictionBook")) return Kind.Fb2
         if (MhtConverter.looksLikeMht(sample, ext)) return Kind.Mht
+        if (wide == null && sample.contains("<?xml") && Encodings.markup(head.copyOf(read)).contains("<FictionBook")) return Kind.Fb2
         if (HtmlText.looksLikeHtml(sample) || HtmlText.looksLikeHtml(String(head, 0, read, Charsets.UTF_8))) return Kind.Html
         val binary = (0 until read).count { i -> val b = head[i].toInt() and 0xFF; b == 0 || (b < 0x09) || (b in 0x0E..0x1A) }
-        val utf16 = read >= 2 && ((head[0] == 0xFF.toByte() && head[1] == 0xFE.toByte()) || (head[0] == 0xFE.toByte() && head[1] == 0xFF.toByte()))
-        val text = utf16 || (read > 0 && binary <= read / 100)
+        val text = wide != null || (read > 0 && binary <= read / 100)
         if (!text) return Kind.Unknown
         return if (ext == "md" || ext == "markdown") Kind.Md else Kind.Txt
     }
 
     fun toEpub(source: File, kind: Kind, target: File, fallbackTitle: String, identifier: String, name: String? = null, hint: Hint? = null): com.flerty.wikiflerty.data.FileMeta? {
         val ext = name?.lowercase()?.substringAfterLast('.', "").orEmpty()
-        val own = convert(source, kind, target, fallbackTitle, identifier, ext, hint)
+        val own = Spool.use { convert(source, kind, target, fallbackTitle, identifier, ext, hint) }
         val extra = hint?.meta ?: return own
         return (own ?: com.flerty.wikiflerty.data.FileMeta()).over(extra)
+    }
+
+    fun weight(source: File, kind: Kind): Long {
+        val size = source.length()
+        val base = 24L * 1024 * 1024
+        fun inside(vararg names: String): Long = runCatching {
+            ZipFile(source).use { zip -> zip.entries().asSequence().filter { e -> names.any { e.name.endsWith(it, true) } }.sumOf { it.size.coerceAtLeast(it.compressedSize).coerceAtLeast(0) } }
+        }.getOrDefault(size)
+        return when (kind) {
+            Kind.Fb2 -> base + textPart(source) * 6
+            Kind.Fb2Zip -> base + inside(".fb2") * 3
+            Kind.Docx -> base + inside("word/document.xml", "word/footnotes.xml", "word/endnotes.xml") * 7
+            Kind.Odt -> base + inside("content.xml") * 9
+            Kind.Mobi -> base + MobiConverter.textSize(source) * 9
+            Kind.Cbz, Kind.Cbr -> 0
+            else -> size * 5
+        }
+    }
+
+    private fun textPart(source: File): Long {
+        val mark = "<binary".toByteArray(Charsets.US_ASCII)
+        var hit = 0
+        var at = 0L
+        source.inputStream().use { input ->
+            val buf = ByteArray(1 shl 16)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) return at
+                for (i in 0 until n) {
+                    hit = if (buf[i] == mark[hit]) hit + 1 else if (buf[i] == mark[0]) 1 else 0
+                    at++
+                    if (hit == mark.size) return at
+                }
+            }
+        }
+        @Suppress("UNREACHABLE_CODE")
+        return at
     }
 
     private fun apply(doc: RichDoc, hint: Hint?): RichDoc {
@@ -118,10 +156,10 @@ object BookConverter {
 
     private fun convert(source: File, kind: Kind, target: File, fallbackTitle: String, identifier: String, ext: String, hint: Hint?): com.flerty.wikiflerty.data.FileMeta? {
         return when (kind) {
-            Kind.Fb2 -> source.inputStream().buffered().use { input -> Fb2Converter(identifier).let { c -> c.convert(input, target, fallbackTitle); c.meta } }
+            Kind.Fb2 -> Fb2Converter(identifier).let { c -> c.convert({ source.inputStream() }, target, fallbackTitle); c.meta }
             Kind.Fb2Zip -> ZipFile(source).use { zip ->
                 val entry = zip.entries().asSequence().first { it.name.lowercase().endsWith(".fb2") }
-                zip.getInputStream(entry).buffered().use { input -> Fb2Converter(identifier).let { c -> c.convert(input, target, fallbackTitle); c.meta } }
+                Fb2Converter(identifier).let { c -> c.convert({ zip.getInputStream(entry) }, target, fallbackTitle); c.meta }
             }
             Kind.Txt -> {
                 TxtConverter(identifier).convert(source.readBytes(), target, fallbackTitle)

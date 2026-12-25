@@ -110,10 +110,10 @@ class IllustrationsRepository(context: Context) {
     }
 
     private fun load(): List<Illustration> = try {
-        if (!file.exists()) {
+        if (!Safe.has(file)) {
             emptyList()
         } else {
-            val array = JSONObject(file.readText()).optJSONArray("items") ?: JSONArray()
+            val array = JSONObject(Safe.text(file)).optJSONArray("items") ?: JSONArray()
             (0 until array.length()).mapNotNull { i -> runCatching { Illustration.fromJson(array.getJSONObject(i)) }.getOrNull() }
         }
     } catch (e: Exception) {
@@ -125,11 +125,6 @@ class IllustrationsRepository(context: Context) {
             put("version", 1)
             put("items", JSONArray().apply { items.forEach { put(it.toJson()) } })
         }
-        val tmp = File(file.parentFile, "illustrations.json.tmp")
-        tmp.writeText(json.toString())
-        if (!tmp.renameTo(file)) {
-            file.writeText(json.toString())
-            tmp.delete()
-        }
+        Safe.put(file, json.toString())
     }
 }

@@ -13,7 +13,7 @@ class EpubBuilder(
     private val authors: List<String>,
     private val language: String,
 ) {
-    private class Item(val id: String, val href: String, val mediaType: String, val data: ByteArray, val properties: String?, val linear: Boolean?)
+    private class Item(val id: String, val href: String, val mediaType: String, val data: Spool.Slice, val properties: String?, val linear: Boolean?)
 
     private val items = mutableListOf<Item>()
     val toc = mutableListOf<TocEntry>()
@@ -22,10 +22,12 @@ class EpubBuilder(
     var seriesIndex: String? = null
 
     fun addPage(href: String, xhtml: String, linear: Boolean = true) {
-        items += Item("p${items.size}", href, "application/xhtml+xml", xhtml.toByteArray(Charsets.UTF_8), null, linear)
+        items += Item("p${items.size}", href, "application/xhtml+xml", Spool.hold(xhtml.toByteArray(Charsets.UTF_8)), null, linear)
     }
 
-    fun addImage(href: String, mediaType: String, data: ByteArray, cover: Boolean = false) {
+    fun addImage(href: String, mediaType: String, data: ByteArray, cover: Boolean = false) = addImage(href, mediaType, Spool.hold(data), cover)
+
+    internal fun addImage(href: String, mediaType: String, data: Spool.Slice, cover: Boolean = false) {
         items += Item("i${items.size}", href, mediaType, data, if (cover) "cover-image" else null, null)
     }
 
@@ -47,7 +49,11 @@ class EpubBuilder(
             entry(zip, "OEBPS/style.css", CSS.toByteArray(Charsets.UTF_8))
             entry(zip, "OEBPS/nav.xhtml", nav().toByteArray(Charsets.UTF_8))
             entry(zip, "OEBPS/content.opf", opf().toByteArray(Charsets.UTF_8))
-            items.forEach { entry(zip, "OEBPS/${it.href}", it.data) }
+            items.forEach {
+                zip.putNextEntry(ZipEntry("OEBPS/${it.href}").apply { time = FIXED_TIME })
+                it.data.writeTo(zip)
+                zip.closeEntry()
+            }
         }
     }
 
@@ -115,7 +121,7 @@ class EpubBuilder(
     }
 
     companion object {
-        private const val FIXED_TIME = 315532800000L + 43_200_000L
+        internal const val FIXED_TIME = 315532800000L + 43_200_000L
 
         fun esc(text: String): String = buildString(text.length) {
             text.forEach { c ->

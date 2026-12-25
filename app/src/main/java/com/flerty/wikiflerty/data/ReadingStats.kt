@@ -24,8 +24,8 @@ class ReadingStatsStore(context: Context) {
 
     init {
         runCatching {
-            if (editsFile.exists()) {
-                val j = JSONObject(editsFile.readText())
+            if (Safe.has(editsFile)) {
+                val j = JSONObject(Safe.text(editsFile))
                 j.optJSONObject("caps")?.let { c -> caps = parse(c).mapValues { it.value.toMutableMap() }.toMutableMap() }
                 j.optJSONObject("manual")?.let { _manual.value = parse(it) }
             }
@@ -35,7 +35,7 @@ class ReadingStatsStore(context: Context) {
     private fun saveEdits() {
         runCatching {
             val j = JSONObject().put("caps", toJson(caps)).put("manual", toJson(_manual.value))
-            editsFile.writeText(j.toString())
+            Safe.put(editsFile, j.toString())
         }
     }
 
@@ -107,9 +107,7 @@ class ReadingStatsStore(context: Context) {
         if (!dirty) return
         dirty = false
         runCatching {
-            val tmp = File(file.parentFile, "stats.json.tmp")
-            tmp.writeText(toJson().toString())
-            if (!tmp.renameTo(file)) file.writeText(tmp.readText()).also { tmp.delete() }
+            Safe.put(file, toJson().toString())
         }
     }
 
@@ -152,7 +150,7 @@ class ReadingStatsStore(context: Context) {
     }
 
     private fun load(): Map<String, Map<String, DayEntry>> = runCatching {
-        if (file.exists()) parse(JSONObject(file.readText())) else emptyMap()
+        if (Safe.has(file)) parse(JSONObject(Safe.text(file))) else emptyMap()
     }.getOrElse { emptyMap() }
 
     private fun parse(j: JSONObject): Map<String, Map<String, DayEntry>> =

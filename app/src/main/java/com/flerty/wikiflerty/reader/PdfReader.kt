@@ -554,6 +554,10 @@ private class PageRegistry {
 }
 
 class PdfReaderActivity : ComponentActivity() {
+
+    override fun getSystemService(name: String): Any? =
+        if (name == android.content.Context.UI_MODE_SERVICE) applicationContext.getSystemService(name) else super.getSystemService(name)
+
     companion object {
         const val EXTRA_BOOK = "book"
         const val EXTRA_PAGE = "page"

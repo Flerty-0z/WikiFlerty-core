@@ -14,6 +14,10 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
+    override fun getSystemService(name: String): Any? =
+        if (name == android.content.Context.UI_MODE_SERVICE) applicationContext.getSystemService(name) else super.getSystemService(name)
+
     private val libraryViewModel: LibraryViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,11 +61,6 @@ class MainActivity : ComponentActivity() {
                 return ready
             }
         })
-    }
-
-    override fun onResume() {
-        super.onResume()
-        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) { runCatching { ClockTicker.tune(applicationContext) } }
     }
 
     override fun onNewIntent(intent: Intent) {

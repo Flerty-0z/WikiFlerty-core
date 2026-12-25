@@ -76,12 +76,7 @@ class AiHistoryStore(context: Context) {
         runCatching {
             val arr = JSONArray()
             list.sortedByDescending { it.updatedAt }.take(150).forEach { arr.put(it.toJson()) }
-            val tmp = File(dir, "$bookId.json.tmp")
-            tmp.writeText(arr.toString())
-            if (!tmp.renameTo(file(bookId))) {
-                file(bookId).writeText(tmp.readText())
-                tmp.delete()
-            }
+            Safe.put(file(bookId), arr.toString(), spare = false)
         }
     }
 

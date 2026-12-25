@@ -8,26 +8,47 @@ import java.io.File
 class DrmException : Exception("Эта книга защищена DRM — её можно открыть только в приложении магазина, где она куплена")
 
 object MobiConverter {
-    private class Records(file: File) {
-        val data: ByteArray = file.readBytes()
-        val offsets: IntArray
+    private class Records(file: File) : AutoCloseable {
+        private val raf = java.io.RandomAccessFile(file, "r")
+        private val length = raf.length()
+        val offsets: LongArray
 
         init {
-            if (data.size < 78) throw IllegalArgumentException("short")
-            val count = u16(data, 76)
-            offsets = IntArray(count) { i -> u32(data, 78 + i * 8).toInt() }
+            try {
+                if (length < 78) throw IllegalArgumentException("short")
+                val count = u16(read(0, 78), 76)
+                val table = read(78, count * 8)
+                offsets = LongArray(count) { i -> if (i * 8 + 4 > table.size) -1 else u32(table, i * 8) }
+            } catch (e: Throwable) {
+                raf.close()
+                throw e
+            }
         }
 
         val size get() = offsets.size
 
-        fun get(i: Int): ByteArray {
+        private fun read(at: Long, want: Int): ByteArray {
+            val n = minOf(want.toLong(), length - at).coerceAtLeast(0).toInt()
+            val out = ByteArray(n)
+            raf.seek(at)
+            raf.readFully(out)
+            return out
+        }
+
+        fun get(i: Int, most: Int = Int.MAX_VALUE): ByteArray {
             if (i !in offsets.indices) return ByteArray(0)
             val start = offsets[i]
-            val end = if (i + 1 < offsets.size) offsets[i + 1] else data.size
-            if (start < 0 || end > data.size || end < start) return ByteArray(0)
-            return data.copyOfRange(start, end)
+            val end = if (i + 1 < offsets.size) offsets[i + 1] else length
+            if (start < 0 || end > length || end < start || end - start > 256L * 1024 * 1024) return ByteArray(0)
+            return read(start, minOf(end - start, most.toLong()).toInt())
         }
+
+        override fun close() = raf.close()
     }
+
+    fun textSize(file: File): Long = runCatching {
+        Records(file).use { r -> Header(r.get(0), 0).textLength.toLong().coerceIn(0, file.length() * 12) }
+    }.getOrDefault(file.length())
 
     fun isMobi(head: ByteArray, read: Int): Boolean {
         if (read < 68) return false
@@ -396,13 +417,14 @@ object MobiConverter {
         return Kf8(out, css.toString(), toc)
     }
 
-    fun read(file: File, fallbackTitle: String): RichDoc {
-        val r = Records(file)
+    fun read(file: File, fallbackTitle: String): RichDoc = Records(file).use { read(it, fallbackTitle) }
+
+    private fun read(r: Records, fallbackTitle: String): RichDoc {
         val h0 = Header(r.get(0), 0)
         if (h0.encryption != 0) throw DrmException()
         var kf8 = if (h0.version == 8) h0 else null
         if (kf8 == null) {
-            val boundary = (0 until r.size).firstOrNull { i -> r.get(i).let { it.size >= 8 && String(it, 0, 8, latin) == "BOUNDARY" } }
+            val boundary = (0 until r.size).firstOrNull { i -> r.get(i, 8).let { it.size == 8 && String(it, 0, 8, latin) == "BOUNDARY" } }
             if (boundary != null && boundary + 1 < r.size) {
                 val cand = Header(r.get(boundary + 1), boundary + 1)
                 if (cand.isMobi && cand.version == 8 && !h0.isMobi) kf8 = cand

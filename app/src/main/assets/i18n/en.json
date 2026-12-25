@@ -1,4 +1,11 @@
 {
+"Архивы RAR5 пока не поддерживаются. Перепакуй комикс в CBZ (ZIP)": "RAR5 archives aren't supported yet. Repack the comic as CBZ (ZIP)",
+"В файле не нашлось текста": "No text was found in the file",
+"Пустой файл FB2": "The FB2 file is empty",
+"Эта книга защищена DRM — её можно открыть только в приложении магазина, где она куплена": "This book is DRM-protected — it opens only in the app of the store where it was bought",
+"Это не файл книги, а страница сайта. Скачай книгу заново — на сайте выбери «Скачать» в формате FB2 или EPUB, а не «Читать онлайн»": "This is a web page, not a book file. Download the book again — choose “Download” in FB2 or EPUB on the site, not “Read online”",
+"Не хватает места на телефоне": "Not enough space on the phone",
+"Файл был повреждён, книга восстановлена не полностью": "The file was damaged; the book was only partly recovered",
 "Главное": "Main",
 "Цвет флажка": "Flag color",
 "Флажок · {0}": "Flag · {0}",

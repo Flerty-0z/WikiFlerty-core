@@ -97,12 +97,12 @@ class StreakFreezeStore(context: Context) {
         _all.value = sorted
         _freezes.value = sorted.filter { !it.cancelled }
         frozen = days(_freezes.value)
-        runCatching { file.writeText(JSONArray().apply { sorted.forEach { put(it.toJson()) } }.toString()) }
+        runCatching { Safe.put(file, JSONArray().apply { sorted.forEach { put(it.toJson()) } }.toString()) }
     }
 
     private fun load(): List<Freeze> = runCatching {
-        if (!file.exists()) return@runCatching emptyList()
-        val arr = JSONArray(file.readText())
+        if (!Safe.has(file)) return@runCatching emptyList()
+        val arr = JSONArray(Safe.text(file))
         (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let(Freeze::fromJson) }
     }.getOrElse { emptyList() }
 

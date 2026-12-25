@@ -190,7 +190,7 @@ class FlashcardStore(context: Context) {
     private fun write(updated: FlashcardPrefs): Boolean {
         if (updated == _prefs.value) return false
         _prefs.value = updated
-        runCatching { file.writeText(updated.toJson().toString()) }
+        runCatching { Safe.put(file, updated.toJson().toString()) }
         return true
     }
 
@@ -207,6 +207,6 @@ class FlashcardStore(context: Context) {
     }
 
     private fun load(): FlashcardPrefs = runCatching {
-        if (file.exists()) FlashcardPrefs.fromJson(JSONObject(file.readText())) else FlashcardPrefs()
+        if (Safe.has(file)) FlashcardPrefs.fromJson(JSONObject(Safe.text(file))) else FlashcardPrefs()
     }.getOrElse { FlashcardPrefs() }
 }

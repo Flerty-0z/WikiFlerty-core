@@ -72,6 +72,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
@@ -103,6 +104,10 @@ import org.readium.r2.shared.publication.services.positions
 import org.readium.r2.shared.util.AbsoluteUrl
 
 class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
+
+    override fun getSystemService(name: String): Any? =
+        if (name == android.content.Context.UI_MODE_SERVICE) applicationContext.getSystemService(name) else super.getSystemService(name)
+
     private val app: App get() = application as App
     private val settings: ReaderSettings get() = local(app.readerSettings.settings.value)
 
@@ -300,7 +305,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         pageCountJob?.cancel()
         pageCountJob = lifecycleScope.launch {
             delay(60)
-            val raw = runCatching { navigator.evaluateJavascript(PAGE_COUNT_JS) }.getOrNull() ?: return@launch
+            val raw = runCatching { navigator.ask(PAGE_COUNT_JS) }.getOrNull() ?: return@launch
             val parts = raw.trim('"').split('|')
             val cur = parts.getOrNull(0)?.toIntOrNull() ?: return@launch
             val count = parts.getOrNull(1)?.toIntOrNull() ?: return@launch
@@ -433,7 +438,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 }
             }
         } else {
-            navigator.evaluateJavascript(PAGE_SNIPPET_JS)
+            navigator.ask(PAGE_SNIPPET_JS)
         }) ?: return@runCatching null
         if (raw == "null") return@runCatching null
         org.json.JSONArray("[$raw]").optString(0).takeIf { it.isNotBlank() && it != "null" }
@@ -900,7 +905,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             val rootLocation = IntArray(2).also { findViewById<View>(R.id.reader_root).getLocationInWindow(it) }
             val offsetY = (pageLocation[1] - rootLocation[1]).toFloat()
             val rect = selection.rect
-            val seen = runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.box ? window.__wfSel.box() : \"\"") }.getOrNull()
+            val seen = runCatching { navigator.ask("window.__wfSel && window.__wfSel.box ? window.__wfSel.box() : \"\"") }.getOrNull()
                 ?.trim()?.removeSurrounding("\"")?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 2 }
             if (ui.panelsVisible || ui.sheet != null) ui.hideAll()
             updatePageOffset()
@@ -1044,7 +1049,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         lifecycleScope.launch {
             for (wait in longArrayOf(260L, 260L, 400L, 600L, 900L)) {
                 delay(wait)
-                val ok = runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.head ? window.__wfSel.head() : false") }.getOrNull()
+                val ok = runCatching { navigator.ask("window.__wfSel && window.__wfSel.head ? window.__wfSel.head() : false") }.getOrNull()
                 if (ok?.contains("true") == true) return@launch
             }
             carried = null
@@ -1066,11 +1071,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             if (smooth) carrying = android.os.SystemClock.uptimeMillis() + 2500
             delay(com.flerty.wikiflerty.ui.Motion.ms(CARRY_FADE).toLong() + 40)
             val lift: suspend () -> Boolean = {
-                runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.carry ? window.__wfSel.carry($smooth) : false") }.getOrNull()?.contains("true") == true
+                runCatching { navigator.ask("window.__wfSel && window.__wfSel.carry ? window.__wfSel.carry($smooth) : false") }.getOrNull()?.contains("true") == true
             }
             if (!smooth && !lift()) return@launch
-            if (studio) android.util.Log.i("WFStudio", "carry start sx=" + runCatching { navigator.evaluateJavascript("document.scrollingElement.scrollLeft") }.getOrNull())
-            if (studio) runCatching { navigator.evaluateJavascript(TRACE_JS) }
+            if (studio) android.util.Log.i("WFStudio", "carry start sx=" + runCatching { navigator.ask("document.scrollingElement.scrollLeft") }.getOrNull())
+            if (studio) runCatching { navigator.ask(TRACE_JS) }
             if (smooth) {
                 turnPre = { lift() }
                 turnDone = {
@@ -1079,14 +1084,14 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         val wait = 280L - (android.os.SystemClock.uptimeMillis() - wentAt)
                         if (wait > 0) delay(wait)
                         for (i in 0 until 6) {
-                            val landed = runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.land ? window.__wfSel.land(true) : false") }.getOrNull()
-                            if (studio) android.util.Log.i("WFStudio", "carry land=$landed sx=" + runCatching { navigator.evaluateJavascript("document.scrollingElement.scrollLeft") }.getOrNull())
+                            val landed = runCatching { navigator.ask("window.__wfSel && window.__wfSel.land ? window.__wfSel.land(true) : false") }.getOrNull()
+                            if (studio) android.util.Log.i("WFStudio", "carry land=$landed sx=" + runCatching { navigator.ask("document.scrollingElement.scrollLeft") }.getOrNull())
                             if (landed?.contains("true") == true) break
                             delay(60)
                         }
-                        runCatching { navigator.evaluateJavascript("window.__wfSel && window.__wfSel.settle ? window.__wfSel.settle() : false") }
-                        if (studio) android.util.Log.i("WFStudio", "carry done sx=" + runCatching { navigator.evaluateJavascript("document.scrollingElement.scrollLeft") }.getOrNull())
-                        if (studio) android.util.Log.i("WFStudio", "carry trace " + runCatching { navigator.evaluateJavascript("JSON.stringify(window.__wfTrace||[])") }.getOrNull())
+                        runCatching { navigator.ask("window.__wfSel && window.__wfSel.settle ? window.__wfSel.settle() : false") }
+                        if (studio) android.util.Log.i("WFStudio", "carry done sx=" + runCatching { navigator.ask("document.scrollingElement.scrollLeft") }.getOrNull())
+                        if (studio) android.util.Log.i("WFStudio", "carry trace " + runCatching { navigator.ask("JSON.stringify(window.__wfTrace||[])") }.getOrNull())
                         carrying = 0L
                         refreshSelection()
                     }
@@ -1099,8 +1104,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             manualTurn(forward = true)
             if (studio) {
                 delay(900)
-                android.util.Log.i("WFStudio", "carry old sx=" + runCatching { navigator.evaluateJavascript("document.scrollingElement.scrollLeft") }.getOrNull())
-                android.util.Log.i("WFStudio", "carry trace " + runCatching { navigator.evaluateJavascript("JSON.stringify(window.__wfTrace||[])") }.getOrNull())
+                android.util.Log.i("WFStudio", "carry old sx=" + runCatching { navigator.ask("document.scrollingElement.scrollLeft") }.getOrNull())
+                android.util.Log.i("WFStudio", "carry trace " + runCatching { navigator.ask("JSON.stringify(window.__wfTrace||[])") }.getOrNull())
             }
         }
     }
@@ -1132,6 +1137,12 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
+    private suspend fun org.readium.r2.navigator.epub.EpubNavigatorFragment.ask(script: String, limit: Long = 20_000): String? {
+        val page = this
+        val answer = lifecycleScope.async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { runCatching { page.evaluateJavascript(script) }.getOrNull() }
+        return kotlinx.coroutines.withTimeoutOrNull(limit) { answer.await() }
+    }
+
     private fun startJsQueue() {
         lifecycleScope.launch {
             for (first in jsQueue) {
@@ -1141,11 +1152,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     if (next.first) {
                         item = next
                     } else {
-                        runCatching { navigator.evaluateJavascript(item.second) }
+                        runCatching { navigator.ask(item.second, 4_000) }
                         item = next
                     }
                 }
-                runCatching { navigator.evaluateJavascript(item.second) }
+                runCatching { navigator.ask(item.second, 4_000) }
             }
         }
     }
@@ -1315,7 +1326,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (!::navigator.isInitialized) return
         refreshBoot()
         val call = peopleJs()
-        lifecycleScope.launch { runCatching { navigator.evaluateJavascript(call) } }
+        lifecycleScope.launch { runCatching { navigator.ask(call) } }
     }
 
     private val peopleActions by lazy {
@@ -1892,7 +1903,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             lastDecor = decor
             runCatching { navigator.submitPreferences(local(settings).toEpubPreferences(fonts, decor)) }
         }
-        lifecycleScope.launch { runCatching { navigator.evaluateJavascript(pageBgCall()) } }
+        lifecycleScope.launch { runCatching { navigator.ask(pageBgCall()) } }
     }
 
     private var lastDecor: Boolean? = null
@@ -1925,7 +1936,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 if (!::navigator.isInitialized) continue
                 val sig = injectSig()
                 if (wait > 0L) {
-                    val seen = runCatching { navigator.evaluateJavascript("window.__wfSig||''") }.getOrNull()?.trim('"')
+                    val seen = runCatching { navigator.ask("window.__wfSig||''") }.getOrNull()?.trim('"')
                     if (seen == sig) {
                         if (wait == 700L) clearPageBacks(null)
                         if (wait == 250L && revealOnLoad) {
@@ -1935,21 +1946,21 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         continue
                     }
                 }
-                val ready = runCatching { navigator.evaluateJavascript("window.__wfSelReady?1:0") }.getOrNull() == "1"
-                if (!ready) runCatching { navigator.evaluateJavascript(selectionScript) }
-                runCatching { navigator.evaluateJavascript("window.__wfBionic && window.__wfBionic(${settings.bionic})") }
-                runCatching { navigator.evaluateJavascript(kitCall()) }
-                runCatching { navigator.evaluateJavascript(pageBgCall()) }
+                val ready = runCatching { navigator.ask("window.__wfSelReady?1:0") }.getOrNull() == "1"
+                if (!ready) runCatching { navigator.ask(selectionScript) }
+                runCatching { navigator.ask("window.__wfBionic && window.__wfBionic(${settings.bionic})") }
+                runCatching { navigator.ask(kitCall()) }
+                runCatching { navigator.ask(pageBgCall()) }
                 if (wait == 0L || wait == 700L) clearPageBacks(null)
                 if (wait == 250L && revealOnLoad) {
                     revealOnLoad = false
                     veilIn(120)
                 }
-                runCatching { navigator.evaluateJavascript("window.__wfCover=${coverCss()};window.__wfScroll=${settings.scroll}") }
+                runCatching { navigator.ask("window.__wfCover=${coverCss()};window.__wfScroll=${settings.scroll}") }
                 if (wait == 0L || wait == 700L) applyComicMirror()
-                runCatching { navigator.evaluateJavascript(peopleJs()) }
+                runCatching { navigator.ask(peopleJs()) }
                 applyColumns(settings)
-                runCatching { navigator.evaluateJavascript("window.__wfSig='" + sig + "'") }
+                runCatching { navigator.ask("window.__wfSig='" + sig + "'") }
                 if (wait == 0L) scheduleDual(650)
             }
         }
@@ -2000,8 +2011,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 ui.dualStatus = tr("Книга уже на этом языке. Выбери другой язык перевода")
                 return@launch
             }
-            runCatching { navigator.evaluateJavascript(DualTranslate.SCRIPT) }
-            val scan = DualTranslate.parseScan(runCatching { navigator.evaluateJavascript("window.__wfDual ? window.__wfDual.scan() : \"\"") }.getOrNull())
+            runCatching { navigator.ask(DualTranslate.SCRIPT) }
+            val scan = DualTranslate.parseScan(runCatching { navigator.ask("window.__wfDual ? window.__wfDual.scan() : \"\"") }.getOrNull())
             if (scan == null || scan.items.isEmpty()) {
                 ui.dualStatus = null
                 return@launch
@@ -2014,13 +2025,13 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             val accent = dualAccent()
             val known = scan.items.mapNotNull { p -> cache[DualCache.key(p.text)]?.let { p.key to it } }.toMap()
             if (s.dualMode == "tap") {
-                runCatching { navigator.evaluateJavascript("window.__wfDual.marks(${org.json.JSONObject.quote(String.format("#%06X", accent and 0xFFFFFF))})") }
-                if (known.isNotEmpty()) runCatching { navigator.evaluateJavascript(DualTranslate.putCall(known, "tap", accent)) }
+                runCatching { navigator.ask("window.__wfDual.marks(${org.json.JSONObject.quote(String.format("#%06X", accent and 0xFFFFFF))})") }
+                if (known.isNotEmpty()) runCatching { navigator.ask(DualTranslate.putCall(known, "tap", accent)) }
                 ui.dualStatus = null
                 return@launch
             }
             val shown = if (s.dualMode == "replace") "replace" else "under"
-            if (known.isNotEmpty()) runCatching { navigator.evaluateJavascript(DualTranslate.putCall(known, shown, accent)) }
+            if (known.isNotEmpty()) runCatching { navigator.ask(DualTranslate.putCall(known, shown, accent)) }
             val missing = scan.items.filter { cache[DualCache.key(it.text)] == null }
             if (missing.isEmpty()) {
                 ui.dualStatus = null
@@ -2041,7 +2052,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 }
                 batch.forEach { p -> got[p.key]?.let { cache[DualCache.key(p.text)] = it } }
                 dualCache.save(href, target, cache)
-                runCatching { navigator.evaluateJavascript(DualTranslate.putCall(got, shown, accent)) }
+                runCatching { navigator.ask(DualTranslate.putCall(got, shown, accent)) }
                 done += batch.size
             }
             ui.dualStatus = null
@@ -2060,7 +2071,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 .getOrNull().orEmpty()
             val text = got[key]
             if (text.isNullOrBlank()) {
-                runCatching { navigator.evaluateJavascript("window.__wfDual && window.__wfDual.fail($key)") }
+                runCatching { navigator.ask("window.__wfDual && window.__wfDual.fail($key)") }
                 Toast.makeText(this@ReaderActivity, tr("Нет связи с переводчиком"), Toast.LENGTH_SHORT).show()
                 return@launch
             }
@@ -2068,7 +2079,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 dualMap[DualCache.key(para.text)] = text
                 dualCache.save(href, target, dualMap)
             }
-            runCatching { navigator.evaluateJavascript(DualTranslate.putCall(mapOf(key to text), "tap", dualAccent())) }
+            runCatching { navigator.ask(DualTranslate.putCall(mapOf(key to text), "tap", dualAccent())) }
         }
     }
 
@@ -2079,7 +2090,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (was == null || was == sig) return
         dualJob?.cancel()
         lifecycleScope.launch {
-            runCatching { navigator.evaluateJavascript("window.__wfDual && window.__wfDual.off()") }
+            runCatching { navigator.ask("window.__wfDual && window.__wfDual.off()") }
             scheduleDual(200)
         }
     }
@@ -2089,7 +2100,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         lifecycleScope.launch {
             dualCache.clear()
             dualMap = mutableMapOf()
-            runCatching { navigator.evaluateJavascript("window.__wfDual && window.__wfDual.off()") }
+            runCatching { navigator.ask("window.__wfDual && window.__wfDual.off()") }
             scheduleDual(200)
         }
     }
@@ -2122,8 +2133,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         } else {
             "(function(){window.__wfCols=false;var d=document,s=d.getElementById('wf-cols');if(s)s.remove();var r=d.documentElement.style;if(r.getPropertyValue('--RS__colCount')){r.removeProperty('--RS__colCount');r.removeProperty('--RS__colWidth');r.removeProperty('--RS__colGap');r.removeProperty('--RS__pageGutter');window.dispatchEvent(new Event('resize'));}})()"
         }
-        runCatching { navigator.evaluateJavascript(script) }
-        runCatching { navigator.evaluateJavascript(feedCall()) }
+        runCatching { navigator.ask(script) }
+        runCatching { navigator.ask(feedCall()) }
     }
 
     private var autoJob: Job? = null
@@ -2257,11 +2268,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private fun startAutoScrollJs() {
         val px = AutoScroll.pixelsPerSecond(settings.autoSpeed)
-        lifecycleScope.launch { runCatching { navigator.evaluateJavascript("window.__wfAuto && window.__wfAuto.start($px)") } }
+        lifecycleScope.launch { runCatching { navigator.ask("window.__wfAuto && window.__wfAuto.start($px)") } }
     }
 
     private fun stopAutoScrollJs() {
-        lifecycleScope.launch { runCatching { navigator.evaluateJavascript("window.__wfAuto && window.__wfAuto.stop()") } }
+        lifecycleScope.launch { runCatching { navigator.ask("window.__wfAuto && window.__wfAuto.stop()") } }
     }
 
     private fun onAutoEnd() {
@@ -2550,18 +2561,19 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 paginationListener = object : EpubNavigatorFragment.PaginationListener {
                     override fun onPageLoaded() {
                         injectScripts()
+                        if (revealed) bookArea.postDelayed({ freeNavigator() }, 150)
                         preRasterPages()
                         if (!revealed) {
                             revealed = true
                             lifecycleScope.launch {
                                 if (::navigator.isInitialized) {
                                     kotlinx.coroutines.withTimeoutOrNull(900) {
-                                        runCatching { navigator.evaluateJavascript(selectionScript) }
-                                        runCatching { navigator.evaluateJavascript("window.__wfBionic && window.__wfBionic(${settings.bionic})") }
-                                        runCatching { navigator.evaluateJavascript(kitCall()) }
-                                        runCatching { navigator.evaluateJavascript(peopleJs()) }
+                                        runCatching { navigator.ask(selectionScript) }
+                                        runCatching { navigator.ask("window.__wfBionic && window.__wfBionic(${settings.bionic})") }
+                                        runCatching { navigator.ask(kitCall()) }
+                                        runCatching { navigator.ask(peopleJs()) }
                                         delay(160)
-                                        runCatching { navigator.evaluateJavascript("1") }
+                                        runCatching { navigator.ask("1") }
                                     }
                                 }
                                 revealPages()
@@ -2781,7 +2793,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         onFootnoteGo = { url ->
                             rememberReturn()
                             veiled {
-                                runCatching { navigator.evaluateJavascript("window.__wfGo && window.__wfGo(${org.json.JSONObject.quote(url)})") }
+                                runCatching { navigator.ask("window.__wfGo && window.__wfGo(${org.json.JSONObject.quote(url)})") }
                             }
                         },
                     )
@@ -2825,7 +2837,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 coverWatch = true
                 lifecycleScope.launch {
                     androidx.compose.runtime.snapshotFlow { ui.flagTop }.collect {
-                        if (::navigator.isInitialized) runCatching { navigator.evaluateJavascript("window.__wfCover=${coverCss()}") }
+                        if (::navigator.isInitialized) runCatching { navigator.ask("window.__wfCover=${coverCss()}") }
                     }
                 }
             }
@@ -2950,7 +2962,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                             lastKitLook = kitKey
                             applyKitTexture()
                             inkSurface()
-                            launch { runCatching { navigator.evaluateJavascript(kitCall()) } }
+                            launch { runCatching { navigator.ask(kitCall()) } }
                             applyPageBg()
                         }
                         if (lastMarkWords != null && s.markWords != lastMarkWords) {
@@ -2962,15 +2974,15 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         val flag = s.heroFlag.takeIf { it != 0L }?.let { c -> "rgb(${(c shr 16) and 0xFF}, ${(c shr 8) and 0xFF}, ${c and 0xFF})" }
                         if (flag != TextSelection.flagColor) {
                             TextSelection.flagColor = flag
-                            launch { runCatching { navigator.evaluateJavascript(TextSelection.flagCall()) } }
+                            launch { runCatching { navigator.ask(TextSelection.flagCall()) } }
                         }
                         applyDual(s)
-                        launch { runCatching { navigator.evaluateJavascript("window.__wfScroll=${s.scroll}") } }
+                        launch { runCatching { navigator.ask("window.__wfScroll=${s.scroll}") } }
                         if (s.bionic != lastBionic) {
                             lastBionic = s.bionic
                             launch {
-                                runCatching { navigator.evaluateJavascript("window.__wfBionic && window.__wfBionic(${s.bionic})") }
-                                runCatching { navigator.evaluateJavascript(peopleJs()) }
+                                runCatching { navigator.ask("window.__wfBionic && window.__wfBionic(${s.bionic})") }
+                                runCatching { navigator.ask(peopleJs()) }
                             }
                         }
                         if (s.columns != lastColumns || s.scroll != lastColumnsScroll || layoutKey != lastColumnsLayout) {
@@ -3044,7 +3056,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                             android.util.Log.i("WFStudio", "tts line=" + locator.href + " t=" + locator.text.highlight?.take(60) + " | word=" + word?.text?.highlight + " before=" + word?.text?.before?.takeLast(20))
                             lifecycleScope.launch {
                                 delay(250)
-                                val v = runCatching { navigator.evaluateJavascript("(function(){var r=[];document.querySelectorAll('[data-group]').forEach(function(g){var n=0,s='';g.querySelectorAll('*').forEach(function(e){if(e.style.position!=='absolute')return;n++;if(n<3){var b=e.getBoundingClientRect();s+=Math.round(b.left)+','+Math.round(b.top)+' '+Math.round(b.width)+'x'+Math.round(b.height)+' ';}});r.push(g.getAttribute('data-group')+'='+n+' '+s)});var e=document.scrollingElement;return r.join(' ; ')+' | sx='+(e&&e.scrollLeft)+' sy='+(e&&e.scrollTop)})()") }.getOrNull()
+                                val v = runCatching { navigator.ask("(function(){var r=[];document.querySelectorAll('[data-group]').forEach(function(g){var n=0,s='';g.querySelectorAll('*').forEach(function(e){if(e.style.position!=='absolute')return;n++;if(n<3){var b=e.getBoundingClientRect();s+=Math.round(b.left)+','+Math.round(b.top)+' '+Math.round(b.width)+'x'+Math.round(b.height)+' ';}});r.push(g.getAttribute('data-group')+'='+n+' '+s)});var e=document.scrollingElement;return r.join(' ; ')+' | sx='+(e&&e.scrollLeft)+' sy='+(e&&e.scrollTop)})()") }.getOrNull()
                                 android.util.Log.i("WFStudio", "tts marks " + v)
                             }
                         }
@@ -3133,7 +3145,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 audioFollowJob = lifecycleScope.launch {
                     if (fresh) delay(90)
                     if (!navAlive) return@launch
-                    val out = runCatching { navigator.evaluateJavascript(AUDIO_OUT_JS.replace("__F__", "%.3f".format(java.util.Locale.US, f))) }.getOrNull().orEmpty()
+                    val out = runCatching { navigator.ask(AUDIO_OUT_JS.replace("__F__", "%.3f".format(java.util.Locale.US, f))) }.getOrNull().orEmpty()
                     if (!out.contains("out") || turning || !navAlive || android.os.SystemClock.uptimeMillis() - manualTurnAt < 4000) return@launch
                     runCatching { if (!fresh && out.contains("next") && !settings.scroll) navigator.goForward(animated = false) else navigator.go(loc, animated = false) }
                     refreshPages()
@@ -3159,7 +3171,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         ttsPageJob = lifecycleScope.launch {
             delay(160)
             if (!navAlive || turning || android.os.SystemClock.uptimeMillis() - manualTurnAt < 1500) return@launch
-            val out = runCatching { navigator.evaluateJavascript(TTS_WORD_OUT_JS) }.getOrNull().orEmpty()
+            val out = runCatching { navigator.ask(TTS_WORD_OUT_JS) }.getOrNull().orEmpty()
             if (!out.contains("out") || !navAlive) return@launch
             runCatching { if (out.contains("next") && !settings.scroll) navigator.goForward(animated = false) else navigator.go(word, animated = false) }
             refreshPages()
@@ -3339,7 +3351,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 return@launch
             }
             val end = (progression + pageSpan).coerceIn(0.05, 1.0)
-            val raw = runCatching { navigator.evaluateJavascript(CHAPTER_TEXT_JS.replace("__END__", end.toString())) }.getOrNull()
+            val raw = runCatching { navigator.ask(CHAPTER_TEXT_JS.replace("__END__", end.toString())) }.getOrNull()
             val text = raw?.let { runCatching { org.json.JSONTokener(it).nextValue() as? String }.getOrNull() }.orEmpty()
             chat.streaming = false
             if (text.isBlank()) {
@@ -3510,7 +3522,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private suspend fun measurePageSpan(): Double? {
-        val raw = runCatching { navigator.evaluateJavascript(PAGE_SPAN_JS) }.getOrNull() ?: return null
+        val raw = runCatching { navigator.ask(PAGE_SPAN_JS) }.getOrNull() ?: return null
         return raw.trim('"', ' ').toDoubleOrNull()?.takeIf { it > 0.0 && it <= 1.0 }
     }
 
@@ -3655,7 +3667,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private fun scrollPage(forward: Boolean) {
         lifecycleScope.launch {
             val moved = runCatching {
-                navigator.evaluateJavascript("window.__wfPage ? window.__wfPage(${if (forward) 1 else -1}) : false")
+                navigator.ask("window.__wfPage ? window.__wfPage(${if (forward) 1 else -1}) : false")
             }.getOrNull()
             if (moved != "true") {
                 if (settings.scroll) feedJump(forward, force = true) else go(forward, animated = false)
@@ -3679,7 +3691,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             var seen = false
             for (attempt in 0 until 6) {
                 delay(if (attempt == 0) 220L else 300L)
-                val state = runCatching { navigator.evaluateJavascript(INK_IMAGES_JS) }.getOrNull().orEmpty()
+                val state = runCatching { navigator.ask(INK_IMAGES_JS) }.getOrNull().orEmpty()
                 seen = state.contains("img")
                 if (!state.contains("wait")) break
             }
@@ -3862,7 +3874,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val y = (winY - loc[1]) / density
         lifecycleScope.launch {
             val js = "(function(){if(window.__wfDual&&window.__wfDual.at($x,$y))return \"d:\";var f=window.__wfFlagAt?window.__wfFlagAt($x,$y):\"\";return f?\"p:\"+f:\"\";})()"
-            val raw = runCatching { navigator.evaluateJavascript(js) }.getOrNull()
+            val raw = runCatching { navigator.ask(js) }.getOrNull()
             val hit = raw?.trim()?.let { if (it.startsWith("\"")) runCatching { org.json.JSONArray("[$it]").getString(0) }.getOrNull() else it }.orEmpty()
             when {
                 hit.startsWith("d:") -> app.feedback.play(FeedbackSound.Tap)
@@ -4173,6 +4185,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private val blankWatch = object : Runnable {
         override fun run() {
             if (!::bookArea.isInitialized) return
+            freeNavigator()
             val now = SystemClock.uptimeMillis()
             fun walk(v: View) {
                 if (v is android.webkit.WebView) {
@@ -4182,6 +4195,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         return
                     }
                     val s = stuck.getOrPut(v) { Stuck(now) }
+                    val slow = v.progress < 100
                     when {
                         s.stage in 1..2 && now - s.at <= (if (s.stage == 1) 2500 else 4000) -> wake(v)
                         s.stage == 0 && now - s.at > 2200 -> {
@@ -4189,13 +4203,13 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                             s.at = now
                             wake(v)
                         }
-                        s.stage == 1 && now - s.at > 2500 -> {
+                        s.stage == 1 && now - s.at > (if (slow) 9_000 else 2_500) -> {
                             s.stage = 2
                             s.at = now
                             runCatching { v.reload() }
                             wake(v)
                         }
-                        s.stage == 2 && now - s.at > 4000 && now - lastReboot > 30_000 -> {
+                        s.stage == 2 && now - s.at > (if (slow) 14_000 else 4_000) && now - lastReboot > 30_000 -> {
                             s.stage = 3
                             reboot()
                         }
@@ -4212,10 +4226,57 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private var restarting = false
 
+    private val navigatorState by lazy {
+        runCatching {
+            val type = org.readium.r2.navigator.epub.EpubNavigatorFragment::class.java
+            val state = type.getDeclaredField("state").apply { isAccessible = true }
+            val notify = type.getDeclaredMethod("notifyCurrentLocation").apply { isAccessible = true }
+            val ready = Class.forName(type.name + "\$State\$Ready").getDeclaredField("INSTANCE").apply { isAccessible = true }.get(null)
+            val loading = Class.forName(type.name + "\$State\$Loading")
+            Triple(state, notify, ready to loading)
+        }.getOrNull()
+    }
+
+    private fun freeNavigator() {
+        if (!::navigator.isInitialized || navigator.view == null) return
+        val (field, notify, kinds) = navigatorState ?: return
+        runCatching {
+            if (!kinds.second.isInstance(field.get(navigator))) return
+            val front = frontWebView() ?: return
+            if (front.progress < 100 || front.visibility != View.VISIBLE) return
+            field.set(navigator, kinds.first)
+            notify.invoke(navigator)
+        }
+    }
+
+    private fun frontWebView(): android.webkit.WebView? {
+        var best: android.webkit.WebView? = null
+        var most = 0
+        val r = Rect()
+        fun walk(v: View) {
+            if (v is android.webkit.WebView && (v.parent as? View)?.isShown == true && v.getGlobalVisibleRect(r) && r.width() * r.height() > most) {
+                most = r.width() * r.height()
+                best = v
+            }
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(navigator.publicationView)
+        return best
+    }
+
+    private fun shownPlace(): org.readium.r2.shared.publication.Locator? {
+        val url = frontWebView()?.url?.substringBefore('#') ?: return null
+        val known = navigator.currentLocator.value.href.toString().substringBefore('#')
+        if (known.isEmpty() || url.endsWith("/$known")) return null
+        val pub = app.readerSession?.publication ?: return null
+        val link = pub.readingOrder.firstOrNull { url.endsWith("/" + it.url().toString()) } ?: return null
+        return pub.locatorFromLink(link)
+    }
+
     private fun reboot() {
         if (isFinishing || isDestroyed || !::navigator.isInitialized) return
         if (app.readerSession == null) return
-        val now = navigator.currentLocator.value
+        val now = shownPlace() ?: navigator.currentLocator.value
         val here = goTarget?.takeIf { SystemClock.uptimeMillis() - goTargetAt < 15_000 && it.href.toString().substringBefore('#') != now.href.toString().substringBefore('#') } ?: now
         val start = if (here.locations.progression != null) here.copy(text = org.readium.r2.shared.publication.Locator.Text()) else here
         flushProgress()
@@ -4255,6 +4316,9 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 if (goTarget !== target) return@launch
                 if (attempt == 0) navigator.go(target, animated = false)
             }
+            val end = SystemClock.uptimeMillis() + 12_000
+            while (goTarget === target && SystemClock.uptimeMillis() < end && (frontWebView()?.progress ?: 100) < 100) delay(200)
+            if (goTarget === target && pageShown() && navigator.currentLocator.value.href.toString().substringBefore('#') == href) return@launch
             if (goTarget === target && !isFinishing && SystemClock.uptimeMillis() - lastReboot > 20_000) reboot()
         }
     }
@@ -4740,7 +4804,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (!::navigator.isInitialized) return
         lifecycleScope.launch {
             runCatching {
-                navigator.evaluateJavascript(
+                navigator.ask(
                     "(function(){var r=document.documentElement;r.classList.toggle('wf-webtoon',${ui.comicMode == ComicModes.WEBTOON});return !!document.querySelector('div.page[id^=page]');})()",
                 )
             }.getOrNull()?.let { if (it.trim() == "true") ui.comic = true }

@@ -45,7 +45,7 @@ class HeroStore(private val context: Context) {
         runCatching {
             val arr = JSONArray()
             heroes.forEach { arr.put(it.toJson()) }
-            file(bookId).writeText(arr.toString())
+            Safe.put(file(bookId), arr.toString(), spare = false)
         }
     }
 
@@ -59,7 +59,7 @@ class HeroStore(private val context: Context) {
     }.getOrElse { emptyList() }
 
     fun saveChat(bookId: String, heroId: String, messages: List<AiMessage>) {
-        runCatching { chatFile(bookId, heroId).writeText(messagesJson(messages.takeLast(200)).toString()) }
+        runCatching { Safe.put(chatFile(bookId, heroId), messagesJson(messages.takeLast(200)).toString(), spare = false) }
     }
 
     fun clearChat(bookId: String, heroId: String) {

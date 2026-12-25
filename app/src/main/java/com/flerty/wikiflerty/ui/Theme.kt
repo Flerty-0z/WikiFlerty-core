@@ -552,7 +552,7 @@ class StyleStore(context: Context) {
         if (Kit.shown.none { it.id == loaded.kit }) {
             val fixed = Kit.Library.applyTo(loaded, ThemeMode.of(loaded.mode) == ThemeMode.Light)
             _style.value = fixed
-            runCatching { file.writeText(fixed.toJson().toString()) }
+            runCatching { com.flerty.wikiflerty.data.Safe.put(file, fixed.toJson().toString()) }
         }
         AppStyle.current = _style.value
     }
@@ -571,12 +571,12 @@ class StyleStore(context: Context) {
         if (updated == _style.value) return false
         _style.value = updated
         AppStyle.current = updated
-        saver.execute { if (_style.value === updated) runCatching { file.writeText(updated.toJson().toString()) } }
+        saver.execute { if (_style.value === updated) runCatching { com.flerty.wikiflerty.data.Safe.put(file, updated.toJson().toString()) } }
         return true
     }
 
     private fun load(): UiStyle = runCatching {
-        if (file.exists()) UiStyle.fromJson(JSONObject(file.readText())) else UiStyle()
+        if (com.flerty.wikiflerty.data.Safe.has(file)) UiStyle.fromJson(JSONObject(com.flerty.wikiflerty.data.Safe.text(file))) else UiStyle()
     }.getOrElse { UiStyle() }
 }
 

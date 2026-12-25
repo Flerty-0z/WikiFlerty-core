@@ -143,10 +143,24 @@ object Backup {
         }
     }
 
+    fun twins(books: List<com.flerty.wikiflerty.data.Book>, away: List<ForeignBook>): Map<String, String> {
+        fun key(title: String, author: String): String? = if (title.isBlank() || author.isBlank()) null else title.trim().lowercase() + "\n" + author.trim().lowercase()
+        val here = books.mapNotNull { it.fingerprint }.toSet()
+        val there = away.map { it.fingerprint }.toSet()
+        val mine = books.filter { !it.paper && it.fingerprint != null && it.fingerprint !in there }.groupBy { key(it.title, it.author) }
+        return away.filter { it.fingerprint !in here && !it.fingerprint.startsWith("paper:") }.groupBy { key(it.title, it.author) }
+            .mapNotNull { (k, list) -> if (k == null || list.size != 1) null else mine[k]?.singleOrNull()?.let { list[0].fingerprint to it.id } }.toMap()
+    }
+
+    private fun loose(locatorJson: String?): String? = locatorJson?.let { raw ->
+        runCatching { JSONObject(raw).let { j -> j.put("href", "moved/" + j.optString("href").substringBefore('#')) }.toString() }.getOrNull()
+    }
+
     suspend fun merge(app: App, remote: JSONObject, applySettings: Boolean): MergeReport {
         if (remote.optString("format") != "wikiflerty") throw IllegalArgumentException(tr("Это не файл WikiFlerty"))
         val books = app.library.books.value
-        val idByFp = books.filter { it.fingerprint != null }.associate { it.fingerprint!! to it.id }
+        val twins = twins(books, remote.optJSONArray("books").objects().mapNotNull { runCatching { ForeignBook.fromJson(it) }.getOrNull() })
+        val idByFp = twins + books.filter { it.fingerprint != null }.associate { it.fingerprint!! to it.id }
         fun localBookId(fp: String?): String? = fp?.let { idByFp[it] ?: (FOREIGN + it) }
 
         val state = app.sync.store.state.value
@@ -254,14 +268,15 @@ object Backup {
         val foreign = state.foreignBooks.associateBy { it.fingerprint }.toMutableMap()
         remote.optJSONArray("books").objects().forEach { j ->
             val fb = runCatching { ForeignBook.fromJson(j) }.getOrNull() ?: return@forEach
-            val local = books.firstOrNull { it.fingerprint == fb.fingerprint }
+            val twin = twins[fb.fingerprint]
+            val local = books.firstOrNull { it.fingerprint == fb.fingerprint } ?: books.firstOrNull { it.id == twin }
             if (local == null && fb.fingerprint.startsWith("paper:")) {
                 app.library.restorePaper(fb.fingerprint, fb.title, fb.author, fb.progress, fb.lastReadAt, fb.meta?.let { JSONObject(it) })
                 return@forEach
             }
             if (local != null) {
                 if (fb.lastReadAt > (local.lastReadAt ?: 0L)) {
-                    app.library.applyProgress(local.id, fb.locatorJson, fb.progress, fb.lastReadAt)
+                    app.library.applyProgress(local.id, if (twin != null) loose(fb.locatorJson) else fb.locatorJson, fb.progress, fb.lastReadAt)
                     progressChanged++
                 }
                 fb.meta?.let { app.library.applyMeta(local.id, JSONObject(it)) }
@@ -350,7 +365,9 @@ object Backup {
     }
 
     suspend fun onBookAdded(app: App, book: Book) {
-        val fp = book.fingerprint ?: return
+        val own = book.fingerprint ?: return
+        val away = app.sync.store.state.value.foreignBooks
+        val fp = if (away.any { it.fingerprint == own }) own else twins(app.library.books.value, away).entries.firstOrNull { it.value == book.id }?.key ?: own
         app.notes.remapBook(FOREIGN + fp, book.id)
         app.bookmarks.remapBook(FOREIGN + fp, book.id)
         app.characters.remapBook(FOREIGN + fp, book.id)
@@ -360,7 +377,7 @@ object Backup {
         app.heroes.rename(FOREIGN + fp, book.id)
         app.libraryPrefs.replace { p -> if (FOREIGN + fp in p.bookOrder) p.copy(bookOrder = p.bookOrder.map { if (it == FOREIGN + fp) book.id else it }) else p }
         val foreign = app.sync.store.state.value.foreignBooks.firstOrNull { it.fingerprint == fp } ?: return
-        app.library.applyProgress(book.id, foreign.locatorJson, foreign.progress, foreign.lastReadAt)
+        app.library.applyProgress(book.id, if (fp != own) loose(foreign.locatorJson) else foreign.locatorJson, foreign.progress, foreign.lastReadAt)
         foreign.meta?.let { app.library.applyMeta(book.id, JSONObject(it)) }
         app.sync.store.update { s -> s.copy(foreignBooks = s.foreignBooks.filterNot { it.fingerprint == fp }) }
     }

@@ -8,7 +8,13 @@ import org.w3c.dom.Element
 import org.w3c.dom.Node
 
 internal object Xml {
-    fun parse(bytes: ByteArray): Element? = runCatching {
+    fun parse(bytes: ByteArray): Element? = strict(bytes) ?: runCatching {
+        val doc = org.jsoup.Jsoup.parse(Encodings.markup(bytes), "", org.jsoup.parser.Parser.xmlParser())
+        doc.outputSettings().prettyPrint(false).escapeMode(org.jsoup.nodes.Entities.EscapeMode.xhtml)
+        doc.children().firstOrNull()?.let { strict(it.outerHtml().toByteArray(Charsets.UTF_8)) }
+    }.getOrNull()
+
+    private fun strict(bytes: ByteArray): Element? = runCatching {
         val f = DocumentBuilderFactory.newInstance()
         f.isNamespaceAware = true
         runCatching { f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
@@ -141,6 +147,8 @@ object DocxConverter {
                 }
             }
 
+            lateinit var boxed: (XEl, MutableList<Block>) -> Unit
+
             fun paragraph(p: XEl) {
                 val ppr = p.kid("pPr")
                 val styleId = ppr?.kid("pStyle")?.attr("val")
@@ -189,9 +197,13 @@ object DocxConverter {
                                 doc.blocks += Block.Break
                             } else if (level > 0) line.add(" ") else flush()
                             "drawing", "pict", "object" -> {
-                                val rid = k.all("blip").firstOrNull()?.attr("embed") ?: k.all("imagedata").firstOrNull()?.attr("id")
-                                image(rid)?.let { pending += Block.Image(it) }
+                                val rids = k.all("blip").mapNotNull { it.attr("embed") }.ifEmpty { k.all("imagedata").mapNotNull { it.attr("id") } }
+                                rids.distinct().forEach { rid -> image(rid)?.let { pending += Block.Image(it) } }
+                                k.all("txbxContent").firstOrNull()?.let { boxed(it, pending) }
                             }
+                            "AlternateContent" -> k.kid("Choice")?.let { run(it) }
+                            "sym" -> k.attr("char")?.toIntOrNull(16)?.let { c -> line.add(symbol(c), bold, italic, underline, va == "superscript", va == "subscript", href) }
+                            "ruby" -> k.kid("rubyBase")?.kids()?.filter { it.local() == "r" }?.forEach { run(it) }
                             "lastRenderedPageBreak" -> Unit
                         }
                     }
@@ -215,6 +227,8 @@ object DocxConverter {
                                 href = before
                             }
                             "ins", "smartTag", "fldSimple", "sdt", "sdtContent", "customXml", "moveTo", "dir", "bdo" -> walk(k)
+                            "AlternateContent" -> k.kid("Choice")?.let { walk(it) }
+                            "oMath", "oMathPara" -> k.all("t").joinToString("") { it.text() }.takeIf { it.isNotBlank() }?.let { line.add(it, italic = true) }
                         }
                     }
                 }
@@ -242,6 +256,14 @@ object DocxConverter {
                     }
                 }
             }
+            boxed = { box, into ->
+                val outer = doc.blocks.toList()
+                doc.blocks.clear()
+                body(box)
+                into += doc.blocks
+                doc.blocks.clear()
+                doc.blocks += outer
+            }
             document.kid("body")?.let { body(it) }
             if (noteOrder.isNotEmpty()) {
                 doc.blocks += Block.Break
@@ -266,6 +288,14 @@ object DocxConverter {
     }
 
     private fun on(e: XEl): Boolean = with(Lite) { e.attr("val")?.lowercase()?.let { it != "false" && it != "0" && it != "off" && it != "none" } ?: true }
+
+    private fun symbol(c: Int): String = when (c and 0xFF) {
+        0xB7, 0xA7 -> "•"
+        0xD8 -> "➢"
+        0xFC -> "✓"
+        0xE0 -> "→"
+        else -> if (c in 0xF000..0xF0FF) "•" else c.toChar().toString()
+    }
 
     internal fun headingFromName(name: String): Int {
         val n = name.lowercase().replace("_20_", " ")
@@ -331,6 +361,8 @@ object OdtConverter {
             var notePrefix: String? = null
             var href: String? = null
 
+            lateinit var boxed: (Element, MutableList<Block>) -> Unit
+
             fun paragraph(p: Element, level0: Int, bullet: Boolean) {
                 val sn = p.attr("style-name")
                 val level = if (level0 > 0) level0 else resolve(sn) { s -> s.heading.takeIf { it > 0 } } ?: 0
@@ -384,9 +416,12 @@ object OdtConverter {
                                 "s" -> line.add(" ".repeat((n.attr("c")?.toIntOrNull() ?: 1).coerceIn(1, 8)))
                                 "tab" -> line.add(" ")
                                 "line-break" -> if (level > 0) line.add(" ") else flush()
-                                "frame" -> n.all("image").forEach { img ->
-                                    val href = img.attr("href") ?: return@forEach
-                                    zip.bytes(href.removePrefix("./"))?.let { doc.addImage(it) }?.let { pending += Block.Image(it) }
+                                "frame" -> {
+                                    n.all("image").forEach { img ->
+                                        val href = img.attr("href") ?: return@forEach
+                                        zip.bytes(href.removePrefix("./"))?.let { doc.addImage(it) }?.let { pending += Block.Image(it) }
+                                    }
+                                    n.kid("text-box")?.let { boxed(it, pending) }
                                 }
                                 "annotation", "bookmark-end", "soft-page-break", "change", "change-start", "change-end", "sequence-ref" -> Unit
                                 else -> walk(n, b, i, u, pos)
@@ -419,6 +454,14 @@ object OdtConverter {
                     }
                 }
             }
+            boxed = { box, into ->
+                val outer = doc.blocks.toList()
+                doc.blocks.clear()
+                body(box)
+                into += doc.blocks
+                doc.blocks.clear()
+                doc.blocks += outer
+            }
             content.all("text").firstOrNull { it.parentNode?.local() == "body" }?.let { body(it) }
             if (notes.isNotEmpty()) {
                 doc.blocks += Block.Break
@@ -444,6 +487,8 @@ object OdtConverter {
 }
 
 object RtfConverter {
+    private const val HEX = "0123456789abcdef"
+
     private class State(
         var bold: Boolean = false,
         var italic: Boolean = false,
@@ -623,6 +668,12 @@ object RtfConverter {
                             param = src.substring(ps, i).toIntOrNull()
                         }
                         if (i < n && src[i] == ' ') i++
+                        if (word == "bin") {
+                            val len = (param ?: 0).coerceIn(0, n - i)
+                            if (st.dest == "pict" && stack.size == groupDepthOfPict) for (k in i until i + len) pict.append(HEX[src[k].code shr 4 and 15]).append(HEX[src[k].code and 15])
+                            i += len
+                            continue
+                        }
                         if (st.dest == "pict") {
                             when (word) {
                                 "pngblip" -> pictKind = "png"
@@ -705,9 +756,9 @@ object RtfConverter {
                             "super" -> { drain(); st.sup = true; st.sub = false }
                             "sub" -> { drain(); st.sub = true; st.sup = false }
                             "nosupersub" -> { drain(); st.sup = false; st.sub = false }
-                            "tab" -> out(" ")
-                            "cell" -> out("  ·  ")
-                            "row" -> flush()
+                            "tab" -> { drain(); out(" ") }
+                            "cell", "nestcell" -> { drain(); out("  ·  ") }
+                            "row", "nestrow" -> flush()
                             "emdash" -> { drain(); out("—") }
                             "endash" -> { drain(); out("–") }
                             "bullet" -> { drain(); out("•") }
@@ -762,15 +813,28 @@ object RtfConverter {
                         if (stack.size == groupDepthOfPict) pict.append(c)
                     } else if (skipChars > 0) {
                         skipChars--
-                    } else {
+                    } else if (st.dest == "fonttbl" || st.dest == "stylesheet") {
                         drain()
-                        if (st.dest == "fonttbl" || st.dest == "stylesheet") {
-                            if (c == ';') {
-                                if (st.dest == "fonttbl" && fontNo >= 0) fontCharset[fontNo] = fontSet
-                            } else captured.append(c)
-                        } else {
-                            out(c.toString())
+                        if (c == ';') {
+                            if (st.dest == "fonttbl" && fontNo >= 0) fontCharset[fontNo] = fontSet
+                        } else captured.append(c)
+                    } else {
+                        var j = i
+                        var high = false
+                        while (j < n) {
+                            val x = src[j]
+                            if (x == '\\' || x == '{' || x == '}' || x == '\r' || x == '\n') break
+                            if (x.code > 127) high = true
+                            j++
                         }
+                        if (high) {
+                            for (k in i until j) bytes.write(src[k].code)
+                        } else {
+                            drain()
+                            out(src.substring(i, j))
+                        }
+                        i = j
+                        continue
                     }
                     i++
                 }

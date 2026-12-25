@@ -107,18 +107,13 @@ class DictionaryRepository(context: Context) {
             val updated = transform(_entries.value)
             _entries.value = updated
             val json = JSONObject().put("version", 1).put("entries", JSONArray().apply { updated.forEach { put(it.toJson()) } })
-            val tmp = File(file.parentFile, "dictionary.json.tmp")
-            tmp.writeText(json.toString())
-            if (!tmp.renameTo(file)) {
-                file.writeText(json.toString())
-                tmp.delete()
-            }
+            Safe.put(file, json.toString())
         }
     }
 
     private fun load(): List<DictionaryEntry> = runCatching {
-        if (!file.exists()) return emptyList()
-        val arr = JSONObject(file.readText()).optJSONArray("entries") ?: JSONArray()
+        if (!Safe.has(file)) return emptyList()
+        val arr = JSONObject(Safe.text(file)).optJSONArray("entries") ?: JSONArray()
         (0 until arr.length()).mapNotNull { runCatching { DictionaryEntry.fromJson(arr.getJSONObject(it)) }.getOrNull() }
     }.getOrElse { emptyList() }
 }

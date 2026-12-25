@@ -151,10 +151,10 @@ class NotesRepository(context: Context) {
     }
 
     private fun load(): List<Note> = try {
-        if (!file.exists()) {
+        if (!Safe.has(file)) {
             emptyList()
         } else {
-            val array = JSONObject(file.readText()).optJSONArray("notes") ?: JSONArray()
+            val array = JSONObject(Safe.text(file)).optJSONArray("notes") ?: JSONArray()
             (0 until array.length()).mapNotNull { i -> runCatching { Note.fromJson(array.getJSONObject(i)) }.getOrNull() }
         }
     } catch (e: Exception) {
@@ -166,11 +166,6 @@ class NotesRepository(context: Context) {
             put("version", 1)
             put("notes", JSONArray().apply { notes.forEach { put(it.toJson()) } })
         }
-        val tmp = File(file.parentFile, "notes.json.tmp")
-        tmp.writeText(json.toString())
-        if (!tmp.renameTo(file)) {
-            file.writeText(json.toString())
-            tmp.delete()
-        }
+        Safe.put(file, json.toString())
     }
 }

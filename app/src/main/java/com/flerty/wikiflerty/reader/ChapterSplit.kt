@@ -7,6 +7,8 @@ import java.io.File
 import org.readium.r2.shared.publication.Href
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
+import org.readium.r2.shared.publication.Publication
+import org.readium.r2.shared.publication.services.locateProgression
 import org.readium.r2.shared.util.Url
 import org.readium.r2.shared.util.data.Container
 import org.readium.r2.shared.util.resource.InMemoryResource
@@ -20,6 +22,7 @@ object ChapterSplit {
     private val VOID = setOf("br", "img", "hr", "meta", "link", "input", "col", "area", "base", "wbr", "source", "embed", "param", "track", "image")
     private val TAG = Regex("<(/?)([a-zA-Z][\\w:.-]*)([^>]*?)(/?)>")
     private val ID = Regex("\\sid\\s*=\\s*[\"']([^\"']+)[\"']")
+    private val PART_NAME = Regex("\\.wfp\\d+(?=\\.[^./]*$|$)")
     private val LOCAL_HREF = Regex("href\\s*=\\s*\"#([^\"]+)\"")
 
     class Part(val start: Int, val end: Int, val prefix: String, val suffix: String)
@@ -90,11 +93,15 @@ object ChapterSplit {
         runCatching {
             java.util.zip.ZipFile(file).use { zip ->
                 val entries = zip.entries().toList()
+                val own = zip.getEntry("OEBPS/content.opf")?.let { e -> zip.getInputStream(e).use { i -> ByteArray(700).let { b -> String(b, 0, i.read(b).coerceAtLeast(0), Charsets.ISO_8859_1) } } }?.contains(OWN) == true
                 for (e in entries) {
                     val n = e.name.lowercase()
-                    if (!(n.endsWith(".xhtml") || n.endsWith(".html") || n.endsWith(".htm"))) continue
+                    val named = n.endsWith(".xhtml") || n.endsWith(".html") || n.endsWith(".htm")
+                    if (!named && !n.endsWith(".xml")) continue
                     if (e.size in 0..LIMIT.toLong()) continue
-                    val text = zip.getInputStream(e).use { it.readBytes() }.toString(Charsets.UTF_8)
+                    val bytes = zip.getInputStream(e).use { it.readBytes() }
+                    if (!named && !CleanPage.looksLikePage(bytes)) continue
+                    val text = com.flerty.wikiflerty.data.convert.LongParagraphs.split((if (own) bytes else CleanPage.fix(bytes)).toString(Charsets.UTF_8))
                     if (text.length < LIMIT) continue
                     plan(e.name, text)?.let { plans[e.name] = it }
                 }
@@ -215,10 +222,23 @@ object ChapterSplit {
         override fun close() = inner.close()
     }
 
-    fun fix(loc: Locator?): Locator? {
-        if (loc == null || active.isEmpty()) return loc
+    suspend fun settle(publication: Publication, loc: Locator, progress: Double): Locator {
         val path = decoded(loc.href)
-        if (path.contains(".wfp")) return loc
+        if (publication.readingOrder.isEmpty() || publication.readingOrder.any { decoded(it.url()) == path }) return loc
+        return publication.locateProgression((loc.locations.totalProgression ?: progress).coerceIn(0.0, 1.0)) ?: publication.locatorFromLink(publication.readingOrder.first()) ?: loc
+    }
+
+    fun fix(loc: Locator?): Locator? {
+        if (loc == null) return null
+        val path = decoded(loc.href)
+        PART_NAME.find(path)?.let { m ->
+            if (synchronized(names) { names.containsKey(path) || names.keys.any { path.endsWith(it) } }) return loc
+            val base = path.removeRange(m.range)
+            val plan = active[base]
+            val href = Url.fromDecodedPath(plan?.let { it.name(it.parts.size - 1) } ?: base) ?: return loc
+            return loc.copy(href = href).copyWithLocations(progression = if (plan != null) 0.98 else loc.locations.progression ?: 0.0)
+        }
+        if (active.isEmpty()) return loc
         val plan = planFor(loc.href) ?: return loc
         val frag = loc.locations.fragments.firstOrNull()
         var k: Int

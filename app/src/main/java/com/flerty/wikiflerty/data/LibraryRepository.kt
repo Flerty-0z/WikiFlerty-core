@@ -8,6 +8,7 @@ import android.provider.OpenableColumns
 import com.flerty.wikiflerty.reader.ReadiumServices
 import com.flerty.wikiflerty.data.convert.BookConverter
 import com.flerty.wikiflerty.data.convert.PdfSupport
+import com.flerty.wikiflerty.data.convert.ZipRescue
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -85,7 +86,23 @@ class LibraryRepository(
             val shownName = displayName(uri)
             val wrapped = BookConverter.unwrap(source, shownName)
             val hint = BookConverter.hint(wrapped.fbd)
-            val kind = BookConverter.detect(source, wrapped.name)
+            var kind = BookConverter.detect(source, wrapped.name)
+            var mended = false
+            fun mend(): Boolean {
+                if (mended || !ZipRescue.smells(source)) return false
+                val fixed = File(booksDir, "$id.fix")
+                mended = true
+                if (!ZipRescue.run(source, fixed)) return false
+                source.delete()
+                if (!fixed.renameTo(source)) {
+                    fixed.copyTo(source, overwrite = true)
+                    fixed.delete()
+                }
+                kind = BookConverter.detect(source, wrapped.name)
+                rescued += id
+                return kind != BookConverter.Kind.Unknown
+            }
+            if (kind == BookConverter.Kind.Unknown) mend()
             var converted: FileMeta? = null
             when (kind) {
                 BookConverter.Kind.Epub -> if (!source.renameTo(file)) {
@@ -97,14 +114,22 @@ class LibraryRepository(
                     val name = shownName?.substringBeforeLast('.')?.removeSuffix(".fb2")?.replace('_', ' ')?.trim()?.takeIf { it.isNotBlank() } ?: tr("Без названия")
                     if (kind != BookConverter.Kind.Cbz && kind != BookConverter.Kind.Cbr) {
                         val rt = Runtime.getRuntime()
+                        val need = BookConverter.weight(source, kind)
+                        if (need > rt.maxMemory() - (rt.totalMemory() - rt.freeMemory())) rt.gc()
                         val free = rt.maxMemory() - (rt.totalMemory() - rt.freeMemory())
-                        if (source.length() * 5 > free) {
+                        if (need > free) {
                             source.delete()
                             return@withContext Result.failure(Exception(tr("Файл слишком большой для телефона")))
                         }
                     }
                     try {
-                        converted = BookConverter.toEpub(source, kind, file, name, fingerprintOf(source).take(24), wrapped.name, hint)
+                        val key = fingerprintOf(source).take(24)
+                        converted = try {
+                            BookConverter.toEpub(source, kind, file, name, key, wrapped.name, hint)
+                        } catch (e: Exception) {
+                            if (e is com.flerty.wikiflerty.data.convert.DrmException || !mend() || kind == BookConverter.Kind.Epub) throw e
+                            BookConverter.toEpub(source, kind, file, name, key, wrapped.name, hint)
+                        }
                         keepOriginal(id, source, shownName, kind)
                     } catch (e: Throwable) {
                         file.delete()
@@ -126,13 +151,30 @@ class LibraryRepository(
                     return@withContext Result.failure(Exception(tr("Этот формат не поддерживается. Подойдут EPUB, FB2, MOBI, AZW3, DOCX, ODT, RTF, TXT, HTML, PDF и комиксы CBZ/CBR")))
                 }
             }
-            val fingerprint = fingerprintOf(file)
-
-            val publication = readium.open(file).getOrElse {
+            var opened = readium.open(file)
+            if (converted == null && kind == BookConverter.Kind.Epub && !mended && opened.fold({ !readable(it) }, { true })) {
+                opened.getOrNull()?.close()
+                mended = true
+                val fixed = File(booksDir, "$id.fix")
+                if (ZipRescue.run(file, fixed)) {
+                    fixed.copyTo(file, overwrite = true)
+                    rescued += id
+                }
+                fixed.delete()
+                opened = readium.open(file)
+            }
+            val publication = opened.getOrElse {
                 file.delete()
                 dropOriginal(id)
                 return@withContext Result.failure(it)
             }
+            if (kind == BookConverter.Kind.Epub && !readable(publication)) {
+                publication.close()
+                file.delete()
+                dropOriginal(id)
+                return@withContext Result.failure(Exception(tr("Не удалось прочитать {0}: файл повреждён или в необычном формате", "EPUB")))
+            }
+            val fingerprint = fingerprintOf(file)
             try {
                 val title = publication.metadata.title?.trim()?.takeIf { it.isNotEmpty() && !placeholderName(it) }
                     ?: displayName(uri)?.substringBeforeLast('.')?.trim()?.takeIf { it.isNotEmpty() }
@@ -148,7 +190,7 @@ class LibraryRepository(
                     return@withContext Result.success(existing)
                 }
 
-                val coverName = publication.cover()?.let { bitmap ->
+                val coverName = coverOf(publication)?.let { bitmap ->
                     val name = "$id.jpg"
                     File(coversDir, name).outputStream().use { out ->
                         bitmap.scaledToHeight(900).compress(Bitmap.CompressFormat.JPEG, 88, out)
@@ -183,9 +225,81 @@ class LibraryRepository(
         } catch (e: Throwable) {
             file.delete()
             source.delete()
+            File(booksDir, "$id.fix").delete()
+            dropOriginal(id)
             if (e is kotlinx.coroutines.CancellationException) throw e
-            Result.failure(if (e is OutOfMemoryError) Exception(tr("Книга слишком большая для памяти телефона")) else e)
+            Result.failure(Exception(trouble(e)))
         }
+    }
+
+    val rescued: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
+
+    private fun trouble(e: Throwable): String {
+        val text = e.message.orEmpty()
+        return when {
+            e is OutOfMemoryError -> tr("Книга слишком большая для памяти телефона")
+            text.contains("ENOSPC") || text.contains("No space left") -> tr("Не хватает места на телефоне")
+            text.any { it in 'а'..'я' } -> tr(text)
+            else -> tr("Не удалось прочитать файл")
+        }
+    }
+
+    private suspend fun coverOf(publication: org.readium.r2.shared.publication.Publication): Bitmap? {
+        suspend fun load(link: org.readium.r2.shared.publication.Link): Bitmap? {
+            val res = publication.get(link) ?: return null
+            val bytes = try {
+                res.read().getOrNull()
+            } finally {
+                res.close()
+            } ?: return null
+            return shrunk(bytes)
+        }
+        return try {
+            publication.linkWithRel("cover")?.takeIf { it.mediaType?.isBitmap == true }?.let { load(it) } ?: firstPicture(publication)?.let { load(it) } ?: publication.cover()
+        } catch (e: OutOfMemoryError) {
+            null
+        }
+    }
+
+    private suspend fun firstPicture(publication: org.readium.r2.shared.publication.Publication): org.readium.r2.shared.publication.Link? {
+        val page = publication.readingOrder.firstOrNull() ?: return null
+        if (page.mediaType?.isBitmap == true) return page
+        val res = publication.get(page) ?: return null
+        val html = try {
+            res.read().getOrNull()
+        } finally {
+            res.close()
+        }?.toString(Charsets.UTF_8) ?: return null
+        val size = com.flerty.wikiflerty.reader.TextCount.of(html)
+        if (size.images != 1 || size.text > 40) return null
+        val tag = Regex("<(?:img|image)\\b[^>]*>", RegexOption.IGNORE_CASE).find(html)?.value ?: return null
+        val src = Regex("(?:src|href)\\s*=\\s*[\"']([^\"']+)[\"']").find(tag)?.groupValues?.get(1) ?: return null
+        val url = org.readium.r2.shared.util.Url(com.flerty.wikiflerty.data.convert.Entities.unescape(src)) ?: return null
+        return publication.linkWithHref(page.url().resolve(url))?.takeIf { it.mediaType?.isBitmap == true }
+    }
+
+    private fun shrunk(bytes: ByteArray): Bitmap? {
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+        if (o.outWidth <= 0 || o.outHeight <= 0) return null
+        var sample = 1
+        while (o.outHeight / (sample * 2) >= 900 && o.outWidth / (sample * 2) >= 300) sample *= 2
+        while (o.outWidth.toLong() / sample * (o.outHeight / sample) > 24_000_000L) sample *= 2
+        return android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+    }
+
+    private suspend fun readable(publication: org.readium.r2.shared.publication.Publication): Boolean {
+        for (link in publication.readingOrder) {
+            if (link.mediaType?.type == "image") return true
+            val res = publication.get(link) ?: continue
+            val bytes = try {
+                res.read().getOrNull()
+            } finally {
+                res.close()
+            } ?: continue
+            if (com.flerty.wikiflerty.reader.TextCount.of(String(bytes, Charsets.UTF_8)).let { it.text > 0 || it.images > 0 }) return true
+        }
+        return false
     }
 
     fun pdfFile(book: Book): File = File(booksDir, "${book.id}.pdf")
@@ -675,7 +789,17 @@ class LibraryRepository(
         if (book.isPdf) {
             pdfFile(book).delete()
             File(context.filesDir, "pdfmeta").listFiles()?.filter { it.name.startsWith(book.id) }?.forEach { it.delete() }
+            pdfFailMark(book.id).delete()
         }
+        File(infoDir, "${book.id}.json").delete()
+        File(context.filesDir, "textlen/${book.id}.txt").delete()
+        File(context.filesDir, "return/${book.id}.txt").delete()
+    }
+
+    fun sweep() {
+        val old = System.currentTimeMillis() - 3_600_000L
+        booksDir.listFiles()?.filter { f -> (f.name.endsWith(".src") || f.name.endsWith(".fix") || f.name.endsWith(".in") || f.name.endsWith(".part")) && f.lastModified() < old }?.forEach { it.delete() }
+        context.cacheDir.listFiles()?.filter { it.isFile && it.name.startsWith("book") && it.name.endsWith(".tmp") && it.lastModified() < old }?.forEach { it.delete() }
     }
 
     suspend fun markOpened(bookId: String) {
@@ -812,10 +936,10 @@ class LibraryRepository(
     private fun persist() = synchronized(jsonCache) { runCatching { save(_books.value) } }
 
     private fun load(): List<Book> = try {
-        if (!libraryFile.exists()) {
+        if (!Safe.has(libraryFile)) {
             emptyList()
         } else {
-            val array = JSONObject(libraryFile.readText()).optJSONArray("books") ?: JSONArray()
+            val array = JSONObject(Safe.text(libraryFile)).optJSONArray("books") ?: JSONArray()
             (0 until array.length()).mapNotNull { i ->
                 runCatching { Book.fromJson(array.getJSONObject(i)) }.getOrNull()
             }
@@ -837,13 +961,7 @@ class LibraryRepository(
         }
         text.append("]}")
         jsonCache.keys.retainAll(alive)
-        val out = text.toString()
-        val tmp = File(libraryFile.parentFile, "library.json.tmp")
-        tmp.writeText(out)
-        if (!tmp.renameTo(libraryFile)) {
-            libraryFile.writeText(out)
-            tmp.delete()
-        }
+        Safe.put(libraryFile, text.toString())
     }
 
     private fun displayName(uri: Uri): String? = runCatching {

@@ -114,8 +114,9 @@ internal object BookSearch {
                 }.getOrNull() ?: return@withContext emptyList()
                 val text = runCatching { HtmlText.blocks(bytes).joinToString(" ") }.getOrNull().orEmpty()
                 if (text.isEmpty()) return@withContext emptyList()
-                val base = runCatching { publication.locatorFromLink(link) }.getOrNull() ?: return@withContext emptyList()
                 val f = folded(text)
+                if (f.text.indexOf(needle) < 0) return@withContext emptyList()
+                val base = runCatching { publication.locatorFromLink(link) }.getOrNull() ?: return@withContext emptyList()
                 val found = mutableListOf<BookSearchHit>()
                 var from = 0
                 while (true) {

@@ -178,15 +178,13 @@ class PaperSessionStore(private val app: App) {
     private fun set(list: List<PaperSession>) {
         _sessions.value = list
         runCatching {
-            val tmp = File(file.parentFile, "paper_sessions.json.tmp")
-            tmp.writeText(JSONArray().apply { list.forEach { put(it.toJson()) } }.toString())
-            if (!tmp.renameTo(file)) file.writeText(tmp.readText())
+            Safe.put(file, JSONArray().apply { list.forEach { put(it.toJson()) } }.toString())
         }
     }
 
     private fun load(): List<PaperSession> = runCatching {
-        if (!file.exists()) return@runCatching emptyList()
-        val arr = JSONArray(file.readText())
+        if (!Safe.has(file)) return@runCatching emptyList()
+        val arr = JSONArray(Safe.text(file))
         (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { j -> runCatching { PaperSession.fromJson(j) }.getOrNull() } }
     }.getOrElse { emptyList() }
 }

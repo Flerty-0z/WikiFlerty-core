@@ -13,12 +13,16 @@ import java.io.InputStream
 import org.xmlpull.v1.XmlPullParser
 
 class Fb2Converter(private val identifier: String) {
+    private companion object {
+        const val SAMPLE = 65_536
+    }
+
     private class El(val name: String, val attrs: Map<String, String>) {
         val children: MutableList<Any> = ArrayList(2)
-        var data: ByteArray? = null
+        var data: Spool.Slice? = null
 
         fun unpack() {
-            data = runCatching { Base64.decode(text(), Base64.DEFAULT) }.getOrNull()
+            data = runCatching { Base64.decode(text(), Base64.DEFAULT) }.getOrNull()?.let { Spool.hold(it) }
             children.clear()
         }
 
@@ -34,7 +38,7 @@ class Fb2Converter(private val identifier: String) {
         }
     }
 
-    private class Image(val href: String, val mediaType: String, val data: ByteArray)
+    private class Image(val href: String, val mediaType: String, val data: Spool.Slice)
 
     private val images = mutableMapOf<String, Image>()
     private var noteIds = setOf<String>()
@@ -43,8 +47,8 @@ class Fb2Converter(private val identifier: String) {
         private set
     private var sectionCounter = 0
 
-    fun convert(input: InputStream, target: File, fallbackTitle: String) {
-        val root = parse(input)
+    fun convert(open: () -> InputStream, target: File, fallbackTitle: String) {
+        val root = load(open)
         val description = root.child("description")
         val info = description?.child("title-info")
         val head = readHead(root, fallbackTitle)
@@ -74,7 +78,8 @@ class Fb2Converter(private val identifier: String) {
 
         val bodies = root.all("body")
         val main = bodies.firstOrNull { it.attr("name").isNullOrBlank() } ?: bodies.firstOrNull()
-        val notesBodies = bodies.filter { it !== main }
+        val extra = bodies.filter { it !== main && it.attr("name").isNullOrBlank() }
+        val notesBodies = bodies.filter { it !== main && it !in extra }
         noteIds = notesBodies.flatMap { body -> collectIds(body) }.toSet()
 
         val book = EpubBuilder(identifier, title, authors, language)
@@ -119,8 +124,7 @@ class Fb2Converter(private val identifier: String) {
                 }
             }
             if (intro.isNotBlank()) chapters += "intro.xhtml" to intro
-            val sections = main.all("section")
-            sections.forEach { section -> emitSection(section, 1, chapters, book.toc) }
+            (listOf(main) + extra).flatMap { it.all("section") }.forEach { section -> emitSection(section, 1, chapters, book.toc) }
         }
         val owner = HashMap<String, String>()
         val idPattern = Regex("""\sid="([^"]+)"""")
@@ -134,6 +138,8 @@ class Fb2Converter(private val identifier: String) {
             }
             book.addPage(href, xhtmlHead(title, language) + html + XHTML_END)
         }
+
+        if (images.isEmpty() && letters(root) == 0) throw IllegalArgumentException("В файле не нашлось текста")
 
         if (notesBodies.isNotEmpty()) {
             val notes = StringBuilder()
@@ -298,8 +304,8 @@ class Fb2Converter(private val identifier: String) {
     var head: Head? = null
         private set
 
-    fun describe(input: InputStream) {
-        readHead(parse(input), "")
+    fun describe(open: () -> InputStream) {
+        readHead(load(open), "")
     }
 
     private fun readHead(root: El, fallbackTitle: String): Head {
@@ -343,11 +349,120 @@ class Fb2Converter(private val identifier: String) {
 
     private fun String.clean(): String = replace(Regex("\\s+"), " ").trim()
 
-    private fun parse(input: InputStream): El {
+    private fun letters(root: El): Int = root.all("body").sumOf { b -> b.text().count { it.isLetterOrDigit() } }
+
+    private var broken = false
+
+    private fun load(open: () -> InputStream): El {
+        broken = false
+        var risky = false
+        val first = runCatching {
+            open().use { raw ->
+                val input = java.io.BufferedInputStream(raw, SAMPLE)
+                input.mark(SAMPLE)
+                val head = ByteArray(SAMPLE)
+                var got = 0
+                while (got < SAMPLE) {
+                    val n = input.read(head, got, SAMPLE - got)
+                    if (n < 0) break
+                    got += n
+                }
+                input.reset()
+                val sample = head.copyOf(got)
+                val (cs, skip) = Encodings.sniff(sample)
+                val top = String(sample, skip, minOf(got - skip, 8192), cs)
+                risky = top.contains("<!ENTITY") || !top.trimStart('\uFEFF', ' ', '\r', '\n', '\t').startsWith("<")
+                if (risky) return@use null
+                repeat(skip) { input.read() }
+                val reader = java.io.PushbackReader(java.io.InputStreamReader(input, cs), 1)
+                while (true) {
+                    val c = reader.read()
+                    if (c < 0) break
+                    if (c != 0xFEFF && !c.toChar().isWhitespace()) {
+                        reader.unread(c)
+                        break
+                    }
+                }
+                parse(reader)
+            }
+        }
+        val whole = first.getOrNull()
+        if (whole != null && !broken) return whole
+        (first.exceptionOrNull() as? OutOfMemoryError)?.let { throw it }
+        val fixed = runCatching { salvage(Encodings.markup(open().use { it.readBytes() })) }.getOrNull()
+        val best = listOfNotNull(whole, fixed).maxByOrNull { letters(it) }
+        return best ?: throw IllegalArgumentException("Пустой файл FB2")
+    }
+
+    private fun salvage(text: String): El? {
+        val at = text.indexOf("<FictionBook", ignoreCase = true)
+        if (at < 0) return null
+        val doc = org.jsoup.Jsoup.parse(strayLess.replace(text.substring(at), "&lt;"), "", org.jsoup.parser.Parser.xmlParser())
+        val source = doc.children().firstOrNull() ?: return null
+        val root = El("FictionBook", emptyMap())
+        val stack = ArrayDeque<El>()
+        stack.addLast(root)
+        fun open(name: String, attrs: Map<String, String>) {
+            if (name in blockTags) while (stack.size > 1 && (stack.last().name in inlineTags || (stack.last().name in lineTags && name in lineTags))) {
+                stack.removeLast()
+            }
+            val el = El(name, attrs)
+            stack.last().children.add(el)
+            stack.addLast(el)
+        }
+        class Step(val node: org.jsoup.nodes.Node, val leave: Boolean)
+        val todo = ArrayList<Step>()
+        source.childNodes().asReversed().forEach { todo += Step(it, false) }
+        while (todo.isNotEmpty()) {
+            val step = todo.removeAt(todo.lastIndex)
+            val node = step.node
+            if (step.leave) {
+                val name = (node as org.jsoup.nodes.Element).tagName().substringAfter(':')
+                val k = stack.indexOfLast { it.name == name }
+                if (k > 0) {
+                    if (name == "binary") stack[k].unpack()
+                    while (stack.size > k) stack.removeLast()
+                }
+                continue
+            }
+            when (node) {
+                is org.jsoup.nodes.TextNode -> words(stack.last(), node.wholeText)
+                is org.jsoup.nodes.Element -> {
+                    val name = node.tagName().substringAfter(':')
+                    if (stack.size < 120) {
+                        open(name, node.attributes().associate { it.key to it.value })
+                        todo += Step(node, true)
+                    }
+                    node.childNodes().asReversed().forEach { todo += Step(it, false) }
+                }
+            }
+        }
+        return root
+    }
+
+    private fun words(parent: El, text: String) {
+        if (parent.name !in containerTags) {
+            parent.children.add(text)
+            return
+        }
+        if (parent.name !in loose) return
+        val last = parent.children.lastOrNull() as? El
+        when {
+            last != null && last.attrs === own -> last.children.add(text)
+            text.isNotBlank() -> parent.children.add(El("p", own).also { it.children.add(text) })
+        }
+    }
+
+    private val own = HashMap<String, String>(1)
+    private val loose = setOf("section", "cite", "epigraph", "annotation", "body")
+
+    private val strayLess = Regex("<(?![a-zA-Z/!?])")
+
+    private fun parse(input: java.io.Reader): El {
         val parser = Xml.newPullParser()
         runCatching { parser.setFeature("http://xmlpull.org/v1/doc/features.html#relaxed", true) }
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
-        parser.setInput(input, null)
+        parser.setInput(input)
         val stack = ArrayDeque<El>()
         var root: El? = null
         var skipped = 0
@@ -384,10 +499,14 @@ class Fb2Converter(private val identifier: String) {
                 XmlPullParser.TEXT, XmlPullParser.ENTITY_REF, XmlPullParser.CDSECT -> {
                     val text = parser.text
                     val parent = stack.lastOrNull()
-                    if (text != null && parent != null && parent.name !in containerTags) parent.children.add(text)
+                    if (text != null && parent != null) words(parent, text)
                 }
             }
-            event = runCatching { parser.nextToken() }.getOrElse { XmlPullParser.END_DOCUMENT }
+            event = runCatching { parser.nextToken() }.getOrElse {
+                if (it is OutOfMemoryError) throw it
+                broken = true
+                XmlPullParser.END_DOCUMENT
+            }
         }
         root?.children?.forEach { if (it is El && it.name == "binary" && it.data == null) it.unpack() }
         return root ?: throw IllegalArgumentException("Пустой файл FB2")

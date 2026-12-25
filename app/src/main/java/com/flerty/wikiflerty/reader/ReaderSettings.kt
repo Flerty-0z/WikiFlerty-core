@@ -420,18 +420,13 @@ class ReaderSettingsStore(context: Context) {
         _settings.value = updated
         _effective.value = effective(updated)
         runCatching {
-            val tmp = File(file.parentFile, "reader_settings.json.tmp")
-            tmp.writeText(updated.toJson().toString())
-            if (!tmp.renameTo(file)) {
-                file.writeText(updated.toJson().toString())
-                tmp.delete()
-            }
+            com.flerty.wikiflerty.data.Safe.put(file, updated.toJson().toString())
         }
         return true
     }
 
     private fun load(): ReaderSettings = runCatching {
-        if (file.exists()) ReaderSettings.fromJson(JSONObject(file.readText())) else ReaderSettings()
+        if (com.flerty.wikiflerty.data.Safe.has(file)) ReaderSettings.fromJson(JSONObject(com.flerty.wikiflerty.data.Safe.text(file))) else ReaderSettings()
     }.getOrElse { ReaderSettings() }
 }
 
