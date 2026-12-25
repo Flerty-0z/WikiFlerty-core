@@ -262,6 +262,66 @@ class CorpusTest {
     private fun words(s: String) = Regex("[\\p{L}\\p{N}]+").findAll(s.lowercase()).map { it.value }.toList()
 
     @Test
+    fun pdf() {
+        assumeTrue(System.getProperty("corpus.fmt").equals("Pdf", true))
+        val font = Ttf(context.assets.open("com/tom_roush/pdfbox/resources/ttf/LiberationSans-Regular.ttf").use { it.readBytes() })
+        val kind = System.getProperty("corpus.kind") ?: "valid"
+        val from = System.getProperty("corpus.from")?.toInt() ?: 0
+        val to = System.getProperty("corpus.to")?.toInt() ?: if (kind == "valid") Lab.VALID else Lab.BROKEN
+        val dir = kotlin.io.path.createTempDirectory("pdf").toFile()
+        val out = File(System.getProperty("corpus.out") ?: dir.path).apply { mkdirs() }
+        val only = System.getProperty("corpus.only")?.split(',')?.map { it.toInt() }
+        val log = File(out, "pdf-$kind-$from.tsv").printWriter()
+        log.println("id\tsha256\tbytes\tformat\ttraits\texpect\tstate\tok\timport\topen\tread\tsearch\tjumps\tchars\tpages\theapMB\tprint\tissues")
+        var bad = 0
+        var n = 0
+        for (i in from until to) {
+            if (only != null && i !in only) continue
+            val s = if (kind == "valid") Lab.valid(Fmt.Pdf, i, dir, font) else Lab.broken(Fmt.Pdf, i, dir, font)
+            val target = File(dir, "o.epub")
+            val issues = ArrayList<String>()
+            val t = System.nanoTime()
+            var state = "opened"
+            var chars = 0
+            var parts = 0
+            try {
+                val r = com.flerty.wikiflerty.data.convert.PdfTextConverter.convert(context, s.file, target, "Книга", "id$i")
+                if (r == null) {
+                    state = "no text"
+                    if (kind == "valid" && s.plan!!.probes().sumOf { it.length } > 700) issues += "no text"
+                } else runBlocking {
+                    val pub = readium.open(target, split = true).getOrThrow()
+                    val sb = StringBuilder()
+                    pub.readingOrder.forEach { l -> pub.get(l)?.read()?.getOrElse { null }?.let { b -> try { sb.append(strict(b).text).append('\n') } catch (e: Exception) { issues += "not well-formed ${l.url()}: ${e.message}" } } }
+                    chars = sb.length
+                    parts = pub.readingOrder.size
+                    s.plan?.let { p ->
+                        val d = Compare.run(p.probes().map { font.keep(it) }, sb.toString(), loose = true)
+                        if (d.missing > 0) issues += "text missing ${d.missing}/${d.total}: ${d.first}"
+                        if (d.moved > 0) issues += "text moved ${d.moved}/${d.total}: ${d.first}"
+                        if (d.doubled > 0) issues += "text doubled ${d.doubled}: ${d.first}"
+                    }
+                    pub.close()
+                    ChapterSplit.clear()
+                }
+            } catch (e: Throwable) {
+                state = "error ${e::class.simpleName}"
+                if (kind == "valid" || e is Error) issues += "crash ${e::class.simpleName}: ${e.message?.take(160)} @ ${e.stackTrace.firstOrNull { it.className.contains("flerty") }}"
+            }
+            val ms = (System.nanoTime() - t) / 1_000_000
+            n++
+            if (issues.isNotEmpty()) { bad++; println("BAD ${s.id} [${s.traits}] ${ms}ms ${issues.take(3).joinToString(" || ").take(500)}") }
+            log.println(listOf(s.id, Lab.sha(s.file), s.file.length(), "Pdf", s.traits, s.expect, state, issues.isEmpty(), ms, "", "", "", "", chars, parts, "", "", issues.joinToString(" || ").replace(Regex("\\s"), " ").take(600)).joinToString("\t"))
+            log.flush()
+            s.file.delete()
+            target.delete()
+        }
+        log.close()
+        println("CORPUS Pdf $kind checked=$n bad=$bad")
+        assertEquals(0, bad)
+    }
+
+    @Test
     fun guard() {
         assumeTrue(System.getProperty("corpus.fmt") == null && System.getProperty("corpus.dir") == null)
         val repo = LibraryRepository(context, readium)

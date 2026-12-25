@@ -37,6 +37,8 @@ class Ttf(val data: ByteArray) {
         0
     }
 
+    fun keep(s: String): String = s.filter { it.isWhitespace() || it.code !in 0x200B..0x200F && gid(it) != 0 }
+
     fun width(g: Int): Int = u16(hmtx + minOf(g, metrics - 1) * 4) * 1000 / em
 }
 
@@ -88,7 +90,7 @@ object PdfWriter {
             if (y - s < margin) newPage()
             y -= s * 1.35
             val h = StringBuilder()
-            t.forEach { c -> val g = font.gid(c); if (g != 0) { used[g] = c; h.append("%04X".format(g)) } }
+            t.forEach { c -> val g = if (c.code in 0x200B..0x200F) 0 else font.gid(c); if (g != 0) { used[g] = c; h.append("%04X".format(g)) } }
             pages.last().ops.append("BT /F1 $s Tf 1 0 0 1 $x ${"%.2f".format(java.util.Locale.US, y)} Tm <$h> Tj ET\n")
         }
         fun para(t: String, s: Double, indent: Double) {

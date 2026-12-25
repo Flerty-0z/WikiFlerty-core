@@ -20,13 +20,14 @@ class ZipBox(file: File) : AutoCloseable {
             size = data.size.toLong()
             compressedSize = size
             crc = CRC32().apply { update(data) }.value
+            time = STAMP
         })
         zip.write(data)
         zip.closeEntry()
     }
 
     fun put(name: String, data: ByteArray) {
-        zip.putNextEntry(ZipEntry(name))
+        zip.putNextEntry(ZipEntry(name).apply { time = STAMP })
         zip.write(data)
         zip.closeEntry()
     }
@@ -34,11 +35,15 @@ class ZipBox(file: File) : AutoCloseable {
     fun put(name: String, text: String) = put(name, text.toByteArray())
 
     fun dir(name: String) {
-        zip.putNextEntry(ZipEntry(name))
+        zip.putNextEntry(ZipEntry(name).apply { time = STAMP })
         zip.closeEntry()
     }
 
     override fun close() = zip.close()
+
+    private companion object {
+        const val STAMP = 315_532_800_000L + 43_200_000L
+    }
 }
 
 object EpubWriter {
