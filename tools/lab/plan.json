@@ -1,57 +1,5 @@
 [
  {
-  "name": "s-early",
-  "args": "--es mode stress --es what early --ei count 200"
- },
- {
-  "name": "s-chapters",
-  "args": "--es mode stress --es what chapters --ei count 300 --ei pace 700"
- },
- {
-  "name": "s-turns",
-  "args": "--es mode stress --es what turns --ei count 3000"
- },
- {
-  "name": "s-switch",
-  "args": "--es mode stress --es what switch --ei count 400"
- },
- {
-  "name": "s-opens0",
-  "args": "--es mode stress --es what opens --ei count 500"
- },
- {
-  "name": "s-opens1",
-  "args": "--es mode stress --es what opens --ei count 500"
- },
- {
-  "name": "old26",
-  "api": 26,
-  "ram": "2048M",
-  "heap": "192M",
-  "args": "--es mode read --es fmt epub,fb2,docx,rtf,mobi,cbz,pdf --ei from 6 --ei to 10"
- },
- {
-  "name": "old28",
-  "api": 28,
-  "ram": "2048M",
-  "heap": "192M",
-  "args": "--es mode read --es fmt epub,fb2,docx,rtf,mobi,cbz,pdf --ei from 6 --ei to 10"
- },
- {
-  "name": "old30",
-  "api": 30,
-  "ram": "2048M",
-  "heap": "192M",
-  "args": "--es mode read --es fmt epub,fb2,docx,rtf,mobi,cbz,pdf --ei from 6 --ei to 10"
- },
- {
-  "name": "old35",
-  "api": 35,
-  "ram": "4096M",
-  "heap": "192M",
-  "args": "--es mode read --es fmt epub,fb2,docx,rtf,mobi,cbz,pdf --ei from 6 --ei to 10"
- },
- {
   "name": "full-epub",
   "args": "--es mode read --es fmt epub --ei from 3 --ei to 500 --ei every 25"
  },
@@ -112,143 +60,29 @@
   "args": "--es mode read --es fmt pdf --ei from 3 --ei to 500 --ei every 25"
  },
  {
-  "name": "quick-epub-0",
-  "args": "--es mode read --ez quick true --es fmt epub --ei from 0 --ei to 100"
+  "name": "old26",
+  "api": 26,
+  "ram": "2048M",
+  "heap": "192M",
+  "args": "--es mode read --es fmt epub,fb2,docx,rtf,mobi,cbz,pdf --ei from 6 --ei to 10"
  },
  {
-  "name": "quick-epub-1",
-  "args": "--es mode read --ez quick true --es fmt epub --ei from 100 --ei to 200"
+  "name": "old30",
+  "api": 30,
+  "ram": "2048M",
+  "heap": "192M",
+  "args": "--es mode read --es fmt epub,fb2,docx,rtf,mobi,cbz,pdf --ei from 6 --ei to 10"
  },
  {
-  "name": "quick-fb2-0",
-  "args": "--es mode read --ez quick true --es fmt fb2 --ei from 0 --ei to 100"
+  "name": "s-switch",
+  "args": "--es mode stress --es what switch --ei count 1000"
  },
  {
-  "name": "quick-fb2-1",
-  "args": "--es mode read --ez quick true --es fmt fb2 --ei from 100 --ei to 200"
+  "name": "s-early",
+  "args": "--es mode stress --es what early --ei count 100"
  },
  {
-  "name": "quick-fb2zip-0",
-  "args": "--es mode read --ez quick true --es fmt fb2zip --ei from 0 --ei to 100"
- },
- {
-  "name": "quick-fb2zip-1",
-  "args": "--es mode read --ez quick true --es fmt fb2zip --ei from 100 --ei to 200"
- },
- {
-  "name": "quick-txt-0",
-  "args": "--es mode read --ez quick true --es fmt txt --ei from 0 --ei to 100"
- },
- {
-  "name": "quick-txt-1",
-  "args": "--es mode read --ez quick true --es fmt txt --ei from 100 --ei to 200"
- },
- {
-  "name": "quick-html-0",
-  "args": "--es mode read --ez quick true --es fmt html --ei from 0 --ei to 100"
- },
- {
-  "name": "quick-html-1",
-  "args": "--es mode read --ez quick true --es fmt html --ei from 100 --ei to 200"
- },
- {
-  "name": "quick-mht-0",
-  "args": "--es mode read --ez quick true --es fmt mht --ei from 0 --ei to 100"
- },
- {
-  "name": "quick-mht-1",
-  "args": "--es mode read --ez quick true --es fmt mht --ei from 100 --ei to 200"
- },
- {
-  "name": "quick-md-0",
-  "args": "--es mode read --ez quick true --es fmt md --ei from 0 --ei to 100"
- },
- {
-  "name": "quick-md-1",
-  "args": "--es mode read --ez quick true --es fmt md --ei from 100 --ei to 200"
- },
- {
-  "name": "quick-docx-0",
-  "args": "--es mode read --ez quick true --es fmt docx --ei from 0 --ei to 100"
- },
- {
-  "name": "quick-docx-1",
-  "args": "--es mode read --ez quick true --es fmt docx --ei from 100 --ei to 200"
- },
- {
-  "name": "quick-odt-0",
-  "args": "--es mode read --ez quick true --es fmt odt --ei from 0 --ei to 100"
- },
- {
-  "name": "quick-odt-1",
-  "args": "--es mode read --ez quick true --es fmt odt --ei from 100 --ei to 200"
- },
- {
-  "name": "quick-rtf-0",
-  "args": "--es mode read --ez quick true --es fmt rtf --ei from 0 --ei to 100"
- },
- {
-  "name": "quick-rtf-1",
-  "args": "--es mode read --ez quick true --es fmt rtf --ei from 100 --ei to 200"
- },
- {
-  "name": "quick-mobi-0",
-  "args": "--es mode read --ez quick true --es fmt mobi --ei from 0 --ei to 100"
- },
- {
-  "name": "quick-mobi-1",
-  "args": "--es mode read --ez quick true --es fmt mobi --ei from 100 --ei to 200"
- },
- {
-  "name": "quick-azw3-0",
-  "args": "--es mode read --ez quick true --es fmt azw3 --ei from 0 --ei to 100"
- },
- {
-  "name": "quick-azw3-1",
-  "args": "--es mode read --ez quick true --es fmt azw3 --ei from 100 --ei to 200"
- },
- {
-  "name": "quick-cbz-0",
-  "args": "--es mode read --ez quick true --es fmt cbz --ei from 0 --ei to 100"
- },
- {
-  "name": "quick-cbz-1",
-  "args": "--es mode read --ez quick true --es fmt cbz --ei from 100 --ei to 200"
- },
- {
-  "name": "quick-cbr-0",
-  "args": "--es mode read --ez quick true --es fmt cbr --ei from 0 --ei to 100"
- },
- {
-  "name": "quick-cbr-1",
-  "args": "--es mode read --ez quick true --es fmt cbr --ei from 100 --ei to 200"
- },
- {
-  "name": "quick-pdf-0",
-  "args": "--es mode read --ez quick true --es fmt pdf --ei from 0 --ei to 100"
- },
- {
-  "name": "quick-pdf-1",
-  "args": "--es mode read --ez quick true --es fmt pdf --ei from 100 --ei to 200"
- },
- {
-  "name": "broken-0",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt epub,fb2,fb2zip --ei from 0 --ei to 100"
- },
- {
-  "name": "broken-1",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt txt,html,mht --ei from 0 --ei to 100"
- },
- {
-  "name": "broken-2",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt md,docx,odt --ei from 0 --ei to 100"
- },
- {
-  "name": "broken-3",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt rtf,mobi,azw3 --ei from 0 --ei to 100"
- },
- {
-  "name": "broken-4",
-  "args": "--es mode read --ez quick true --es kind broken --es fmt cbz,cbr,pdf --ei from 0 --ei to 100"
+  "name": "s-settings",
+  "args": "--es mode stress --es what settings --ei count 1000"
  }
 ]

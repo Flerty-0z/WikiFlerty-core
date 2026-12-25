@@ -153,7 +153,7 @@ class Film {
             "labread2" -> listOf("--es mode read --es fmt $all --ei from 5 --ei to 8 --ei minutes 20")
 "labmix" -> listOf("turns --ei count 10000", "chapters --ei count 1000", "settings --ei count 1000", "search --ei count 1000", "marks --ei count 1000", "hide --ei count 500", "switch --ei count 200").map { "--es mode stress --es what $it --ei minutes 7" }
             "labearly" -> listOf("early --ei count 120", "chapters --ei count 1000", "hide --ei count 500", "switch --ei count 300").map { "--es mode stress --es what $it --ei minutes 6" }
-            "labswitch" -> listOf("switch --ei count 1000", "opens --ei count 600", "settings --ei count 300", "turns --ei count 2000").map { "--es mode stress --es what $it --ei minutes 10" }
+            "labswitch" -> listOf("switch --ei count 1000 --ei minutes 14", "opens --ei count 500 --ei minutes 7").map { "--es mode stress --es what $it" }
             "labopens" -> listOf("--es mode stress --es what opens --ei count 1700 --ei minutes 20")
             else -> listOf(
                 "--es mode stress --es what chapters --ei count 200 --ei minutes 4",

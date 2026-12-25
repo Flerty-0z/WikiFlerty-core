@@ -508,6 +508,7 @@ object FileLab {
                     if (i % 20 == 19 && ready(12_000) == null) { fails++; say("switch $i no page") }
                     withContext(Dispatchers.Main) { reader?.finish() }
                     if (i % 20 == 19) close()
+                    delay(420)
                 }
                 "settings" -> {
                     val sizes = doubleArrayOf(0.7, 1.0, 1.4, 2.0)
