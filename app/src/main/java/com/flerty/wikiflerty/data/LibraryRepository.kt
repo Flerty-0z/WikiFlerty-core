@@ -239,7 +239,7 @@ class LibraryRepository(
         return when {
             e is OutOfMemoryError -> tr("Книга слишком большая для памяти телефона")
             text.contains("ENOSPC") || text.contains("No space left") -> tr("Не хватает места на телефоне")
-            text.any { it in 'а'..'я' } -> text
+            text.any { it in 'а'..'я' } -> tr(text)
             else -> tr("Не удалось прочитать файл")
         }
     }

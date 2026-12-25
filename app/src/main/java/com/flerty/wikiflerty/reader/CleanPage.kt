@@ -18,6 +18,7 @@ internal object CleanPage {
     private val void = setOf("br", "img", "hr", "meta", "link", "input", "col", "area", "base", "wbr", "source", "embed", "param", "track")
     private val prefix = Regex("[<\\s]/?([a-zA-Z][\\w-]*):[a-zA-Z]")
     private val factory by lazy { SAXParserFactory.newInstance().apply { isNamespaceAware = true } }
+    private const val DEEP = 300
     private const val DECL = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
     private const val XHTML = "http://www.w3.org/1999/xhtml"
     private val spaces = mapOf(
@@ -75,6 +76,11 @@ internal object CleanPage {
 
     fun strict(text: String): Boolean = runCatching {
         synchronized(factory) { factory.newSAXParser() }.parse(InputSource(StringReader(text)), object : DefaultHandler() {
+            private var depth = 0
+            override fun startElement(uri: String?, localName: String?, qName: String?, attributes: org.xml.sax.Attributes?) {
+                if (++depth > DEEP) throw IllegalStateException()
+            }
+            override fun endElement(uri: String?, localName: String?, qName: String?) { depth-- }
             override fun resolveEntity(publicId: String?, systemId: String?): InputSource = InputSource(StringReader(""))
             override fun fatalError(e: org.xml.sax.SAXParseException) = throw e
             override fun skippedEntity(name: String?) = throw IllegalStateException()
@@ -89,7 +95,7 @@ internal object CleanPage {
         val html = doc.selectFirst("html") ?: return shell("")
         html.attr("xmlns", XHTML)
         doc.head()
-        doc.body()
+        flatten(doc.body())
         var out = html.outerHtml()
         val missing = LinkedHashSet<String>()
         prefix.findAll(out).forEach { m -> m.groupValues[1].let { p -> if (p != "xml" && p != "xmlns" && !out.contains("xmlns:$p=")) missing += p } }
@@ -109,6 +115,14 @@ internal object CleanPage {
         }
         return shell(safe.toString())
     }
+
+    private fun flatten(body: org.jsoup.nodes.Element) {
+        val extra = ArrayList<org.jsoup.nodes.Element>()
+        org.jsoup.select.NodeTraversor.traverse({ node, depth -> if (depth > DEEP / 3 && node is org.jsoup.nodes.Element && node.tagName() in wrappers) extra.add(node) }, body)
+        extra.asReversed().forEach { it.unwrap() }
+    }
+
+    private val wrappers = setOf("div", "span", "section", "article", "font", "center", "blockquote", "main")
 
     private val inlineOwners = setOf("p", "li", "td", "th", "blockquote", "pre", "h1", "h2", "h3", "h4", "h5", "h6")
 

@@ -174,7 +174,7 @@ object FileLab {
         lap("import")
         val book = got.getOrElse { e ->
             val m = e.message.orEmpty()
-            if (s.expect != Expect.Graceful) issues += "import failed: $m" else if (m.none { it in 'а'..'я' }) issues += "raw error $m"
+            if (s.expect != Expect.Graceful) issues += "import failed: $m" else if (m.length < 12 || m.contains("Exception") || m.contains("java.")) issues += "raw error $m"
             return "refused"
         }
         try {

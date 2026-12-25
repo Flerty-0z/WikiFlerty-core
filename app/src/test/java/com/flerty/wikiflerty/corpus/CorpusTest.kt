@@ -393,6 +393,13 @@ class CorpusTest {
     }
 
     @Test
+    fun deepNestingIsFlattened() {
+        val page = "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>x</title></head><body>" + "<div>".repeat(3000) + "<p>Текст <b>главы</b></p>" + "</div>".repeat(3000) + "<p>Конец</p></body></html>"
+        val out = String(com.flerty.wikiflerty.reader.CleanPage.fix(page.toByteArray()))
+        org.junit.Assert.assertTrue(out.contains("<b>главы</b>") && out.contains("<p>Конец</p>") && Regex("<div>").findAll(out).count() < 300)
+    }
+
+    @Test
     fun chineseEuroSign() {
         val gb = java.nio.charset.Charset.forName("GB18030")
         val b = "价格".toByteArray(gb) + byteArrayOf(0x80.toByte()) + "100 元，書€".toByteArray(gb)
