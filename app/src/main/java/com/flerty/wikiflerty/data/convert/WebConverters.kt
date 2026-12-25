@@ -7,8 +7,13 @@ object HtmlConverter {
 
     private fun clean(s: String) = Entities.unescape(s.replace(Regex("<[^>]*>"), " ")).replace(Regex("\\s+"), " ").trim()
 
+    private val metaTag = Regex("(?i)<meta\\b(?:[^>\"']|\"[^\"]*\"|'[^']*')*>")
+
+    private fun meta(html: String, name: String): String? = metaTag.findAll(html.take(60_000)).map { HtmlBlocks.attrs(it.value) }
+        .firstOrNull { (it["name"] ?: it["property"])?.trim()?.lowercase() == name }?.get("content")?.let(::clean)?.takeIf { it.isNotEmpty() }
+
     fun titleOf(html: String): String? {
-        val og = Regex("(?is)property=[\"']og:title[\"'][^>]*content=[\"']([^\"']+)").find(html)?.groupValues?.get(1)?.let(::clean)
+        val og = meta(html, "og:title")
         val h1s = Regex("(?is)<h1\\b[^>]*>(.*?)</h1>").findAll(html).take(2).toList()
         val h1 = h1s.singleOrNull()?.groupValues?.get(1)?.let(::clean)?.takeIf { it.length in 2..160 }
         val t = Regex("(?is)<title\\b[^>]*>(.*?)</title>").find(html)?.groupValues?.get(1)?.let(::clean)
@@ -20,7 +25,7 @@ object HtmlConverter {
     fun build(source: String, fallbackTitle: String, page: Boolean, extraCss: String, resource: (String) -> ByteArray?): RichDoc {
         val html = source.replace(Regex("(?i)<!\\[(?:if\\b[^\\]]*|endif)]>"), "")
         val doc = RichDoc(titleOf(html) ?: fallbackTitle)
-        Regex("(?is)<meta[^>]+name=[\"']author[\"'][^>]*content=[\"']([^\"']+)").find(html)?.groupValues?.get(1)?.let { doc.authors = listOf(clean(it)) }
+        meta(html, "author")?.let { doc.authors = listOf(it) }
         Regex("(?is)<html[^>]*\\blang=[\"']([a-zA-Z-]+)").find(html)?.groupValues?.get(1)?.let { doc.language = it }
         val styles = extraCss + "\n" + Regex("(?is)<style\\b[^>]*>(.*?)</style>").findAll(html).joinToString("\n") { it.groupValues[1] }
         val added = HashMap<String, String?>()

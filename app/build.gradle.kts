@@ -17,6 +17,7 @@ android {
     }
     sourceSets {
         getByName("test").kotlin.directories.add("src/corpus/java")
+        maybeCreate("studio").kotlin.directories.add("src/corpus/java")
     }
     namespace = "com.flerty.wikiflerty"
     compileSdk = 37

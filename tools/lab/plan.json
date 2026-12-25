@@ -1,0 +1,4 @@
+[
+ {"name":"try-epub","args":"--es mode read --es fmt epub,mobi,pdf,cbz --ei from 1 --ei to 9 --es kind valid"},
+ {"name":"try-stress","args":"--es mode stress --es what turns --ei count 600"}
+]
