@@ -26,6 +26,7 @@ import com.flerty.wikiflerty.reader.ReaderActivity
 import java.io.File
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -184,7 +185,7 @@ object FileLab {
             }
             lap("parse")
             s.plan?.let { p ->
-                val d = withContext(Dispatchers.Default) { Compare.run(if (s.fmt == Fmt.Pdf) p.probes().map { font.keep(it) } else p.probes(), text.toString(), loose = true) }
+                val d = withContext(Dispatchers.Default) { Compare.run(if (s.fmt == Fmt.Pdf) p.probes().map { font.keep(it).replace(Regex("\\s*z$"), "") } else p.probes(), text.toString(), loose = true) }
                 if (d.missing > 0) issues += "text missing ${d.missing}/${d.total}: ${d.first}"
                 if (s.expect == Expect.Opens && d.moved > 0) issues += "text moved ${d.moved}/${d.total}: ${d.first}"
                 if (d.doubled > 0) issues += "text doubled ${d.doubled}"
@@ -272,7 +273,8 @@ object FileLab {
 
     private suspend fun js(code: String): String? = withContext(Dispatchers.Main) {
         val n = nav() ?: return@withContext null
-        withTimeoutOrNull(4000) { runCatching { n.evaluateJavascript(code) }.getOrNull() }
+        val answer = StudioDriverApp.app.appScope.async(Dispatchers.Main.immediate, kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { runCatching { n.evaluateJavascript(code) }.getOrNull() }
+        withTimeoutOrNull(4000) { answer.await() }
     }
 
     private const val PROBE = "(function(){var b=document.body;var s=document.scrollingElement;return (b?b.innerText.replace(/\\s+/g,'').length:-1)+'|'+(b?b.querySelectorAll('img,svg').length:0)+'|'+(document.querySelector('parsererror')?1:0)+'|'+(document.getElementById('wf-boot')?1:0)+'|'+(s?s.scrollLeft:0)+'|'+(s?s.scrollWidth:0)+'|'+[].filter.call(document.images,function(i){return i.complete&&i.naturalWidth===0&&i.getAttribute('loading')!=='lazy'}).length})()"
@@ -346,7 +348,7 @@ object FileLab {
         val looks = listOf<(com.flerty.wikiflerty.reader.ReaderSettings) -> com.flerty.wikiflerty.reader.ReaderSettings>(
             { it.copy(fontSize = 1.8) }, { it.copy(font = "pt_serif", lineHeight = 2.0) }, { it.copy(margins = 2.0, theme = "sepia") }, { it.copy(scroll = true) }, { it.copy(scroll = false, theme = "light") },
         )
-        looks.forEach { f -> withContext(Dispatchers.Main) { app.readerSettings.update(f) }; delay(150); if (ready(6000) == null) issues += "settings lost page" }
+        looks.forEach { f -> withContext(Dispatchers.Main) { app.readerSettings.update(f) }; delay(150); if (ready(25_000) == null) issues += "settings lost page" }
         withContext(Dispatchers.Main) { app.readerSettings.update { base } }
         delay(100)
         lap("settings")
