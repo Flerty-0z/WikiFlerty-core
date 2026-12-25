@@ -9,6 +9,8 @@ class Sample(val id: String, val fmt: Fmt, val file: File, val plan: Plan?, val 
 enum class Expect { Opens, KeepsText, Graceful }
 
 object Lab {
+    fun fits(e: java.nio.charset.CharsetEncoder, c: Char): Boolean = c.code < 128 || e.canEncode(c) && !c.isSurrogate() && String(c.toString().toByteArray(e.charset()), e.charset()) == c.toString()
+
     const val VALID = 500
     const val BROKEN = 100
 

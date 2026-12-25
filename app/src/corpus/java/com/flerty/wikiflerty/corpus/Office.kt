@@ -93,7 +93,7 @@ object RtfWriter {
             when {
                 c == '\\' || c == '{' || c == '}' -> append('\\').append(c)
                 c.code in 32..126 -> append(c)
-                e != null && e.canEncode(c) -> append("\\'%02x".format(c.toString().toByteArray(charset("windows-1251"))[0].toInt() and 0xFF))
+                e != null && Lab.fits(e, c) -> append("\\'%02x".format(c.toString().toByteArray(charset("windows-1251"))[0].toInt() and 0xFF))
                 else -> append("\\u").append(c.code.toShort().toInt()).append('?')
             }
         }

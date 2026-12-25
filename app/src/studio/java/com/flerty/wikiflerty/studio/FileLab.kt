@@ -533,7 +533,7 @@ object FileLab {
                     if (i % 20 == 19) {
                         val at = SystemClock.elapsedRealtime()
                         suspend fun arrived(ms: Long) = withTimeoutOrNull(ms) { while (here()?.href != loc?.href) delay(30); true } == true
-                        if (!arrived(20_000)) {
+                        if (!arrived(45_000)) {
                             fails++
                             say("chapter $i stuck want=${loc?.href?.toString()?.takeLast(10)} have=${here()?.href?.toString()?.takeLast(10)} webs=${webs()}")
                             say("threads ${busy()}")

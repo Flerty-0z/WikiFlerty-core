@@ -121,7 +121,7 @@ object EpubWriter {
         return when (o.enc) {
             "utf8bom" -> byteArrayOf(-17, -69, -65) + s.toByteArray()
             "UTF-16" -> byteArrayOf(-1, -2) + s.toByteArray(Charsets.UTF_16LE)
-            "windows-1251" -> buildString { s.forEach { c -> if (charset("windows-1251").newEncoder().canEncode(c)) append(c) else append("&#${c.code};") } }.toByteArray(charset("windows-1251"))
+            "windows-1251" -> buildString { val e = charset("windows-1251").newEncoder(); s.forEach { c -> if (Lab.fits(e, c)) append(c) else append("&#${c.code};") } }.toByteArray(charset("windows-1251"))
             else -> s.toByteArray()
         }
     }
@@ -276,7 +276,7 @@ object Fb2Writer {
                 var i = 0
                 while (i < t.length) {
                     val cp = t.codePointAt(i)
-                    if (cp < 0x10000 && e.canEncode(cp.toChar())) append(cp.toChar()) else append("&#$cp;")
+                    if (cp < 0x10000 && Lab.fits(e, cp.toChar())) append(cp.toChar()) else append("&#$cp;")
                     i += Character.charCount(cp)
                 }
             } }.toByteArray(charset("windows-1251"))
