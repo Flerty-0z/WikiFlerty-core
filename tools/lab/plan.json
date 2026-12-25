@@ -12,7 +12,7 @@
   "args": "--es mode stress --es what chapters --ei count 40 --ei pace 1000"
  },
  {
-  "name": "opens300",
-  "args": "--es mode stress --es what opens --ei count 300"
+  "name": "opens56",
+  "args": "--es mode stress --es what opens --ei count 56 --ez dump true"
  }
 ]

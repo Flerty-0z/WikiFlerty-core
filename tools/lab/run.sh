@@ -50,6 +50,14 @@ while true; do
   fi
 done
 timeout 60 adb logcat -d > "$OUT/logcat.txt"
+if echo "$ARGS" | grep -q "dump true"; then
+  adb root; sleep 4; adb wait-for-device
+  PID=$(adb shell pidof $PKG | tr -d '\r')
+  adb shell "ls -l /proc/$PID/fd" > "$OUT/fds.txt"
+  adb shell "dumpsys meminfo $PKG" > "$OUT/meminfo.txt"
+  adb shell "am dumpheap -g $PKG /data/local/tmp/h.hprof"; sleep 25
+  adb pull /data/local/tmp/h.hprof "$OUT/h.hprof"; gzip "$OUT/h.hprof"
+fi
 timeout 30 adb exec-out screencap -p > "$OUT/last.png"
 grep -cE "FATAL EXCEPTION|ANR in" "$OUT/logcat.txt" | sed 's/^/LABFATAL /'
 grep -E "BAD|LABSUM|STRESS|LABFAIL|LABTIME" "$OUT/lab.txt" | cut -c1-420 | tail -60
