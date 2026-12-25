@@ -81,10 +81,14 @@ class StudioDriver : AccessibilityService() {
                 val cpu0 = android.os.Process.getElapsedCpuTime()
                 val thr0 = if (step.json.has("mark")) withContext(Dispatchers.IO) { threadTicks() } else emptyMap()
                 lastRect = null
+                val marked = step.json.has("mark")
+                if (marked) FrameProbe.pace(true)
                 val ok = runCatching { perform(step) }.getOrElse { android.util.Log.w(TAG, "step ${i + 1} crashed", it); false }
                 val end = SystemClock.uptimeMillis()
                 if (step.after > 0 && step.kind != "pause") delay(step.after)
                 val frames = FrameProbe.slice(beginNs, System.nanoTime())
+                val pace = if (marked) FrameProbe.paceReport() else null
+                if (marked) FrameProbe.pace(false)
                 val cpu = android.os.Process.getElapsedCpuTime() - cpu0
                 val wall = SystemClock.uptimeMillis() - begin
                 StackProbe.report(step.json.optString("mark").ifEmpty { step.text ?: step.kind })
@@ -99,6 +103,7 @@ class StudioDriver : AccessibilityService() {
                         .apply { lastRect?.let { put("rect", org.json.JSONArray().put(it.left).put(it.top).put(it.right).put(it.bottom)) } }
                         .apply { step.json.optString("mark").takeIf { it.isNotEmpty() }?.let { put("mark", it) } }
                         .apply { frames?.let { put("fr", it) } }
+                        .apply { pace?.let { put("pace", it) } }
                         .put("cpu", cpu)
                         .apply { if (step.json.has("mark")) put("thr", withContext(Dispatchers.IO) { threadsSince(thr0) }) }
                         .put("wall", wall)
@@ -458,6 +463,29 @@ class StudioDriver : AccessibilityService() {
                 if (!gesture(move)) return false
                 val rest = move.continueStroke(Path().apply { moveTo(x2, y2); lineTo(x2 + 1, y2) }, 0, step.json.optLong("rest", 4000), false)
                 gesture(rest)
+            }
+            "words" -> {
+                val app = applicationContext as com.flerty.wikiflerty.App
+                val id = app.readerSession?.bookId
+                step.text.orEmpty().split(',').filter { it.isNotBlank() }.forEach { app.dictionary.add(it.trim(), "Пояснение к слову **${it.trim()}** для проверки.", "", id, app.library.books.value.firstOrNull { b -> b.id == id }?.title, null) }
+                delay(step.ms.takeIf { it > 0 } ?: 2500)
+                true
+            }
+            "mark" -> {
+                val a = Gallery.current() as? com.flerty.wikiflerty.reader.ReaderActivity ?: return false
+                val at = withContext(Dispatchers.Main) {
+                    val web = com.flerty.wikiflerty.reader.ReaderActivity::class.java.getDeclaredMethod("currentWebView").apply { isAccessible = true }.invoke(a) as? android.webkit.WebView ?: return@withContext null
+                    val loc = IntArray(2).also { web.getLocationOnScreen(it) }
+                    val d = web.resources.displayMetrics.density
+                    val raw = kotlinx.coroutines.withTimeoutOrNull(3000) {
+                        kotlinx.coroutines.suspendCancellableCoroutine<String> { c ->
+                            web.evaluateJavascript("(function(){var o='';document.querySelectorAll('#wf-hero-flags i.q').forEach(function(f){var b=f.getBoundingClientRect();if(!o&&b.width&&b.left>40&&b.left<innerWidth-60&&b.top>120&&b.top<innerHeight-160)o=(b.left+b.width*0.55)+','+(b.top+b.height*0.3);});return o;})()") { r -> c.resumeWith(Result.success(r.orEmpty())) }
+                        }
+                    }.orEmpty().trim('"').split(',').mapNotNull { it.toFloatOrNull() }
+                    if (raw.size == 2) floatArrayOf(loc[0] + raw[0] * d, loc[1] + raw[1] * d) else null
+                }
+                android.util.Log.i(TAG, "MARK ${at?.toList()}")
+                at != null && tap(at[0], at[1], if (step.text == "long") 900 else 60)
             }
             "longAt" -> tap(step.x * w, step.y * h, step.ms.takeIf { it > 0 } ?: 800)
             "swipe" -> swipe(step.x * w, step.y * h, step.x2 * w, step.y2 * h, step.ms.takeIf { it > 0 } ?: 450)

@@ -67,6 +67,8 @@ object Gallery {
         })
     }
 
+    fun current(): Activity? = activity?.get()
+
     fun show(name: String): Boolean {
         val a = activity?.get() ?: return false
         if (name.startsWith("r-")) return reader(a, name.removePrefix("r-"))
