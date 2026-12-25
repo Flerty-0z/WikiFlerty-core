@@ -490,7 +490,7 @@ object FileLab {
                     if (i % 20 == 19) {
                         ready(8000)
                         val ok = withTimeoutOrNull(5000) { while (here()?.href != loc?.href) delay(30); true }
-                        if (ok == null) { fails++; say("chapter $i stuck") }
+                        if (ok == null) { fails++; say("chapter $i stuck want=${loc?.href} have=${here()?.href} head=${js("document.body.innerText.substring(0,60)")}") }
                     }
                 }
                 "marks" -> {

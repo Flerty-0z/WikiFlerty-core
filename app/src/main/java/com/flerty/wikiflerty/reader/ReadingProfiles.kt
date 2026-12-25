@@ -161,18 +161,13 @@ class ReadingProfiles(private val app: App) {
             st.auto?.let { o.put("auto", it) }
             st.before?.let { o.put("before", it) }
             st.skip?.let { o.put("skip", it) }
-            val tmp = File(file.parentFile, "reading_profiles.json.tmp")
-            tmp.writeText(o.toString())
-            if (!tmp.renameTo(file)) {
-                file.writeText(o.toString())
-                tmp.delete()
-            }
+            com.flerty.wikiflerty.data.Safe.put(file, o.toString())
         }
     }
 
     private fun load(): State = runCatching {
-        if (!file.exists()) return@runCatching defaults()
-        val o = JSONObject(file.readText())
+        if (!com.flerty.wikiflerty.data.Safe.has(file)) return@runCatching defaults()
+        val o = JSONObject(com.flerty.wikiflerty.data.Safe.text(file))
         val arr = o.optJSONArray("list") ?: JSONArray()
         State(
             list = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let(ReadingProfile::fromJson) },

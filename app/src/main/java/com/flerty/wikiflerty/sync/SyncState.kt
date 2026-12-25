@@ -95,10 +95,10 @@ class SyncStateStore(context: Context) {
         val updated = transform(_state.value)
         if (updated == _state.value) return
         _state.value = updated
-        saver.execute { if (_state.value === updated) runCatching { file.writeText(updated.toJson().toString()) } }
+        saver.execute { if (_state.value === updated) runCatching { com.flerty.wikiflerty.data.Safe.put(file, updated.toJson().toString()) } }
     }
 
     private fun load(): SyncState = runCatching {
-        if (file.exists()) SyncState.fromJson(JSONObject(file.readText())) else SyncState()
+        if (com.flerty.wikiflerty.data.Safe.has(file)) SyncState.fromJson(JSONObject(com.flerty.wikiflerty.data.Safe.text(file))) else SyncState()
     }.getOrElse { SyncState() }
 }

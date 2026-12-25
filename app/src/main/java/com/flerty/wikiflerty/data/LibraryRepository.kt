@@ -190,7 +190,7 @@ class LibraryRepository(
                     return@withContext Result.success(existing)
                 }
 
-                val coverName = publication.cover()?.let { bitmap ->
+                val coverName = coverOf(publication)?.let { bitmap ->
                     val name = "$id.jpg"
                     File(coversDir, name).outputStream().use { out ->
                         bitmap.scaledToHeight(900).compress(Bitmap.CompressFormat.JPEG, 88, out)
@@ -242,6 +242,50 @@ class LibraryRepository(
             text.any { it in 'а'..'я' } -> text
             else -> tr("Не удалось прочитать файл")
         }
+    }
+
+    private suspend fun coverOf(publication: org.readium.r2.shared.publication.Publication): Bitmap? {
+        suspend fun load(link: org.readium.r2.shared.publication.Link): Bitmap? {
+            val res = publication.get(link) ?: return null
+            val bytes = try {
+                res.read().getOrNull()
+            } finally {
+                res.close()
+            } ?: return null
+            return shrunk(bytes)
+        }
+        return try {
+            publication.linkWithRel("cover")?.takeIf { it.mediaType?.isBitmap == true }?.let { load(it) } ?: firstPicture(publication)?.let { load(it) } ?: publication.cover()
+        } catch (e: OutOfMemoryError) {
+            null
+        }
+    }
+
+    private suspend fun firstPicture(publication: org.readium.r2.shared.publication.Publication): org.readium.r2.shared.publication.Link? {
+        val page = publication.readingOrder.firstOrNull() ?: return null
+        if (page.mediaType?.isBitmap == true) return page
+        val res = publication.get(page) ?: return null
+        val html = try {
+            res.read().getOrNull()
+        } finally {
+            res.close()
+        }?.toString(Charsets.UTF_8) ?: return null
+        val size = com.flerty.wikiflerty.reader.TextCount.of(html)
+        if (size.images != 1 || size.text > 40) return null
+        val tag = Regex("<(?:img|image)\\b[^>]*>", RegexOption.IGNORE_CASE).find(html)?.value ?: return null
+        val src = Regex("(?:src|href)\\s*=\\s*[\"']([^\"']+)[\"']").find(tag)?.groupValues?.get(1) ?: return null
+        val url = org.readium.r2.shared.util.Url(com.flerty.wikiflerty.data.convert.Entities.unescape(src)) ?: return null
+        return publication.linkWithHref(page.url().resolve(url))?.takeIf { it.mediaType?.isBitmap == true }
+    }
+
+    private fun shrunk(bytes: ByteArray): Bitmap? {
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+        if (o.outWidth <= 0 || o.outHeight <= 0) return null
+        var sample = 1
+        while (o.outHeight / (sample * 2) >= 900 && o.outWidth / (sample * 2) >= 300) sample *= 2
+        while (o.outWidth.toLong() / sample * (o.outHeight / sample) > 24_000_000L) sample *= 2
+        return android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
     }
 
     private suspend fun readable(publication: org.readium.r2.shared.publication.Publication): Boolean {
@@ -882,10 +926,10 @@ class LibraryRepository(
     private fun persist() = synchronized(jsonCache) { runCatching { save(_books.value) } }
 
     private fun load(): List<Book> = try {
-        if (!libraryFile.exists()) {
+        if (!Safe.has(libraryFile)) {
             emptyList()
         } else {
-            val array = JSONObject(libraryFile.readText()).optJSONArray("books") ?: JSONArray()
+            val array = JSONObject(Safe.text(libraryFile)).optJSONArray("books") ?: JSONArray()
             (0 until array.length()).mapNotNull { i ->
                 runCatching { Book.fromJson(array.getJSONObject(i)) }.getOrNull()
             }
@@ -907,13 +951,7 @@ class LibraryRepository(
         }
         text.append("]}")
         jsonCache.keys.retainAll(alive)
-        val out = text.toString()
-        val tmp = File(libraryFile.parentFile, "library.json.tmp")
-        tmp.writeText(out)
-        if (!tmp.renameTo(libraryFile)) {
-            libraryFile.writeText(out)
-            tmp.delete()
-        }
+        Safe.put(libraryFile, text.toString())
     }
 
     private fun displayName(uri: Uri): String? = runCatching {

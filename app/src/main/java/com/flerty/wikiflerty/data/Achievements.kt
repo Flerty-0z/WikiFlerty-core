@@ -388,19 +388,14 @@ class AchievementStore(private val app: App) {
     }
 
     private fun load(): Map<String, Long> = runCatching {
-        if (!file.exists()) return@runCatching emptyMap()
-        val json = JSONObject(file.readText())
+        if (!Safe.has(file)) return@runCatching emptyMap()
+        val json = JSONObject(Safe.text(file))
         json.keys().asSequence().associateWith { json.optLong(it) }.filterValues { it > 0 }
     }.getOrElse { emptyMap() }
 
     private fun save() {
         runCatching {
-            val tmp = File(file.parentFile, "achievements.json.tmp")
-            tmp.writeText(toJson().toString())
-            if (!tmp.renameTo(file)) {
-                file.writeText(tmp.readText())
-                tmp.delete()
-            }
+            Safe.put(file, toJson().toString())
         }
     }
 }

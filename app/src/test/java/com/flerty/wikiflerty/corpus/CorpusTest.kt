@@ -356,6 +356,26 @@ class CorpusTest {
     }
 
     @Test
+    fun libraryOutlivesBrokenFile() = runBlocking {
+        val dir = kotlin.io.path.createTempDirectory("safe").toFile()
+        val s = Lab.valid(Fmt.Fb2, 1, dir, null)
+        val repo = LibraryRepository(context, readium)
+        val book = repo.import(Uri.fromFile(s.file)).getOrThrow()
+        repo.flush()
+        repo.setStatus(book.id, com.flerty.wikiflerty.data.ReadStatus.Planned)
+        repo.flush()
+        val file = File(context.filesDir, "library.json")
+        for (damage in listOf("", "\u0000\u0000\u0000\u0000", "{\"version\":1,\"books\":[{\"id\":\"")) {
+            file.writeText(damage)
+            org.junit.Assert.assertTrue(LibraryRepository(context, readium).books.value.any { it.id == book.id })
+        }
+        file.delete()
+        org.junit.Assert.assertTrue(LibraryRepository(context, readium).books.value.any { it.id == book.id })
+        repo.delete(book)
+        repo.flush()
+    }
+
+    @Test
     fun chapterBlocksAreNotHeadings() {
         val body = (1..6).joinToString("") { c -> "<div class=\"chapter\"><h2>Глава $c</h2>" + (1..30).joinToString("") { "<p>Абзац $it главы $c, обычный текст книги.</p>" } + "</div>" }
         imported("book.html", "<html><head><title>Книга</title></head><body>$body</body></html>".toByteArray()) { _, pub, text ->
@@ -379,6 +399,26 @@ class CorpusTest {
         imported("cut.epub", all.copyOf(all.size * 7 / 10)) { _, pub, text ->
             org.junit.Assert.assertTrue(pub.readingOrder.size > 2)
             org.junit.Assert.assertTrue(text.length > 5000)
+        }
+    }
+
+    @Test
+    fun coverFromFirstPageAndHugeCover() {
+        val r = kotlin.random.Random(5)
+        fun epub(meta: Boolean, w: Int, h: Int): ByteArray {
+            val f = File(kotlin.io.path.createTempDirectory("cov").toFile(), "a.epub")
+            ZipBox(f).use { z ->
+                z.store("mimetype", "application/epub+zip".toByteArray())
+                z.put("META-INF/container.xml", "<container version=\"1.0\" xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\"><rootfiles><rootfile full-path=\"c.opf\" media-type=\"application/oebps-package+xml\"/></rootfiles></container>")
+                z.put("c.opf", "<package xmlns=\"http://www.idpf.org/2007/opf\" version=\"2.0\" unique-identifier=\"u\"><metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:identifier id=\"u\">$w$meta</dc:identifier><dc:title>Книга $w $meta</dc:title>${if (meta) "<meta name=\"cover\" content=\"i\"/>" else ""}</metadata><manifest><item id=\"i\" href=\"img/front one.png\" media-type=\"image/png\"/><item id=\"a\" href=\"a.xhtml\" media-type=\"application/xhtml+xml\"/><item id=\"b\" href=\"b.xhtml\" media-type=\"application/xhtml+xml\"/></manifest><spine><itemref idref=\"a\"/><itemref idref=\"b\"/></spine></package>")
+                z.put("img/front one.png", Images.png(r, w, h, false))
+                z.put("a.xhtml", "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>a</title></head><body><div><img src=\"img/front%20one.png\" alt=\"\"/></div></body></html>")
+                z.put("b.xhtml", "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>b</title></head><body><p>Текст книги, вполне обычный.</p></body></html>")
+            }
+            return f.readBytes()
+        }
+        for ((meta, w, h) in listOf(Triple(false, 300, 450), Triple(true, 300, 450), Triple(true, 6000, 9000))) {
+            imported("cover.epub", epub(meta, w, h)) { book, _, _ -> org.junit.Assert.assertNotNull("cover $meta $w", book.coverFileName) }
         }
     }
 

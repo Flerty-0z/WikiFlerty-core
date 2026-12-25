@@ -69,13 +69,13 @@ class CustomTocRepository(context: Context) {
     private suspend fun persist() = lock.withLock {
         val snapshot = _items.value.values.toList()
         withContext(Dispatchers.IO) {
-            runCatching { file.writeText(JSONArray().apply { snapshot.forEach { put(it.toJson()) } }.toString()) }
+            runCatching { Safe.put(file, JSONArray().apply { snapshot.forEach { put(it.toJson()) } }.toString()) }
         }
     }
 
     private fun load(): Map<String, BookToc> = runCatching {
-        if (!file.exists()) return emptyMap()
-        val arr = JSONArray(file.readText())
+        if (!Safe.has(file)) return emptyMap()
+        val arr = JSONArray(Safe.text(file))
         (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let(BookToc::fromJson) }.associateBy { it.bookId }
     }.getOrDefault(emptyMap())
 }

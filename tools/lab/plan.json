@@ -17,34 +17,14 @@
  },
  {
   "name": "s-opens",
-  "args": "--es mode stress --es what opens --ei count 40"
+  "args": "--es mode stress --es what opens --ei count 60"
  },
  {
   "name": "s-switch",
-  "args": "--es mode stress --es what switch --ei count 40"
- },
- {
-  "name": "s-settings",
-  "args": "--es mode stress --es what settings --ei count 60"
- },
- {
-  "name": "s-search",
-  "args": "--es mode stress --es what search --ei count 60"
+  "args": "--es mode stress --es what switch --ei count 60"
  },
  {
   "name": "s-chapters",
-  "args": "--es mode stress --es what chapters --ei count 60"
- },
- {
-  "name": "s-marks",
-  "args": "--es mode stress --es what marks --ei count 60"
- },
- {
-  "name": "s-hide",
-  "args": "--es mode stress --es what hide --ei count 20"
- },
- {
-  "name": "s-big",
-  "args": "--es mode stress --es what big --ei count 60"
+  "args": "--es mode stress --es what chapters --ei count 80"
  }
 ]

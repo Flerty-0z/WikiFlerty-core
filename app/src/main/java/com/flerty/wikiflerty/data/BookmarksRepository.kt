@@ -106,10 +106,10 @@ class BookmarksRepository(context: Context) {
     }
 
     private fun load(): List<Bookmark> = try {
-        if (!file.exists()) {
+        if (!Safe.has(file)) {
             emptyList()
         } else {
-            val array = JSONObject(file.readText()).optJSONArray("bookmarks") ?: JSONArray()
+            val array = JSONObject(Safe.text(file)).optJSONArray("bookmarks") ?: JSONArray()
             (0 until array.length()).mapNotNull { i -> runCatching { Bookmark.fromJson(array.getJSONObject(i)) }.getOrNull() }
         }
     } catch (e: Exception) {
@@ -121,11 +121,6 @@ class BookmarksRepository(context: Context) {
             put("version", 1)
             put("bookmarks", JSONArray().apply { bookmarks.forEach { put(it.toJson()) } })
         }
-        val tmp = File(file.parentFile, "bookmarks.json.tmp")
-        tmp.writeText(json.toString())
-        if (!tmp.renameTo(file)) {
-            file.writeText(json.toString())
-            tmp.delete()
-        }
+        Safe.put(file, json.toString())
     }
 }

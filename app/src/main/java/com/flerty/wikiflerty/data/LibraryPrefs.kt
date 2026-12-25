@@ -127,11 +127,11 @@ class LibraryPrefsStore(context: Context) {
     private fun write(updated: LibraryPrefs): Boolean {
         if (updated == _prefs.value) return false
         _prefs.value = updated
-        runCatching { file.writeText(updated.toJson().toString()) }
+        runCatching { Safe.put(file, updated.toJson().toString()) }
         return true
     }
 
     private fun load(): LibraryPrefs = runCatching {
-        if (file.exists()) LibraryPrefs.fromJson(JSONObject(file.readText())) else LibraryPrefs()
+        if (Safe.has(file)) LibraryPrefs.fromJson(JSONObject(Safe.text(file))) else LibraryPrefs()
     }.getOrElse { LibraryPrefs() }
 }

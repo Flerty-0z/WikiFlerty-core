@@ -117,15 +117,13 @@ class AudiobookRepository(private val context: Context) {
     val books: StateFlow<List<Audiobook>> = _books.asStateFlow()
 
     private fun load(): List<Audiobook> = runCatching {
-        if (!file.exists()) return emptyList()
-        val arr = JSONArray(file.readText())
+        if (!com.flerty.wikiflerty.data.Safe.has(file)) return emptyList()
+        val arr = JSONArray(com.flerty.wikiflerty.data.Safe.text(file))
         (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let(Audiobook::fromJson) }
     }.getOrDefault(emptyList())
 
     private fun save(list: List<Audiobook>) {
-        val tmp = File(file.path + ".tmp")
-        tmp.writeText(JSONArray().apply { list.forEach { put(it.toJson()) } }.toString())
-        tmp.renameTo(file)
+        com.flerty.wikiflerty.data.Safe.put(file, JSONArray().apply { list.forEach { put(it.toJson()) } }.toString())
     }
 
     private val prefs = context.getSharedPreferences("audiobooks", Context.MODE_PRIVATE)
