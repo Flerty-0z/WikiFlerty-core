@@ -2554,6 +2554,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 paginationListener = object : EpubNavigatorFragment.PaginationListener {
                     override fun onPageLoaded() {
                         injectScripts()
+                        if (revealed) bookArea.postDelayed({ freeNavigator() }, 150)
                         preRasterPages()
                         if (!revealed) {
                             revealed = true
@@ -4177,6 +4178,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private val blankWatch = object : Runnable {
         override fun run() {
             if (!::bookArea.isInitialized) return
+            freeNavigator()
             val now = SystemClock.uptimeMillis()
             fun walk(v: View) {
                 if (v is android.webkit.WebView) {
@@ -4216,6 +4218,29 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private var restarting = false
+
+    private val navigatorState by lazy {
+        runCatching {
+            val type = org.readium.r2.navigator.epub.EpubNavigatorFragment::class.java
+            val state = type.getDeclaredField("state").apply { isAccessible = true }
+            val notify = type.getDeclaredMethod("notifyCurrentLocation").apply { isAccessible = true }
+            val ready = Class.forName(type.name + "\$State\$Ready").getDeclaredField("INSTANCE").apply { isAccessible = true }.get(null)
+            val loading = Class.forName(type.name + "\$State\$Loading")
+            Triple(state, notify, ready to loading)
+        }.getOrNull()
+    }
+
+    private fun freeNavigator() {
+        if (!::navigator.isInitialized || navigator.view == null) return
+        val (field, notify, kinds) = navigatorState ?: return
+        runCatching {
+            if (!kinds.second.isInstance(field.get(navigator))) return
+            val front = frontWebView() ?: return
+            if (front.progress < 100 || front.visibility != View.VISIBLE) return
+            field.set(navigator, kinds.first)
+            notify.invoke(navigator)
+        }
+    }
 
     private fun frontWebView(): android.webkit.WebView? {
         var best: android.webkit.WebView? = null
