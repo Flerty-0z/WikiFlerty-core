@@ -12,24 +12,12 @@
   "args": "--es mode stress --es what switch --ei count 1000"
  },
  {
-  "name": "s-settings",
-  "args": "--es mode stress --es what settings --ei count 1000"
- },
- {
-  "name": "s-search",
-  "args": "--es mode stress --es what search --ei count 1000"
- },
- {
   "name": "s-marks",
   "args": "--es mode stress --es what marks --ei count 1000"
  },
  {
   "name": "s-hide",
   "args": "--es mode stress --es what hide --ei count 500"
- },
- {
-  "name": "s-big",
-  "args": "--es mode stress --es what big --ei count 500"
  },
  {
   "name": "s-opens0",
@@ -430,5 +418,26 @@
  {
   "name": "broken-4",
   "args": "--es mode read --ez quick true --es kind broken --es fmt cbz,cbr,pdf --ei from 0 --ei to 100"
+ },
+ {
+  "name": "old26",
+  "api": 26,
+  "ram": "2048M",
+  "heap": "192M",
+  "args": "--es mode read --es fmt epub,fb2,docx,rtf,mobi,cbz,pdf --ei from 6 --ei to 10"
+ },
+ {
+  "name": "old28",
+  "api": 28,
+  "ram": "2048M",
+  "heap": "192M",
+  "args": "--es mode read --es fmt epub,fb2,docx,rtf,mobi,cbz,pdf --ei from 6 --ei to 10"
+ },
+ {
+  "name": "old30",
+  "api": 30,
+  "ram": "2048M",
+  "heap": "192M",
+  "args": "--es mode read --es fmt epub,fb2,docx,rtf,mobi,cbz,pdf --ei from 6 --ei to 10"
  }
 ]

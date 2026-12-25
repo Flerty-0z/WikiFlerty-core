@@ -464,7 +464,7 @@ object FileLab {
         val books = shelf(app, if (what == "opens" || what == "switch") 28 else 3)
         if (what == "big") return bulk(app, count)
         say("STRESS $what start ${state()}")
-        val step = (count / 10).coerceAtLeast(1)
+        val step = (count / 10).coerceIn(1, 25)
         var fails = 0
         var done = 0
         val t0 = SystemClock.elapsedRealtime()

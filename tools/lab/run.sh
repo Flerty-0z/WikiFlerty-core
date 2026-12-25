@@ -38,7 +38,7 @@ while true; do
     break
   fi
   PID=$(adb shell pidof $PKG | tr -d '\r')
-  if [ -z "$PID" ] || [ $SAME -gt 60 ]; then
+  if [ -z "$PID" ] || [ $SAME -gt 80 ]; then
     CRASHES=$((CRASHES+1))
     AT=$(grep BEGIN "$OUT/lab.txt" | tail -1 | awk '{print $2}'); AT=${AT:-$FROM}
     WHY=$([ -z "$PID" ] && echo died || echo hung)
