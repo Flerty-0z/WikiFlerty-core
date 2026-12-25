@@ -435,6 +435,39 @@ class CorpusTest {
     }
 
     @Test
+    fun placesSurviveLayoutChange() {
+        val dir = kotlin.io.path.createTempDirectory("place").toFile()
+        val s = Lab.valid(Fmt.Epub, 3, dir, null)
+        runBlocking {
+            val pub = readium.open(s.file, split = true).getOrThrow()
+            val order = pub.readingOrder.map { it.url().toString() }
+            fun at(href: String, total: Double?) = org.readium.r2.shared.publication.Locator(
+                href = org.readium.r2.shared.util.Url(href)!!,
+                mediaType = org.readium.r2.shared.util.mediatype.MediaType.XHTML,
+                locations = org.readium.r2.shared.publication.Locator.Locations(progression = 0.3, totalProgression = total),
+            )
+            val gone = ChapterSplit.settle(pub, at("moved/away.xhtml", 0.5), 0.1)
+            assertEquals(0.5, gone.locations.totalProgression ?: -1.0, 0.05)
+            val byBook = ChapterSplit.settle(pub, at("moved/away.xhtml", null), 0.8)
+            assertEquals(0.8, byBook.locations.totalProgression ?: -1.0, 0.05)
+            val kept = at(order[2], 0.9)
+            assertEquals(kept, ChapterSplit.settle(pub, kept, 0.1))
+            val dot = order[2].lastIndexOf('.')
+            assertEquals(order[2], ChapterSplit.fix(at(order[2].substring(0, dot) + ".wfp7" + order[2].substring(dot), 0.4))!!.href.toString())
+            pub.close()
+        }
+    }
+
+    @Test
+    fun sameBookFindsItsNotes() {
+        fun book(id: String, title: String, author: String, fp: String) = com.flerty.wikiflerty.data.Book(id, title, author, "$id.epub", null, 0, null, 0.0, null, fingerprint = fp)
+        fun away(fp: String, title: String, author: String) = com.flerty.wikiflerty.sync.ForeignBook(fp, title, author, 0.5, null, 1)
+        val here = listOf(book("a", "Дом", "Автор", "n1"), book("b", "Лес", "", "n2"), book("c", "Река", "Автор", "same"), book("d", "Том", "Автор", "n4"))
+        val there = listOf(away("o1", "Дом", "автор"), away("o2", "Лес", ""), away("same", "Река", "Автор"), away("o4", "Том", "Автор"), away("o5", "Том", "Автор"))
+        assertEquals(mapOf("o1" to "a"), com.flerty.wikiflerty.sync.Backup.twins(here, there))
+    }
+
+    @Test
     fun dump() {
         val to = System.getProperty("corpus.dump")
         assumeTrue(to != null)
