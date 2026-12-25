@@ -506,7 +506,10 @@ class SmoothTest {
         } else {
             val list = "freeze duplicates rating lookup tagactions tagcloud series ownword cards number export spine back otherreaders support privacy session manual day catalog remove focus".split(' ')
             var opened = 0
-            repeat(50) { for (w in list) {
+            repeat(50) { round ->
+              org.robolectric.shadows.ShadowDialog.reset()
+              if (round % 10 == 9) println("SOAK круг ${round + 1}, память ${used()} МБ")
+              for (w in list) {
                 val tr = Trace(stage); tr.snap(); stage.frame(); tr.snap()
                 com.flerty.wikiflerty.studio.Gallery.show(w)
                 tr.record(62, 56, 6)
