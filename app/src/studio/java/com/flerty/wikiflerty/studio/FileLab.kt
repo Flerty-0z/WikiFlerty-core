@@ -262,6 +262,14 @@ object FileLab {
 
     private fun nav(): EpubNavigatorFragment? = reader?.let { navField.get(it) as? EpubNavigatorFragment }
 
+    private val aimer by lazy { ReaderActivity::class.java.getDeclaredMethod("aim", Locator::class.java).apply { isAccessible = true } }
+
+    private fun jump(loc: Locator) {
+        val r = reader ?: return
+        aimer.invoke(r, loc)
+        nav()?.go(loc, animated = false)
+    }
+
     private suspend fun js(code: String): String? = withContext(Dispatchers.Main) {
         val n = nav() ?: return@withContext null
         withTimeoutOrNull(4000) { runCatching { n.evaluateJavascript(code) }.getOrNull() }
@@ -321,7 +329,7 @@ object FileLab {
         val order = pub.readingOrder.map { it.url().toString() }
         for (p in if (quick) listOf(0.55) else listOf(0.1, 0.25, 0.5, 0.75, 0.9, 1.0, 0.0)) {
             val loc = pub.locateProgression(p) ?: run { issues += "no place for $p"; null } ?: continue
-            withContext(Dispatchers.Main) { nav()?.go(loc, animated = false) }
+            withContext(Dispatchers.Main) { jump(loc) }
             val want = order.indexOf(loc.href.toString().substringBefore('#'))
             val ok = withTimeoutOrNull(9000) { while (here()?.href?.toString()?.substringBefore('#')?.let { order.indexOf(it) } != want) delay(20); true }
             if (ok == null) issues += "jump $p stuck"
@@ -348,7 +356,7 @@ object FileLab {
                 var hit: Locator? = null
                 BookSearch.find(pub, mark, { _, _ -> null to null }) { h -> hit = h.first().locator; false }
                 if (hit == null) issues += "search '$mark'" else {
-                    withContext(Dispatchers.Main) { nav()?.go(hit!!, animated = false) }
+                    withContext(Dispatchers.Main) { jump(hit!!) }
                     delay(200)
                     ready(6000)
                     val found = js("(document.body.innerText.indexOf('$mark')>=0)+''")
@@ -363,13 +371,13 @@ object FileLab {
         }
         lap("search")
         val mid = pub.locateProgression(0.5)
-        if (mid != null) withContext(Dispatchers.Main) { nav()?.go(mid, animated = false) }
+        if (mid != null) withContext(Dispatchers.Main) { jump(mid) }
         delay(300)
         ready(6000)
         here()?.let { loc ->
             val m = app.bookmarks.create(book.id, loc, "x", "y")
             val back = app.bookmarks.bookmarks.value.firstOrNull { it.id == m.id }?.locator
-            if (back == null || back.href != loc.href) issues += "bookmark broken" else withContext(Dispatchers.Main) { nav()?.go(back, animated = false) }
+            if (back == null || back.href != loc.href) issues += "bookmark broken" else withContext(Dispatchers.Main) { jump(back) }
             app.bookmarks.delete(listOf(m.id))
             if (app.bookmarks.bookmarks.value.any { it.id == m.id }) issues += "bookmark stays"
             val n = app.notes.create(book.id, loc, "text", "note", 0xFFAA0000, null)
@@ -392,7 +400,7 @@ object FileLab {
         delay(250)
         if (ready(8000) == null) issues += "lost after background"
         lap("back")
-        if (mid != null) withContext(Dispatchers.Main) { nav()?.go(mid, animated = false) }
+        if (mid != null) withContext(Dispatchers.Main) { jump(mid) }
         leave(app, book, ms, issues)
     }
 
@@ -516,7 +524,7 @@ object FileLab {
                     val k = path[i % path.size] % order.size.coerceAtLeast(1)
                     val loc = order.getOrNull(k)?.let { pub?.locatorFromLink(it) }
                     val at = SystemClock.elapsedRealtime()
-                    if (loc != null) withContext(Dispatchers.Main) { nav()?.go(loc, animated = false) }
+                    if (loc != null) withContext(Dispatchers.Main) { jump(loc) }
                     delay(120)
                     val ok = withTimeoutOrNull(25_000) { while (here()?.href != loc?.href) delay(30); true } == true
                     if (!ok) fails++
@@ -528,7 +536,7 @@ object FileLab {
                     val pub = app.readerSession?.publication
                     val link = pub?.readingOrder?.let { it[(i * 7) % it.size] }
                     val loc = link?.let { pub.locatorFromLink(it) }
-                    if (loc != null) withContext(Dispatchers.Main) { nav()?.go(loc, animated = false) }
+                    if (loc != null) withContext(Dispatchers.Main) { jump(loc) }
                     delay(pace)
                     if (i % 20 == 19) {
                         val at = SystemClock.elapsedRealtime()

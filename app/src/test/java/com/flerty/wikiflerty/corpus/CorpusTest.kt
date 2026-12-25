@@ -267,7 +267,7 @@ class CorpusTest {
         val font = Ttf(context.assets.open("com/tom_roush/pdfbox/resources/ttf/LiberationSans-Regular.ttf").use { it.readBytes() })
         val kind = System.getProperty("corpus.kind") ?: "valid"
         val from = System.getProperty("corpus.from")?.toInt() ?: 0
-        val to = System.getProperty("corpus.to")?.toInt() ?: if (kind == "valid") Lab.VALID else Lab.BROKEN
+        val to = System.getProperty("corpus.to")?.toInt() ?: when (kind) { "valid" -> Lab.VALID; "big" -> Lab.ladder.size; else -> Lab.BROKEN }
         val dir = kotlin.io.path.createTempDirectory("pdf").toFile()
         val out = File(System.getProperty("corpus.out") ?: dir.path).apply { mkdirs() }
         val only = System.getProperty("corpus.only")?.split(',')?.map { it.toInt() }
@@ -277,7 +277,7 @@ class CorpusTest {
         var n = 0
         for (i in from until to) {
             if (only != null && i !in only) continue
-            val s = if (kind == "valid") Lab.valid(Fmt.Pdf, i, dir, font) else Lab.broken(Fmt.Pdf, i, dir, font)
+            val s = when (kind) { "valid" -> Lab.valid(Fmt.Pdf, i, dir, font); "big" -> Lab.big(Fmt.Pdf, i, dir, font) ?: continue; else -> Lab.broken(Fmt.Pdf, i, dir, font) }
             val target = File(dir, "o.epub")
             val issues = ArrayList<String>()
             val t = System.nanoTime()
@@ -310,6 +310,7 @@ class CorpusTest {
             }
             val ms = (System.nanoTime() - t) / 1_000_000
             n++
+            if (kind == "big") println("CORPUS BIG ${s.id} ${s.file.length() shr 20}MB $state {import=$ms} pages=$parts")
             if (issues.isNotEmpty()) { bad++; println("BAD ${s.id} [${s.traits}] ${ms}ms ${issues.take(3).joinToString(" || ").take(500)}") }
             log.println(listOf(s.id, Lab.sha(s.file), s.file.length(), "Pdf", s.traits, s.expect, state, issues.isEmpty(), ms, "", "", "", "", chars, parts, "", "", issues.joinToString(" || ").replace(Regex("\\s"), " ").take(600)).joinToString("\t"))
             log.flush()
