@@ -239,6 +239,8 @@ class ReaderUiState {
     var brightnessHint by mutableStateOf<Int?>(null)
     var selection by mutableStateOf<SelectionInfo?>(null)
     var handles by mutableStateOf<SelectionHandles?>(null)
+    var selectionMoves by mutableStateOf(false)
+    val selecting: Boolean get() = selection != null || handles != null || selectionMoves
     var flagTop by mutableStateOf(0f)
     var flagHeight by mutableStateOf(0)
     var handleColor by mutableIntStateOf(0xFF8FB3FF.toInt())
@@ -596,7 +598,7 @@ fun ReaderOverlay(
             if (!state.ttsActive) state.ttsCollapsed = false
         }
         AnimatedVisibility(
-            visible = state.ttsActive && !state.ttsCollapsed && state.sheet == null && !state.panelsVisible,
+            visible = state.ttsActive && !state.ttsCollapsed && state.sheet == null && !state.panelsVisible && !state.selecting,
             enter = fadeIn(Motion.fade(220)) + slideInVertically(Motion.tween(260)) { it / 2 },
             exit = fadeOut(Motion.fade(180)) + slideOutVertically(Motion.tween(220)) { it / 2 },
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = panelGap),
@@ -604,7 +606,7 @@ fun ReaderOverlay(
             TtsBar(state.ttsPlaying, settings.ttsSpeed, tts, onHide = { state.ttsCollapsed = true })
         }
         AnimatedVisibility(
-            visible = state.ttsActive && state.ttsCollapsed && state.sheet == null && !state.panelsVisible,
+            visible = state.ttsActive && state.ttsCollapsed && state.sheet == null && !state.panelsVisible && !state.selecting,
             enter = fadeIn(Motion.fade(200)) + slideInHorizontally(Motion.tween(260)) { -it },
             exit = fadeOut(Motion.fade(160)) + slideOutHorizontally(Motion.tween(220)) { -it },
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = miniGap),
@@ -612,10 +614,10 @@ fun ReaderOverlay(
             TtsMini(state.ttsPlaying) { state.ttsCollapsed = false }
         }
 
-        val askShown = state.askFinished && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null
+        val askShown = state.askFinished && !state.selecting && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null
         val audioLift by androidx.compose.animation.core.animateDpAsState(if (askShown) 60.dp else 0.dp, Motion.tween(260), label = "audioLift")
         AnimatedVisibility(
-            visible = state.audioLinked && !state.ttsActive && state.sheet == null && !state.panelsVisible,
+            visible = state.audioLinked && !state.ttsActive && state.sheet == null && !state.panelsVisible && !state.selecting,
             enter = fadeIn(Motion.fade(200)) + slideInHorizontally(Motion.tween(260)) { -it },
             exit = fadeOut(Motion.fade(160)) + slideOutHorizontally(Motion.tween(220)) { -it },
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = miniGap + audioLift),
@@ -625,7 +627,7 @@ fun ReaderOverlay(
 
         val problem = state.ttsProblem
         AnimatedVisibility(
-            visible = problem != null && state.sheet == null,
+            visible = problem != null && !state.selecting && state.sheet == null,
             enter = fadeIn(Motion.fade(220)),
             exit = fadeOut(Motion.fade(160)),
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = panelGap + 80.dp),
@@ -636,7 +638,7 @@ fun ReaderOverlay(
         }
 
         AnimatedVisibility(
-            visible = state.askFinished && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null,
+            visible = state.askFinished && !state.selecting && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null,
             enter = fadeIn(Motion.fade(260)) + slideInVertically(Motion.tween(300)) { it / 2 },
             exit = fadeOut(Motion.fade(180)),
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = maxOf(FlagBottom + 44.dp, flagSpace + 8.dp), start = 16.dp, end = 16.dp),
@@ -645,7 +647,7 @@ fun ReaderOverlay(
         }
 
         AnimatedVisibility(
-            visible = state.nextVolume != null && !state.askFinished && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null,
+            visible = state.nextVolume != null && !state.selecting && !state.askFinished && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null,
             enter = fadeIn(Motion.fade(260)) + slideInVertically(Motion.tween(300)) { it / 2 },
             exit = fadeOut(Motion.fade(180)),
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = maxOf(FlagBottom + 44.dp, flagSpace + 8.dp), start = 16.dp, end = 16.dp),
@@ -656,7 +658,7 @@ fun ReaderOverlay(
         }
 
         AnimatedVisibility(
-            visible = state.previously != null && state.nextVolume == null && !state.askFinished && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null,
+            visible = state.previously != null && !state.selecting && state.nextVolume == null && !state.askFinished && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null,
             enter = fadeIn(Motion.fade(260)) + slideInVertically(Motion.tween(300)) { it / 2 },
             exit = fadeOut(Motion.fade(180)),
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = maxOf(FlagBottom + 44.dp, flagSpace + 8.dp), start = 16.dp, end = 16.dp),
@@ -873,7 +875,7 @@ fun ReaderOverlay(
         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom),
     ) {
         AnimatedVisibility(
-            visible = state.returnTo != null && state.sheet == null && state.selection == null && state.footnote == null &&
+            visible = state.returnTo != null && state.sheet == null && !state.selecting && state.footnote == null &&
                 state.translate == null && state.person == null && state.word == null && !state.panelsVisible,
             enter = fadeIn(Motion.fade(200)) + scaleIn(Motion.tween(260), initialScale = 0.85f) + androidx.compose.animation.expandVertically(Motion.tween(240), expandFrom = Alignment.Bottom),
             exit = fadeOut(Motion.fade(160)) + scaleOut(Motion.tween(200), targetScale = 0.9f) + androidx.compose.animation.shrinkVertically(Motion.tween(220), shrinkTowards = Alignment.Bottom),
@@ -883,14 +885,14 @@ fun ReaderOverlay(
         }
         AnimatedVisibility(
             visible = searchState.current >= 0 && searchState.results.isNotEmpty() && state.sheet == null &&
-                state.selection == null && state.footnote == null && state.word == null && state.person == null && state.translate == null && !state.panelsVisible && !state.autoActive,
+                !state.selecting && state.footnote == null && state.word == null && state.person == null && state.translate == null && !state.panelsVisible && !state.autoActive,
             enter = fadeIn(Motion.fade(200)) + slideInVertically(Motion.tween(240)) { it / 2 } + androidx.compose.animation.expandVertically(Motion.tween(240), expandFrom = Alignment.Bottom),
             exit = fadeOut(Motion.fade(160)) + androidx.compose.animation.shrinkVertically(Motion.tween(220), shrinkTowards = Alignment.Bottom),
         ) {
             SearchNavBar(search, onReopen = { state.sheet = ReaderSheet.Search }, modifier = Modifier)
         }
         AnimatedVisibility(
-            visible = state.autoActive && !state.autoCollapsed && state.sheet == null && state.footnote == null && state.selection == null && !state.panelsVisible,
+            visible = state.autoActive && !state.autoCollapsed && state.sheet == null && state.footnote == null && !state.selecting && !state.panelsVisible,
             enter = fadeIn(Motion.fade(200)) + slideInVertically(Motion.tween(240)) { it / 2 } + androidx.compose.animation.expandVertically(Motion.tween(240), expandFrom = Alignment.Bottom),
             exit = fadeOut(Motion.fade(160)) + slideOutVertically(Motion.tween(220)) { it } + androidx.compose.animation.shrinkVertically(Motion.tween(220), shrinkTowards = Alignment.Bottom),
         ) {
@@ -908,7 +910,7 @@ fun ReaderOverlay(
     }
 
     AnimatedVisibility(
-        visible = state.autoActive && state.autoCollapsed && state.sheet == null && state.footnote == null && state.selection == null && !state.panelsVisible,
+        visible = state.autoActive && state.autoCollapsed && state.sheet == null && state.footnote == null && !state.selecting && !state.panelsVisible,
         enter = fadeIn(Motion.fade(200)) + slideInHorizontally(Motion.tween(260)) { -it },
         exit = fadeOut(Motion.fade(160)) + slideOutHorizontally(Motion.tween(220)) { -it },
         modifier = Modifier.align(Alignment.BottomStart).windowInsetsPadding(WindowInsets.systemBars).padding(start = 16.dp, bottom = miniGap),

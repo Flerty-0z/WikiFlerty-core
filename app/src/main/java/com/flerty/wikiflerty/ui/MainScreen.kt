@@ -444,7 +444,7 @@ private fun DrawerItem(item: Section, selected: Boolean, count: Int, onClick: ()
             maxLines = 1,
             modifier = Modifier.weight(1f),
         )
-        if (count > 0) Text(count.toString(), color = AppColors.Faint, fontSize = 12.sp)
+        if (count > 0) Text(count.toString(), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.popIn())
     }
 }
 

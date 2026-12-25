@@ -87,6 +87,7 @@ import com.flerty.wikiflerty.ui.AppIcons
 import com.flerty.wikiflerty.ui.FeedbackSound
 import com.flerty.wikiflerty.ui.fieldSurface
 import com.flerty.wikiflerty.ui.liveClick
+import com.flerty.wikiflerty.ui.popIn
 import com.flerty.wikiflerty.ui.markdown
 import kotlinx.coroutines.Job
 import org.readium.r2.shared.publication.Locator
@@ -859,7 +860,7 @@ private fun TeacherScore(answers: List<String>) {
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(v.mark, fontSize = 11.sp)
-                Text("${counts[v] ?: 0}", color = color, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                Text("${counts[v] ?: 0}", color = color, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.popIn())
             }
         }
     }

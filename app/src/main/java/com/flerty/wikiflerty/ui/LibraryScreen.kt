@@ -1161,7 +1161,7 @@ private fun StatusRow(filter: LibraryFilter, ids: List<String>, count: Int, sele
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            if (onEdit != null) Text("$count", color = if (selected) AppColors.Accent else AppColors.Faint, fontSize = 11.5.sp, maxLines = 1, softWrap = false)
+            if (onEdit != null) Text("$count", color = if (selected) AppColors.Accent else AppColors.Faint, fontSize = 11.5.sp, maxLines = 1, softWrap = false, modifier = Modifier.popIn())
         }
         if (ids.isNotEmpty()) CoverStack(ids, 20.dp)
         Box(Modifier.widthIn(min = 36.dp), contentAlignment = Alignment.Center) {
@@ -1172,7 +1172,7 @@ private fun StatusRow(filter: LibraryFilter, ids: List<String>, count: Int, sele
             ) { Icon(AppIcons.Pencil, tr("Изменить"), tint = AppColors.Muted, modifier = Modifier.size(15.dp)) }
         } else {
             val pill by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent else AppColors.Line, Motion.fade(240), label = "status-pill")
-            Box(Modifier.heightIn(min = 24.dp).widthIn(min = 30.dp).background(pill, CircleShape).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.popIn().heightIn(min = 24.dp).widthIn(min = 30.dp).background(pill, CircleShape).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
                 Text("$count", color = if (selected) AppColors.OnAccent else AppColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
             }
         }
@@ -1194,7 +1194,7 @@ private fun KindButton(filter: LibraryFilter, count: Int, selected: Boolean, mod
     ) {
         Icon(filter.icon, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
         Text(filter.title, color = if (selected) AppColors.Accent else AppColors.Text, fontSize = 13.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        Box(Modifier.heightIn(min = 22.dp).widthIn(min = 26.dp).background(AppColors.Line, CircleShape).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.popIn().heightIn(min = 22.dp).widthIn(min = 26.dp).background(AppColors.Line, CircleShape).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
             Text("$count", color = AppColors.Muted, fontSize = 11.5.sp, maxLines = 1, softWrap = false)
         }
     }
@@ -1239,6 +1239,7 @@ private fun FilterRow(filter: LibraryFilter, ids: List<String>, count: Int, sele
                 Modifier
                     .align(Alignment.TopEnd)
                     .offset(x = 4.dp, y = (-3).dp)
+                    .popIn()
                     .heightIn(min = 12.dp)
                     .widthIn(min = 12.dp)
                     .background(AppColors.Accent, CircleShape)

@@ -1247,18 +1247,23 @@ internal fun DuplicatesCard(groups: List<List<Book>>?, books: List<Book>, onOpen
             label = "dup-covers",
         ) { g ->
             val first = g?.firstOrNull()
-            Box(Modifier.size(width = 58.dp, height = 62.dp)) {
+            val replay = rememberReplay()
+            val spread = rememberGrow(1f, replay, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 170f))
+            Box(Modifier.replays(replay).size(width = 58.dp, height = 62.dp)) {
                 (first?.take(2) ?: sample).reversed().forEachIndexed { i, b ->
                     SmallCover(
                         app.library.coverFile(b),
-                        Modifier.offset(x = (14 * (1 - i)).dp, y = (6 * (1 - i)).dp).size(width = 38.dp, height = 56.dp),
+                        Modifier.graphicsLayer {
+                            translationX = (14 * (1 - i)).dp.toPx() * spread.value
+                            translationY = (6 * (1 - i)).dp.toPx() * spread.value
+                        }.size(width = 38.dp, height = 56.dp),
                         maxWidth = 120,
                         title = b.title,
                         author = b.author,
                     )
                 }
                 Box(
-                    Modifier.align(Alignment.TopEnd).size(20.dp).background(AppColors.Accent, CircleShape),
+                    Modifier.align(Alignment.TopEnd).popIn().size(20.dp).background(AppColors.Accent, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (first != null) Text(first.size.toString(), color = AppColors.OnAccent, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -1306,19 +1311,11 @@ private fun OwnShelfTile(title: String, icon: androidx.compose.ui.graphics.vecto
             }
             Text(name ?: " ", color = AppColors.Faint, fontSize = 12.5.sp, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
-        val replay = rememberReplay()
-        val pop = remember { androidx.compose.animation.core.Animatable(0f) }
-        LaunchedEffect(replay.turn) {
-            pop.snapTo(0f)
-            kotlinx.coroutines.delay(260)
-            pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 380f))
-        }
         Box(
             Modifier
                 .align(Alignment.TopEnd)
-                .replays(replay)
                 .padding(8.dp)
-                .graphicsLayer { scaleX = pop.value; scaleY = pop.value; alpha = pop.value.coerceIn(0f, 1f) }
+                .popIn()
                 .defaultMinSize(minWidth = 18.dp)
                 .height(18.dp)
                 .clip(androidx.compose.foundation.shape.CircleShape)

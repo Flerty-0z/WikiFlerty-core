@@ -218,12 +218,10 @@ fun HeroesContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .animateContentSize()
                 .clip(dashed)
                 .border(1.5.dp, AppColors.Line, dashed)
                 .liveClick(dashed, sound = FeedbackSound.Add, pressedScale = 0.98f) { adding = !adding }
                 .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(46.dp).clip(CircleShape).background(AppColors.Field), contentAlignment = Alignment.Center) {
@@ -234,8 +232,8 @@ fun HeroesContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
                     Text(tr("Впиши имя, если ИИ его пропустил"), color = AppColors.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            AnimatedVisibility(adding, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.flerty.wikiflerty.ui.Unfold(adding, follow = true) {
+                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BasicTextField(
                         value = name,
                         onValueChange = { name = it },

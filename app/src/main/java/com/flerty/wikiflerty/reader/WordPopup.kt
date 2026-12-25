@@ -82,7 +82,7 @@ internal fun WordPopup(entry: DictionaryEntry, onClose: () -> Unit, modifier: Mo
                 .liveClick(appCorner(12), sound = FeedbackSound.Expand, pressedScale = 0.99f) { if (long) open = !open },
         ) {
             com.flerty.wikiflerty.ui.ExpandingText(
-                entry.definition.ifBlank { tr("Без определения") },
+                remember(entry.definition) { com.flerty.wikiflerty.ui.markdown(entry.definition.ifBlank { tr("Без определения") }) },
                 expanded = open,
                 lines = 4,
                 color = AppColors.Text,

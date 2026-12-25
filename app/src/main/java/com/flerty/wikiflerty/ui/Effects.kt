@@ -404,6 +404,23 @@ fun rememberGrow(target: Float, replay: Replay, spec: androidx.compose.animation
     return value
 }
 
+fun Modifier.popIn(delayMs: Int = 260): Modifier = composed {
+    if (!Motion.enabled) return@composed this
+    val replay = rememberReplay()
+    val pop = remember { Animatable(0f) }
+    LaunchedEffect(replay.turn) {
+        pop.snapTo(0f)
+        kotlinx.coroutines.delay(Motion.ms(delayMs).toLong())
+        pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 380f))
+    }
+    this.replays(replay).graphicsLayer {
+        val v = pop.value
+        scaleX = v
+        scaleY = v
+        alpha = v.coerceIn(0f, 1f)
+    }
+}
+
 val LocalInReveal = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 object RevealClock {

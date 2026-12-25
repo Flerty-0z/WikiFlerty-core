@@ -331,7 +331,7 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
                             maxLines = 1,
                             modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp),
                         )
-                        Text(f.count.toString(), color = AppColors.Faint, fontSize = 14.sp)
+                        Text(f.count.toString(), color = AppColors.Faint, fontSize = 14.sp, modifier = Modifier.popIn())
                         Box(Modifier.padding(start = 6.dp).size(22.dp), contentAlignment = Alignment.Center) {
                             Pop(selected) { Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
                         }

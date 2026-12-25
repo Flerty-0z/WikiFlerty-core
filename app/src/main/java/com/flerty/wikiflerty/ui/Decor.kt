@@ -58,6 +58,7 @@ fun CountBadge(
 ) {
     Box(
         Modifier
+            .popIn()
             .background(background, CircleShape)
             .layout { measurable, constraints ->
                 val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))

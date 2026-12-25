@@ -721,7 +721,7 @@ private fun ThemesPodium(tags: List<TagCount>) {
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text("#" + t.name, color = AppColors.Text, fontSize = 12.5.sp, maxLines = 1, softWrap = false)
-                        Text("${t.count}", color = AppColors.Accent, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Text("${t.count}", color = AppColors.Accent, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.popIn())
                     }
                 }
             }

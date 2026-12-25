@@ -288,7 +288,7 @@ private fun FormatChip(name: String, count: Int, on: Boolean, onClick: () -> Uni
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(name, color = if (on) accentContent else AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        Text("$count", color = if (on) accentContent.copy(alpha = 0.75f) else AppColors.Faint, fontSize = 12.sp)
+        Text("$count", color = if (on) accentContent.copy(alpha = 0.75f) else AppColors.Faint, fontSize = 12.sp, modifier = Modifier.popIn())
     }
 }
 

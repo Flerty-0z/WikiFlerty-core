@@ -716,7 +716,7 @@ internal object TextSelection {
             e.preventDefault();
             window.__wfFlagPress = true;
             var p = { i: i, x: t.clientX, y: t.clientY, long: false };
-            p.timer = setTimeout(function () {
+            if (!hits[i].q) p.timer = setTimeout(function () {
               p.long = true;
               bounce(p.i);
               try { window.${BRIDGE}.onEvent("flagstyle:" + hits[p.i].id); } catch (x) {}

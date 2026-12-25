@@ -1022,6 +1022,17 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         return order[i + 1].url().toString().substringBefore('#')
     }
 
+    private var movesJob: Job? = null
+
+    private fun selectionMoves(limit: Long) {
+        ui.selectionMoves = true
+        movesJob?.cancel()
+        movesJob = lifecycleScope.launch {
+            kotlinx.coroutines.withTimeoutOrNull(limit) { androidx.compose.runtime.snapshotFlow { ui.handles != null || ui.selection != null }.first { it } }
+            ui.selectionMoves = false
+        }
+    }
+
     private fun carryAcross() {
         val selection = ui.selection ?: return
         val next = nextHref() ?: return
@@ -1032,6 +1043,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         selectionJob?.cancel()
         ui.selection = null
         ui.handles = null
+        selectionMoves(5_500)
         lifecycleScope.launch {
             delay(com.flerty.wikiflerty.ui.Motion.ms(CARRY_FADE).toLong() + 40)
             if (!settings.scroll && settings.animation != PageAnimation.None) turnPre = { endSelection() } else endSelection()
@@ -1066,6 +1078,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         selectionJob?.cancel()
         ui.selection = null
         ui.handles = null
+        selectionMoves(3_500)
         lifecycleScope.launch {
             val smooth = !settings.scroll && settings.animation != PageAnimation.None && !StudioFlags.carryOld
             if (smooth) carrying = android.os.SystemClock.uptimeMillis() + 2500
@@ -1200,6 +1213,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 feedJump(false)
             }
             else -> when {
+                type.startsWith("flagstyle:w:") -> Unit
                 type.startsWith("flagstyle:") -> {
                     app.feedback.play(FeedbackSound.Open)
                     ui.flagStyle = true
@@ -2405,6 +2419,17 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         app.feedback.play(FeedbackSound.Open)
     }
 
+    private fun closeCard(): Boolean {
+        when {
+            ui.person != null -> ui.person = null
+            ui.word != null -> ui.word = null
+            ui.translate != null -> translateActions.onClose()
+            else -> return false
+        }
+        app.feedback.play(FeedbackSound.Close)
+        return true
+    }
+
     private val tapListener = object : InputListener {
         override fun onTap(event: TapEvent): Boolean {
             if (ui.footnote != null) {
@@ -2412,11 +2437,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 app.feedback.play(FeedbackSound.Close)
                 return true
             }
-            if (ui.person != null) {
-                ui.person = null
-                app.feedback.play(FeedbackSound.Close)
-                return true
-            }
+            if (closeCard()) return true
             if (ui.selection != null) {
                 endSelection()
                 return true
@@ -3857,13 +3878,9 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             endSelection()
             return
         }
-        if (ui.person != null) {
-            ui.person = null
-            app.feedback.play(FeedbackSound.Close)
-            return
-        }
+        if (closeCard()) return
         val dualTaps = settings.dual && settings.dualMode == "tap"
-        if (peopleNow.isEmpty() && !dualTaps) {
+        if (peopleNow.isEmpty() && wordsShown().isEmpty() && !dualTaps) {
             stripTurn(left)
             return
         }
@@ -3878,6 +3895,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             val hit = raw?.trim()?.let { if (it.startsWith("\"")) runCatching { org.json.JSONArray("[$it]").getString(0) }.getOrNull() else it }.orEmpty()
             when {
                 hit.startsWith("d:") -> app.feedback.play(FeedbackSound.Tap)
+                hit.startsWith("p:w:") -> {
+                    app.feedback.play(FeedbackSound.Open)
+                    showWord(hit.removePrefix("p:w:"))
+                }
                 hit.startsWith("p:") -> {
                     app.feedback.play(FeedbackSound.Open)
                     showPerson(hit.removePrefix("p:"))
