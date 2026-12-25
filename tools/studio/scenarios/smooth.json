@@ -301,6 +301,15 @@
    ]
   },
   {
+   "do": "scrollTo",
+   "text": "Теги",
+   "desc": true,
+   "y": 0.8,
+   "y2": 0.5,
+   "optional": true,
+   "after": 700
+  },
+  {
    "do": "tap",
    "text": "Теги",
    "desc": true,
@@ -311,8 +320,10 @@
    "mark": "page_open0"
   },
   {
-   "do": "back",
+   "do": "backIf",
+   "text": "Новый тег",
    "after": 1300,
+   "optional": true,
    "mark": "page_back0"
   },
   {
@@ -326,8 +337,10 @@
    "mark": "page_open1"
   },
   {
-   "do": "back",
+   "do": "backIf",
+   "text": "Новый тег",
    "after": 1300,
+   "optional": true,
    "mark": "page_back1"
   },
   {
@@ -341,8 +354,10 @@
    "mark": "page_open2"
   },
   {
-   "do": "back",
+   "do": "backIf",
+   "text": "Новый тег",
    "after": 1300,
+   "optional": true,
    "mark": "page_back2"
   },
   {
@@ -366,8 +381,11 @@
    "mark": "book_up"
   },
   {
-   "do": "back",
+   "do": "backIf",
+   "text": "Закрыть",
+   "desc": true,
    "after": 1300,
+   "optional": true,
    "mark": "book_close"
   },
   {
@@ -875,11 +893,14 @@
    "mark": "turn5"
   },
   {
-   "do": "tapAt",
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
    "x": 0.5,
-   "y": 0.5,
+   "y": 0.45,
    "after": 900,
-   "mark": "panel_show0"
+   "mark": "panel_show0",
+   "optional": true
   },
   {
    "do": "tap",
@@ -912,11 +933,14 @@
    "mark": "opt_close0"
   },
   {
-   "do": "tapAt",
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
    "x": 0.5,
-   "y": 0.5,
+   "y": 0.45,
    "after": 900,
-   "mark": "panel_show1"
+   "mark": "panel_show1",
+   "optional": true
   },
   {
    "do": "tap",
@@ -949,11 +973,14 @@
    "mark": "opt_close1"
   },
   {
-   "do": "tapAt",
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
    "x": 0.5,
-   "y": 0.5,
+   "y": 0.45,
    "after": 900,
-   "mark": "panel_show2"
+   "mark": "panel_show2",
+   "optional": true
   },
   {
    "do": "tap",
@@ -984,6 +1011,15 @@
    "do": "back",
    "after": 1400,
    "mark": "opt_close2"
+  },
+  {
+   "do": "hide",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 900,
+   "optional": true
   },
   {
    "do": "shot",
@@ -1085,16 +1121,8 @@
    "text": "hero"
   },
   {
-   "do": "back",
-   "after": 1300
-  },
-  {
-   "do": "back",
-   "after": 1300
-  },
-  {
    "do": "pause",
-   "ms": 1500
+   "ms": 800
   }
  ]
 }
