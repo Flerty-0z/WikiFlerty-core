@@ -102,6 +102,7 @@ fun ThemeSwapHost(modifier: Modifier = Modifier, content: @Composable () -> Unit
     Box(
         modifier
             .fillMaxSize()
+            .scrollPulse()
             .onGloballyPositioned { host.origin = it.positionInWindow() }
             .pointerInput(host) {
                 awaitPointerEventScope {

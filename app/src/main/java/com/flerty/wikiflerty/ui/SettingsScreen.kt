@@ -128,12 +128,12 @@ fun SettingsScreen(modifier: Modifier = Modifier, onAbout: (() -> Unit)? = null)
             return@Box
         }
         val keep = SettingsNav.scrolls.getOrPut(current?.name ?: "home") { androidx.compose.foundation.ScrollState(0) }
-        Column(
+        LiveColumn(
             Modifier
                 .fillMaxSize()
                 .revealScroll(keep = keep)
                 .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
-            verticalArrangement = smoothSpacedBy(12.dp),
+            spacing = 12.dp,
         ) {
             if (current == null) {
                 SettingsHome(onAbout) { page = it }
@@ -174,7 +174,7 @@ private fun SettingsHome(onAbout: (() -> Unit)?, onOpen: (SettingsPage) -> Unit)
     SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = tr("Поиск по настройкам и функциям"))
     androidx.compose.animation.AnimatedContent(q.isEmpty(), transitionSpec = { fadeIn(Motion.fade(200)).togetherWith(fadeOut(Motion.fade(140))) }, label = "settings-search") { idle ->
         if (idle) {
-            Column(verticalArrangement = smoothSpacedBy(12.dp)) {
+            LiveColumn(spacing = 12.dp) {
                 NewsShowcase { SettingsNav.news = true }
                 Column(Modifier.fillMaxWidth().scrollReveal().fieldSurface(appCorner(20))) {
                     rows.forEachIndexed { i, row ->
@@ -185,40 +185,51 @@ private fun SettingsHome(onAbout: (() -> Unit)?, onOpen: (SettingsPage) -> Unit)
                 }
             }
         } else {
-            val pages = rows.filter { row -> (row.second.first + " " + row.second.second).lowercase().contains(q) }
-            val found = GuideGroups.flatMap { g -> g.entries.map { g to it } }.filter { (_, e) -> (e.title + " " + e.how + " " + e.keys).lowercase().contains(q) }
-            var limit by remember(q) { mutableStateOf(8) }
-            Column(verticalArrangement = smoothSpacedBy(12.dp)) {
-                if (pages.isNotEmpty()) {
+            val held = remember { arrayOf(q) }
+            if (q.isNotEmpty()) held[0] = q
+            val word = held[0]
+            val pages = rows.filter { row -> (row.second.first + " " + row.second.second).lowercase().contains(word) }
+            val found = GuideGroups.flatMap { g -> g.entries.map { g to it } }.filter { (_, e) -> (e.title + " " + e.how + " " + e.keys).lowercase().contains(word) }
+            var limit by remember(word) { mutableStateOf(8) }
+            LiveColumn(spacing = 12.dp) {
+                SearchBlock(pages) { list ->
                     Column(Modifier.fillMaxWidth().fieldSurface(appCorner(20))) {
-                        pages.forEachIndexed { i, (icon, text, action) ->
-                            if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(AppColors.PanelBorder))
-                            SettingsNavRow(icon, text.first, text.second, framed = false, onClick = action)
+                        AnimatedItems(list, key = { it.second.first }, gap = 0.dp) { row ->
+                            val (icon, text, action) = row
+                            Column {
+                                if (list.firstOrNull() != row) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(AppColors.PanelBorder))
+                                SettingsNavRow(icon, text.first, text.second, framed = false, onClick = action)
+                            }
                         }
                     }
                 }
-                if (found.isNotEmpty()) {
+                SearchBlock(found) { list ->
                     TabbedFrame(tr("Где найти"), icon = AppIcons.Help, inset = false) {
-                        found.take(limit).forEachIndexed { i, (group, e) ->
-                            if (i > 0) ListDivider(Modifier.padding(horizontal = 14.dp))
-                            Row(
-                                Modifier.fillMaxWidth().liveClick(appCorner(12), sound = FeedbackSound.Open, pressedScale = 0.98f) {
-                                    SettingsNav.guideQuery = query.trim()
-                                    onOpen(SettingsPage.Guide)
-                                }.padding(horizontal = 14.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                SettingIcon(e.icon, 32.dp)
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(markQuery(e.title, q, AppColors.Accent), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                    Text(markQuery(e.how, q, AppColors.Accent), color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
-                                    Text(group.title, color = AppColors.Faint, fontSize = 11.sp)
+                        AnimatedItems(list.take(limit), key = { it.second.title }, gap = 0.dp) { item ->
+                            val (group, e) = item
+                            Column {
+                                if (list.firstOrNull() != item) ListDivider(Modifier.padding(horizontal = 14.dp))
+                                Row(
+                                    Modifier.fillMaxWidth().liveClick(appCorner(12), sound = FeedbackSound.Open, pressedScale = 0.98f) {
+                                        SettingsNav.guideQuery = query.trim()
+                                        onOpen(SettingsPage.Guide)
+                                    }.padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    SettingIcon(e.icon, 32.dp)
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(markQuery(e.title, word, AppColors.Accent), color = AppColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(markQuery(e.how, word, AppColors.Accent), color = AppColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+                                        Text(group.title, color = AppColors.Faint, fontSize = 11.sp)
+                                    }
                                 }
                             }
                         }
-                        if (found.size > limit) {
+                        Unfold(list.size > limit) {
+                            val left = remember { intArrayOf(0) }
+                            if (list.size > limit) left[0] = list.size - limit
                             Text(
-                                tr("Дальше · ещё {0}", found.size - limit),
+                                tr("Дальше · ещё {0}", left[0]),
                                 color = AppColors.Accent,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -228,10 +239,17 @@ private fun SettingsHome(onAbout: (() -> Unit)?, onOpen: (SettingsPage) -> Unit)
                         }
                     }
                 }
-                if (pages.isEmpty() && found.isEmpty()) HintNote(tr("Ничего не нашлось. Попробуй другое слово, например «озвучка» или «шрифт»"), AppIcons.Search)
+                Appear(pages.isEmpty() && found.isEmpty()) { HintNote(tr("Ничего не нашлось. Попробуй другое слово, например «озвучка» или «шрифт»"), AppIcons.Search) }
             }
         }
     }
+}
+
+@Composable
+internal fun <T> SearchBlock(items: List<T>, content: @Composable (List<T>) -> Unit) {
+    val last = remember { arrayOf(items) }
+    if (items.isNotEmpty()) last[0] = items
+    Appear(items.isNotEmpty()) { content(last[0]) }
 }
 
 @Composable
@@ -421,7 +439,7 @@ private fun CustomizationContent(header: @Composable () -> Unit) {
         Modifier.fillMaxSize(),
         state = listState,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
-        verticalArrangement = smoothSpacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
     revealItem(key = "header") { header() }
     if (EInk.on) revealItem(key = "ink-note") { HintNote(tr("Включён режим E-Ink — оформление упрощено"), AppIcons.Ereader) }
@@ -712,14 +730,14 @@ private fun CustomizationContent(header: @Composable () -> Unit) {
 
 @Composable
 private fun StylePreview() {
-    Column(
+    LiveColumn(
         Modifier
             .fillMaxWidth()
             .clip(appCorner(20))
             .background(AppColors.Background)
             .border(1.dp, AppColors.PanelBorder, appCorner(20))
             .padding(14.dp),
-        verticalArrangement = smoothSpacedBy(12.dp),
+        spacing = 12.dp,
     ) {
         Text(tr("Предпросмотр"), color = AppColors.Muted, fontSize = 12.sp)
         Row(
@@ -815,7 +833,7 @@ private fun KitCard(kit: Kit, selected: Boolean, onClick: () -> Unit) {
     val shape = appCorner(18)
     val strip = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (selected) 1f else 0f) }
     androidx.compose.runtime.LaunchedEffect(selected) {
-        strip.animateTo(if (selected) 1f else 0f, if (selected) androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 340f) else Motion.tween(180))
+        strip.animateTo(if (selected) 1f else 0f, if (selected) androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 340f, visibilityThreshold = FINE) else Motion.tween(180))
     }
     Box(
         Modifier
@@ -997,7 +1015,7 @@ private fun LanguageSheet(onDismiss: () -> Unit) {
     }
     AppSheet(onDismiss = onDismiss, title = tr("Язык")) {
         val close = sheetClose(onDismiss)
-        Column(verticalArrangement = smoothSpacedBy(12.dp)) {
+        LiveColumn(spacing = 12.dp) {
             val shape = appCorner(18)
             Row(
                 Modifier
@@ -1068,7 +1086,7 @@ internal fun LanguageCard(code: String, name: String, other: String, sample: Lis
         androidx.compose.animation.AnimatedVisibility(
             visible = on,
             modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
-            enter = androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 500f), initialScale = 0.3f) + androidx.compose.animation.fadeIn(Motion.fade(160)),
+            enter = androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 500f, visibilityThreshold = FINE), initialScale = 0.3f) + androidx.compose.animation.fadeIn(Motion.fade(160)),
             exit = androidx.compose.animation.scaleOut(Motion.tween(160), targetScale = 0.4f) + androidx.compose.animation.fadeOut(Motion.fade(140)),
         ) {
             Box(Modifier.size(22.dp).clip(CircleShape).background(AppColors.Accent), contentAlignment = Alignment.Center) {

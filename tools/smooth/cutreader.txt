@@ -1,0 +1,17 @@
+#r-options
+Текст
+
+#r-options
+Тема
+
+#r-options
+Листание
+
+#r-options
+Чтение вслух
+
+#r-options
+Выделение
+
+#r-options
+Панель

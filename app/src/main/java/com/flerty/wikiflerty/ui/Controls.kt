@@ -112,7 +112,7 @@ fun SettingsNavRow(icon: ImageVector, title: String, subtitle: String, framed: B
                 color = AppColors.Muted,
                 maxLines = 1,
                 softWrap = false,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+                autoSize = fitSize(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
             )
         }
         Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(20.dp))
@@ -147,7 +147,7 @@ fun TrackNavRow(icon: ImageVector, title: String, subtitle: String, onClick: () 
                     color = AppColors.Muted,
                     maxLines = 1,
                     softWrap = false,
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+                    autoSize = fitSize(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
                 )
             }
             Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(20.dp))
@@ -178,7 +178,7 @@ fun ProgressTrack(progress: Float, marks: List<Pair<Float, @Composable () -> Uni
             val appear = remember { androidx.compose.animation.core.Animatable(0f) }
             androidx.compose.runtime.LaunchedEffect(Unit) {
                 kotlinx.coroutines.delay(120L + i * 90L)
-                appear.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 420f))
+                appear.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 420f, visibilityThreshold = FINE))
             }
             Box(Modifier.offset(x = w * at.coerceIn(0f, 1f) - 11.dp).size(22.dp).then(Modifier.graphicsLayer(scaleX = appear.value, scaleY = appear.value)), contentAlignment = Alignment.Center) { content() }
         }
@@ -300,7 +300,7 @@ fun SettingSegmented(label: String?, options: List<String>, selected: Int, help:
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false,
-                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
+                        autoSize = fitSize(minFontSize = 9.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
                         modifier = Modifier.padding(horizontal = 4.dp),
                     )
                 }
@@ -451,7 +451,7 @@ internal fun ChoiceBlock(
                 fontFamily = typeface,
                 maxLines = 1,
                 softWrap = false,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 16.sp, stepSize = 0.5.sp),
+                autoSize = fitSize(minFontSize = 12.sp, maxFontSize = 16.sp, stepSize = 0.5.sp),
                 modifier = Modifier.weight(1f),
             )
             Box(
@@ -692,6 +692,7 @@ fun NumberInputSheet(
     onDoneUnit: ((Int, Int) -> Unit)? = null,
     onDone: (Int) -> Unit,
 ) {
+    val clear = remember { onClear }
     var text by remember { mutableStateOf(initial.toString()) }
     var unitIndex by remember { mutableStateOf(unit) }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -752,12 +753,12 @@ fun NumberInputSheet(
         )
         val shape = appCorner(16)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (onClear != null) {
+            if (clear != null) {
                 Box(
                     Modifier
                         .size(width = 56.dp, height = 52.dp)
                         .liveClick(shape, sound = FeedbackSound.Close) {
-                            onClear()
+                            (onClear ?: clear)()
                             close()
                         }
                         .border(1.dp, AppColors.Line, shape),

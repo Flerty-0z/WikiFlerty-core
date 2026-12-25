@@ -374,7 +374,7 @@ private fun MiniStat(label: String, value: String, modifier: Modifier) {
     Column(
         modifier.fillMaxWidth().clip(appCorner(14)).background(AppColors.Background).border(1.dp, AppColors.PanelBorder, appCorner(14)).padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
-        Text(label, color = AppColors.Faint, fontSize = 10.5.sp, maxLines = 1, softWrap = false, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 10.5.sp, stepSize = 0.5.sp))
-        Text(value, color = AppColors.Text, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 20.sp, stepSize = 0.5.sp))
+        Text(label, color = AppColors.Faint, fontSize = 10.5.sp, maxLines = 1, softWrap = false, autoSize = fitSize(minFontSize = 8.sp, maxFontSize = 10.5.sp, stepSize = 0.5.sp))
+        Text(value, color = AppColors.Text, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, autoSize = fitSize(minFontSize = 12.sp, maxFontSize = 20.sp, stepSize = 0.5.sp))
     }
 }

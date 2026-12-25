@@ -914,8 +914,8 @@ private fun Modifier.propDraggable(unit: ShelfUnit.Prop, plank: String): Modifie
         if (!dragging && was[0]) {
             was[0] = false
             feedback?.prop(decor, kind, place = true)
-            settle.snapTo(0.84f)
-            settle.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 620f))
+            settle.dip(0.84f)
+            settle.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 620f, visibilityThreshold = FINE))
         }
     }
     return this
@@ -978,7 +978,7 @@ private fun PropGhost(drag: ShelfDrag) {
     val phase = drag.phase
     androidx.compose.runtime.LaunchedEffect(unit.key, phase) {
         if (phase == 1) {
-            lift.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 480f))
+            lift.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 480f, visibilityThreshold = FINE))
         }
         if (phase == 2) {
             pos.snapTo(held[0])
@@ -1083,9 +1083,9 @@ private fun DragGhost(drag: ShelfDrag) {
         if (phase == 1) {
             fade.snapTo(1f)
             kotlinx.coroutines.coroutineScope {
-                if (drag.fromSpec != null) launch { form.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 260f)) }
-                if (leanPose.value > 0f) launch { leanPose.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 320f)) }
-                launch { lift.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 420f)) }
+                if (drag.fromSpec != null) launch { form.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 260f, visibilityThreshold = FINE)) }
+                if (leanPose.value > 0f) launch { leanPose.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 320f, visibilityThreshold = FINE)) }
+                launch { lift.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 420f, visibilityThreshold = FINE)) }
             }
         }
         if (phase == 2) {
@@ -1230,8 +1230,8 @@ private fun Modifier.shelfDraggable(book: Book, plank: String, spec: LyingSpec? 
                 dimAnim.snapTo(1f)
                 wasLanding[0] = false
                 feedback?.play(FeedbackSound.Place)
-                settle.snapTo(0.94f)
-                settle.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 900f))
+                settle.dip(0.94f)
+                settle.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 900f, visibilityThreshold = FINE))
             }
             else -> dimAnim.animateTo(target, Motion.tween(if (hidden) 160 else 220))
         }

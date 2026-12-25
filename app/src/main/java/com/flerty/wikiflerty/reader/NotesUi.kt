@@ -343,11 +343,11 @@ fun NoteCard(
         Box(Modifier.width(5.dp).fillMaxHeight().background(Color(note.color)))
         var expanded by remember(note.id) { mutableStateOf(false) }
         var overflow by remember(note.id) { mutableStateOf(false) }
-        Column(
+        com.flerty.wikiflerty.ui.LiveColumn(
             Modifier
                 .weight(1f)
                 .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            spacing = 6.dp,
         ) {
             com.flerty.wikiflerty.ui.ExpandingText(
                 "«${note.text}»",
@@ -476,14 +476,14 @@ fun NoteEditor(
         val context = androidx.compose.ui.platform.LocalContext.current
         val body = "«" + draft.text.trim() + "»" + if (text.isNotBlank()) "\n\n" + text.trim() else ""
         val cardShape = appCorner(18)
-        Column(
+        com.flerty.wikiflerty.ui.LiveColumn(
             Modifier
                 .fillMaxWidth()
                 .clip(cardShape)
                 .background(quoteBorder.copy(alpha = 0.12f))
                 .border(1.dp, quoteBorder.copy(alpha = 0.5f), cardShape)
                 .padding(start = 14.dp, end = 8.dp, top = 14.dp, bottom = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            spacing = 6.dp,
         ) {
             com.flerty.wikiflerty.ui.ExpandingText(
                 "«" + draft.text.trim() + "»",

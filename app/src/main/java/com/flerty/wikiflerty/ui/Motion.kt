@@ -52,6 +52,8 @@ enum class ReadingSound(val id: String, val title: String, val hint: String, val
     }
 }
 
+const val FINE = 0.0005f
+
 object Motion {
     val enabled: Boolean get() = AppStyle.animations
     val speed: MotionSpeed get() = MotionSpeed.of(AppStyle.motionSpeed)
@@ -95,11 +97,20 @@ object Motion {
         )
     }
 
+    fun springFine(): FiniteAnimationSpec<Float> = when (val s = spring<Float>()) {
+        is androidx.compose.animation.core.SpringSpec -> spring(s.dampingRatio, s.stiffness, FINE)
+        else -> s
+    }
+
     fun pressScale(base: Float): Float {
         if (!enabled) return 1f
         val factor = PressStrength.of(AppStyle.press).factor
         return (1f - (1f - base) * factor).coerceIn(0.8f, 1f)
     }
+}
+
+suspend fun androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>.dip(to: Float) {
+    animateTo(to, androidx.compose.animation.core.tween(Motion.ms(90), easing = FastOutSlowInEasing))
 }
 
 fun androidx.compose.foundation.lazy.LazyItemScope.motionItem(): androidx.compose.ui.Modifier =

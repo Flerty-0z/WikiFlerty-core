@@ -350,7 +350,7 @@ internal fun CoverFrame(onGallery: () -> Unit, onCamera: () -> Unit, onSearch: (
 @Composable
 internal fun BookFieldsFrame(content: @Composable () -> Unit) {
     TabbedFrame(tr("О книге"), icon = AppIcons.Book) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+        LiveColumn(Modifier.fillMaxWidth().padding(vertical = 8.dp), spacing = 8.dp) { content() }
     }
 }
 
@@ -401,7 +401,7 @@ internal fun CoverButton(icon: androidx.compose.ui.graphics.vector.ImageVector, 
             color = AppColors.Text,
             maxLines = 1,
             softWrap = false,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
+            autoSize = fitSize(minFontSize = 10.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
         )
     }
 }

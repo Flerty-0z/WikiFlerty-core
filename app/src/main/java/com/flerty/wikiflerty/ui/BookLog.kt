@@ -309,7 +309,7 @@ private fun MonthGrid(month: java.time.YearMonth, byDay: Map<LocalDate, LogDay>,
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("$n", color = if (sel) Color.White else if (future) AppColors.Faint.copy(alpha = 0.5f) else AppColors.Text, fontSize = 13.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+                            WeightText("$n", sel, color = if (sel) Color.White else if (future) AppColors.Faint.copy(alpha = 0.5f) else AppColors.Text, fontSize = 13.sp, on = FontWeight.Bold, off = FontWeight.Normal)
                             if (e != null && !strong) Box(Modifier.padding(top = 2.dp).size(4.dp).clip(CircleShape).background(if (sel) Color.White else AppColors.Faint))
                             if (e?.manual != null) Box(Modifier.padding(top = 2.dp).size(4.dp).clip(CircleShape).background(if (sel) Color.White else AppColors.Accent))
                         }

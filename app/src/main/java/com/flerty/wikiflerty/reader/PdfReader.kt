@@ -1316,7 +1316,7 @@ private fun PdfZoomOptions(state: PdfUiState) {
                 Modifier.weight(1f).height(40.dp).liveClick(shape, sound = FeedbackSound.Segment, pressedScale = 0.95f) { state.pickZoom(v) }
                     .then(if (on) Modifier.accentHighlight(shape) else Modifier.fieldSurface(shape)),
                 contentAlignment = Alignment.Center,
-            ) { Text(label, color = if (on) accentContent else AppColors.Text, fontSize = 13.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, maxLines = 1) }
+            ) { com.flerty.wikiflerty.ui.WeightText(label, on, color = if (on) accentContent else AppColors.Text, fontSize = 13.sp, on = FontWeight.Bold, off = FontWeight.Normal) }
         }
     }
 }

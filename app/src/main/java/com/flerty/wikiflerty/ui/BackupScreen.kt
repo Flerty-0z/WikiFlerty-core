@@ -154,7 +154,7 @@ private fun OtherReadersGroup() {
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false,
-                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
+                            autoSize = fitSize(minFontSize = 10.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
                         )
                         Text(ext, color = AppColors.Faint, fontSize = 11.5.sp, maxLines = 1)
                     }
@@ -337,7 +337,7 @@ private fun AutoBackupGroup() {
             fontSize = 13.sp,
             maxLines = 1,
             softWrap = false,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
+            autoSize = fitSize(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
             modifier = Modifier.weight(1f),
         )
         if (running) {
@@ -372,7 +372,7 @@ private fun FolderRow(value: String, onClick: () -> Unit) {
                 color = AppColors.Muted,
                 maxLines = 1,
                 softWrap = false,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+                autoSize = fitSize(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
             )
         }
         androidx.compose.material3.Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(18.dp))

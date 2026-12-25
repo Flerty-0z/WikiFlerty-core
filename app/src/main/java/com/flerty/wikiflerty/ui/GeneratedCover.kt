@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -130,7 +129,7 @@ fun GeneratedCover(title: String, author: String, modifier: Modifier = Modifier)
                 lineHeight = 1.05.em(),
                 maxLines = 5,
                 overflow = TextOverflow.Ellipsis,
-                autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = (w.value * 0.17f).coerceIn(8f, 30f).coerceAtMost(wordFit).coerceAtLeast(6.5f).sp, stepSize = 0.5.sp),
+                autoSize = fitSize(minFontSize = 6.sp, maxFontSize = (w.value * 0.17f).coerceIn(8f, 30f).coerceAtMost(wordFit).coerceAtLeast(6.5f).sp, stepSize = 0.5.sp),
                 modifier = Modifier.weight(1f, fill = false),
             )
             if (author.isNotBlank()) {

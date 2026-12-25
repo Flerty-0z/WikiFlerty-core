@@ -26,3 +26,20 @@ fun rememberStaged(total: Int, start: Int, step: Int = 1, enabled: Boolean = tru
     }
     return minOf(count, total)
 }
+
+@Composable
+fun rememberSheetStages(total: Int): Int {
+    val count = rememberStaged(total, 1)
+    val now by rememberUpdatedState(count)
+    LaunchedEffect(Unit) {
+        if (now >= total) return@LaunchedEffect
+        LiveResize.active++
+        try {
+            while (now < total) withFrameNanos { }
+            repeat(2) { withFrameNanos { } }
+        } finally {
+            LiveResize.active--
+        }
+    }
+    return count
+}

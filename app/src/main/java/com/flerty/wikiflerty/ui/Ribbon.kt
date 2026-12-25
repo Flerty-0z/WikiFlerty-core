@@ -1,7 +1,6 @@
 package com.flerty.wikiflerty.ui
 
 import com.flerty.wikiflerty.tr
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -87,18 +86,7 @@ fun <T> Ribbon(
     row: @Composable (index: Int, item: T) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
-    var resizing by remember { mutableStateOf(false) }
-    val first = remember { booleanArrayOf(true) }
-    androidx.compose.runtime.LaunchedEffect(open) {
-        if (first[0]) {
-            first[0] = false
-            return@LaunchedEffect
-        }
-        resizing = true
-        kotlinx.coroutines.delay(Motion.ms(420).toLong())
-        resizing = false
-    }
-    Column(modifier.fillMaxWidth().then(if (resizing) Modifier.animateContentSize(Motion.tween(320)) else Modifier)) {
+    Column(modifier.fillMaxWidth().resizeOn(open)) {
         if (!open || items.size <= preview) {
             Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
                 items.take(preview).forEachIndexed { i, item ->

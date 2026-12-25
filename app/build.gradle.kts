@@ -11,12 +11,14 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all { test ->
             test.maxHeapSize = System.getProperty("corpus.heap") ?: "1536m"
+            if (System.getProperty("lab.out") != null) test.systemProperty("kotlinx.coroutines.main.delay", "true")
             test.testLogging { events("passed", "failed", "standard_out") }
-            listOf("corpus.fmt", "corpus.from", "corpus.to", "corpus.kind", "corpus.out", "corpus.only", "corpus.dir", "corpus.dump").forEach { k -> System.getProperty(k)?.let { test.systemProperty(k, it) } }
+            listOf("corpus.fmt", "corpus.from", "corpus.to", "corpus.kind", "corpus.out", "corpus.only", "corpus.dir", "corpus.dump", "lab.scene", "lab.out", "lab.depth", "lab.max", "lab.only", "lab.mode").forEach { k -> System.getProperty(k)?.let { test.systemProperty(k, it) } }
         }
     }
     sourceSets {
         getByName("test").kotlin.directories.add("src/corpus/java")
+        if (System.getProperty("lab.out") != null) getByName("test").kotlin.directories.addAll(listOf("src/studio/java", "src/smooth/java"))
         maybeCreate("studio").kotlin.directories.add("src/corpus/java")
     }
     namespace = "com.flerty.wikiflerty"

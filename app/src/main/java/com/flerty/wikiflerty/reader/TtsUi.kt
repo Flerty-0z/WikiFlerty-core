@@ -70,7 +70,7 @@ private fun DotRow(count: Int, content: @Composable (androidx.compose.ui.unit.Dp
 @Composable
 private fun ColorDot(color: Long, selected: Boolean, onClick: () -> Unit, size: androidx.compose.ui.unit.Dp = 40.dp, content: (@Composable () -> Unit)? = null) {
     val ring by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Text else Color.Transparent, com.flerty.wikiflerty.ui.Motion.fade(200), label = "dot-ring")
-    val grow by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0.86f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 520f), label = "dot-grow")
+    val grow by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0.86f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 520f), visibilityThreshold = com.flerty.wikiflerty.ui.FINE, label = "dot-grow")
     Box(
         Modifier.size(size)
             .liveClick(CircleShape, sound = FeedbackSound.Segment, pressedScale = 0.85f, onClick = onClick)
@@ -316,7 +316,7 @@ private fun PiperVoiceRow(
         com.flerty.wikiflerty.ui.SettingIcon(AppIcons.Voice)
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
             val titleColor by androidx.compose.animation.animateColorAsState(if (isSel) AppColors.Accent else AppColors.Text, com.flerty.wikiflerty.ui.Motion.fade(220), label = "voice-title")
-            Text(v.title, color = titleColor, fontSize = 15.sp, fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+            com.flerty.wikiflerty.ui.WeightText(v.title, isSel, color = titleColor, fontSize = 15.sp, on = FontWeight.SemiBold, off = FontWeight.Normal)
             Text(
                 if (p != null) tr("Скачиваю… {0}%", (p * 100).toInt()) else v.hint,
                 color = if (p != null) AppColors.Accent else AppColors.Faint,
@@ -364,7 +364,7 @@ private fun PiperVoiceRow(
         Box(Modifier.padding(start = 6.dp).size(22.dp), contentAlignment = Alignment.Center) {
             androidx.compose.animation.AnimatedVisibility(
                 isSel,
-                enter = androidx.compose.animation.fadeIn(com.flerty.wikiflerty.ui.Motion.tween(200)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 600f), initialScale = 0.4f),
+                enter = androidx.compose.animation.fadeIn(com.flerty.wikiflerty.ui.Motion.tween(200)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 600f, visibilityThreshold = com.flerty.wikiflerty.ui.FINE), initialScale = 0.4f),
                 exit = androidx.compose.animation.fadeOut(com.flerty.wikiflerty.ui.Motion.tween(140)) + androidx.compose.animation.scaleOut(com.flerty.wikiflerty.ui.Motion.tween(160), targetScale = 0.4f),
             ) { Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
         }

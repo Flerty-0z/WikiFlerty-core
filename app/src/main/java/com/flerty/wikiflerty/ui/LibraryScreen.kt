@@ -800,7 +800,8 @@ private fun RandomBookSheet(
     val cardH = 194.dp
     val raise by androidx.compose.animation.core.animateFloatAsState(
         if (reel != null) 1f else 0f,
-        androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f),
+        androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f, visibilityThreshold = FINE),
+        visibilityThreshold = FINE,
         label = "reel-raise",
     )
     val shown = remember { arrayOf<Book?>(null) }
@@ -1161,7 +1162,7 @@ private fun StatusRow(filter: LibraryFilter, ids: List<String>, count: Int, sele
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            if (onEdit != null) Text("$count", color = if (selected) AppColors.Accent else AppColors.Faint, fontSize = 11.5.sp, maxLines = 1, softWrap = false)
+            if (onEdit != null) Text("$count", color = if (selected) AppColors.Accent else AppColors.Faint, fontSize = 11.5.sp, maxLines = 1, softWrap = false, modifier = Modifier.popIn())
         }
         if (ids.isNotEmpty()) CoverStack(ids, 20.dp)
         Box(Modifier.widthIn(min = 36.dp), contentAlignment = Alignment.Center) {
@@ -1172,7 +1173,7 @@ private fun StatusRow(filter: LibraryFilter, ids: List<String>, count: Int, sele
             ) { Icon(AppIcons.Pencil, tr("Изменить"), tint = AppColors.Muted, modifier = Modifier.size(15.dp)) }
         } else {
             val pill by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent else AppColors.Line, Motion.fade(240), label = "status-pill")
-            Box(Modifier.heightIn(min = 24.dp).widthIn(min = 30.dp).background(pill, CircleShape).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.popIn().heightIn(min = 24.dp).widthIn(min = 30.dp).background(pill, CircleShape).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
                 Text("$count", color = if (selected) AppColors.OnAccent else AppColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
             }
         }
@@ -1194,7 +1195,7 @@ private fun KindButton(filter: LibraryFilter, count: Int, selected: Boolean, mod
     ) {
         Icon(filter.icon, null, tint = AppColors.Accent, modifier = Modifier.size(16.dp))
         Text(filter.title, color = if (selected) AppColors.Accent else AppColors.Text, fontSize = 13.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        Box(Modifier.heightIn(min = 22.dp).widthIn(min = 26.dp).background(AppColors.Line, CircleShape).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.popIn().heightIn(min = 22.dp).widthIn(min = 26.dp).background(AppColors.Line, CircleShape).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
             Text("$count", color = AppColors.Muted, fontSize = 11.5.sp, maxLines = 1, softWrap = false)
         }
     }
@@ -1239,6 +1240,7 @@ private fun FilterRow(filter: LibraryFilter, ids: List<String>, count: Int, sele
                 Modifier
                     .align(Alignment.TopEnd)
                     .offset(x = 4.dp, y = (-3).dp)
+                    .popIn()
                     .heightIn(min = 12.dp)
                     .widthIn(min = 12.dp)
                     .background(AppColors.Accent, CircleShape)
@@ -1282,7 +1284,7 @@ private fun FilterRow(filter: LibraryFilter, ids: List<String>, count: Int, sele
             ) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = checked,
-                    enter = androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 500f)) + androidx.compose.animation.fadeIn(),
+                    enter = androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 500f, visibilityThreshold = FINE)) + androidx.compose.animation.fadeIn(),
                     exit = androidx.compose.animation.scaleOut(Motion.tween(120)) + androidx.compose.animation.fadeOut(Motion.fade(120)),
                 ) { Icon(AppIcons.Check, null, tint = AppColors.OnAccent, modifier = Modifier.size(15.dp)) }
             }
@@ -1547,7 +1549,7 @@ private fun CoverBox(book: Book, file: File?, modifier: Modifier, small: Boolean
                 Spacer(Modifier.weight(1f))
                 androidx.compose.animation.AnimatedVisibility(
                     visible = book.favorite,
-                    enter = androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 500f), initialScale = 0.2f) + androidx.compose.animation.fadeIn(Motion.fade(160)),
+                    enter = androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 500f, visibilityThreshold = FINE), initialScale = 0.2f) + androidx.compose.animation.fadeIn(Motion.fade(160)),
                     exit = androidx.compose.animation.scaleOut(Motion.tween(160), targetScale = 0.4f) + androidx.compose.animation.fadeOut(Motion.fade(140)),
                 ) {
                     Box(
@@ -1992,7 +1994,7 @@ fun StatusPill(status: ReadStatus, small: Boolean, modifier: Modifier = Modifier
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 softWrap = false,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = if (small) 11.sp else 12.5.sp, stepSize = 0.5.sp),
+                autoSize = fitSize(minFontSize = 8.sp, maxFontSize = if (small) 11.sp else 12.5.sp, stepSize = 0.5.sp),
             )
         }
     }
@@ -2078,7 +2080,7 @@ fun TagPill(
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             softWrap = false,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = if (small) 11.sp else 12.5.sp, stepSize = 0.5.sp),
+            autoSize = fitSize(minFontSize = 8.sp, maxFontSize = if (small) 11.sp else 12.5.sp, stepSize = 0.5.sp),
             modifier = Modifier.weight(1f, fill = false),
         )
         if (count != null) {

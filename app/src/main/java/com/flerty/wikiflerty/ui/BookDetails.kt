@@ -384,7 +384,7 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
     val sequel = remember(library, book.id, finished) { if (finished) nextInSeries(library, book) else null }
     val empty = description.isBlank() && facts.isEmpty() && book.series.isEmpty()
     TabbedFrame(tr("О книге"), icon = AppIcons.Info) {
-        Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LiveColumn(Modifier.padding(vertical = 10.dp), spacing = 12.dp) {
             var long by remember(description) { mutableStateOf(false) }
             if (description.isNotBlank()) {
                     ExpandingText(
@@ -427,16 +427,14 @@ fun BookAboutCard(app: App, book: Book, onOpenBook: ((Book) -> Unit)? = null) {
                 }
                 ListDivider()
             }
-            if (empty) {
+            Appear(empty) {
                 CardButton(tr("Найти сведения"), AppIcons.Search, Modifier.fillMaxWidth()) { lookup = true }
             }
-            if (book.series.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { book.series.forEach { s -> SeriesLine(s) { series = s } } }
-            }
-            sequel?.let { (next, s) ->
+            AnimatedItems(book.series, key = { it.name }, gap = 6.dp) { s -> SeriesLine(s) { series = s } }
+            AppearValue(sequel) { (next, s) ->
                 NextInSeriesCard(next, s, app.library.coverFile(next), onClick = onOpenBook?.let { go -> { go(next) } })
             }
-            if (facts.isNotEmpty()) FactGrid(facts)
+            SearchBlock(facts) { FactGrid(it) }
             TagStrip(book.tags, hide = !finished && !reveal, onReveal = { reveal = true }, onOpen = { tagging = true })
         }
     }
@@ -972,7 +970,7 @@ private fun SeriesCarousel(
     books.forEachIndexed { i, b ->
         val a = slots.getOrPut(b.id) { androidx.compose.animation.core.Animatable(i.toFloat()) }
         androidx.compose.runtime.LaunchedEffect(b.id, i) {
-            if (a.targetValue != i.toFloat()) a.animateTo(i.toFloat(), androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 420f))
+            if (a.targetValue != i.toFloat()) a.animateTo(i.toFloat(), androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 420f, visibilityThreshold = FINE))
         }
     }
     androidx.compose.runtime.LaunchedEffect(count) {
@@ -980,7 +978,7 @@ private fun SeriesCarousel(
     }
     val lift = remember { androidx.compose.animation.core.Animatable(0f) }
     androidx.compose.runtime.LaunchedEffect(moving) {
-        lift.animateTo(if (moving != null) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 420f))
+        lift.animateTo(if (moving != null) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 420f, visibilityThreshold = FINE))
     }
     var lastTick by remember { androidx.compose.runtime.mutableIntStateOf(kotlin.math.round(pos.value).toInt()) }
     val tick = kotlin.math.round(pos.value).toInt()
@@ -991,7 +989,7 @@ private fun SeriesCarousel(
     fun settle(velocity: Float, from: Float) {
         val n = latest.size
         val target = (from - velocity / step * 0.18f).let { kotlin.math.round(it) }.coerceIn(0f, (n - 1).coerceAtLeast(0).toFloat())
-        scope.launch { pos.animateTo(target, androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 300f), initialVelocity = -velocity / step) }
+        scope.launch { pos.animateTo(target, androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 300f, visibilityThreshold = FINE), initialVelocity = -velocity / step) }
     }
     androidx.compose.foundation.layout.BoxWithConstraints(
         Modifier
@@ -1020,7 +1018,7 @@ private fun SeriesCarousel(
                                 val dx = down.position.x - mid
                                 if (kotlin.math.abs(dx) > coverW.toPx() / 2f) {
                                     val target = (kotlin.math.round(pos.value) + if (dx > 0) 1 else -1).coerceIn(0f, (latest.size - 1).coerceAtLeast(0).toFloat())
-                                    scope.launch { pos.animateTo(target, androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 300f)) }
+                                    scope.launch { pos.animateTo(target, androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 300f, visibilityThreshold = FINE)) }
                                 }
                             } else {
                                 val v = tracker.calculateVelocity().x

@@ -18,6 +18,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -27,6 +28,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.text.AnnotatedString
@@ -262,7 +265,13 @@ fun <T : Any> AnimatedItems(items: List<T>, key: (T) -> Any, gap: androidx.compo
     val first = remember { booleanArrayOf(true) }
     var tick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     tick
-    val keys = items.map(key).toSet()
+    val order = items.map(key)
+    val keys = order.toSet()
+    val turn = remember { arrayOf<Any>(order, 0) }
+    if (turn[0] != order) {
+        if ((turn[0] as List<*>).toSet() == keys) turn[1] = (turn[1] as Int) + 1
+        turn[0] = order
+    }
     previous[0]?.let { old ->
         if (old !== items) old.forEachIndexed { i, o -> val k = key(o); if (k !in keys && k !in exiting) exiting[k] = i to o }
     }
@@ -295,7 +304,7 @@ fun <T : Any> AnimatedItems(items: List<T>, key: (T) -> Any, gap: androidx.compo
                     enter = androidx.compose.animation.expandVertically(tween(Motion.ms(300), easing = ExpandEase)) + androidx.compose.animation.fadeIn(tween(Motion.ms(240), delayMillis = Motion.ms(60))),
                     exit = androidx.compose.animation.shrinkVertically(tween(Motion.ms(260), easing = ExpandEase)) + androidx.compose.animation.fadeOut(tween(Motion.ms(160))),
                 ) {
-                    androidx.compose.foundation.layout.Box(Modifier.padding(top = gap)) { content(item) }
+                    androidx.compose.foundation.layout.Box(Modifier.glide(turn[1]).padding(top = gap)) { content(item) }
                 }
             }
         }
@@ -399,4 +408,135 @@ fun Unfold(visible: Boolean, modifier: Modifier = Modifier, fromBottom: Boolean 
                 }
             },
     ) { content() }
+}
+
+fun Modifier.resizeOn(key: Any?, ms: Int = 320): Modifier = composed {
+    val moment = remember { object {
+        var seen = key
+        var from = -1
+        var last = -1
+        var pending = false
+    } }
+    val t = remember { Animatable(1f) }
+    if (moment.seen != key) {
+        moment.seen = key
+        if (Motion.enabled && moment.last >= 0) {
+            moment.from = moment.last
+            moment.pending = true
+        }
+    }
+    LaunchedEffect(key) {
+        if (!moment.pending) return@LaunchedEffect
+        t.snapTo(0f)
+        moment.pending = false
+        t.animateTo(1f, tween(Motion.ms(ms), easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        moment.from = -1
+    }
+    this.clipToBounds().layout { m, c ->
+        val p = m.measure(c)
+        val v = t.value
+        val k = if (moment.pending) 0f else v
+        val h = if (moment.from < 0) p.height else (moment.from + (p.height - moment.from) * k).roundToInt()
+        moment.last = h
+        layout(p.width, h.coerceIn(c.minHeight, c.maxHeight)) { p.place(0, 0) }
+    }
+}
+
+fun Modifier.glide(version: Any?): Modifier = composed {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val shift = remember { Animatable(0f) }
+    val state = remember { object {
+        var seen = version
+        var last = Float.NaN
+        var turned = false
+        var pending = Float.NaN
+    } }
+    if (state.seen != version) {
+        state.seen = version
+        state.turned = true
+    }
+    this.layout { m, c ->
+        val p = m.measure(c)
+        layout(p.width, p.height) {
+            val here = coordinates
+            var up = here?.parentLayoutCoordinates
+            var hops = 0
+            while (up != null && hops < 1) {
+                up = up.parentLayoutCoordinates ?: break
+                hops++
+            }
+            val y = if (here != null && up != null) up.localPositionOf(here, Offset.Zero).y else Float.NaN
+            if (!y.isNaN()) {
+                if (state.turned && !state.last.isNaN() && Motion.enabled && kotlin.math.abs(y - state.last) > 0.5f) {
+                    val from = state.last + (if (state.pending.isNaN()) shift.value else state.pending) - y
+                    state.pending = from
+                    scope.launch {
+                        shift.snapTo(from)
+                        state.pending = Float.NaN
+                        shift.animateTo(0f, tween(Motion.ms(320), easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                    }
+                }
+                state.turned = false
+                state.last = y
+            }
+            p.placeWithLayer(0, 0) { translationY = if (state.pending.isNaN()) shift.value else state.pending }
+        }
+    }
+}
+
+@Composable
+fun WeightText(
+    text: String,
+    selected: Boolean,
+    color: Color,
+    fontSize: TextUnit,
+    modifier: Modifier = Modifier,
+    on: FontWeight = FontWeight.SemiBold,
+    off: FontWeight = FontWeight.Normal,
+    lineHeight: TextUnit = TextUnit.Unspecified,
+    overflow: androidx.compose.ui.text.style.TextOverflow = androidx.compose.ui.text.style.TextOverflow.Clip,
+) {
+    val k by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0f, Motion.tween(180), label = "weight")
+    androidx.compose.foundation.layout.Box(modifier, contentAlignment = androidx.compose.ui.Alignment.Center) {
+        Text(text, color = color, fontSize = fontSize, lineHeight = lineHeight, fontWeight = off, maxLines = 1, overflow = overflow, modifier = Modifier.graphicsLayer { alpha = 1f - k })
+        Text(text, color = color, fontSize = fontSize, lineHeight = lineHeight, fontWeight = on, maxLines = 1, overflow = overflow, modifier = Modifier.graphicsLayer { alpha = k }.clearAndSetSemantics { })
+    }
+}
+
+@Composable
+fun <T : Any> AnimatedChips(items: List<T>, key: (T) -> Any, gap: androidx.compose.ui.unit.Dp = 8.dp, content: @Composable (T) -> Unit) {
+    val exiting = remember { LinkedHashMap<Any, Pair<Int, T>>() }
+    val previous = remember { arrayOfNulls<List<T>>(1) }
+    val first = remember { booleanArrayOf(true) }
+    var tick by remember { mutableIntStateOf(0) }
+    tick
+    val keys = items.map(key).toSet()
+    previous[0]?.let { old ->
+        if (old !== items) old.forEachIndexed { i, o -> val k = key(o); if (k !in keys && k !in exiting) exiting[k] = i to o }
+    }
+    exiting.keys.removeAll { it in keys }
+    previous[0] = items
+    val render = items.toMutableList()
+    exiting.values.sortedBy { it.first }.forEach { (i, o) -> render.add(i.coerceAtMost(render.size), o) }
+    val initial = first[0]
+    androidx.compose.runtime.SideEffect { first[0] = false }
+    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        render.forEach { item ->
+            val k = key(item)
+            androidx.compose.runtime.key(k) {
+                val state = remember { androidx.compose.animation.core.MutableTransitionState(initial) }
+                state.targetState = k in keys
+                if (!state.targetState && state.isIdle && !state.currentState) {
+                    androidx.compose.runtime.SideEffect { if (exiting.remove(k) != null) tick++ }
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    visibleState = state,
+                    enter = androidx.compose.animation.expandHorizontally(tween(Motion.ms(300), easing = ExpandEase)) + androidx.compose.animation.fadeIn(tween(Motion.ms(240), delayMillis = Motion.ms(60))),
+                    exit = androidx.compose.animation.shrinkHorizontally(tween(Motion.ms(260), easing = ExpandEase)) + androidx.compose.animation.fadeOut(tween(Motion.ms(160))),
+                ) {
+                    androidx.compose.foundation.layout.Box(Modifier.padding(start = gap)) { content(item) }
+                }
+            }
+        }
+    }
 }

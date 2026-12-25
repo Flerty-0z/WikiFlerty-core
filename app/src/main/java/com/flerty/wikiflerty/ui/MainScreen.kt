@@ -444,7 +444,7 @@ private fun DrawerItem(item: Section, selected: Boolean, count: Int, onClick: ()
             maxLines = 1,
             modifier = Modifier.weight(1f),
         )
-        if (count > 0) Text(count.toString(), color = AppColors.Faint, fontSize = 12.sp)
+        if (count > 0) Text(count.toString(), color = AppColors.Faint, fontSize = 12.sp, modifier = Modifier.popIn())
     }
 }
 
@@ -685,7 +685,7 @@ private fun AddFan(open: Boolean, onClose: () -> Unit, onFile: () -> Unit, onSca
     LaunchedEffect(open) {
         progress.animateTo(
             if (open) 1f else 0f,
-            if (open) androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 420f) else tween(Motion.ms(220)),
+            if (open) androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 420f, visibilityThreshold = FINE) else tween(Motion.ms(220)),
         )
     }
     androidx.activity.compose.BackHandler(enabled = open) { onClose() }
@@ -782,7 +782,7 @@ private fun AccountItem(on: Boolean, modifier: Modifier, onClick: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
         Icon(AppIcons.Chart, null, tint = color, modifier = Modifier.size(22.dp))
-        Text(tr("Итоги"), color = color, fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        WeightText(tr("Итоги"), on, color = color, fontSize = 11.sp, on = FontWeight.Bold, off = FontWeight.Medium)
     }
 }
 
@@ -798,7 +798,7 @@ private fun BottomItem(item: Section, label: String, current: Section, onSelect:
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
         Icon(item.icon, null, tint = color, modifier = Modifier.size(22.dp))
-        Text(label, color = color, fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        WeightText(label, on, color = color, fontSize = 11.sp, on = FontWeight.Bold, off = FontWeight.Medium)
     }
 }
 
@@ -833,12 +833,13 @@ private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -
                     val rise = remember { androidx.compose.animation.core.Animatable(0f) }
                     LaunchedEffect(Unit) {
                         kotlinx.coroutines.delay(Motion.ms(60 + i * 70).toLong())
-                        rise.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f))
+                        rise.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f, visibilityThreshold = FINE))
                     }
                     val lift by androidx.compose.animation.core.animateFloatAsState(
                         if (picked == i) 1f else 0f,
-                        androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 420f),
-                        label = "spine-lift",
+                        androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 420f, visibilityThreshold = FINE),
+                        visibilityThreshold = FINE,
+        label = "spine-lift",
                     )
                     val dim by androidx.compose.animation.core.animateFloatAsState(if (picked >= 0 && picked != i) 0.45f else 1f, Motion.tween(200), label = "spine-dim")
                     val shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
@@ -909,7 +910,7 @@ private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -
                 maxLines = 1,
                 softWrap = false,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 11.sp, stepSize = 0.25.sp),
+                autoSize = fitSize(minFontSize = 6.sp, maxFontSize = 11.sp, stepSize = 0.25.sp),
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
             )
         }
@@ -944,7 +945,7 @@ private fun MainHeader(section: Section, greeting: String?, onBack: (() -> Unit)
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     softWrap = false,
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
+                    autoSize = fitSize(minFontSize = 10.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
                 )
             }
             Text(
@@ -953,7 +954,7 @@ private fun MainHeader(section: Section, greeting: String?, onBack: (() -> Unit)
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
                 softWrap = false,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 27.sp, stepSize = 0.5.sp),
+                autoSize = fitSize(minFontSize = 16.sp, maxFontSize = 27.sp, stepSize = 0.5.sp),
             )
         }
         actions()

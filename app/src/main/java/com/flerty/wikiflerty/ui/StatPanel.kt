@@ -106,7 +106,7 @@ private fun StatCellView(cell: StatCell, compact: Boolean) {
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
                 softWrap = false,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = if (compact) 21.sp else 25.sp, stepSize = 0.5.sp),
+                autoSize = fitSize(minFontSize = 12.sp, maxFontSize = if (compact) 21.sp else 25.sp, stepSize = 0.5.sp),
             )
         }
         if (cell.hint != null) {

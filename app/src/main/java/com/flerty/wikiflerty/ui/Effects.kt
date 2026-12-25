@@ -3,6 +3,7 @@ package com.flerty.wikiflerty.ui
 import androidx.compose.foundation.layout.height
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -307,7 +308,7 @@ fun FitText(
         maxLines = 1,
         softWrap = false,
         modifier = modifier,
-        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = minSize, maxFontSize = maxSize, stepSize = 0.25.sp2()),
+        autoSize = fitSize(minFontSize = minSize, maxFontSize = maxSize, stepSize = 0.25.sp2()),
     )
 }
 
@@ -330,6 +331,9 @@ private fun Modifier.revealCore(edgeDp: Float, liftDp: Float, delayMs: Int = 0, 
     val fromAbove = remember { androidx.compose.runtime.mutableStateOf(false) }
     val exit = remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
     val away = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    val ride = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val origin = remember { floatArrayOf(Float.NaN) }
+    val reach = with(density) { 150.dp.toPx() }
     LaunchedEffect(shown.value) {
         if (shown.value) enter.animateTo(1f, tween(Motion.ms(540), delayMillis = Motion.ms(delayMs), easing = androidx.compose.animation.core.FastOutSlowInEasing)) else enter.snapTo(0f)
     }
@@ -353,15 +357,23 @@ private fun Modifier.revealCore(edgeDp: Float, liftDp: Float, delayMs: Int = 0, 
             }
             if (!shown.value && visible) {
                 fromAbove.value = hiddenTop > 1f
+                origin[0] = top
+                ride.floatValue = 0f
                 shown.value = true
             } else if (shown.value && !visible) {
                 if (away.longValue == 0L) away.longValue = android.os.SystemClock.uptimeMillis()
             }
             if (visible && away.longValue != 0L) away.longValue = 0L
+            if (!RevealClock.scrolling) {
+                if (ride.floatValue == 0f) origin[0] = top
+            } else if (visible && ride.floatValue < 1f && !origin[0].isNaN()) {
+                val gone = (kotlin.math.abs(top - origin[0]) / reach).coerceIn(0f, 1f)
+                if (gone > ride.floatValue) ride.floatValue = gone
+            }
             exit.floatValue = if (hiddenTop <= 0f) 1f else ((h - hiddenTop) / minOf(edge, h)).coerceIn(0f, 1f)
         }
         .graphicsLayer {
-            val v = enter.value
+            val v = maxOf(enter.value, ride.floatValue)
             alpha = v * exit.floatValue
             translationY = (1f - v) * lift * (if (fromAbove.value) -1f else 1f)
             if (scaleFrom < 1f) {
@@ -404,10 +416,39 @@ fun rememberGrow(target: Float, replay: Replay, spec: androidx.compose.animation
     return value
 }
 
+fun Modifier.popIn(delayMs: Int = 260): Modifier = composed {
+    if (!Motion.enabled) return@composed this
+    val replay = rememberReplay()
+    val pop = remember { Animatable(0f) }
+    LaunchedEffect(replay.turn) {
+        pop.snapTo(0f)
+        kotlinx.coroutines.delay(Motion.ms(delayMs).toLong())
+        pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 380f, visibilityThreshold = FINE))
+    }
+    this.replays(replay).graphicsLayer {
+        val v = pop.value
+        scaleX = v
+        scaleY = v
+        alpha = v.coerceIn(0f, 1f)
+    }
+}
+
 val LocalInReveal = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+fun Modifier.scrollPulse(): Modifier = nestedScroll(RevealClock.pulse)
 
 object RevealClock {
     @Volatile var calmUntil = 0L
+    @Volatile var scrolledAt = 0L
+
+    val pulse = object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+        override fun onPreScroll(available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
+            if (available.y != 0f) scrolledAt = android.os.SystemClock.uptimeMillis()
+            return Offset.Zero
+        }
+    }
+
+    val scrolling: Boolean get() = android.os.SystemClock.uptimeMillis() - scrolledAt < 70
     fun calm(ms: Long = 520) {
         val t = android.os.SystemClock.uptimeMillis() + ms
         if (t > calmUntil) calmUntil = t
@@ -549,11 +590,18 @@ fun Appear(
 }
 
 @Composable
+fun <T : Any> AppearValue(value: T?, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
+    val last = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(value, androidx.compose.runtime.neverEqualPolicy()) }
+    if (value != null && last.value != value) last.value = value
+    Appear(value != null, modifier) { (value ?: last.value)?.let { content(it) } }
+}
+
+@Composable
 fun Pop(visible: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     androidx.compose.animation.AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = androidx.compose.animation.scaleIn(Motion.spring(), initialScale = 0.3f) + androidx.compose.animation.fadeIn(Motion.tween(160)),
+        enter = androidx.compose.animation.scaleIn(Motion.springFine(), initialScale = 0.3f) + androidx.compose.animation.fadeIn(Motion.tween(160)),
         exit = androidx.compose.animation.scaleOut(Motion.tween(150), targetScale = 0.3f) + androidx.compose.animation.fadeOut(Motion.tween(130)),
     ) { content() }
 }
@@ -739,8 +787,8 @@ fun Modifier.countPop(count: Int, colors: List<Color>, sparks: Int = 8, reach: F
         if (count > seen) spark++
         seen = count
         if (!Motion.enabled) return@LaunchedEffect
-        pop.snapTo(1.28f)
-        pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 500f))
+        pop.dip(1.28f)
+        pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 500f, visibilityThreshold = FINE))
     }
     return graphicsLayer { scaleX = pop.value; scaleY = pop.value }.sparkBurst(spark, colors, count = sparks, reach = reach)
 }

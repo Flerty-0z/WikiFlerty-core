@@ -155,13 +155,13 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
             item(key = "colors") {
                 Box(motionItem().fillMaxWidth().fieldSurface(appCorner(20)).clip(appCorner(20))) {
                 Row(
-                    Modifier.animateContentSize(Motion.tween(300)).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val shape = appCorner(18)
                     Box(
                         Modifier
+                            .animateContentSize(Motion.tween(260))
                             .height(36.dp)
                             .liveClick(shape, sound = FeedbackSound.Toggle) { colorFilter = null }
                             .background(if (colorFilter == null) AppColors.Accent else AppColors.Field, shape)
@@ -176,8 +176,8 @@ fun NotesScreen(viewModel: LibraryViewModel, modifier: Modifier = Modifier) {
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
-                    usedColors.forEach { color ->
-                      androidx.compose.runtime.key(color) {
+                    AnimatedChips(usedColors, key = { it }) { color ->
+                      Box {
                         val selected = colorFilter == color
                         Box(
                             Modifier

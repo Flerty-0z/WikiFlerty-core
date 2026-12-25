@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -267,14 +266,14 @@ private fun AchievementBadge(
             fontWeight = if (earned) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1,
             softWrap = false,
-            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
+            autoSize = fitSize(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
         )
         Text(
             if (earnedAt != null) earnedDate(earnedAt) else progressLabel(achievement, progress),
             color = AppColors.Faint,
             maxLines = 1,
             softWrap = false,
-            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 11.sp, stepSize = 0.5.sp),
+            autoSize = fitSize(minFontSize = 8.sp, maxFontSize = 11.sp, stepSize = 0.5.sp),
         )
         if (withHint) {
             Text(
@@ -282,7 +281,7 @@ private fun AchievementBadge(
                 color = AppColors.Faint.copy(alpha = 0.8f),
                 maxLines = 1,
                 softWrap = false,
-                autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 10.sp, stepSize = 0.5.sp),
+                autoSize = fitSize(minFontSize = 7.sp, maxFontSize = 10.sp, stepSize = 0.5.sp),
             )
         }
     }
@@ -380,7 +379,7 @@ fun AchievementToast(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars), contentAlignment = Alignment.TopCenter) {
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(Motion.fade(220)) + slideInVertically(Motion.spring()) { -it } + scaleIn(Motion.spring(), initialScale = 0.85f),
+            enter = fadeIn(Motion.fade(220)) + slideInVertically(Motion.spring()) { -it } + scaleIn(Motion.springFine(), initialScale = 0.85f),
             exit = fadeOut(Motion.fade(200)) + slideOutVertically(Motion.tween(260)) { -it / 2 },
         ) {
             val item = shown
@@ -528,7 +527,7 @@ fun AchievementsButton(earned: Int, total: Int, unlocked: Map<String, Long>, onC
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
                     softWrap = false,
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 17.sp, stepSize = 0.5.sp),
+                    autoSize = fitSize(minFontSize = 12.sp, maxFontSize = 17.sp, stepSize = 0.5.sp),
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 if (fresh) {
@@ -605,7 +604,7 @@ fun AchievementsPage(modifier: Modifier = Modifier, embedded: Boolean = false, o
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 16.sp, stepSize = 0.5.sp),
+                            autoSize = fitSize(minFontSize = 11.sp, maxFontSize = 16.sp, stepSize = 0.5.sp),
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -708,7 +707,7 @@ private fun ShowcaseMedal(
         if (!onScreen || enter.value >= 1f) return@LaunchedEffect
         revealed += achievement.id
         delay(lead)
-        enter.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f))
+        enter.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f, visibilityThreshold = FINE))
     }
     var bloom by remember(achievement.id) { androidx.compose.runtime.mutableIntStateOf(0) }
     if (fresh) {
@@ -768,7 +767,7 @@ private fun ShowcaseMedal(
                 maxLines = 2,
                 overflow = TextOverflow.Clip,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 9.5.sp, stepSize = 0.5.sp),
+                autoSize = fitSize(minFontSize = 7.sp, maxFontSize = 9.5.sp, stepSize = 0.5.sp),
             )
         }
     }

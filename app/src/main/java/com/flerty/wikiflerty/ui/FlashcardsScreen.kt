@@ -461,7 +461,7 @@ private fun GradeButton(title: String, wait: String, color: Color, modifier: Mod
             fontWeight = FontWeight.ExtraBold,
             maxLines = 1,
             softWrap = false,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
+            autoSize = fitSize(minFontSize = 10.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
         )
         Text(wait, color = if (filled) AppColors.OnAccent.copy(alpha = 0.8f) else AppColors.Muted, fontSize = 11.sp, maxLines = 1)
     }
@@ -513,10 +513,10 @@ private fun CardFront(entry: DictionaryEntry, reverse: Boolean, onSpeak: () -> U
             fontWeight = FontWeight.SemiBold,
         )
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Column(
+            LiveColumn(
                 Modifier.fillMaxWidth().revealScroll(),
+                spacing = 14.dp,
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 if (reverse) {
                     val masked = remember(entry.definition, entry.word) { maskWord(markdown(entry.definition).text, entry.word).take(320) }
@@ -529,12 +529,14 @@ private fun CardFront(entry: DictionaryEntry, reverse: Boolean, onSpeak: () -> U
                         maxLines = 9,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (hint) {
+                    Appear(hint) {
                         Text(
                             tr("{0}… · букв: {1}", entry.word.trim().take(1), entry.word.trim().length),
                             color = AppColors.Accent,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 } else {
@@ -544,10 +546,10 @@ private fun CardFront(entry: DictionaryEntry, reverse: Boolean, onSpeak: () -> U
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
                         maxLines = 4,
-                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 32.sp, stepSize = 1.sp),
+                        autoSize = fitSize(minFontSize = 18.sp, maxFontSize = 32.sp, stepSize = 1.sp),
                     )
                     SpeakButton(onSpeak)
-                    if (hint && entry.context.isNotBlank()) {
+                    Appear(hint && entry.context.isNotBlank()) {
                         Text(
                             highlightWord("«${entry.context.take(260)}»", entry.word, AppColors.Accent),
                             color = AppColors.Muted,
@@ -556,31 +558,37 @@ private fun CardFront(entry: DictionaryEntry, reverse: Boolean, onSpeak: () -> U
                             textAlign = TextAlign.Center,
                             maxLines = 6,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
             }
         }
         val canHint = reverse || entry.context.isNotBlank()
-        if (canHint && !hint) {
-            Row(
-                Modifier.liveClick(appCorner(12), sound = FeedbackSound.Expand) { hint = true }.padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(if (reverse) AppIcons.Bulb else AppIcons.Eye, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-                Text(
-                    if (reverse) tr("Подсказка") else tr("Показать в книге"),
-                    color = AppColors.Accent,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
+        val tagged = entry.bookId != null || entry.bookTitle != null
+        if (canHint || tagged) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Appear(canHint && !hint) {
+                Box(Modifier.fillMaxWidth().padding(bottom = if (tagged) 14.dp else 0.dp), contentAlignment = Alignment.Center) {
+                    Row(
+                        Modifier.liveClick(appCorner(12), sound = FeedbackSound.Expand) { hint = true }.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(if (reverse) AppIcons.Bulb else AppIcons.Eye, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+                        Text(
+                            if (reverse) tr("Подсказка") else tr("Показать в книге"),
+                            color = AppColors.Accent,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
-        }
-        if (entry.bookId != null || entry.bookTitle != null) {
-            Spacer(Modifier.height(2.dp))
-            BookTag(entry.bookId, entry.bookTitle, coverWidth = 28.dp)
+            if (tagged) {
+                Spacer(Modifier.height(16.dp))
+                BookTag(entry.bookId, entry.bookTitle, coverWidth = 28.dp)
+            }
         }
     }
 }

@@ -397,7 +397,7 @@ private fun PropCarousel(decor: Decor, n: Int, stage: Int, placed: Map<Int, Int>
         }
     }
     fun settle(target: Float) {
-        scope.launch { pos.animateTo(if (loop) target else target.coerceIn(0f, (n - 1).coerceAtLeast(0).toFloat()), androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 300f)) }
+        scope.launch { pos.animateTo(if (loop) target else target.coerceIn(0f, (n - 1).coerceAtLeast(0).toFloat()), androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 300f, visibilityThreshold = FINE)) }
     }
     androidx.compose.foundation.layout.BoxWithConstraints(
         Modifier

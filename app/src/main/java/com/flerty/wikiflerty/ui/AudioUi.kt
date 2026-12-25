@@ -430,7 +430,7 @@ private fun AudioMain(book: Audiobook, open: (AudioPanel) -> Unit) {
     val total = book.totalMs.coerceAtLeast(1)
     var drag by remember { mutableStateOf<Long?>(null) }
     val shownMs = drag ?: global
-    val breathe by animateFloatAsState(if (state.playing) 1f else 0.94f, Motion.spring(), label = "audio-cover")
+    val breathe by animateFloatAsState(if (state.playing) 1f else 0.94f, Motion.spring(), visibilityThreshold = FINE, label = "audio-cover")
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             AudioCover(book.id, book.title, Modifier.size(88.dp).graphicsLayer { scaleX = breathe; scaleY = breathe }, 14.dp)
@@ -516,8 +516,8 @@ private fun LabelTool(icon: ImageVector, label: String, modifier: Modifier, acti
     val shape = appCorner(14)
     val pop = remember { androidx.compose.animation.core.Animatable(1f) }
     LaunchedEffect(active) {
-        pop.snapTo(0.84f)
-        pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f))
+        pop.dip(0.84f)
+        pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f, visibilityThreshold = FINE))
     }
     Row(
         modifier.height(46.dp).liveClick(shape, sound = sound, pressedScale = 0.94f, onClick = onClick).fieldSurface(shape, selected = active).semantics(mergeDescendants = true) { contentDescription = label }.padding(horizontal = 10.dp),
@@ -997,7 +997,7 @@ fun AudioPlank(modifier: Modifier = Modifier) {
                 val shape = appCorner(10)
                 val glow by pulseWhile(playing, 0.4f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse))
                 val dragging = dragId == id
-                val lift by androidx.compose.animation.core.animateFloatAsState(if (dragging) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 420f), label = "audio-lift")
+                val lift by androidx.compose.animation.core.animateFloatAsState(if (dragging) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 420f), visibilityThreshold = FINE, label = "audio-lift")
                 Box(
                     Modifier
                         .zIndex(if (dragging || dropped == id) 1f else 0f)

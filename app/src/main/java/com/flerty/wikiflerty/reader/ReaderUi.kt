@@ -99,7 +99,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
@@ -137,6 +136,7 @@ import com.flerty.wikiflerty.ui.PickerOption
 import com.flerty.wikiflerty.ui.PickerRow
 import com.flerty.wikiflerty.ui.SettingIcon
 import com.flerty.wikiflerty.ui.appCorner
+import com.flerty.wikiflerty.ui.scrollPulse
 import com.flerty.wikiflerty.ui.sheetResize
 import com.flerty.wikiflerty.ui.accentContent
 import com.flerty.wikiflerty.ui.accentHighlight
@@ -239,6 +239,8 @@ class ReaderUiState {
     var brightnessHint by mutableStateOf<Int?>(null)
     var selection by mutableStateOf<SelectionInfo?>(null)
     var handles by mutableStateOf<SelectionHandles?>(null)
+    var selectionMoves by mutableStateOf(false)
+    val selecting: Boolean get() = selection != null || handles != null || selectionMoves
     var flagTop by mutableStateOf(0f)
     var flagHeight by mutableStateOf(0)
     var handleColor by mutableIntStateOf(0xFF8FB3FF.toInt())
@@ -380,7 +382,7 @@ private fun SelectionHandleLayer(state: ReaderUiState, handleStyle: String) {
     LaunchedEffect(showNext) { if (!showNext) placed[0] = false }
     androidx.compose.animation.AnimatedVisibility(
         visible = showNext,
-        enter = fadeIn(Motion.fade(220)) + scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 420f), initialScale = 0.6f),
+        enter = fadeIn(Motion.fade(220)) + scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 420f, visibilityThreshold = com.flerty.wikiflerty.ui.FINE), initialScale = 0.6f),
         exit = fadeOut(Motion.fade(CARRY_FADE)),
         modifier = Modifier.offset {
             val p = if (placed[0]) pos.value else (spot ?: androidx.compose.ui.geometry.Offset.Zero)
@@ -596,7 +598,7 @@ fun ReaderOverlay(
             if (!state.ttsActive) state.ttsCollapsed = false
         }
         AnimatedVisibility(
-            visible = state.ttsActive && !state.ttsCollapsed && state.sheet == null && !state.panelsVisible,
+            visible = state.ttsActive && !state.ttsCollapsed && state.sheet == null && !state.panelsVisible && !state.selecting,
             enter = fadeIn(Motion.fade(220)) + slideInVertically(Motion.tween(260)) { it / 2 },
             exit = fadeOut(Motion.fade(180)) + slideOutVertically(Motion.tween(220)) { it / 2 },
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = panelGap),
@@ -604,7 +606,7 @@ fun ReaderOverlay(
             TtsBar(state.ttsPlaying, settings.ttsSpeed, tts, onHide = { state.ttsCollapsed = true })
         }
         AnimatedVisibility(
-            visible = state.ttsActive && state.ttsCollapsed && state.sheet == null && !state.panelsVisible,
+            visible = state.ttsActive && state.ttsCollapsed && state.sheet == null && !state.panelsVisible && !state.selecting,
             enter = fadeIn(Motion.fade(200)) + slideInHorizontally(Motion.tween(260)) { -it },
             exit = fadeOut(Motion.fade(160)) + slideOutHorizontally(Motion.tween(220)) { -it },
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = miniGap),
@@ -612,10 +614,10 @@ fun ReaderOverlay(
             TtsMini(state.ttsPlaying) { state.ttsCollapsed = false }
         }
 
-        val askShown = state.askFinished && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null
+        val askShown = state.askFinished && !state.selecting && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null
         val audioLift by androidx.compose.animation.core.animateDpAsState(if (askShown) 60.dp else 0.dp, Motion.tween(260), label = "audioLift")
         AnimatedVisibility(
-            visible = state.audioLinked && !state.ttsActive && state.sheet == null && !state.panelsVisible,
+            visible = state.audioLinked && !state.ttsActive && state.sheet == null && !state.panelsVisible && !state.selecting,
             enter = fadeIn(Motion.fade(200)) + slideInHorizontally(Motion.tween(260)) { -it },
             exit = fadeOut(Motion.fade(160)) + slideOutHorizontally(Motion.tween(220)) { -it },
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = miniGap + audioLift),
@@ -625,7 +627,7 @@ fun ReaderOverlay(
 
         val problem = state.ttsProblem
         AnimatedVisibility(
-            visible = problem != null && state.sheet == null,
+            visible = problem != null && !state.selecting && state.sheet == null,
             enter = fadeIn(Motion.fade(220)),
             exit = fadeOut(Motion.fade(160)),
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = panelGap + 80.dp),
@@ -636,7 +638,7 @@ fun ReaderOverlay(
         }
 
         AnimatedVisibility(
-            visible = state.askFinished && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null,
+            visible = state.askFinished && !state.selecting && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null,
             enter = fadeIn(Motion.fade(260)) + slideInVertically(Motion.tween(300)) { it / 2 },
             exit = fadeOut(Motion.fade(180)),
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = maxOf(FlagBottom + 44.dp, flagSpace + 8.dp), start = 16.dp, end = 16.dp),
@@ -645,7 +647,7 @@ fun ReaderOverlay(
         }
 
         AnimatedVisibility(
-            visible = state.nextVolume != null && !state.askFinished && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null,
+            visible = state.nextVolume != null && !state.selecting && !state.askFinished && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null,
             enter = fadeIn(Motion.fade(260)) + slideInVertically(Motion.tween(300)) { it / 2 },
             exit = fadeOut(Motion.fade(180)),
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = maxOf(FlagBottom + 44.dp, flagSpace + 8.dp), start = 16.dp, end = 16.dp),
@@ -656,7 +658,7 @@ fun ReaderOverlay(
         }
 
         AnimatedVisibility(
-            visible = state.previously != null && state.nextVolume == null && !state.askFinished && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null,
+            visible = state.previously != null && !state.selecting && state.nextVolume == null && !state.askFinished && state.sheet == null && !state.panelsVisible && state.returnTo == null && state.footnote == null,
             enter = fadeIn(Motion.fade(260)) + slideInVertically(Motion.tween(300)) { it / 2 },
             exit = fadeOut(Motion.fade(180)),
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = maxOf(FlagBottom + 44.dp, flagSpace + 8.dp), start = 16.dp, end = 16.dp),
@@ -675,7 +677,9 @@ fun ReaderOverlay(
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.Center),
         ) {
-            BrightnessHint(state.brightnessHint ?: 0)
+            val last = remember { intArrayOf(0) }
+            state.brightnessHint?.let { last[0] = it }
+            BrightnessHint(last[0])
         }
 
         if (bookId.isNotEmpty()) {
@@ -873,7 +877,7 @@ fun ReaderOverlay(
         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom),
     ) {
         AnimatedVisibility(
-            visible = state.returnTo != null && state.sheet == null && state.selection == null && state.footnote == null &&
+            visible = state.returnTo != null && state.sheet == null && !state.selecting && state.footnote == null &&
                 state.translate == null && state.person == null && state.word == null && !state.panelsVisible,
             enter = fadeIn(Motion.fade(200)) + scaleIn(Motion.tween(260), initialScale = 0.85f) + androidx.compose.animation.expandVertically(Motion.tween(240), expandFrom = Alignment.Bottom),
             exit = fadeOut(Motion.fade(160)) + scaleOut(Motion.tween(200), targetScale = 0.9f) + androidx.compose.animation.shrinkVertically(Motion.tween(220), shrinkTowards = Alignment.Bottom),
@@ -883,14 +887,14 @@ fun ReaderOverlay(
         }
         AnimatedVisibility(
             visible = searchState.current >= 0 && searchState.results.isNotEmpty() && state.sheet == null &&
-                state.selection == null && state.footnote == null && state.word == null && state.person == null && state.translate == null && !state.panelsVisible && !state.autoActive,
+                !state.selecting && state.footnote == null && state.word == null && state.person == null && state.translate == null && !state.panelsVisible && !state.autoActive,
             enter = fadeIn(Motion.fade(200)) + slideInVertically(Motion.tween(240)) { it / 2 } + androidx.compose.animation.expandVertically(Motion.tween(240), expandFrom = Alignment.Bottom),
             exit = fadeOut(Motion.fade(160)) + androidx.compose.animation.shrinkVertically(Motion.tween(220), shrinkTowards = Alignment.Bottom),
         ) {
             SearchNavBar(search, onReopen = { state.sheet = ReaderSheet.Search }, modifier = Modifier)
         }
         AnimatedVisibility(
-            visible = state.autoActive && !state.autoCollapsed && state.sheet == null && state.footnote == null && state.selection == null && !state.panelsVisible,
+            visible = state.autoActive && !state.autoCollapsed && state.sheet == null && state.footnote == null && !state.selecting && !state.panelsVisible,
             enter = fadeIn(Motion.fade(200)) + slideInVertically(Motion.tween(240)) { it / 2 } + androidx.compose.animation.expandVertically(Motion.tween(240), expandFrom = Alignment.Bottom),
             exit = fadeOut(Motion.fade(160)) + slideOutVertically(Motion.tween(220)) { it } + androidx.compose.animation.shrinkVertically(Motion.tween(220), shrinkTowards = Alignment.Bottom),
         ) {
@@ -908,7 +912,7 @@ fun ReaderOverlay(
     }
 
     AnimatedVisibility(
-        visible = state.autoActive && state.autoCollapsed && state.sheet == null && state.footnote == null && state.selection == null && !state.panelsVisible,
+        visible = state.autoActive && state.autoCollapsed && state.sheet == null && state.footnote == null && !state.selecting && !state.panelsVisible,
         enter = fadeIn(Motion.fade(200)) + slideInHorizontally(Motion.tween(260)) { -it },
         exit = fadeOut(Motion.fade(160)) + slideOutHorizontally(Motion.tween(220)) { -it },
         modifier = Modifier.align(Alignment.BottomStart).windowInsetsPadding(WindowInsets.systemBars).padding(start = 16.dp, bottom = miniGap),
@@ -1898,6 +1902,7 @@ internal fun SheetFrame(content: @Composable () -> Unit) {
             .clip(appCorner(28))
             .background(AppColors.Background)
             .blockTaps()
+            .scrollPulse()
             .sheetResize()
             .heightIn(max = com.flerty.wikiflerty.ui.sheetMaxHeight()),
     ) {
@@ -2137,14 +2142,34 @@ private fun OptionsHome(onOpen: (ReaderSheet) -> Unit) {
 
 internal class OptionTile(val title: String, val hint: String, val icon: ImageVector, val from: Long, val to: Long, val dark: Boolean = false, val onClick: () -> Unit)
 
+private object TileRow {
+    var stamp = 0f
+    var height = 0
+}
+
 @Composable
 internal fun OptionTiles(tiles: List<OptionTile>) {
     Column(
         Modifier.fillMaxWidth().sheetReveal().fieldSurface(appCorner(22)).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        tiles.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        val rows = tiles.chunked(2)
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val stamp = density.density * 1000f + density.fontScale
+        val known = TileRow.stamp == stamp && TileRow.height > 0
+        val staged = com.flerty.wikiflerty.ui.rememberStaged(rows.size, 2, 2, enabled = known)
+        rows.forEachIndexed { at, row ->
+            if (at >= staged) {
+                Spacer(Modifier.height(with(density) { TileRow.height.toDp() }))
+                return@forEachIndexed
+            }
+            Row(
+                Modifier.onSizeChanged {
+                    TileRow.stamp = stamp
+                    TileRow.height = it.height
+                },
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 row.forEach { tile ->
                     val shape = appCorner(18)
                     Column(
@@ -2172,14 +2197,14 @@ internal fun OptionTiles(tiles: List<OptionTile>) {
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 softWrap = false,
-                                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
+                                autoSize = com.flerty.wikiflerty.ui.fitSize(minFontSize = 10.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
                             )
                             Text(
                                 tile.hint,
                                 color = AppColors.Muted,
                                 maxLines = 1,
                                 softWrap = false,
-                                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+                                autoSize = com.flerty.wikiflerty.ui.fitSize(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
                             )
                         }
                     }
@@ -2257,7 +2282,7 @@ private fun TextOptions(
         format = { String.format(Locale.US, "%.2f", it) },
         onCommit = { v -> onSettingsChange { it.copy(marginsV = v) } },
     )
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    com.flerty.wikiflerty.ui.LiveColumn(spacing = 8.dp) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ToggleTile(tr("Жирный"), settings.bold, Modifier.weight(1f), onClick = { onSettingsChange { it.copy(bold = !it.bold) } }) {
             Text(tr("Ж"), color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
@@ -2284,7 +2309,7 @@ private fun TextOptions(
     }
     SwitchRow(tr("Переносы"), settings.hyphens, icon = AppIcons.Wrap) { v -> onSettingsChange { it.copy(hyphens = v) } }
     SwitchRow(tr("Бионическое чтение"), settings.bionic, icon = AppIcons.Eye) { v -> onSettingsChange { it.copy(bionic = v) } }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    com.flerty.wikiflerty.ui.LiveColumn(spacing = 8.dp) {
     Column(Modifier.alpha(if (settings.scroll) 0.45f else 1f)) {
         Segmented(
             tr("Колонки"),
@@ -2384,7 +2409,7 @@ private fun FontList(
                                 fontFamily = family,
                                 maxLines = 1,
                                 softWrap = false,
-                                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.25.sp),
+                                autoSize = com.flerty.wikiflerty.ui.fitSize(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.25.sp),
                             )
                         }
                         if (entry.own) {
@@ -2686,7 +2711,7 @@ private fun HandleStyleTile(style: HandleStyle, selected: Boolean, onClick: () -
     val shape = appCorner(14)
     val edge by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent else AppColors.PanelBorder, Motion.fade(200), label = "handle-edge")
     val fill by androidx.compose.animation.animateColorAsState(if (selected) AppColors.AccentTintStrong else AppColors.Field, Motion.fade(200), label = "handle-fill")
-    val lift by animateFloatAsState(if (selected) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 500f), label = "handle-lift")
+    val lift by animateFloatAsState(if (selected) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 500f), visibilityThreshold = com.flerty.wikiflerty.ui.FINE, label = "handle-lift")
     val ink = AppColors.Faint
     val mark = Color(0xFF8FB3FF)
     Column(
@@ -2714,7 +2739,7 @@ private fun HandleStyleTile(style: HandleStyle, selected: Boolean, onClick: () -
             drawSelectionHandle(style, true, mark, androidx.compose.ui.geometry.Offset(sx, y1 + lineH + 1.5f * u), u)
             drawSelectionHandle(style, false, mark, androidx.compose.ui.geometry.Offset(ex, y2 + lineH + 1.5f * u), u)
         }
-        Text(style.title, color = if (selected) AppColors.Text else AppColors.Muted, fontSize = 11.5.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+        com.flerty.wikiflerty.ui.WeightText(style.title, selected, color = if (selected) AppColors.Text else AppColors.Muted, fontSize = 11.5.sp, on = FontWeight.SemiBold, off = FontWeight.Normal)
     }
 }
 
@@ -2733,13 +2758,14 @@ private fun SelectionButtonList(
     onUp: (SelectionButton) -> Unit,
     onMove: (SelectionButton) -> Unit,
 ) {
-    Column(Modifier.clip(appCorner(16)).background(AppColors.Field).animateContentSize(Motion.tween(260))) {
-        if (buttons.isEmpty()) {
+    Column(Modifier.clip(appCorner(16)).background(AppColors.Field)) {
+        com.flerty.wikiflerty.ui.Unfold(buttons.isEmpty()) {
             Text(tr("Пусто"), color = AppColors.Faint, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 15.dp))
         }
-        buttons.forEachIndexed { index, button ->
-            key(button) {
-                if (index > 0) com.flerty.wikiflerty.ui.ListDivider()
+        com.flerty.wikiflerty.ui.AnimatedItems(buttons, key = { it.id }, gap = 0.dp) { button ->
+            val index = buttons.indexOf(button).let { if (it < 0) 1 else it }
+            Column {
+                com.flerty.wikiflerty.ui.Appear(index > 0) { com.flerty.wikiflerty.ui.ListDivider() }
                 Row(
                     modifier = Modifier.fillMaxWidth().height(50.dp).padding(start = 14.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -2924,7 +2950,7 @@ private fun TocList(toc: List<TocItem>, onSelect: (TocItem) -> Unit, modifier: M
             Text(tr("Ничего не нашлось"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
         }
         item(key = "toc-tools") {
-            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.animateItem(placementSpec = Motion.tween(280)).fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TocTool(if (actions.busy) tr("Ищу главы…") else tr("Найти главы"), AppIcons.Search, actions.busy, Modifier.weight(1f)) { if (!actions.busy) actions.onFind() }
                 TocTool(tr("Глава здесь"), AppIcons.Plus, false, Modifier.weight(1f)) { naming = true }
             }
@@ -3089,7 +3115,7 @@ private fun TocTool(label: String, icon: ImageVector, busy: Boolean, modifier: M
 @Composable
 internal fun Group(label: String, icon: ImageVector? = null, content: @Composable () -> Unit) {
     if (LocalInOptionFrame.current) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        com.flerty.wikiflerty.ui.LiveColumn(spacing = 10.dp) {
             Row(Modifier.heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
                 SettingIcon(icon ?: com.flerty.wikiflerty.ui.titleIcon(label), 30.dp)
                 Spacer(Modifier.width(12.dp))
@@ -3431,7 +3457,7 @@ private fun PreviouslyPrompt(days: Int, onOpen: () -> Unit, onDismiss: () -> Uni
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 softWrap = false,
-                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
+                autoSize = com.flerty.wikiflerty.ui.fitSize(minFontSize = 10.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
             )
         }
         val button = appCorner(16)
@@ -3662,7 +3688,7 @@ private fun AiChapterButton(icon: ImageVector, title: String, hint: String, onCl
                 fontSize = 12.sp,
                 maxLines = 1,
                 softWrap = false,
-                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+                autoSize = com.flerty.wikiflerty.ui.fitSize(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
             )
         }
         Icon(AppIcons.Forward, null, tint = AppColors.Faint, modifier = Modifier.size(18.dp))
