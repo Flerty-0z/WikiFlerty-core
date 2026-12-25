@@ -1,0 +1,144 @@
+package com.flerty.wikiflerty.corpus
+
+import java.io.File
+import java.security.MessageDigest
+import kotlin.random.Random
+
+class Sample(val id: String, val fmt: Fmt, val file: File, val plan: Plan?, val traits: String, val expect: Expect)
+
+enum class Expect { Opens, KeepsText, Graceful }
+
+object Lab {
+    const val VALID = 500
+    const val BROKEN = 100
+
+    fun seed(fmt: Fmt, i: Int) = fmt.ordinal * 1_000_003 + i * 9973 + 41
+
+    fun shape(i: Int): Shape = when (i % 50) {
+        47 -> if (i % 100 < 50) Shapes.heavy[0] else Shapes.heavy[1]
+        48 -> Shapes.heavy[2]
+        49 -> Shapes.heavy[3]
+        else -> Shapes.all[i % Shapes.all.size]
+    }
+
+    fun plan(fmt: Fmt, i: Int): Plan = when (fmt) {
+        Fmt.Cbz, Fmt.Cbr -> when (i % 50) {
+            49 -> ComicWriter.plan(i, seed(fmt, i), 900..1400, 900)
+            48 -> ComicWriter.plan(i, seed(fmt, i), 20..60, 400_000)
+            0 -> ComicWriter.plan(i, seed(fmt, i), 2..2, 3_000)
+            else -> ComicWriter.plan(i, seed(fmt, i), 2..90, listOf(2_000, 12_000, 60_000)[i % 3])
+        }
+        Fmt.Pdf -> {
+            var s = seed(fmt, i)
+            val sh = if (i % 50 >= 47 && i % 50 != 48) Shapes.all[3] else if (shape(i).name == "many") Shapes.all[4] else shape(i)
+            var p = Planner.make(fmt, i, sh, s)
+            while (p.lang !in PdfWriter.langs) { s += 77_777; p = Planner.make(fmt, i, sh, s) }
+            p
+        }
+        else -> Planner.make(fmt, i, shape(i), seed(fmt, i))
+    }
+
+    fun write(fmt: Fmt, plan: Plan, file: File, font: Ttf?) = when (fmt) {
+        Fmt.Epub -> EpubWriter.write(plan, file)
+        Fmt.Fb2 -> Fb2Writer.write(plan, file)
+        Fmt.Fb2Zip -> Fb2Writer.writeZip(plan, file)
+        Fmt.Txt -> TextWriters.txt(plan, file)
+        Fmt.Html -> TextWriters.html(plan, file)
+        Fmt.Mht -> TextWriters.mht(plan, file)
+        Fmt.Md -> TextWriters.md(plan, file)
+        Fmt.Docx -> DocxWriter.write(plan, file)
+        Fmt.Odt -> OdtWriter.write(plan, file)
+        Fmt.Rtf -> RtfWriter.write(plan, file)
+        Fmt.Mobi -> MobiWriter.mobi(plan, file)
+        Fmt.Azw3 -> MobiWriter.azw3(plan, file)
+        Fmt.Cbz -> ComicWriter.cbz(plan, file)
+        Fmt.Cbr -> ComicWriter.cbr(plan, file)
+        Fmt.Pdf -> PdfWriter.write(plan, file, font!!)
+    }
+
+    fun valid(fmt: Fmt, i: Int, dir: File, font: Ttf?): Sample {
+        val plan = plan(fmt, i)
+        val id = "${fmt.name.lowercase()}-v%03d".format(i)
+        val file = File(dir, "$id.${fmt.ext}")
+        write(fmt, plan, file, font)
+        return Sample(id, fmt, file, plan, plan.traits.joinToString(","), Expect.Opens)
+    }
+
+    fun broken(fmt: Fmt, i: Int, dir: File, font: Ttf?): Sample {
+        val r = Random(seed(fmt, i) + 500_009)
+        val base = when (fmt) {
+            Fmt.Cbz, Fmt.Cbr -> ComicWriter.plan(i, seed(fmt, 5000 + i), 3..12, 4_000)
+            else -> { var s = seed(fmt, 5000 + i); var p = Planner.make(fmt, i, Shapes.all[if (i % 2 == 0) 2 else 8], s); while (fmt == Fmt.Pdf && p.lang !in PdfWriter.langs) { s += 77_777; p = Planner.make(fmt, i, Shapes.all[2], s) }; p }
+        }
+        val id = "${fmt.name.lowercase()}-b%03d".format(i)
+        val src = File(dir, "$id.base")
+        write(fmt, base, src, font)
+        val out = File(dir, "$id.${fmt.ext}")
+        val markup = fmt in setOf(Fmt.Epub, Fmt.Fb2, Fmt.Html)
+        val zip = fmt in Broken.zipped
+        var keeps = false
+        val name = when {
+            markup && i % 3 == 0 -> Broken.text(i / 3 % Broken.markup.size, src, fmt, out, r).let { keeps = it.keeps; it.name }
+            zip && i % 3 == 1 -> Broken.rezip(i / 3 % Broken.zipKinds.size, src, out, r)
+            i % 20 == 19 -> {
+                val other = Fmt.entries.filter { it != fmt && it != Fmt.Pdf && it != Fmt.Txt && it != Fmt.Md && it.name.take(3) != fmt.name.take(3) }[i / 20 % 8]
+                val p2 = if (other == Fmt.Cbz || other == Fmt.Cbr) ComicWriter.plan(i, seed(fmt, 7000 + i), 3..9, 3_000) else Planner.make(other, i, Shapes.all[2], seed(fmt, 7000 + i))
+                write(other, p2, out, font)
+                "content-of-${other.ext}"
+            }
+            else -> Broken.generic(i % Broken.GENERIC, src, out, r)
+        }
+        src.delete()
+        return Sample(id, fmt, out, if (keeps) base else null, "broken,$name", if (keeps) Expect.KeepsText else Expect.Graceful)
+    }
+
+    fun sha(f: File): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        f.inputStream().use { s -> val b = ByteArray(1 shl 16); while (true) { val n = s.read(b); if (n < 0) break; md.update(b, 0, n) } }
+        return md.digest().joinToString("") { "%02x".format(it) }
+    }
+}
+
+object Compare {
+    fun norm(s: String): String {
+        val sb = StringBuilder(s.length)
+        var space = true
+        s.forEach { c ->
+            if (c.isWhitespace() || c == '\u00a0') { if (!space) { sb.append(' '); space = true } }
+            else if (c == '…') { sb.append("..."); space = false }
+            else { sb.append(c); space = false }
+        }
+        return sb.toString().trim()
+    }
+
+    fun tight(s: String): String = buildString(s.length) { s.forEach { c -> if (!c.isWhitespace() && c != '\u00a0' && c != '\u00ad') if (c == '…') append("...") else append(c) } }
+
+    class Diff(val missing: Int, val moved: Int, val doubled: Int, val total: Int, val first: String)
+
+    fun run(probes: List<String>, text: String, loose: Boolean = false): Diff {
+        val f: (String) -> String = if (loose) ::tight else ::norm
+        val t = f(text)
+        var at = 0
+        var missing = 0
+        var moved = 0
+        var doubled = 0
+        var first = ""
+        val mark = Regex("x[0-9a-z]+q[0-9a-z]+x")
+        probes.forEach { p ->
+            val q = f(p)
+            if (q.isEmpty()) return@forEach
+            val k = t.indexOf(q, at)
+            if (k >= 0) at = k + q.length else {
+                val any = t.indexOf(q)
+                if (any >= 0) moved++ else missing++
+                if (first.isEmpty()) first = (if (any >= 0) "moved: " else "missing: ") + q.take(90) + mark.find(q)?.value?.let { m -> t.indexOf(m).let { z -> if (z < 0) " | marker absent" else " | got: " + t.substring(z, minOf(t.length, z + 110)) } }.orEmpty()
+            }
+        }
+        val seen = HashMap<String, Int>()
+        Regex("(?<![a-z0-9])x[0-9a-z]+q[0-9a-z]+x(?= |[^0-9a-z_])").findAll(t).forEach { seen.merge(it.value, 1, Int::plus) }
+        val expect = HashMap<String, Int>()
+        probes.forEach { p -> Regex("^x[0-9a-z]+q[0-9a-z]+x").find(p)?.let { expect.merge(it.value, 1, Int::plus) } }
+        expect.forEach { (m, n) -> if ((seen[m] ?: 0) > n) { doubled++; if (first.isEmpty()) first = "doubled: $m" } }
+        return Diff(missing, moved, doubled, probes.size, first)
+    }
+}

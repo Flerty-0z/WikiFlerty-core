@@ -1,0 +1,41 @@
+name: Corpus
+
+on:
+  push:
+    branches: [files, files-base]
+  workflow_dispatch:
+
+concurrency:
+  group: corpus-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        fmt: [Epub, Fb2, Fb2Zip, Txt, Html, Mht, Md, Docx, Odt, Rtf, Mobi, Azw3, Cbz, Cbr]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ matrix.fmt != 'Epub' }}
+      - name: Files
+        run: |
+          mkdir -p "$PWD/res"
+          for k in valid broken; do
+            ./gradlew :app:testDebugUnitTest --tests '*CorpusTest*' -Dcorpus.fmt=${{ matrix.fmt }} -Dcorpus.kind=$k -Dcorpus.out="$PWD/res" --console=plain > log-$k.txt 2>&1 || true
+            grep -E "BAD |CORPUS |LEFT|^e: |BUILD|OutOfMemory" log-$k.txt | tee -a res/${{ matrix.fmt }}.log | cut -c1-400 | tail -60
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.fmt }}
+          path: res
+          retention-days: 7

@@ -12,7 +12,11 @@ android {
         unitTests.all { test ->
             test.maxHeapSize = "1536m"
             test.testLogging { events("passed", "failed", "standard_out") }
+            listOf("corpus.fmt", "corpus.from", "corpus.to", "corpus.kind", "corpus.out", "corpus.only").forEach { k -> System.getProperty(k)?.let { test.systemProperty(k, it) } }
         }
+    }
+    sourceSets {
+        getByName("test").kotlin.directories.add("src/corpus/java")
     }
     namespace = "com.flerty.wikiflerty"
     compileSdk = 37
@@ -95,6 +99,7 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16")
+    testImplementation("androidx.test:core:1.7.0")
 
     implementation(libs.androidx.profileinstaller)
     implementation(libs.readium.shared)
@@ -126,4 +131,5 @@ dependencies {
     implementation("org.apache.commons:commons-compress:1.27.1")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    implementation("org.jsoup:jsoup:1.23.2")
 }
