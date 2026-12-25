@@ -103,6 +103,10 @@ import org.readium.r2.shared.publication.services.positions
 import org.readium.r2.shared.util.AbsoluteUrl
 
 class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
+
+    override fun getSystemService(name: String): Any? =
+        if (name == android.content.Context.UI_MODE_SERVICE) applicationContext.getSystemService(name) else super.getSystemService(name)
+
     private val app: App get() = application as App
     private val settings: ReaderSettings get() = local(app.readerSettings.settings.value)
 

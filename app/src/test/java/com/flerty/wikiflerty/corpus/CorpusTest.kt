@@ -135,12 +135,12 @@ class CorpusTest {
             }
             lap("read")
             if (plan != null) {
-                val d = Compare.run(plan.probes(), all.toString())
+                val d = Compare.run(plan.probes(), all)
                 if (d.missing > 0) issues += "text missing ${d.missing}/${d.total}: ${d.first}"
                 if (full && d.moved > 0) issues += "text moved ${d.moved}/${d.total}: ${d.first}"
                 if (d.doubled > 0) issues += "text doubled ${d.doubled}: ${d.first}"
                 if (full && s.fmt !in setOf(Fmt.Txt, Fmt.Md)) {
-                    val nd = Compare.run(plan.notes, all.toString())
+                    val nd = Compare.run(plan.notes, all)
                     if (nd.missing + nd.moved > 0) issues += "notes missing ${nd.missing}+${nd.moved}/${nd.total}: ${nd.first}"
                 }
                 val want = if (s.fmt == Fmt.Txt) 0 else if (s.fmt == Fmt.Rtf) plan.pics.count { it.mime == "image/png" } else plan.pics.size
@@ -296,7 +296,7 @@ class CorpusTest {
                     chars = sb.length
                     parts = pub.readingOrder.size
                     s.plan?.let { p ->
-                        val d = Compare.run(p.probes().map { font.keep(it) }, sb.toString(), loose = true)
+                        val d = Compare.run(p.probes().map { font.keep(it).replace(Regex("\\s*z$"), "") }, sb.toString(), loose = true)
                         if (d.missing > 0) issues += "text missing ${d.missing}/${d.total}: ${d.first}"
                         if (d.moved > 0) issues += "text moved ${d.moved}/${d.total}: ${d.first}"
                         if (d.doubled > 0) issues += "text doubled ${d.doubled}: ${d.first}"

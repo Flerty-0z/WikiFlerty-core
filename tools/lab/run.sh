@@ -18,11 +18,17 @@ BASE=$(echo "$ARGS" | sed -E 's/--ei from [0-9]+//')
 CRASHES=0
 begin() { adb shell am start -n $PKG/com.flerty.wikiflerty.studio.LabActivity $BASE --ei from $1; }
 begin $FROM
-LAST=""; SAME=0
+LAST=""; SAME=0; SEEN=0
+adb root > /dev/null; sleep 3; adb wait-for-device
 while true; do
   sleep 6
   adb shell "cat $FILE" > "$OUT/lab.txt" 2>/dev/null
   tail -n 1 "$OUT/lab.txt" | grep -q LABDONE && break
+  ST=$(grep -c stuck "$OUT/lab.txt")
+  if [ "$ST" -gt "$SEEN" ] && [ "$SEEN" -lt 4 ]; then
+    SEEN=$ST
+    { echo "=== $ST"; adb shell "top -b -H -n 1 -m 18"; for w in $(adb shell "pgrep -f webview.*sandboxed" | tr -d '\r'); do timeout 40 adb shell "debuggerd -b $w"; done; } >> "$OUT/stuck.txt" 2>&1
+  fi
   NOW=$(wc -l < "$OUT/lab.txt")
   if [ "$NOW" = "$LAST" ]; then SAME=$((SAME+1)); else SAME=0; LAST=$NOW; fi
   if ! timeout 20 adb shell true 2>/dev/null; then

@@ -499,6 +499,21 @@ object FileLab {
                         pub.close()
                     }
                 }
+                "pairs" -> {
+                    val pub = app.readerSession?.publication
+                    val order = pub?.readingOrder.orEmpty()
+                    val path = listOf(3, 0, 8, 3, 8, 0, 14, 0, 1, 0, 8, 9, 8, 0, 7, 0)
+                    val k = path[i % path.size] % order.size.coerceAtLeast(1)
+                    val loc = order.getOrNull(k)?.let { pub?.locatorFromLink(it) }
+                    val at = SystemClock.elapsedRealtime()
+                    if (loc != null) withContext(Dispatchers.Main) { nav()?.go(loc, animated = false) }
+                    delay(120)
+                    val ok = withTimeoutOrNull(25_000) { while (here()?.href != loc?.href) delay(30); true } == true
+                    if (!ok) fails++
+                    say("pair to $k ${if (ok) "in" else "stuck"} ${SystemClock.elapsedRealtime() - at} bytes=${order.getOrNull(k)?.let { pub?.get(it)?.read()?.getOrNull()?.size }} ${if (ok) "" else webs()}")
+                    if (!ok) withTimeoutOrNull(60_000) { while (here()?.href != loc?.href) delay(30) }
+                    delay(700)
+                }
                 "chapters" -> {
                     val pub = app.readerSession?.publication
                     val link = pub?.readingOrder?.let { it[(i * 7) % it.size] }

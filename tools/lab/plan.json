@@ -1,18 +1,10 @@
 [
  {
-  "name": "ch60",
-  "args": "--es mode stress --es what chapters --ei count 40"
+  "name": "pairs",
+  "args": "--es mode stress --es what pairs --ei count 32"
  },
  {
-  "name": "ch250",
-  "args": "--es mode stress --es what chapters --ei count 40 --ei pace 250"
- },
- {
-  "name": "ch1000",
-  "args": "--es mode stress --es what chapters --ei count 40 --ei pace 1000"
- },
- {
-  "name": "opens56",
-  "args": "--es mode stress --es what opens --ei count 56 --ez dump true"
+  "name": "opens84",
+  "args": "--es mode stress --es what opens --ei count 84 --ez dump true"
  }
 ]
