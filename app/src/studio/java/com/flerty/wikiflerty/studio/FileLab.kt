@@ -61,6 +61,8 @@ object FileLab {
         out.appendText(s + "\n")
     }
 
+    private var quick = false
+
     fun start(app: App, intent: Intent) {
         val dir = File(app.getExternalFilesDir(null), "lab").apply { mkdirs() }
         out = File(dir, "lab.txt")
@@ -72,6 +74,7 @@ object FileLab {
         val every = intent.getIntExtra("every", 1)
         val kind = intent.getStringExtra("kind") ?: "valid"
         val count = intent.getIntExtra("count", 100)
+        quick = intent.getBooleanExtra("quick", false)
         val limit = SystemClock.uptimeMillis() + intent.getIntExtra("minutes", 300) * 60_000L
         app.appScope.launch(Dispatchers.Default) {
             withContext(Dispatchers.Main) { app.libraryPrefs.update { it.copy(autoInfo = false) } }
@@ -313,10 +316,10 @@ object FileLab {
         val pub = app.readerSession?.publication ?: run { issues += "no session"; return }
         repeat(6) { withContext(Dispatchers.Main) { nav()?.goForward(animated = false) }; delay(60) }
         repeat(4) { withContext(Dispatchers.Main) { nav()?.goBackward(animated = false) }; delay(60) }
-        repeat(12) { withContext(Dispatchers.Main) { nav()?.goForward(animated = false) }; delay(8) }
+        if (!quick) repeat(12) { withContext(Dispatchers.Main) { nav()?.goForward(animated = false) }; delay(8) }
         lap("turns")
         val order = pub.readingOrder.map { it.url().toString() }
-        for (p in listOf(0.1, 0.25, 0.5, 0.75, 0.9, 1.0, 0.0)) {
+        for (p in if (quick) listOf(0.55) else listOf(0.1, 0.25, 0.5, 0.75, 0.9, 1.0, 0.0)) {
             val loc = pub.locateProgression(p) ?: run { issues += "no place for $p"; null } ?: continue
             withContext(Dispatchers.Main) { nav()?.go(loc, animated = false) }
             val want = order.indexOf(loc.href.toString().substringBefore('#'))
@@ -329,6 +332,7 @@ object FileLab {
             }
         }
         lap("jumps")
+        if (quick) return leave(app, book, ms, issues)
         val base = app.readerSettings.saved
         val looks = listOf<(com.flerty.wikiflerty.reader.ReaderSettings) -> com.flerty.wikiflerty.reader.ReaderSettings>(
             { it.copy(fontSize = 1.8) }, { it.copy(font = "pt_serif", lineHeight = 2.0) }, { it.copy(margins = 2.0, theme = "sepia") }, { it.copy(scroll = true) }, { it.copy(scroll = false, theme = "light") },
@@ -389,6 +393,12 @@ object FileLab {
         if (ready(8000) == null) issues += "lost after background"
         lap("back")
         if (mid != null) withContext(Dispatchers.Main) { nav()?.go(mid, animated = false) }
+        leave(app, book, ms, issues)
+    }
+
+    private suspend fun leave(app: App, book: Book, ms: MutableMap<String, Long>, issues: MutableList<String>) {
+        var t = SystemClock.elapsedRealtime()
+        fun lap(k: String) { val now = SystemClock.elapsedRealtime(); ms[k] = now - t; t = now }
         delay(450)
         ready(6000)
         val left = here()
@@ -523,7 +533,7 @@ object FileLab {
                     if (i % 20 == 19) {
                         val at = SystemClock.elapsedRealtime()
                         suspend fun arrived(ms: Long) = withTimeoutOrNull(ms) { while (here()?.href != loc?.href) delay(30); true } == true
-                        if (!arrived(12_000)) {
+                        if (!arrived(20_000)) {
                             fails++
                             say("chapter $i stuck want=${loc?.href?.toString()?.takeLast(10)} have=${here()?.href?.toString()?.takeLast(10)} webs=${webs()}")
                             say("threads ${busy()}")

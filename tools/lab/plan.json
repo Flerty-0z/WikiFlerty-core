@@ -1,10 +1,28 @@
 [
  {
-  "name": "pairs",
-  "args": "--es mode stress --es what pairs --ei count 32"
+  "name": "ch60",
+  "args": "--es mode stress --es what chapters --ei count 60"
  },
  {
-  "name": "opens84",
-  "args": "--es mode stress --es what opens --ei count 84 --ez dump true"
+  "name": "ch1000",
+  "args": "--es mode stress --es what chapters --ei count 40 --ei pace 1000"
+ },
+ {
+  "name": "q34",
+  "args": "--es mode read --ez quick true --es fmt epub,fb2,docx,cbz,pdf --ei from 2 --ei to 6"
+ },
+ {
+  "name": "low28",
+  "api": 28,
+  "ram": "2048M",
+  "heap": "192M",
+  "args": "--es mode read --ez quick true --es fmt epub,fb2,docx,cbz,pdf --ei from 2 --ei to 6"
+ },
+ {
+  "name": "low26",
+  "api": 26,
+  "ram": "1536M",
+  "heap": "192M",
+  "args": "--es mode read --ez quick true --es fmt epub,fb2,docx,cbz,pdf --ei from 2 --ei to 6"
  }
 ]

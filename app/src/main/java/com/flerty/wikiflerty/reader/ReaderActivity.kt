@@ -4186,6 +4186,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         return
                     }
                     val s = stuck.getOrPut(v) { Stuck(now) }
+                    val slow = v.progress < 100
                     when {
                         s.stage in 1..2 && now - s.at <= (if (s.stage == 1) 2500 else 4000) -> wake(v)
                         s.stage == 0 && now - s.at > 2200 -> {
@@ -4193,13 +4194,13 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                             s.at = now
                             wake(v)
                         }
-                        s.stage == 1 && now - s.at > 2500 -> {
+                        s.stage == 1 && now - s.at > (if (slow) 9_000 else 2_500) -> {
                             s.stage = 2
                             s.at = now
                             runCatching { v.reload() }
                             wake(v)
                         }
-                        s.stage == 2 && now - s.at > 4000 && now - lastReboot > 30_000 -> {
+                        s.stage == 2 && now - s.at > (if (slow) 14_000 else 4_000) && now - lastReboot > 30_000 -> {
                             s.stage = 3
                             reboot()
                         }
@@ -4216,10 +4217,34 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     private var restarting = false
 
+    private fun frontWebView(): android.webkit.WebView? {
+        var best: android.webkit.WebView? = null
+        var most = 0
+        val r = Rect()
+        fun walk(v: View) {
+            if (v is android.webkit.WebView && (v.parent as? View)?.isShown == true && v.getGlobalVisibleRect(r) && r.width() * r.height() > most) {
+                most = r.width() * r.height()
+                best = v
+            }
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(navigator.publicationView)
+        return best
+    }
+
+    private fun shownPlace(): org.readium.r2.shared.publication.Locator? {
+        val url = frontWebView()?.url?.substringBefore('#') ?: return null
+        val known = navigator.currentLocator.value.href.toString().substringBefore('#')
+        if (known.isEmpty() || url.endsWith("/$known")) return null
+        val pub = app.readerSession?.publication ?: return null
+        val link = pub.readingOrder.firstOrNull { url.endsWith("/" + it.url().toString()) } ?: return null
+        return pub.locatorFromLink(link)
+    }
+
     private fun reboot() {
         if (isFinishing || isDestroyed || !::navigator.isInitialized) return
         if (app.readerSession == null) return
-        val now = navigator.currentLocator.value
+        val now = shownPlace() ?: navigator.currentLocator.value
         val here = goTarget?.takeIf { SystemClock.uptimeMillis() - goTargetAt < 15_000 && it.href.toString().substringBefore('#') != now.href.toString().substringBefore('#') } ?: now
         val start = if (here.locations.progression != null) here.copy(text = org.readium.r2.shared.publication.Locator.Text()) else here
         flushProgress()
@@ -4259,6 +4284,9 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 if (goTarget !== target) return@launch
                 if (attempt == 0) navigator.go(target, animated = false)
             }
+            val end = SystemClock.uptimeMillis() + 12_000
+            while (goTarget === target && SystemClock.uptimeMillis() < end && (frontWebView()?.progress ?: 100) < 100) delay(200)
+            if (goTarget === target && pageShown() && navigator.currentLocator.value.href.toString().substringBefore('#') == href) return@launch
             if (goTarget === target && !isFinishing && SystemClock.uptimeMillis() - lastReboot > 20_000) reboot()
         }
     }
