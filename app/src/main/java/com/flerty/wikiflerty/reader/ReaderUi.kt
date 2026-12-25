@@ -99,7 +99,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
@@ -137,6 +136,7 @@ import com.flerty.wikiflerty.ui.PickerOption
 import com.flerty.wikiflerty.ui.PickerRow
 import com.flerty.wikiflerty.ui.SettingIcon
 import com.flerty.wikiflerty.ui.appCorner
+import com.flerty.wikiflerty.ui.scrollPulse
 import com.flerty.wikiflerty.ui.sheetResize
 import com.flerty.wikiflerty.ui.accentContent
 import com.flerty.wikiflerty.ui.accentHighlight
@@ -1902,6 +1902,7 @@ internal fun SheetFrame(content: @Composable () -> Unit) {
             .clip(appCorner(28))
             .background(AppColors.Background)
             .blockTaps()
+            .scrollPulse()
             .sheetResize()
             .heightIn(max = com.flerty.wikiflerty.ui.sheetMaxHeight()),
     ) {
@@ -2141,14 +2142,34 @@ private fun OptionsHome(onOpen: (ReaderSheet) -> Unit) {
 
 internal class OptionTile(val title: String, val hint: String, val icon: ImageVector, val from: Long, val to: Long, val dark: Boolean = false, val onClick: () -> Unit)
 
+private object TileRow {
+    var stamp = 0f
+    var height = 0
+}
+
 @Composable
 internal fun OptionTiles(tiles: List<OptionTile>) {
     Column(
         Modifier.fillMaxWidth().sheetReveal().fieldSurface(appCorner(22)).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        tiles.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        val rows = tiles.chunked(2)
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val stamp = density.density * 1000f + density.fontScale
+        val known = TileRow.stamp == stamp && TileRow.height > 0
+        val staged = com.flerty.wikiflerty.ui.rememberStaged(rows.size, 2, 2, enabled = known)
+        rows.forEachIndexed { at, row ->
+            if (at >= staged) {
+                Spacer(Modifier.height(with(density) { TileRow.height.toDp() }))
+                return@forEachIndexed
+            }
+            Row(
+                Modifier.onSizeChanged {
+                    TileRow.stamp = stamp
+                    TileRow.height = it.height
+                },
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 row.forEach { tile ->
                     val shape = appCorner(18)
                     Column(
@@ -2176,14 +2197,14 @@ internal fun OptionTiles(tiles: List<OptionTile>) {
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 softWrap = false,
-                                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
+                                autoSize = com.flerty.wikiflerty.ui.fitSize(minFontSize = 10.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
                             )
                             Text(
                                 tile.hint,
                                 color = AppColors.Muted,
                                 maxLines = 1,
                                 softWrap = false,
-                                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+                                autoSize = com.flerty.wikiflerty.ui.fitSize(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
                             )
                         }
                     }
@@ -2388,7 +2409,7 @@ private fun FontList(
                                 fontFamily = family,
                                 maxLines = 1,
                                 softWrap = false,
-                                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.25.sp),
+                                autoSize = com.flerty.wikiflerty.ui.fitSize(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.25.sp),
                             )
                         }
                         if (entry.own) {
@@ -2929,7 +2950,7 @@ private fun TocList(toc: List<TocItem>, onSelect: (TocItem) -> Unit, modifier: M
             Text(tr("Ничего не нашлось"), color = AppColors.Faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
         }
         item(key = "toc-tools") {
-            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.animateItem(placementSpec = Motion.tween(280)).fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TocTool(if (actions.busy) tr("Ищу главы…") else tr("Найти главы"), AppIcons.Search, actions.busy, Modifier.weight(1f)) { if (!actions.busy) actions.onFind() }
                 TocTool(tr("Глава здесь"), AppIcons.Plus, false, Modifier.weight(1f)) { naming = true }
             }
@@ -3436,7 +3457,7 @@ private fun PreviouslyPrompt(days: Int, onOpen: () -> Unit, onDismiss: () -> Uni
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 softWrap = false,
-                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
+                autoSize = com.flerty.wikiflerty.ui.fitSize(minFontSize = 10.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
             )
         }
         val button = appCorner(16)
@@ -3667,7 +3688,7 @@ private fun AiChapterButton(icon: ImageVector, title: String, hint: String, onCl
                 fontSize = 12.sp,
                 maxLines = 1,
                 softWrap = false,
-                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+                autoSize = com.flerty.wikiflerty.ui.fitSize(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
             )
         }
         Icon(AppIcons.Forward, null, tint = AppColors.Faint, modifier = Modifier.size(18.dp))

@@ -3,6 +3,7 @@ package com.flerty.wikiflerty.ui
 import androidx.compose.foundation.layout.height
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -307,7 +308,7 @@ fun FitText(
         maxLines = 1,
         softWrap = false,
         modifier = modifier,
-        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = minSize, maxFontSize = maxSize, stepSize = 0.25.sp2()),
+        autoSize = fitSize(minFontSize = minSize, maxFontSize = maxSize, stepSize = 0.25.sp2()),
     )
 }
 
@@ -363,7 +364,9 @@ private fun Modifier.revealCore(edgeDp: Float, liftDp: Float, delayMs: Int = 0, 
                 if (away.longValue == 0L) away.longValue = android.os.SystemClock.uptimeMillis()
             }
             if (visible && away.longValue != 0L) away.longValue = 0L
-            if (visible && ride.floatValue < 1f && !origin[0].isNaN()) {
+            if (!RevealClock.scrolling) {
+                if (ride.floatValue == 0f) origin[0] = top
+            } else if (visible && ride.floatValue < 1f && !origin[0].isNaN()) {
                 val gone = (kotlin.math.abs(top - origin[0]) / reach).coerceIn(0f, 1f)
                 if (gone > ride.floatValue) ride.floatValue = gone
             }
@@ -432,8 +435,20 @@ fun Modifier.popIn(delayMs: Int = 260): Modifier = composed {
 
 val LocalInReveal = androidx.compose.runtime.staticCompositionLocalOf { false }
 
+fun Modifier.scrollPulse(): Modifier = nestedScroll(RevealClock.pulse)
+
 object RevealClock {
     @Volatile var calmUntil = 0L
+    @Volatile var scrolledAt = 0L
+
+    val pulse = object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+        override fun onPreScroll(available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
+            if (available.y != 0f) scrolledAt = android.os.SystemClock.uptimeMillis()
+            return Offset.Zero
+        }
+    }
+
+    val scrolling: Boolean get() = android.os.SystemClock.uptimeMillis() - scrolledAt < 70
     fun calm(ms: Long = 520) {
         val t = android.os.SystemClock.uptimeMillis() + ms
         if (t > calmUntil) calmUntil = t

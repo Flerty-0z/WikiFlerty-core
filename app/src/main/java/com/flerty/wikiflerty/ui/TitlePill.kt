@@ -145,7 +145,7 @@ fun TitlePill(
             maxLines = 1,
             softWrap = false,
             modifier = Modifier.weight(1f, fill = false),
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = size, stepSize = 0.5.sp),
+            autoSize = fitSize(minFontSize = 10.sp, maxFontSize = size, stepSize = 0.5.sp),
         )
         trailing?.invoke()
     }
@@ -230,7 +230,7 @@ fun HeaderLabel(title: String, modifier: Modifier = Modifier, icon: ImageVector?
             maxLines = 1,
             softWrap = false,
             modifier = Modifier.weight(1f, fill = false),
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = size, stepSize = 0.5.sp),
+            autoSize = fitSize(minFontSize = 10.sp, maxFontSize = size, stepSize = 0.5.sp),
         )
     }
 }

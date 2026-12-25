@@ -757,7 +757,7 @@ private fun StatusTile(status: ReadStatus, open: Boolean, modifier: Modifier, on
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 softWrap = false,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
+                autoSize = fitSize(minFontSize = 10.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
             )
         }
         Icon(AppIcons.Chevron, null, tint = AppColors.Muted, modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = 90f + turn })
@@ -818,7 +818,7 @@ private fun InfoTile(icon: androidx.compose.ui.graphics.vector.ImageVector, text
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             softWrap = false,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
+            autoSize = fitSize(minFontSize = 10.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
         )
     }
 }

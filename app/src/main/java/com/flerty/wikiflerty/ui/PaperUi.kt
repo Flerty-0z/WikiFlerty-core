@@ -401,7 +401,7 @@ internal fun CoverButton(icon: androidx.compose.ui.graphics.vector.ImageVector, 
             color = AppColors.Text,
             maxLines = 1,
             softWrap = false,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
+            autoSize = fitSize(minFontSize = 10.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
         )
     }
 }

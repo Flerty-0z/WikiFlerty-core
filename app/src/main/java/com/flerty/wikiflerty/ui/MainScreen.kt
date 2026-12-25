@@ -910,7 +910,7 @@ private fun AddBookSheet(onDismiss: () -> Unit, onFile: () -> Unit, onScan: () -
                 maxLines = 1,
                 softWrap = false,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 11.sp, stepSize = 0.25.sp),
+                autoSize = fitSize(minFontSize = 6.sp, maxFontSize = 11.sp, stepSize = 0.25.sp),
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
             )
         }
@@ -945,7 +945,7 @@ private fun MainHeader(section: Section, greeting: String?, onBack: (() -> Unit)
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     softWrap = false,
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
+                    autoSize = fitSize(minFontSize = 10.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
                 )
             }
             Text(
@@ -954,7 +954,7 @@ private fun MainHeader(section: Section, greeting: String?, onBack: (() -> Unit)
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
                 softWrap = false,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 27.sp, stepSize = 0.5.sp),
+                autoSize = fitSize(minFontSize = 16.sp, maxFontSize = 27.sp, stepSize = 0.5.sp),
             )
         }
         actions()

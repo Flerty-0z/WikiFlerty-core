@@ -406,11 +406,17 @@
    "do": "tap",
    "text": "Подсказки",
    "desc": false,
-   "exact": true,
+   "exact": false,
    "timeout": 4000,
    "after": 1800,
    "optional": true,
-   "mark": "hints"
+   "mark": "hints",
+   "region": [
+    0,
+    0.25,
+    1,
+    0.93
+   ]
   },
   {
    "do": "swipe",
@@ -509,11 +515,17 @@
    "do": "tap",
    "text": "Кастомизация",
    "desc": false,
-   "exact": true,
+   "exact": false,
    "timeout": 4000,
    "after": 1500,
    "optional": true,
-   "mark": "custom"
+   "mark": "custom",
+   "region": [
+    0,
+    0.25,
+    1,
+    0.93
+   ]
   },
   {
    "do": "swipe",

@@ -543,7 +543,7 @@ private fun PowerScene() {
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false,
-                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+                            autoSize = fitSize(minFontSize = 10.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
                             modifier = Modifier.padding(horizontal = 8.dp),
                         )
                     }
@@ -684,7 +684,7 @@ fun GuideContent(onTour: () -> Unit) {
     LiveColumn(spacing = 12.dp) {
         SearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = tr("Что ищешь? Например, «перевод»"))
         val q = query.trim().lowercase()
-        val staged = rememberStaged(GuideGroups.size, 2)
+        val staged = rememberStaged(GuideGroups.size, 1)
         GuideGroups.take(staged).forEach { group ->
             val shown = if (q.isEmpty()) group.entries else group.entries.filter { (it.title + " " + it.how + " " + it.keys).lowercase().contains(q) }
             SearchBlock(shown) { list ->

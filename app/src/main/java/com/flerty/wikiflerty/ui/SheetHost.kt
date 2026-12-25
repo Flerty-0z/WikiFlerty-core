@@ -188,7 +188,7 @@ fun SheetWindow(
                 shown.animateTo(1f, SheetMotion.enter())
             }
         }
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().scrollPulse()) {
             Box(
                 Modifier
                     .fillMaxSize()

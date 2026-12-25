@@ -165,7 +165,7 @@ fun StreakCard(perDay: Map<LocalDate, DayEntry>, today: LocalDate) {
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
                         softWrap = false,
-                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 24.sp, stepSize = 0.5.sp),
+                        autoSize = fitSize(minFontSize = 14.sp, maxFontSize = 24.sp, stepSize = 0.5.sp),
                     )
                 }
                 Text(tr("Серия · лучшая {0}", StatsCalc.days(best)), color = AppColors.Muted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

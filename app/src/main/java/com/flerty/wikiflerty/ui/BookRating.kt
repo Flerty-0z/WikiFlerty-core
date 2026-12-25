@@ -249,7 +249,7 @@ fun RatingSheet(bookId: String, celebrate: Boolean, onOpenNext: ((Book) -> Unit)
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
                 softWrap = false,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 22.sp, stepSize = 0.5.sp),
+                autoSize = fitSize(minFontSize = 14.sp, maxFontSize = 22.sp, stepSize = 0.5.sp),
                 modifier = Modifier.padding(bottom = 6.dp).graphicsLayer {
                     scaleX = titlePop.value
                     scaleY = titlePop.value

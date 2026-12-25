@@ -1994,7 +1994,7 @@ fun StatusPill(status: ReadStatus, small: Boolean, modifier: Modifier = Modifier
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 softWrap = false,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = if (small) 11.sp else 12.5.sp, stepSize = 0.5.sp),
+                autoSize = fitSize(minFontSize = 8.sp, maxFontSize = if (small) 11.sp else 12.5.sp, stepSize = 0.5.sp),
             )
         }
     }
@@ -2080,7 +2080,7 @@ fun TagPill(
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             softWrap = false,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = if (small) 11.sp else 12.5.sp, stepSize = 0.5.sp),
+            autoSize = fitSize(minFontSize = 8.sp, maxFontSize = if (small) 11.sp else 12.5.sp, stepSize = 0.5.sp),
             modifier = Modifier.weight(1f, fill = false),
         )
         if (count != null) {

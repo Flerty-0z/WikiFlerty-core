@@ -498,7 +498,7 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, hint: 
             fontWeight = FontWeight.ExtraBold,
             maxLines = 1,
             softWrap = false,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 20.sp, stepSize = 0.5.sp),
+            autoSize = fitSize(minFontSize = 12.sp, maxFontSize = 20.sp, stepSize = 0.5.sp),
         )
         if (hint != null) Text(hint, color = AppColors.Faint, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }

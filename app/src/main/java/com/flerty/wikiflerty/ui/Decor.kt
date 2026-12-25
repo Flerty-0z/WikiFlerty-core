@@ -105,7 +105,7 @@ fun ActionPill(text: String, icon: ImageVector? = null, onClick: () -> Unit) {
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             softWrap = false,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+            autoSize = fitSize(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
         )
     }
 }

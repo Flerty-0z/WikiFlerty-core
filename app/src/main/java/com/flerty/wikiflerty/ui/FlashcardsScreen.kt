@@ -461,7 +461,7 @@ private fun GradeButton(title: String, wait: String, color: Color, modifier: Mod
             fontWeight = FontWeight.ExtraBold,
             maxLines = 1,
             softWrap = false,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
+            autoSize = fitSize(minFontSize = 10.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
         )
         Text(wait, color = if (filled) AppColors.OnAccent.copy(alpha = 0.8f) else AppColors.Muted, fontSize = 11.sp, maxLines = 1)
     }
@@ -546,7 +546,7 @@ private fun CardFront(entry: DictionaryEntry, reverse: Boolean, onSpeak: () -> U
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
                         maxLines = 4,
-                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 32.sp, stepSize = 1.sp),
+                        autoSize = fitSize(minFontSize = 18.sp, maxFontSize = 32.sp, stepSize = 1.sp),
                     )
                     SpeakButton(onSpeak)
                     Appear(hint && entry.context.isNotBlank()) {
