@@ -223,6 +223,7 @@ object ChapterSplit {
     }
 
     suspend fun settle(publication: Publication, loc: Locator, progress: Double): Locator {
+        if (Probe.mask and 8 != 0) return loc
         val path = decoded(loc.href)
         if (publication.readingOrder.isEmpty() || publication.readingOrder.any { decoded(it.url()) == path }) return loc
         return publication.locateProgression((loc.locations.totalProgression ?: progress).coerceIn(0.0, 1.0)) ?: publication.locatorFromLink(publication.readingOrder.first()) ?: loc

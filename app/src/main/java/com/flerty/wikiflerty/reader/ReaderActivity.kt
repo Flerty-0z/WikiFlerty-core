@@ -103,10 +103,12 @@ import com.flerty.wikiflerty.data.CustomChapter
 import org.readium.r2.shared.publication.services.positions
 import org.readium.r2.shared.util.AbsoluteUrl
 
+object Probe { @JvmField var mask = 0 }
+
 class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
 
     override fun getSystemService(name: String): Any? =
-        if (name == android.content.Context.UI_MODE_SERVICE) applicationContext.getSystemService(name) else super.getSystemService(name)
+        if (name == android.content.Context.UI_MODE_SERVICE && Probe.mask and 4 == 0) applicationContext.getSystemService(name) else super.getSystemService(name)
 
     private val app: App get() = application as App
     private val settings: ReaderSettings get() = local(app.readerSettings.settings.value)
@@ -1138,6 +1140,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private suspend fun org.readium.r2.navigator.epub.EpubNavigatorFragment.ask(script: String, limit: Long = 20_000): String? {
+        if (Probe.mask and 1 != 0) return runCatching { evaluateJavascript(script) }.getOrNull()
         val page = this
         val answer = lifecycleScope.async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { runCatching { page.evaluateJavascript(script) }.getOrNull() }
         return kotlinx.coroutines.withTimeoutOrNull(limit) { answer.await() }
@@ -4238,6 +4241,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private fun freeNavigator() {
+        if (Probe.mask and 2 != 0) return
         if (!::navigator.isInitialized || navigator.view == null) return
         val (field, notify, kinds) = navigatorState ?: return
         runCatching {

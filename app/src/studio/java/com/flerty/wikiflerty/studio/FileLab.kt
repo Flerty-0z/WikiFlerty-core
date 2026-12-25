@@ -473,7 +473,7 @@ object FileLab {
 
     private suspend fun stress(app: App, what: String, count: Int, limit: Long, pace: Long) {
         app.library.books.value.forEach { app.library.delete(it) }
-        val books = shelf(app, if (what == "opens" || what == "switch") 28 else 3)
+        val books = shelf(app, if (what == "opens" || what == "switch" || what == "ab") 28 else 3)
         if (what == "big") return bulk(app, count)
         say("STRESS $what start ${state()}")
         val step = (count / 10).coerceIn(1, 25)
@@ -486,7 +486,7 @@ object FileLab {
             if (done % step == 0) { Runtime.getRuntime().gc(); delay(200); say("STRESS $what n=$done fails=$fails stall=$stall sec=${(SystemClock.elapsedRealtime() - t0) / 1000} ${state()}") }
         }
         val book = books[0].second
-        if (what != "opens" && what != "switch" && what != "early" && open(app, book) < 0) { say("STRESS $what cannot open"); return }
+        if (what != "opens" && what != "switch" && what != "ab" && what != "early" && open(app, book) < 0) { say("STRESS $what cannot open"); return }
         for (i in 0 until count) {
             if (SystemClock.uptimeMillis() > limit) { say("LABTIME"); break }
             when (what) {
@@ -495,6 +495,19 @@ object FileLab {
                     withContext(Dispatchers.Main) { if (forward) nav()?.goForward(animated = false) else nav()?.goBackward(animated = false) }
                     delay(20)
                     if (i % 100 == 99 && ready(8000) == null) { fails++; say("turn $i lost page") }
+                }
+                "ab" -> {
+                    val b = books[i / 6 % books.size].second
+                    val mask = intArrayOf(0, 1, 2, 31, 12, 16)[i % 6]
+                    com.flerty.wikiflerty.reader.Probe.mask = mask
+                    val t = open(app, b)
+                    val at = SystemClock.elapsedRealtime()
+                    val pub = app.readerSession?.publication
+                    val loc = pub?.readingOrder?.let { it[(i / 6 * 5 + 3) % it.size] }?.let { pub.locatorFromLink(it) }
+                    if (loc != null) withContext(Dispatchers.Main) { jump(loc) }
+                    withTimeoutOrNull(9000) { while (here()?.href != loc?.href) delay(5) }
+                    say("AB $mask $t ${SystemClock.elapsedRealtime() - at} ${books[i / 6 % books.size].first.id}")
+                    close()
                 }
                 "opens" -> {
                     val b = books[i % books.size].second
