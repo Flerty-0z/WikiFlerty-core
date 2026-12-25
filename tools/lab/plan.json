@@ -84,5 +84,33 @@
  {
   "name": "s-settings",
   "args": "--es mode stress --es what settings --ei count 1000"
+ },
+ {
+  "name": "quick-html-1",
+  "args": "--es mode read --ez quick true --es fmt html --ei from 100 --ei to 200"
+ },
+ {
+  "name": "quick-zh",
+  "args": "--es mode read --es fmt html --ei from 55 --ei to 135 --ei every 37"
+ },
+ {
+  "name": "broken-0",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt epub,fb2,fb2zip --ei from 0 --ei to 40"
+ },
+ {
+  "name": "broken-1",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt txt,html,mht --ei from 0 --ei to 40"
+ },
+ {
+  "name": "broken-2",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt md,docx,odt --ei from 0 --ei to 40"
+ },
+ {
+  "name": "broken-3",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt rtf,mobi,azw3 --ei from 0 --ei to 40"
+ },
+ {
+  "name": "broken-4",
+  "args": "--es mode read --ez quick true --es kind broken --es fmt cbz,cbr,pdf --ei from 0 --ei to 40"
  }
 ]
