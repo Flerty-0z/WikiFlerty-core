@@ -59,7 +59,7 @@ class ReadiumServices(context: Context) {
                 val page: (Url) -> Boolean = { url -> isPage(url) || ChapterSplit.decoded(url).let { it in pages || it.contains(".wfp") } }
                 val own = manifest.metadata.identifier?.startsWith(OWN) == true
                 val clean = CleanContainer(container, file, if (own) ({ false }) else page)
-                container = UserFontsContainer(TransformingContainer(if (parts) ChapterSplit.container(clean) else clean) { url, resource -> if (page(url)) boot(resource) else resource }, appContext)
+                container = UserFontsContainer(TransformingContainer(if (parts) ChapterSplit.container(clean) else clean) { url, resource -> if (page(url)) boot(resource, url) else resource }, appContext)
                 manifest = manifest.copy(
                     readingOrder = if (parts) ChapterSplit.readingOrder(spine) else spine,
                     resources = if (tail.isEmpty()) manifest.resources else manifest.resources.filterNot { ChapterSplit.decoded(it.url()) in tail },
@@ -105,6 +105,37 @@ internal const val COMIC = "<style id='wf-comic'>" +
     "html.wf-webtoon:root:not(#wf-z) body div.page{margin:0!important;padding:0!important;line-height:0!important}" +
     "html.wf-webtoon:root:not(#wf-z) body div.page img{width:100%!important;max-width:100%!important;max-height:none!important;margin:0!important}" +
     "</style>"
+
+object PageGate {
+    private const val LIMIT = 1_500L
+
+    @Volatile var on = true
+    @Volatile var guard = true
+
+    private class Pass(val first: String, val at: Long, val done: kotlinx.coroutines.CompletableDeferred<Unit>)
+
+    @Volatile private var pass: Pass? = null
+
+    fun open(href: String?) {
+        release()
+        if (!on || href == null) return
+        val first = Url(href)?.let(ChapterSplit::decoded) ?: return
+        pass = Pass(first, android.os.SystemClock.uptimeMillis(), kotlinx.coroutines.CompletableDeferred())
+    }
+
+    fun release() {
+        val p = pass ?: return
+        pass = null
+        p.done.complete(Unit)
+    }
+
+    suspend fun pass(url: Url) {
+        val p = pass ?: return
+        val left = LIMIT - (android.os.SystemClock.uptimeMillis() - p.at)
+        if (left <= 0 || ChapterSplit.decoded(url).let { it == p.first || it.endsWith("/" + p.first) || p.first.endsWith("/$it") }) return
+        kotlinx.coroutines.withTimeoutOrNull(left) { p.done.await() }
+    }
+}
 
 private class UserFontsContainer(
     private val inner: org.readium.r2.shared.util.data.Container<Resource>,
@@ -210,8 +241,9 @@ private fun isPage(url: Url): Boolean {
     return path.endsWith(".xhtml") || path.endsWith(".html") || path.endsWith(".htm")
 }
 
-private fun boot(resource: Resource): Resource {
+private fun boot(resource: Resource, url: Url): Resource {
     return resource.map { bytes ->
+        PageGate.pass(url)
         val raw = String(bytes, Charsets.UTF_8)
         val text = com.flerty.wikiflerty.data.convert.LongParagraphs.split(raw)
         val at = text.indexOf("</head>", ignoreCase = true)
