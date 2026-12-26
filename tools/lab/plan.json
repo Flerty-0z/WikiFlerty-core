@@ -1,0 +1,4 @@
+[
+ {"name": "s34", "args": "--es mode seek --ei count 72 --ei minutes 25"},
+ {"name": "s35", "api": 35, "args": "--es mode seek --ei count 72 --ei minutes 25"}
+]
