@@ -1742,7 +1742,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private suspend fun veilOut() {
         veilToken++
         bookArea.animate().cancel()
-        bookArea.animate().alpha(0f).setDuration(130).start()
+        bookArea.animate().alpha(if (PageGate.soon) VEIL else 0f).setDuration(130).start()
         kotlinx.coroutines.delay(140)
     }
 
@@ -2571,6 +2571,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             override fun onFragmentViewCreated(fm: androidx.fragment.app.FragmentManager, f: androidx.fragment.app.Fragment, v: View, savedInstanceState: Bundle?) {
                 rasterWebViews(v)
                 clearPageBacks(v)
+                showSoon(f, v)
             }
         }, true)
         PageGate.open((session.initialLocator?.href ?: session.publication.readingOrder.firstOrNull()?.url())?.toString())
@@ -2621,7 +2622,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (app.veilNext) {
             app.veilNext = false
             revealOnLoad = true
-            bookArea.alpha = 0f
+            bookArea.alpha = VEIL
             bookArea.postDelayed({ if (revealOnLoad) { revealOnLoad = false; veilIn(0) } }, 2500)
         }
         bookArea.postDelayed(blankWatch, 1000)
@@ -2687,7 +2688,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             androidx.compose.runtime.snapshotFlow { ui.bookmarked }.collect { showRibbon(it, animate = !turning) }
         }
         if (savedInstanceState == null) {
-            navContainer.alpha = 0f
+            navContainer.alpha = VEIL
             navContainer.postDelayed({
                 if (!revealed) {
                     revealed = true
@@ -4241,7 +4242,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         return r.width() > area.width() / 2 && Rect.intersects(r, area)
     }
 
-    private fun wake(v: android.webkit.WebView) {
+    private fun wake(v: android.webkit.WebView, rest: Long = 300) {
         v.alpha = 0.02f
         v.visibility = View.VISIBLE
         v.invalidate()
@@ -4249,9 +4250,27 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             v.postVisualStateCallback(SystemClock.uptimeMillis(), object : android.webkit.WebView.VisualStateCallback() {
                 override fun onComplete(requestId: Long) {
                     if (stuck.remove(v) == null) return
-                    v.animate().alpha(1f).setStartDelay(300).setDuration(if (com.flerty.wikiflerty.ui.Motion.enabled) 180 else 0).start()
+                    v.animate().alpha(1f).setStartDelay(rest).setDuration(if (com.flerty.wikiflerty.ui.Motion.enabled) 180 else 0).start()
                 }
             })
+        }
+    }
+
+    private fun showSoon(fragment: androidx.fragment.app.Fragment, root: View) {
+        if (!PageGate.soon) return
+        fun find(v: View): android.webkit.WebView? {
+            if (v is android.webkit.WebView) return v
+            if (v is ViewGroup) for (i in 0 until v.childCount) find(v.getChildAt(i))?.let { return it }
+            return null
+        }
+        val web = find(root) ?: return
+        if (web.visibility != View.INVISIBLE) return
+        fragment.viewLifecycleOwner.lifecycleScope.launch {
+            while (web.visibility == View.INVISIBLE && web.progress < 100) delay(24)
+            delay(60)
+            if (web.visibility != View.INVISIBLE) return@launch
+            stuck.getOrPut(web) { Stuck(SystemClock.uptimeMillis()) }
+            wake(web, 0)
         }
     }
 
@@ -5648,6 +5667,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private companion object {
+        private const val VEIL = 0.004f
         var lastReboot = 0L
         private const val PAGE_SNIPPET_JS = "(function(){if(!document.caretRangeFromPoint||!document.body)return '';var w=window.innerWidth,h=window.innerHeight,xs=[14,w*0.2,w*0.4,w*0.6];for(var y=4;y<h;y+=6){for(var i=0;i<xs.length;i++){var r=document.caretRangeFromPoint(xs[i],y);if(!r)continue;var n=r.startContainer;if(!n||n.nodeType!==3||!/\\S/.test(n.data))continue;var p=n.parentNode;if(p&&/^(SCRIPT|STYLE|TITLE)$/i.test(p.nodeName))continue;var b=n.parentElement&&n.parentElement.getBoundingClientRect();if(b&&(b.right<=0||b.left>=w))continue;var o=Math.min(r.startOffset,n.data.length);while(o>0&&/\\S/.test(n.data.charAt(o-1)))o--;var out=n.data.slice(o);var tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null);tw.currentNode=n;var m;while(out.length<200&&(m=tw.nextNode())){var q=m.parentNode;if(q&&/^(SCRIPT|STYLE)$/i.test(q.nodeName))continue;out+=m.data;}return out.slice(0,200);}}return '';})()"
         private const val INK_IMAGES_JS = "(function(){var w=window.innerWidth,h=window.innerHeight,img=false,wait=false;var els=document.querySelectorAll('img,image,svg,video,canvas');for(var i=0;i<els.length;i++){var r=els[i].getBoundingClientRect();if(r.width<24||r.height<24)continue;if(r.right<=1||r.left>=w-1||r.bottom<=1||r.top>=h-1)continue;img=true;if(els[i].tagName==='IMG'&&!els[i].complete)wait=true;}return (img?'img':'none')+(wait?' wait':'');})()"

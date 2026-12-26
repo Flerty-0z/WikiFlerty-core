@@ -111,6 +111,7 @@ object PageGate {
 
     @Volatile var on = true
     @Volatile var guard = true
+    @Volatile var soon = true
 
     private class Pass(val first: String, val at: Long, val done: kotlinx.coroutines.CompletableDeferred<Unit>)
 
