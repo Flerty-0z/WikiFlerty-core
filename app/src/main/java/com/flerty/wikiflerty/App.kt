@@ -270,6 +270,7 @@ class App : Application() {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         com.flerty.wikiflerty.system.MemoryCare.trim(level)
+        if (level >= 10 && readerSession == null) com.flerty.wikiflerty.reader.PageEngine.drop()
     }
 
     override fun onLowMemory() {

@@ -1742,7 +1742,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     private suspend fun veilOut() {
         veilToken++
         bookArea.animate().cancel()
-        bookArea.animate().alpha(0f).setDuration(130).start()
+        bookArea.animate().alpha(if (PageEngine.early) PageEngine.VEIL else 0f).setDuration(130).start()
         kotlinx.coroutines.delay(140)
     }
 
@@ -1810,6 +1810,12 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
     }
 
     private val pageBgHook: () -> Unit = { applyPageBg() }
+
+    private fun firstWebView(v: View): android.webkit.WebView? {
+        if (v is android.webkit.WebView) return v
+        if (v is ViewGroup) for (i in 0 until v.childCount) firstWebView(v.getChildAt(i))?.let { return it }
+        return null
+    }
 
     private fun pageWebView(): android.webkit.WebView? {
         if (!::bookArea.isInitialized) return null
@@ -2571,8 +2577,10 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             override fun onFragmentViewCreated(fm: androidx.fragment.app.FragmentManager, f: androidx.fragment.app.Fragment, v: View, savedInstanceState: Bundle?) {
                 rasterWebViews(v)
                 clearPageBacks(v)
+                firstWebView(v)?.let { PageEngine.showEarly(f, it) }
             }
         }, true)
+        PageEngine.hold(this)
 
         supportFragmentManager.fragmentFactory = EpubNavigatorFactory(session.publication)
             .createFragmentFactory(
@@ -2618,7 +2626,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (app.veilNext) {
             app.veilNext = false
             revealOnLoad = true
-            bookArea.alpha = 0f
+            bookArea.alpha = PageEngine.VEIL
             bookArea.postDelayed({ if (revealOnLoad) { revealOnLoad = false; veilIn(0) } }, 2500)
         }
         bookArea.postDelayed(blankWatch, 1000)
@@ -2684,7 +2692,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             androidx.compose.runtime.snapshotFlow { ui.bookmarked }.collect { showRibbon(it, animate = !turning) }
         }
         if (savedInstanceState == null) {
-            navContainer.alpha = 0f
+            navContainer.alpha = PageEngine.VEIL
             navContainer.postDelayed({
                 if (!revealed) {
                     revealed = true
@@ -4339,6 +4347,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             }
             val end = SystemClock.uptimeMillis() + 12_000
             while (goTarget === target && SystemClock.uptimeMillis() < end && (frontWebView()?.progress ?: 100) < 100) delay(200)
+            kotlinx.coroutines.withTimeoutOrNull(2_500) { while (goTarget === target && !(pageShown() && navigator.currentLocator.value.href.toString().substringBefore('#') == href)) delay(60) }
             if (goTarget === target && pageShown() && navigator.currentLocator.value.href.toString().substringBefore('#') == href) return@launch
             if (goTarget === target && !isFinishing && SystemClock.uptimeMillis() - lastReboot > 20_000) reboot()
         }
@@ -5452,6 +5461,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         flushProgress()
         super.onDestroy()
         if (isFinishing && !restarting) {
+            if (lowRam) PageEngine.drop()
             val current = app.readerSession == null || app.readerSession?.publication === openedSession?.publication
             if (mySession != null) app.readAloud.stop()
             if (current) {

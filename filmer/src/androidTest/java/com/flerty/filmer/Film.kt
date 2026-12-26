@@ -150,6 +150,7 @@ class Film {
         val all = "epub,fb2,fb2zip,txt,html,mht,md,docx,odt,rtf,mobi,azw3,cbz,cbr,pdf"
         val jobs = when (scene) {
             "labread" -> listOf("--es mode read --es fmt $all --ei from 2 --ei to 5 --ei minutes 20")
+            "labseek" -> listOf("--es mode seek --ei count 108 --ei minutes 12")
             "labread2" -> listOf("--es mode read --es fmt $all --ei from 5 --ei to 8 --ei minutes 20")
 "labmix" -> listOf("turns --ei count 10000", "chapters --ei count 1000", "settings --ei count 1000", "search --ei count 1000", "marks --ei count 1000", "hide --ei count 500", "switch --ei count 200").map { "--es mode stress --es what $it --ei minutes 7" }
             "labearly" -> listOf("early --ei count 120", "chapters --ei count 1000", "hide --ei count 500", "switch --ei count 300").map { "--es mode stress --es what $it --ei minutes 6" }
