@@ -921,7 +921,7 @@ private fun TieField(value: String, hint: String, focus: androidx.compose.ui.foc
         value = value,
         onValueChange = { if (it.length <= 60) onChange(it) },
         singleLine = true,
-        textStyle = androidx.compose.ui.text.TextStyle(color = AppColors.Text, fontSize = 15.sp),
+        textStyle = com.flerty.wikiflerty.ui.typed(15.sp),
         cursorBrush = androidx.compose.ui.graphics.SolidColor(AppColors.Accent),
         modifier = Modifier
             .fillMaxWidth()

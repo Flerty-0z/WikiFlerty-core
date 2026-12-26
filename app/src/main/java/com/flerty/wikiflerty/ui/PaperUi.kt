@@ -809,12 +809,12 @@ internal fun SessionSheet(book: Book, form: SessionForm, onSaved: (Boolean) -> U
         BasicTextField(
             value = note,
             onValueChange = { note = it.take(500) },
-            textStyle = TextStyle(color = AppColors.Text, fontSize = 15.sp, lineHeight = 21.sp),
+            textStyle = typed(15.sp, line = 21.sp),
             cursorBrush = SolidColor(AppColors.Accent),
             modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp).fieldSurface(appCorner(16)).padding(14.dp),
             decorationBox = { inner ->
                 Box {
-                    if (note.isEmpty()) Text(tr("Мысли о прочитанном (необязательно)"), color = AppColors.Faint, fontSize = 15.sp)
+                    if (note.isEmpty()) Text(tr("Мысли о прочитанном (необязательно)"), color = AppColors.Faint, fontSize = 15.sp, lineHeight = 21.sp)
                     inner()
                 }
             },
@@ -914,7 +914,7 @@ internal fun Stepper(label: String, icon: androidx.compose.ui.graphics.vector.Im
                 text.toIntOrNull()?.let { onChange(it.coerceIn(range)) }
             },
             singleLine = true,
-            textStyle = TextStyle(color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+            textStyle = typed(17.sp, weight = FontWeight.Bold, align = TextAlign.Center),
             cursorBrush = SolidColor(AppColors.Accent),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.width(64.dp).height(40.dp).fieldSurface(appCorner(12)).padding(horizontal = 6.dp, vertical = 9.dp),

@@ -117,7 +117,7 @@ internal fun SearchContent(search: SearchActions, modifier: Modifier) {
                 value = state.query,
                 onValueChange = { state.query = it },
                 singleLine = true,
-                textStyle = TextStyle(color = AppColors.Text, fontSize = 16.sp),
+                textStyle = com.flerty.wikiflerty.ui.typed(16.sp),
                 cursorBrush = SolidColor(AppColors.Accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { submit() }),

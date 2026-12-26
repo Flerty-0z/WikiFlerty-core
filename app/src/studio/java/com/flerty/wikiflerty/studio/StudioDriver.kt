@@ -278,6 +278,20 @@ class StudioDriver : AccessibilityService() {
                             app.opds.add(com.flerty.wikiflerty.data.OpdsCatalog("studio2", "Классика", "https://example.com/opds"))
                         }
                         "audiostop" -> app.audio.pause()
+                        "audiomap" -> app.audiobooks.books.value.firstOrNull()?.let { a ->
+                            val text = app.library.books.value.firstOrNull { !it.paper && !it.isPdf } ?: return@let
+                            app.audiobooks.update(a.id) { it.copy(bookId = text.id) }
+                            withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                val line = "он долго смотрел на дорогу и молчал, потому что слова были не нужны, "
+                                val b = StringBuilder("{\"v\":2,\"coverage\":0.93,\"points\":[")
+                                for (i in 0 until 9694) {
+                                    if (i > 0) b.append(',')
+                                    b.append("{\"l\":{\"href\":\"OEBPS/ch${i / 200}.xhtml\",\"type\":\"application/xhtml+xml\",\"locations\":{\"progression\":0.${i % 90 + 10}},\"text\":{\"before\":\"$line\",\"highlight\":\"$line$line\",\"after\":\"$line\"}},\"ms\":${i * 4000L},\"e\":${i * 4000L + 3800}}")
+                                }
+                                java.io.File(app.filesDir, "audiosync").apply { mkdirs() }.let { java.io.File(it, "${a.id}.map.json").writeText(b.append("]}").toString()) }
+                            }
+                            app.audio.open(a.id, false)
+                        }
                         "paper" -> {
                             val book = app.library.addPaper("Бумажный том", "Проба", 366, null)
                             app.paper.add(book, 0, 110, System.currentTimeMillis() - 7_200_000, 3_600_000, "")

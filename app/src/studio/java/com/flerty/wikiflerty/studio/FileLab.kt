@@ -85,6 +85,7 @@ object FileLab {
             withContext(Dispatchers.Main) { app.libraryPrefs.update { it.copy(autoInfo = false) } }
             runCatching {
                 when (mode) {
+                    "seek" -> seeks(app, count, limit)
                     "stress" -> stress(app, intent.getStringExtra("what") ?: "turns", count, limit, intent.getIntExtra("pace", 60).toLong())
                     else -> files(app, fmts, kind, from, to, every, mode == "read", limit)
                 }
@@ -626,5 +627,122 @@ object FileLab {
         app.startActivity(Intent().setClassName(app, "com.flerty.wikiflerty.ui.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         delay(8000)
         say("STRESS bulk TOTAL added=$ok fails=$fails books=${app.library.books.value.size} stall=$stall sec=${(t1 - t0) / 1000} ${state()}")
+    }
+
+    private val SIZES = intArrayOf(39, 42, 46, 57, 73, 72, 48, 53, 61, 78, 60, 52, 46, 57, 58, 47, 43, 25, 55, 21, 75, 50)
+    private val WORDS = "утро вечер дорога окно старый дом тихо шёл снег река письмо друг говорил смотрел быстро долго никто знал откуда пришёл человек плащ фонарь улица холодный ветер стучал дверь открыл молча кивнул стол чай книга страница читал вслух свет погас шаги коридор лестница учитель вопрос ответил улыбнулся внезапно остановился прислушался далеко лес крик совы полночь часы пробили двенадцать никогда раньше чувствовал такого страха однако понимал назад пути осталось только вперёд несмотря усталость продолжал идти через поле туман поднимался медленно закрывая последние огни деревни".split(' ')
+
+    private fun seekBook(dir: File): File {
+        val r = kotlin.random.Random(7)
+        val f = File(dir, "seek.epub")
+        java.util.zip.ZipOutputStream(f.outputStream()).use { z ->
+            fun put(n: String, t: String) { z.putNextEntry(java.util.zip.ZipEntry(n)); z.write(t.toByteArray()); z.closeEntry() }
+            put("mimetype", "application/epub+zip")
+            put("META-INF/container.xml", "<?xml version=\"1.0\"?><container version=\"1.0\" xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\"><rootfiles><rootfile full-path=\"OEBPS/content.opf\" media-type=\"application/oebps-package+xml\"/></rootfiles></container>")
+            put("OEBPS/style.css", "p { margin: 0; text-indent: 1.5em; } h2 { text-align: center; }")
+            SIZES.forEachIndexed { k, kb ->
+                val b = StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE html>\n<html xmlns=\"http://www.w3.org/1999/xhtml\" xml:lang=\"ru\" lang=\"ru\"><head><meta charset=\"UTF-8\"/><title>Проба</title><link rel=\"stylesheet\" type=\"text/css\" href=\"style.css\"/></head><body><section><h2>Глава ${k + 1}</h2>")
+                while (b.length * 18 / 10 < kb * 1024) {
+                    b.append("<p>")
+                    repeat(6 + r.nextInt(70)) { n -> if (n > 0) b.append(if (r.nextInt(9) == 0) ", " else " "); b.append(when { r.nextInt(38) == 0 -> listOf("Тимур", "Тимура", "Марина", "Мариной", "Захар")[r.nextInt(5)]; else -> WORDS[r.nextInt(WORDS.size)] }) }
+                    b.append(".</p>\n")
+                }
+                put("OEBPS/ch${k + 1}.xhtml", b.append("</section></body></html>").toString())
+            }
+            val ids = SIZES.indices.map { it + 1 }
+            put("OEBPS/nav.xhtml", "<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\"><body><nav epub:type=\"toc\"><ol>" + ids.joinToString("") { "<li><a href=\"ch$it.xhtml\">Глава $it</a></li>" } + "</ol></nav></body></html>")
+            put("OEBPS/content.opf", "<?xml version=\"1.0\"?><package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\" unique-identifier=\"uid\" xml:lang=\"ru\"><metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:identifier id=\"uid\">urn:wikiflerty:seek</dc:identifier><dc:title>Проба ползунка</dc:title><dc:creator>Автор</dc:creator><dc:language>ru</dc:language></metadata><manifest><item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" properties=\"nav\"/><item id=\"css\" href=\"style.css\" media-type=\"text/css\"/>" + ids.joinToString("") { "<item id=\"p$it\" href=\"ch$it.xhtml\" media-type=\"application/xhtml+xml\"/>" } + "</manifest><spine>" + ids.joinToString("") { "<itemref idref=\"p$it\"/>" } + "</spine></package>")
+        }
+        return f
+    }
+
+    private val seeker by lazy { ReaderActivity::class.java.getDeclaredMethod("seekTo", Double::class.javaPrimitiveType).apply { isAccessible = true } }
+    private val area by lazy { ReaderActivity::class.java.getDeclaredField("bookArea").apply { isAccessible = true } }
+    private val front by lazy { ReaderActivity::class.java.getDeclaredMethod("frontWebView").apply { isAccessible = true } }
+
+    private class Peek(val href: String, val progress: Int, val shown: Boolean, val engine: Int)
+
+    private suspend fun peek(): Peek? = withContext(Dispatchers.Main) {
+        val r = reader ?: return@withContext null
+        runCatching {
+            val w = front.invoke(r) as? android.webkit.WebView ?: return@runCatching null
+            val alpha = (area.get(r) as android.view.View).alpha * r.findViewById<android.view.View>(com.flerty.wikiflerty.R.id.navigator_container).alpha * w.alpha
+            Peek((w.url ?: w.originalUrl).orEmpty().substringAfterLast('/').substringBefore('#'), w.progress, w.visibility == android.view.View.VISIBLE && alpha > 0.9f, if (android.os.Build.VERSION.SDK_INT >= 29) System.identityHashCode(w.webViewRenderProcess) else 0)
+        }.getOrNull()
+    }
+
+    private val turner by lazy { ReaderActivity::class.java.getDeclaredMethod("manualTurn", Boolean::class.javaPrimitiveType).apply { isAccessible = true } }
+
+    private fun sum(l: List<Long>) = l.sorted().let { "n=${it.size} med=${it.getOrNull(it.size / 2)} p90=${it.getOrNull(it.size * 9 / 10)} max=${it.lastOrNull()}" }
+
+    private suspend fun seeks(app: App, count: Int, limit: Long) {
+        StudioDriverApp.app = app
+        app.library.books.value.forEach { app.library.delete(it) }
+        val dir = File(app.cacheDir, "lab").apply { mkdirs() }
+        val book = app.library.import(Uri.fromFile(seekBook(dir))).getOrElse { say("SEEK import ${it.message}"); return }
+        listOf("Тимур", "Марина", "Захар").forEach { app.characters.save(book.id, null, it, "") }
+        say("SEEK web=${if (android.os.Build.VERSION.SDK_INT >= 26) android.webkit.WebView.getCurrentWebViewPackage()?.versionName else ""}")
+        val opens = Array(1) { ArrayList<Long>() }
+        for (i in 0 until 12) {
+            val k = 0
+            delay(1200)
+            val t = SystemClock.elapsedRealtime()
+            withContext(Dispatchers.Main) { app.prepareReader(app.library.find(book.id) ?: book) }
+            app.startActivity(Intent(app, ReaderActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            val ok = withTimeoutOrNull(15_000) { while (peek()?.shown != true) delay(8); true } == true
+            opens[k] += SystemClock.elapsedRealtime() - t
+            if (!ok) say("SEEK open $i not shown ${webs()}")
+            delay(900)
+            if (i < 11) close()
+        }
+        say("SEEK OPEN ${sum(opens[0])}")
+        val names = listOf("calm", "taps")
+        val done = Array(2) { ArrayList<Long>() }
+        val place = Array(2) { ArrayList<Long>() }
+        val seen = Array(2) { ArrayList<Long>() }
+        val stuckAt = IntArray(2)
+        val lost = IntArray(2)
+        val spots = doubleArrayOf(0.70, 0.17, 0.81, 0.05, 0.55, 0.93, 0.33, 0.62, 0.12, 0.88, 0.45, 0.25)
+        for (n in 0 until count) {
+            if (SystemClock.uptimeMillis() > limit) { say("LABTIME"); break }
+            val g = if ((n / 6) % 2 == 0) 0 else 1
+            val pub = app.readerSession?.publication
+            val spot = spots[(n / 2 + n % 6 * 5) % 12]
+            val want = pub?.locateProgression(spot)?.href?.toString()?.substringAfterLast('/')
+            val t = SystemClock.elapsedRealtime()
+            withContext(Dispatchers.Main) { reader?.let { seeker.invoke(it, spot) } }
+            var at = -1L
+            var full = -1L
+            var see = -1L
+            var told = 0L
+            var tap = 0
+            var steady = 0L
+            while (SystemClock.elapsedRealtime() - t < 25_000) {
+                val now = SystemClock.elapsedRealtime() - t
+                val p = peek()
+                val h = here()?.href?.toString()?.substringAfterLast('/')
+                if (full < 0 && p != null && p.href == want && p.progress == 100) full = now
+                if (at < 0 && h == want) at = now
+                if (now > 4_000 && now / 4_000 != told) { told = now / 4_000; say("SEEK wait $now ${names[g]} here=$h ${webs()}") }
+                val good = p?.shown == true && p.href == h && p.progress == 100 && (h == want || (g == 1 && now > 3_500))
+                if (good) { see = now; break }
+                if (g == 1 && tap < 8 && now > 260 + tap * 220) { tap++; withContext(Dispatchers.Main) { reader?.let { turner.invoke(it, true) } } }
+                delay(8)
+            }
+            if (at < 0) at = 25_000
+            if (see < 0) { see = 25_000; stuckAt[g]++; say("SEEK stuck ${names[g]} n=$n webs=${webs()}") }
+            done[g] += full
+            place[g] += at
+            seen[g] += see
+            delay(700)
+            val end = here()?.href?.toString()?.substringAfterLast('/')
+            if (end != want) lost[g]++
+            say("SEEK n=$n ${names[g]} to=$spot loaded=$full place=$at seen=$see taps=$tap at=${js("Math.round(document.scrollingElement.scrollLeft/innerWidth)+'/'+Math.round(document.scrollingElement.scrollWidth/innerWidth)")}${if (end != want) " LOST $end instead of $want" else ""}")
+            delay(if (n % 3 == 0) 100 else 700)
+        }
+        for (k in 0..1) say("SEEK TOTAL ${names[k]} loaded ${sum(done[k])} | place ${sum(place[k])} | seen ${sum(seen[k])} | stuck=${stuckAt[k]} lost=${lost[k]}")
+        say("SEEK END ${state()}")
+        close()
+        app.library.find(book.id)?.let { app.library.delete(it) }
     }
 }

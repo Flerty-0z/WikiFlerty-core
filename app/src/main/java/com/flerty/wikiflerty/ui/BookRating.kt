@@ -278,12 +278,12 @@ fun RatingSheet(bookId: String, celebrate: Boolean, onOpenNext: ((Book) -> Unit)
         BasicTextField(
             value = review,
             onValueChange = { review = it.take(1000) },
-            textStyle = TextStyle(color = AppColors.Text, fontSize = 15.sp, lineHeight = 21.sp),
+            textStyle = typed(15.sp, line = 21.sp),
             cursorBrush = SolidColor(AppColors.Accent),
             modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp).fieldSurface(appCorner(16)).padding(14.dp),
             decorationBox = { inner ->
                 Box {
-                    if (review.isEmpty()) Text(tr("Пара слов о книге…"), color = AppColors.Faint, fontSize = 15.sp)
+                    if (review.isEmpty()) Text(tr("Пара слов о книге…"), color = AppColors.Faint, fontSize = 15.sp, lineHeight = 21.sp)
                     inner()
                 }
             },

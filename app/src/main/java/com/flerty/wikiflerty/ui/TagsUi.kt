@@ -610,9 +610,9 @@ fun NextInSeriesCard(book: Book, series: BookSeries, coverFile: File?, modifier:
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Icon(AppIcons.Series, null, tint = AppColors.Accent, modifier = Modifier.size(13.dp))
-                Text(tr("Дальше в серии"), color = AppColors.Accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(tr("Дальше в серии"), color = AppColors.Accent, fontSize = 11.5.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
-            Text(book.title, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(book.title, color = AppColors.Text, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         series.numberLabel?.let { n ->
             Box(Modifier.size(32.dp).clip(appCorner(10)).background(AppColors.AccentSoft), contentAlignment = Alignment.Center) {

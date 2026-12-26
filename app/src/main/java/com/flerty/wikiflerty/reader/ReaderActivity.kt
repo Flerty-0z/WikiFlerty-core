@@ -1555,20 +1555,20 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             onSelectionListen = {
                 val selection = ui.selection
                 val audioBook = app.audiobooks.forBook(bookId)?.takeIf { app.audioSync.has(it.id) }
-                val audioMs = if (selection != null && audioBook != null) app.audioSync.msFor(audioBook.id, selection.locator) else null
-                if (selection != null && audioBook != null && audioMs != null && mySession == null) {
-                    endSelection()
-                    if (ReadingModes.allow(app, ReadingMode.Audio, bookId)) {
-                        app.audio.open(audioBook.id, play = false)
-                        app.audio.seekGlobal(audioMs)
-                        app.audio.play()
-                        manualTurnAt = 0L
-                    }
-                } else if (selection != null) {
-                    val tail = selection.locator.text.after.orEmpty()
-                    val snippet = (selection.text + tail).replace(Regex("\\s+"), " ").trim().take(160)
-                    endSelection()
-                    lifecycleScope.launch {
+                lifecycleScope.launch {
+                    val audioMs = if (selection != null && audioBook != null) withContext(Dispatchers.Default) { app.audioSync.msFor(audioBook.id, selection.locator) } else null
+                    if (selection != null && audioBook != null && audioMs != null && mySession == null) {
+                        endSelection()
+                        if (ReadingModes.allow(app, ReadingMode.Audio, bookId)) {
+                            app.audio.open(audioBook.id, play = false)
+                            app.audio.seekGlobal(audioMs)
+                            app.audio.play()
+                            manualTurnAt = 0L
+                        }
+                    } else if (selection != null) {
+                        val tail = selection.locator.text.after.orEmpty()
+                        val snippet = (selection.text + tail).replace(Regex("\\s+"), " ").trim().take(160)
+                        endSelection()
                         val at = visibleStart(selection.locator)
                         if (mySession != null) {
                             app.readAloud.go(at, snippet)
@@ -1730,7 +1730,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 veilOut()
                 runCatching { block() }
                 kotlinx.coroutines.withTimeoutOrNull(900) { navigator.currentLocator.first { it != before } }
-                veilIn(140)
+                veilIn(60)
             } finally {
                 if (bookArea.alpha < 1f) bookArea.postDelayed({ if (jumpJob?.isActive != true && bookArea.alpha < 1f) bookArea.animate().alpha(1f).setDuration(220).start() }, 1800)
             }
@@ -2573,6 +2573,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 clearPageBacks(v)
             }
         }, true)
+        PageGate.open((session.initialLocator?.href ?: session.publication.readingOrder.firstOrNull()?.url())?.toString())
 
         supportFragmentManager.fragmentFactory = EpubNavigatorFactory(session.publication)
             .createFragmentFactory(
@@ -2581,6 +2582,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 listener = this,
                 paginationListener = object : EpubNavigatorFragment.PaginationListener {
                     override fun onPageLoaded() {
+                        bookArea.removeCallbacks(gateOpen)
+                        bookArea.postDelayed(gateOpen, 120)
                         injectScripts()
                         if (revealed) bookArea.postDelayed({ freeNavigator() }, 150)
                         preRasterPages()
@@ -3100,7 +3103,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             val base = visibleElement() ?: navigator.currentLocator.value
             val snippet = pageSnippet()
             val at = if (snippet.isNullOrBlank()) base else base.copy(text = org.readium.r2.shared.publication.Locator.Text(highlight = snippet))
-            val ms = app.audioSync.msFor(ab.id, at)
+            val ms = withContext(Dispatchers.Default) { app.audioSync.msFor(ab.id, at) }
             if (ms == null) {
                 android.widget.Toast.makeText(this@ReaderActivity, tr("На этой странице нет сопоставленного текста"), android.widget.Toast.LENGTH_SHORT).show()
                 return@launch
@@ -3142,8 +3145,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 lastId = ab.id
                 lastIdx = -2
             }
+            val points = app.audioSync.warm(ab.id)
             val global = ab.offsetOf(s.track) + app.audio.positionNow() + if (s.playing) AUDIO_LEAD else 0L
-            val points = app.audioSync.points(ab.id)
             val idx = app.audioSync.indexAt(ab.id, global)
             val point = points.getOrNull(idx)
             val fresh = idx != lastIdx
@@ -3938,9 +3941,53 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         turn(forward)
     }
 
+    private val gateOpen = Runnable { PageGate.release() }
+
+    private var comingWeb = java.lang.ref.WeakReference<android.webkit.WebView>(null)
+    private var comingAt = 0L
+
+    private fun pageComing(): Boolean {
+        val front = frontWebView() ?: return false
+        if (front.visibility == View.VISIBLE && front.alpha > 0.5f && front.progress >= 100) return false
+        if (comingWeb.get() !== front) {
+            comingWeb = java.lang.ref.WeakReference(front)
+            comingAt = SystemClock.uptimeMillis()
+        }
+        return SystemClock.uptimeMillis() - comingAt < 8_000
+    }
+
+    private var owedJob: Job? = null
+    private var owedTurns = 0
+    private var owedForward = true
+
+    private fun jumpHidden(): Boolean = jumpJob?.isActive == true || (::bookArea.isInitialized && bookArea.alpha < 0.5f)
+
+    private fun turnLater(forward: Boolean) {
+        if (landJob?.isActive == true || jumpHidden()) return
+        if (owedForward != forward) owedTurns = 0
+        owedForward = forward
+        owedTurns = (owedTurns + 1).coerceAtMost(2)
+        if (owedJob?.isActive == true) return
+        owedJob = lifecycleScope.launch {
+            kotlinx.coroutines.withTimeoutOrNull(4_000) { while (pageComing()) delay(16) }
+            delay(40)
+            val n = owedTurns
+            owedTurns = 0
+            owedJob = null
+            repeat(n) { k ->
+                if (k > 0) delay(180)
+                turn(owedForward)
+            }
+        }
+    }
+
     private fun turn(forward: Boolean) {
         if (settings.scroll) {
             scrollPage(forward)
+            return
+        }
+        if (jumpHidden() || pageComing()) {
+            turnLater(forward)
             return
         }
         when (settings.animation) {
@@ -4005,6 +4052,12 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         val dir = pendingTurn ?: return
         if (pendingCount <= 0) {
             pendingTurn = null
+            return
+        }
+        if (jumpHidden() || pageComing()) {
+            pendingTurn = null
+            pendingCount = 0
+            turnLater(dir)
             return
         }
         pendingCount--
@@ -4323,6 +4376,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
         if (!::navigator.isInitialized) return
         val href = target.href.toString().substringBefore('#')
         if (navigator.currentLocator.value.href.toString().substringBefore('#') == href) return
+        PageGate.open(href)
         landJob?.cancel()
         landJob = lifecycleScope.launch {
             for (attempt in 0..1) {
@@ -4330,6 +4384,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     navigator.currentLocator.first { it.href.toString().substringBefore('#') == href }
                 } != null
                 if (arrived) {
+                    PageGate.release()
                     if (pageShown()) return@launch
                     delay(900)
                     if (pageShown()) return@launch
@@ -4339,6 +4394,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             }
             val end = SystemClock.uptimeMillis() + 12_000
             while (goTarget === target && SystemClock.uptimeMillis() < end && (frontWebView()?.progress ?: 100) < 100) delay(200)
+            kotlinx.coroutines.withTimeoutOrNull(2_500) { while (goTarget === target && !(pageShown() && navigator.currentLocator.value.href.toString().substringBefore('#') == href)) delay(60) }
             if (goTarget === target && pageShown() && navigator.currentLocator.value.href.toString().substringBefore('#') == href) return@launch
             if (goTarget === target && !isFinishing && SystemClock.uptimeMillis() - lastReboot > 20_000) reboot()
         }
@@ -4754,6 +4810,11 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                         cancel.recycle()
                         ui.panelsVisible = false
                         restartAutoTimer()
+                        if (jumpHidden() || pageComing()) {
+                            swipeState = SwipeState.Ignored
+                            turnLater(dx < 0)
+                            return true
+                        }
                         startSwipe(forward = dx < 0)
                         return true
                     } else if (ev.eventTime - swipeDown > android.view.ViewConfiguration.getLongPressTimeout() && kotlin.math.abs(dx) < slop * 2 && kotlin.math.abs(dy) < slop * 2) {

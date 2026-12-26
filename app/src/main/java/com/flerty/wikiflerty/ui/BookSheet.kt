@@ -1468,7 +1468,7 @@ fun ShelfDialogView(dialog: ShelfDialog, shelves: List<String>, onDismiss: () ->
             value = name,
             onValueChange = { name = it.take(40) },
             singleLine = true,
-            textStyle = TextStyle(color = AppColors.Text, fontSize = 16.sp),
+            textStyle = typed(16.sp),
             cursorBrush = SolidColor(AppColors.Accent),
             modifier = Modifier.fillMaxWidth().height(50.dp).fieldSurface(appCorner(16)).padding(horizontal = 16.dp),
             decorationBox = { inner ->

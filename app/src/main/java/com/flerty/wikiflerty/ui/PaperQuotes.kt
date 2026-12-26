@@ -170,7 +170,7 @@ internal fun PaperQuoteSheet(book: Book, note: Note?, page: Int, onDismiss: () -
                 modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp).padding(end = 6.dp).focusRequester(focus),
                 decorationBox = { inner ->
                     Box {
-                        if (text.isEmpty()) Text(tr("Строки из книги"), color = AppColors.Faint, fontSize = 15.sp, maxLines = 1)
+                        if (text.isEmpty()) Text(tr("Строки из книги"), color = AppColors.Faint, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 1)
                         inner()
                     }
                 },
@@ -260,7 +260,7 @@ private fun NoteActionChip(text: String, icon: androidx.compose.ui.graphics.vect
 
 @Composable
 private fun QuoteField(value: String, hint: String, minHeight: Int, modifier: Modifier, serif: Boolean = false, single: Boolean = false, onChange: (String) -> Unit) {
-    val style = TextStyle(color = AppColors.Text, fontSize = if (serif) 16.sp else 15.sp, lineHeight = if (serif) 23.sp else 21.sp, fontFamily = if (serif) FontFamily.Serif else null)
+    val style = typed(if (serif) 16.sp else 15.sp, line = if (serif) 23.sp else 21.sp).let { if (serif) it.copy(fontFamily = FontFamily.Serif) else it }
     BasicTextField(
         value = value,
         onValueChange = onChange,
@@ -270,7 +270,7 @@ private fun QuoteField(value: String, hint: String, minHeight: Int, modifier: Mo
         modifier = Modifier.fillMaxWidth().heightIn(min = minHeight.dp).fieldSurface(appCorner(16)).padding(14.dp).then(modifier),
         decorationBox = { inner ->
             Box(contentAlignment = if (single) Alignment.CenterStart else Alignment.TopStart) {
-                if (value.isEmpty()) Text(hint, color = AppColors.Faint, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (value.isEmpty()) Text(hint, color = AppColors.Faint, fontSize = 15.sp, lineHeight = if (serif) 23.sp else 21.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 inner()
             }
         },

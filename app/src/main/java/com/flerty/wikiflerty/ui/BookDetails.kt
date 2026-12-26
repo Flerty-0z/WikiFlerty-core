@@ -1191,13 +1191,13 @@ private fun TagInputSheet(all: List<String>, have: Set<String>, onDone: (List<St
         androidx.compose.foundation.text.BasicTextField(
             value = text,
             onValueChange = { if (it.text.length <= 1500) text = it },
-            textStyle = androidx.compose.ui.text.TextStyle(color = AppColors.Text, fontSize = 15.sp, lineHeight = 21.sp),
+            textStyle = typed(15.sp, line = 21.sp),
             cursorBrush = androidx.compose.ui.graphics.SolidColor(AppColors.Accent),
             maxLines = 5,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).fieldSurface(shape).padding(horizontal = 14.dp, vertical = 14.dp).focusRequester(focus),
             decorationBox = { inner ->
                 Box {
-                    if (text.text.isEmpty()) Text(placeholder, color = AppColors.Faint, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (text.text.isEmpty()) Text(placeholder, color = AppColors.Faint, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     inner()
                 }
             },

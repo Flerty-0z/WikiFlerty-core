@@ -3408,10 +3408,11 @@ private fun NextVolumePrompt(next: NextVolume, onOpen: () -> Unit, onDismiss: ()
                 next.number?.let { tr("Следующий том · {0}", it) } ?: tr("Следующий том"),
                 color = AppColors.Accent,
                 fontSize = 11.5.sp,
+                lineHeight = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
             )
-            Text(next.title, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(next.title, color = AppColors.Text, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         val button = appCorner(16)
         Box(
@@ -3607,7 +3608,7 @@ private fun JumpContent(jump: JumpInfo, onClose: () -> Unit) {
                 value = input,
                 onValueChange = { v -> input = v.filter { it.isDigit() || (!pages && (it == '.' || it == ',')) }.take(6) },
                 singleLine = true,
-                textStyle = TextStyle(color = AppColors.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+                textStyle = com.flerty.wikiflerty.ui.typed(22.sp, weight = FontWeight.SemiBold, align = TextAlign.Center),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(AppColors.Accent),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                     keyboardType = if (pages) androidx.compose.ui.text.input.KeyboardType.Number else androidx.compose.ui.text.input.KeyboardType.Decimal,
