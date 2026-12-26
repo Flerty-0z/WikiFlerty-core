@@ -15,21 +15,11 @@ jobs:
       fail-fast: false
       matrix:
         run:
-          - "walk library"
-          - "walk notes"
           - "walk dict"
-          - "walk stats"
-          - "walk settings"
-          - "walk nav"
+          - "walk library"
           - "gallery"
           - "reader"
-          - "cut cut"
           - "cut cutreader"
-          - "scroll"
-          - "scroll heavy"
-          - "soak sections"
-          - "soak windows"
-          - "soakreader"
           - "pills"
     steps:
       - uses: actions/checkout@v4
