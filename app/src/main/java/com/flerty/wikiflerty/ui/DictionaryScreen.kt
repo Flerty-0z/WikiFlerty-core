@@ -308,33 +308,11 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
     if (filterSheet) {
         AppSheet(onDismiss = { filterSheet = false }, title = tr("Показать")) {
             val close = sheetClose { filterSheet = false }
-            SettingsGroup(null) {
-                wordFilters(entries).forEachIndexed { index, f ->
-                    if (index > 0) ListDivider()
-                    val selected = f.id == wordFilter
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 50.dp)
-                            .liveClick(appCorner(12), sound = FeedbackSound.Toggle, pressedScale = 0.98f) {
-                                wordFilter = f.id
-                                close()
-                            },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SettingIcon(f.icon)
-                        Text(
-                            f.title,
-                            color = if (selected) AppColors.Accent else AppColors.Text,
-                            fontSize = 15.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                            maxLines = 1,
-                            modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp),
-                        )
-                        Text(f.count.toString(), color = AppColors.Faint, fontSize = 14.sp, modifier = Modifier.popIn())
-                        Box(Modifier.padding(start = 6.dp).size(22.dp), contentAlignment = Alignment.Center) {
-                            Pop(selected) { Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp)) }
-                        }
+            Column(Modifier.fillMaxWidth().sheetReveal().fieldSurface(appCorner(18)).padding(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                wordFilters(entries).forEach { f ->
+                    ShowRow(f.icon, f.title, f.count, f.id == wordFilter) {
+                        wordFilter = f.id
+                        close()
                     }
                 }
             }

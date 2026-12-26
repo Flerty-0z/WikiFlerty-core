@@ -3408,10 +3408,11 @@ private fun NextVolumePrompt(next: NextVolume, onOpen: () -> Unit, onDismiss: ()
                 next.number?.let { tr("Следующий том · {0}", it) } ?: tr("Следующий том"),
                 color = AppColors.Accent,
                 fontSize = 11.5.sp,
+                lineHeight = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
             )
-            Text(next.title, color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(next.title, color = AppColors.Text, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         val button = appCorner(16)
         Box(

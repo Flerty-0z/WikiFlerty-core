@@ -1137,6 +1137,22 @@ private fun LibraryFilterSheet(
 
 @Composable
 private fun StatusRow(filter: LibraryFilter, ids: List<String>, count: Int, selected: Boolean, modifier: Modifier = Modifier, sound: FeedbackSound = FeedbackSound.Toggle, onEdit: (() -> Unit)? = null, onClick: () -> Unit) {
+    ShowRow(filter.icon, filter.title, count, selected, modifier, ids, if (filter.id == "favorite") StarYellow else AppColors.Accent, sound, onEdit, onClick)
+}
+
+@Composable
+internal fun ShowRow(
+    icon: ImageVector,
+    title: String,
+    count: Int,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    ids: List<String> = emptyList(),
+    tint: Color = AppColors.Accent,
+    sound: FeedbackSound = FeedbackSound.Toggle,
+    onEdit: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
     val shape = appCorner(14)
     val bg by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent.copy(alpha = 0.14f) else Color.Transparent, Motion.fade(240), label = "status-bg")
     val edge by androidx.compose.animation.animateColorAsState(if (selected) AppColors.Accent.copy(alpha = 0.45f) else Color.Transparent, Motion.fade(240), label = "status-edge")
@@ -1151,10 +1167,10 @@ private fun StatusRow(filter: LibraryFilter, ids: List<String>, count: Int, sele
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(filter.icon, null, tint = if (filter.id == "favorite") StarYellow else AppColors.Accent, modifier = Modifier.size(17.dp))
+        Icon(icon, null, tint = tint, modifier = Modifier.size(17.dp))
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(
-                filter.title,
+                title,
                 color = if (selected) AppColors.Accent else AppColors.Text,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,

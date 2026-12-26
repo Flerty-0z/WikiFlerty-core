@@ -1555,7 +1555,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             onSelectionListen = {
                 val selection = ui.selection
                 val audioBook = app.audiobooks.forBook(bookId)?.takeIf { app.audioSync.has(it.id) }
-                val audioMs = if (selection != null && audioBook != null) app.audioSync.msFor(audioBook.id, selection.locator) else null
+                lifecycleScope.launch {
+                val audioMs = if (selection != null && audioBook != null) withContext(Dispatchers.Default) { app.audioSync.msFor(audioBook.id, selection.locator) } else null
                 if (selection != null && audioBook != null && audioMs != null && mySession == null) {
                     endSelection()
                     if (ReadingModes.allow(app, ReadingMode.Audio, bookId)) {
@@ -1568,15 +1569,14 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                     val tail = selection.locator.text.after.orEmpty()
                     val snippet = (selection.text + tail).replace(Regex("\\s+"), " ").trim().take(160)
                     endSelection()
-                    lifecycleScope.launch {
-                        val at = visibleStart(selection.locator)
-                        if (mySession != null) {
-                            app.readAloud.go(at, snippet)
-                            app.readAloud.session.value?.navigator?.play()
-                        } else {
-                            startListening(at, snippet)
-                        }
+                    val at = visibleStart(selection.locator)
+                    if (mySession != null) {
+                        app.readAloud.go(at, snippet)
+                        app.readAloud.session.value?.navigator?.play()
+                    } else {
+                        startListening(at, snippet)
                     }
+                }
                 }
             },
             onSelectionChapter = {
@@ -3108,7 +3108,7 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
             val base = visibleElement() ?: navigator.currentLocator.value
             val snippet = pageSnippet()
             val at = if (snippet.isNullOrBlank()) base else base.copy(text = org.readium.r2.shared.publication.Locator.Text(highlight = snippet))
-            val ms = app.audioSync.msFor(ab.id, at)
+            val ms = withContext(Dispatchers.Default) { app.audioSync.msFor(ab.id, at) }
             if (ms == null) {
                 android.widget.Toast.makeText(this@ReaderActivity, tr("На этой странице нет сопоставленного текста"), android.widget.Toast.LENGTH_SHORT).show()
                 return@launch
@@ -3150,8 +3150,8 @@ class ReaderActivity : AppCompatActivity(), EpubNavigatorFragment.Listener {
                 lastId = ab.id
                 lastIdx = -2
             }
+            val points = app.audioSync.warm(ab.id)
             val global = ab.offsetOf(s.track) + app.audio.positionNow() + if (s.playing) AUDIO_LEAD else 0L
-            val points = app.audioSync.points(ab.id)
             val idx = app.audioSync.indexAt(ab.id, global)
             val point = points.getOrNull(idx)
             val fresh = idx != lastIdx

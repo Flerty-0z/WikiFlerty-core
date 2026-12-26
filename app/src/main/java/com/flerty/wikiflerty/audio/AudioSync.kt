@@ -37,6 +37,8 @@ import kotlin.coroutines.coroutineContext
 
 data class SyncState(val stage: String, val progress: Float = 0f, val message: String = "")
 
+data class SyncBrief(val count: Int, val coverage: Float)
+
 data class SyncPoint(val locator: Locator, val ms: Long, val end: Long = Long.MAX_VALUE)
 
 object AsrModel {
@@ -508,11 +510,49 @@ object SyncAlign {
     }
 }
 
+object SyncBriefs {
+    private val MARK = "\"ms\":".toByteArray()
+    private val COVER = Regex("\"coverage\":([\\d.eE+-]+)")
+
+    fun read(file: File): SyncBrief {
+        var count = 0
+        var cover: Float? = null
+        file.inputStream().use { input ->
+            val buf = ByteArray(128 * 1024)
+            var keep = 0
+            var first = true
+            while (true) {
+                val n = input.read(buf, keep, buf.size - keep)
+                if (n < 0) break
+                val end = keep + n
+                if (first) {
+                    cover = COVER.find(String(buf, 0, minOf(end, 200), Charsets.ISO_8859_1))?.groupValues?.get(1)?.toFloatOrNull()
+                    first = false
+                }
+                var i = 0
+                while (i + MARK.size <= end) {
+                    var k = 0
+                    while (k < MARK.size && buf[i + k] == MARK[k]) k++
+                    if (k == MARK.size) {
+                        count++
+                        i += MARK.size
+                    } else i++
+                }
+                keep = end - i
+                System.arraycopy(buf, i, buf, 0, keep)
+            }
+        }
+        return SyncBrief(count, cover ?: runCatching { JSONObject(file.readText()).optDouble("coverage", 0.0).toFloat() }.getOrDefault(0f))
+    }
+}
+
 class AudioSync(private val app: App) {
     private val _state = MutableStateFlow<Map<String, SyncState>>(emptyMap())
     val state: StateFlow<Map<String, SyncState>> = _state.asStateFlow()
     private val jobs = HashMap<String, Job>()
-    private val cache = HashMap<String, List<SyncPoint>>()
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, List<SyncPoint>>()
+    private val briefs = java.util.concurrent.ConcurrentHashMap<String, SyncBrief>()
+    private val reading = Any()
 
     private fun dir() = File(app.filesDir, "audiosync").apply { mkdirs() }
     private fun wordsFile(id: String) = File(dir(), "$id.words")
@@ -520,7 +560,17 @@ class AudioSync(private val app: App) {
 
     fun has(id: String) = mapFile(id).exists()
 
-    fun coverage(id: String): Float = runCatching { JSONObject(mapFile(id).readText()).optDouble("coverage", 0.0).toFloat() }.getOrDefault(0f)
+    fun briefNow(id: String): SyncBrief? = briefs[id]
+
+    suspend fun brief(id: String): SyncBrief? {
+        briefs[id]?.let { return it }
+        return withContext(Dispatchers.IO) {
+            val file = mapFile(id)
+            if (!file.exists()) null else runCatching { SyncBriefs.read(file) }.getOrNull()?.also { briefs[id] = it }
+        }
+    }
+
+    suspend fun warm(id: String): List<SyncPoint> = cache[id] ?: withContext(Dispatchers.IO) { points(id) }
 
     private fun set(id: String, s: SyncState?) {
         _state.value = if (s == null) _state.value - id else _state.value + (id to s)
@@ -536,10 +586,12 @@ class AudioSync(private val app: App) {
         wordsFile(id).delete()
         mapFile(id).delete()
         cache.remove(id)
+        briefs.remove(id)
     }
 
-    fun points(id: String): List<SyncPoint> {
-        cache[id]?.let { return it }
+    fun points(id: String): List<SyncPoint> = cache[id] ?: synchronized(reading) { cache[id] ?: load(id) }
+
+    private fun load(id: String): List<SyncPoint> {
         val list = runCatching {
             val arr = JSONObject(mapFile(id).readText()).getJSONArray("points")
             val raw = (0 until arr.length()).mapNotNull { i ->
@@ -802,5 +854,6 @@ class AudioSync(private val app: App) {
         tmp.writeText(JSONObject().put("v", 2).put("coverage", coverage.toDouble()).put("points", out).toString())
         tmp.renameTo(mapFile(id))
         cache.remove(id)
+        briefs[id] = SyncBrief(out.length(), coverage)
     }
 }

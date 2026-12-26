@@ -395,6 +395,7 @@ fun AudioPlayerHost() {
         return
     }
     var panel by remember { mutableStateOf(AudioPanel.Main) }
+    LaunchedEffect(book.id) { app.audioSync.brief(book.id) }
     AppSheet(onDismiss = { AudioNav.player = false }, title = null) {
         AudioMain(book) { panel = it }
         if (panel != AudioPanel.Main) {
@@ -1173,8 +1174,9 @@ private fun AudioSyncCard(book: Audiobook) {
     val has = remember(st) { app.audioSync.has(book.id) }
     val running = st != null && st.stage in setOf("model", "listen", "match")
     val done = !running && st?.stage != "error" && has
-    val count = remember(has, st) { if (has) app.audioSync.points(book.id).size else 0 }
-    val coverage = remember(has, st) { if (has) (app.audioSync.coverage(book.id) * 100).toInt() else 0 }
+    val brief by androidx.compose.runtime.produceState(app.audioSync.briefNow(book.id), book.id, has, running) { if (has && !running) value = app.audioSync.brief(book.id) }
+    val count = brief?.count ?: 0
+    val coverage = ((brief?.coverage ?: 0f) * 100).toInt()
     val fill = when {
         running && st?.stage == "match" -> 1f
         running -> st?.progress ?: 0f
@@ -1190,7 +1192,8 @@ private fun AudioSyncCard(book: Audiobook) {
             Text(if (done) tr("Готово") else tr("Сопоставление"), color = AppColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             androidx.compose.animation.AnimatedContent(
                 targetState = when {
-                    done -> "ok"
+                    done && brief != null -> "ok"
+                    done -> "wait"
                     running -> "run"
                     else -> "idle"
                 },
@@ -1216,6 +1219,7 @@ private fun AudioSyncCard(book: Audiobook) {
             st?.stage == "listen" -> AppIcons.Headphones to tr("слушаю аудио")
             st?.stage == "match" -> AppIcons.Search to tr("сверяю с текстом")
             st?.stage == "error" -> AppIcons.Info to st.message
+            done && brief == null -> AppIcons.Check to " "
             done -> AppIcons.Check to tr("{0} {1} с подсветкой", count, countWord(count, tr("предложение"), tr("предложения"), tr("предложений")))
             else -> AppIcons.Link to tr("ещё не сделано")
         }
