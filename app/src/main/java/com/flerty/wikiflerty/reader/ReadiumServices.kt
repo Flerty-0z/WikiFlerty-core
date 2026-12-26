@@ -109,17 +109,13 @@ internal const val COMIC = "<style id='wf-comic'>" +
 object PageGate {
     private const val LIMIT = 1_500L
 
-    @Volatile var on = true
-    @Volatile var guard = true
-    @Volatile var soon = true
-
     private class Pass(val first: String, val at: Long, val done: kotlinx.coroutines.CompletableDeferred<Unit>)
 
     @Volatile private var pass: Pass? = null
 
     fun open(href: String?) {
         release()
-        if (!on || href == null) return
+        if (href == null) return
         val first = Url(href)?.let(ChapterSplit::decoded) ?: return
         pass = Pass(first, android.os.SystemClock.uptimeMillis(), kotlinx.coroutines.CompletableDeferred())
     }

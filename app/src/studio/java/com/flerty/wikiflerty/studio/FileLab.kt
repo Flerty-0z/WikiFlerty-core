@@ -673,13 +673,6 @@ object FileLab {
 
     private val turner by lazy { ReaderActivity::class.java.getDeclaredMethod("manualTurn", Boolean::class.javaPrimitiveType).apply { isAccessible = true } }
 
-    private fun mode(k: Int) {
-        com.flerty.wikiflerty.reader.PageGate.on = k == 2
-        com.flerty.wikiflerty.reader.PageGate.guard = k >= 1
-        com.flerty.wikiflerty.reader.PageGate.soon = k >= 1
-        com.flerty.wikiflerty.reader.PageGate.release()
-    }
-
     private fun sum(l: List<Long>) = l.sorted().let { "n=${it.size} med=${it.getOrNull(it.size / 2)} p90=${it.getOrNull(it.size * 9 / 10)} max=${it.lastOrNull()}" }
 
     private suspend fun seeks(app: App, count: Int, limit: Long) {
@@ -689,35 +682,32 @@ object FileLab {
         val book = app.library.import(Uri.fromFile(seekBook(dir))).getOrElse { say("SEEK import ${it.message}"); return }
         listOf("Тимур", "Марина", "Захар").forEach { app.characters.save(book.id, null, it, "") }
         say("SEEK web=${if (android.os.Build.VERSION.SDK_INT >= 26) android.webkit.WebView.getCurrentWebViewPackage()?.versionName else ""}")
-        val opens = Array(3) { ArrayList<Long>() }
+        val opens = Array(1) { ArrayList<Long>() }
         for (i in 0 until 12) {
-            val k = i % 3
-            withContext(Dispatchers.Main) { mode(k) }
+            val k = 0
             delay(1200)
             val t = SystemClock.elapsedRealtime()
             withContext(Dispatchers.Main) { app.prepareReader(app.library.find(book.id) ?: book) }
             app.startActivity(Intent(app, ReaderActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             val ok = withTimeoutOrNull(15_000) { while (peek()?.shown != true) delay(8); true } == true
             opens[k] += SystemClock.elapsedRealtime() - t
-            if (!ok) say("SEEK open $i mode=$k not shown ${webs()}")
+            if (!ok) say("SEEK open $i not shown ${webs()}")
             delay(900)
             if (i < 11) close()
         }
-        for (k in 0..2) say("SEEK OPEN mode=$k ${sum(opens[k])}")
-        val names = listOf("was calm", "soon calm", "gate calm", "was taps", "now taps")
-        val modes = intArrayOf(0, 1, 2, 0, 2)
-        val done = Array(5) { ArrayList<Long>() }
-        val place = Array(5) { ArrayList<Long>() }
-        val seen = Array(5) { ArrayList<Long>() }
-        val stuckAt = IntArray(5)
-        val lost = IntArray(5)
+        say("SEEK OPEN ${sum(opens[0])}")
+        val names = listOf("calm", "taps")
+        val done = Array(2) { ArrayList<Long>() }
+        val place = Array(2) { ArrayList<Long>() }
+        val seen = Array(2) { ArrayList<Long>() }
+        val stuckAt = IntArray(2)
+        val lost = IntArray(2)
         val spots = doubleArrayOf(0.70, 0.17, 0.81, 0.05, 0.55, 0.93, 0.33, 0.62, 0.12, 0.88, 0.45, 0.25)
         for (n in 0 until count) {
             if (SystemClock.uptimeMillis() > limit) { say("LABTIME"); break }
-            val g = (n / 6) % 5
-            if (n % 6 == 0) { withContext(Dispatchers.Main) { mode(modes[g]) }; delay(1500) }
+            val g = if ((n / 6) % 2 == 0) 0 else 1
             val pub = app.readerSession?.publication
-            val spot = spots[(n / 5 + n % 6 * 5) % 12]
+            val spot = spots[(n / 2 + n % 6 * 5) % 12]
             val want = pub?.locateProgression(spot)?.href?.toString()?.substringAfterLast('/')
             val t = SystemClock.elapsedRealtime()
             withContext(Dispatchers.Main) { reader?.let { seeker.invoke(it, spot) } }
@@ -734,9 +724,9 @@ object FileLab {
                 if (full < 0 && p != null && p.href == want && p.progress == 100) full = now
                 if (at < 0 && h == want) at = now
                 if (now > 4_000 && now / 4_000 != told) { told = now / 4_000; say("SEEK wait $now ${names[g]} here=$h ${webs()}") }
-                val good = p?.shown == true && p.href == h && p.progress == 100 && (h == want || (g >= 3 && now > 3_500))
+                val good = p?.shown == true && p.href == h && p.progress == 100 && (h == want || (g == 1 && now > 3_500))
                 if (good) { see = now; break }
-                if (g >= 3 && tap < 8 && now > 260 + tap * 220) { tap++; withContext(Dispatchers.Main) { reader?.let { turner.invoke(it, true) } } }
+                if (g == 1 && tap < 8 && now > 260 + tap * 220) { tap++; withContext(Dispatchers.Main) { reader?.let { turner.invoke(it, true) } } }
                 delay(8)
             }
             if (at < 0) at = 25_000
@@ -750,7 +740,7 @@ object FileLab {
             say("SEEK n=$n ${names[g]} to=$spot loaded=$full place=$at seen=$see taps=$tap at=${js("Math.round(document.scrollingElement.scrollLeft/innerWidth)+'/'+Math.round(document.scrollingElement.scrollWidth/innerWidth)")}${if (end != want) " LOST $end instead of $want" else ""}")
             delay(if (n % 3 == 0) 100 else 700)
         }
-        for (k in 0..4) say("SEEK TOTAL ${names[k]} loaded ${sum(done[k])} | place ${sum(place[k])} | seen ${sum(seen[k])} | stuck=${stuckAt[k]} lost=${lost[k]}")
+        for (k in 0..1) say("SEEK TOTAL ${names[k]} loaded ${sum(done[k])} | place ${sum(place[k])} | seen ${sum(seen[k])} | stuck=${stuckAt[k]} lost=${lost[k]}")
         say("SEEK END ${state()}")
         close()
         app.library.find(book.id)?.let { app.library.delete(it) }

@@ -1,0 +1,471 @@
+{
+ "title": "Проверка 26 декабря",
+ "lenient": true,
+ "steps": [
+  {
+   "do": "launch",
+   "fresh": true,
+   "ms": 2500
+  },
+  {
+   "do": "tap",
+   "text": "Позже",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "text": "Моя полка",
+   "timeout": 10000,
+   "after": 2000
+  },
+  {
+   "do": "seed",
+   "text": "audiomap",
+   "ms": 3000
+  },
+  {
+   "do": "tap",
+   "text": "Аудиокнига",
+   "desc": true,
+   "timeout": 5000,
+   "after": 1800,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "audio"
+  },
+  {
+   "do": "tap",
+   "text": "Книга",
+   "desc": true,
+   "timeout": 4000,
+   "after": 1300,
+   "optional": true,
+   "mark": "link0"
+  },
+  {
+   "do": "shot",
+   "text": "link"
+  },
+  {
+   "do": "backIf",
+   "text": "Текст этой книги",
+   "optional": true,
+   "after": 1200,
+   "mark": "linkback0"
+  },
+  {
+   "do": "tap",
+   "text": "Книга",
+   "desc": true,
+   "timeout": 4000,
+   "after": 1300,
+   "optional": true,
+   "mark": "link1"
+  },
+  {
+   "do": "backIf",
+   "text": "Текст этой книги",
+   "optional": true,
+   "after": 1200,
+   "mark": "linkback1"
+  },
+  {
+   "do": "tap",
+   "text": "Книга",
+   "desc": true,
+   "timeout": 4000,
+   "after": 1300,
+   "optional": true,
+   "mark": "link2"
+  },
+  {
+   "do": "backIf",
+   "text": "Текст этой книги",
+   "optional": true,
+   "after": 1200,
+   "mark": "linkback2"
+  },
+  {
+   "do": "tap",
+   "text": "Книга",
+   "desc": true,
+   "timeout": 4000,
+   "after": 1300,
+   "optional": true,
+   "mark": "link3"
+  },
+  {
+   "do": "backIf",
+   "text": "Текст этой книги",
+   "optional": true,
+   "after": 1200,
+   "mark": "linkback3"
+  },
+  {
+   "do": "back",
+   "after": 1200
+  },
+  {
+   "do": "tap",
+   "text": "Словарь",
+   "exact": true,
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "dict"
+  },
+  {
+   "do": "tap",
+   "text": "Все слова",
+   "timeout": 4000,
+   "after": 1500,
+   "optional": true,
+   "mark": "dictshow"
+  },
+  {
+   "do": "shot",
+   "text": "dictshow"
+  },
+  {
+   "do": "tap",
+   "text": "Новые",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1300,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Новые",
+   "timeout": 3000,
+   "after": 1300,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "dictnew"
+  },
+  {
+   "do": "back",
+   "after": 1000
+  },
+  {
+   "do": "tap",
+   "text": "Полка",
+   "exact": true,
+   "timeout": 3000,
+   "after": 1200,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "nextseries",
+   "ms": 1900,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "rating",
+   "ms": 3500,
+   "optional": true
+  },
+  {
+   "do": "open",
+   "text": "Капитанская дочка",
+   "ms": 6000,
+   "after": 2000
+  },
+  {
+   "do": "tap",
+   "text": "чтобы начать",
+   "timeout": 1500,
+   "optional": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.9,
+   "y": 0.5,
+   "x2": 0.1,
+   "y2": 0.5,
+   "ms": 250,
+   "after": 900
+  },
+  {
+   "do": "swipe",
+   "x": 0.9,
+   "y": 0.5,
+   "x2": 0.1,
+   "y2": 0.5,
+   "ms": 250,
+   "after": 900
+  },
+  {
+   "do": "snap",
+   "text": "r-next",
+   "ms": 1600,
+   "optional": true
+  },
+  {
+   "do": "snap",
+   "text": "r-aichat",
+   "ms": 1800,
+   "keep": true,
+   "optional": true
+  },
+  {
+   "do": "tap",
+   "text": "Спросить",
+   "timeout": 3000,
+   "after": 1500,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "chatempty"
+  },
+  {
+   "do": "type",
+   "text": "р",
+   "after": 900,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "chattyped"
+  },
+  {
+   "do": "back",
+   "after": 900
+  },
+  {
+   "do": "clear",
+   "after": 900
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 700,
+   "optional": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.118,
+   "x2": 0.75,
+   "y2": 0.118,
+   "ms": 350,
+   "after": 1300,
+   "mark": "slide0"
+  },
+  {
+   "do": "shot",
+   "text": "slide0"
+  },
+  {
+   "do": "hide",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 500,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "page0"
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 700,
+   "optional": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.118,
+   "x2": 0.2,
+   "y2": 0.118,
+   "ms": 350,
+   "after": 1300,
+   "mark": "slide1"
+  },
+  {
+   "do": "shot",
+   "text": "slide1"
+  },
+  {
+   "do": "hide",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 500,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "page1"
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 700,
+   "optional": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.118,
+   "x2": 0.85,
+   "y2": 0.118,
+   "ms": 350,
+   "after": 1300,
+   "mark": "slide2"
+  },
+  {
+   "do": "shot",
+   "text": "slide2"
+  },
+  {
+   "do": "hide",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 500,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "page2"
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 700,
+   "optional": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.118,
+   "x2": 0.4,
+   "y2": 0.118,
+   "ms": 350,
+   "after": 1300,
+   "mark": "slide3"
+  },
+  {
+   "do": "shot",
+   "text": "slide3"
+  },
+  {
+   "do": "hide",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 500,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "page3"
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 700,
+   "optional": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.118,
+   "x2": 0.6,
+   "y2": 0.118,
+   "ms": 350,
+   "after": 1300,
+   "mark": "slide4"
+  },
+  {
+   "do": "shot",
+   "text": "slide4"
+  },
+  {
+   "do": "hide",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 500,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "page4"
+  },
+  {
+   "do": "show",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 700,
+   "optional": true
+  },
+  {
+   "do": "swipe",
+   "x": 0.5,
+   "y": 0.118,
+   "x2": 0.15,
+   "y2": 0.118,
+   "ms": 350,
+   "after": 1300,
+   "mark": "slide5"
+  },
+  {
+   "do": "shot",
+   "text": "slide5"
+  },
+  {
+   "do": "hide",
+   "text": "Опции",
+   "desc": true,
+   "x": 0.5,
+   "y": 0.45,
+   "after": 500,
+   "optional": true
+  },
+  {
+   "do": "shot",
+   "text": "page5"
+  },
+  {
+   "do": "pause",
+   "ms": 800
+  }
+ ]
+}
