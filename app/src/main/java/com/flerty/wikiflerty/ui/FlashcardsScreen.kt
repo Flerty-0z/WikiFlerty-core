@@ -835,11 +835,11 @@ fun OwnWordSheet(initial: String = "", onDismiss: () -> Unit) {
             androidx.compose.foundation.text.BasicTextField(
                 meaning,
                 { meaning = it.take(2000) },
-                textStyle = androidx.compose.ui.text.TextStyle(color = AppColors.Text, fontSize = 15.sp, lineHeight = 21.sp),
+                textStyle = typed(15.sp, line = 21.sp),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(AppColors.Accent),
                 modifier = Modifier.fillMaxWidth(),
                 decorationBox = { inner ->
-                    if (meaning.isEmpty()) Text(tr("Определение своими словами"), color = AppColors.Faint, fontSize = 15.sp)
+                    if (meaning.isEmpty()) Text(tr("Определение своими словами"), color = AppColors.Faint, fontSize = 15.sp, lineHeight = 21.sp)
                     inner()
                 },
             )

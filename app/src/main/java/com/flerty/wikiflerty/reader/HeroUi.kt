@@ -238,7 +238,7 @@ fun HeroesContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
                         value = name,
                         onValueChange = { name = it },
                         singleLine = true,
-                        textStyle = TextStyle(color = AppColors.Text, fontSize = 15.sp),
+                        textStyle = com.flerty.wikiflerty.ui.typed(15.sp),
                         cursorBrush = SolidColor(AppColors.Accent),
                         modifier = Modifier.weight(1f).height(44.dp).fieldSurface(appCorner(14)).padding(horizontal = 14.dp),
                         decorationBox = { inner ->
@@ -470,7 +470,7 @@ fun HeroChatContent(bridge: HeroBridge, modifier: Modifier = Modifier) {
             BasicTextField(
                 value = state.input,
                 onValueChange = { state.input = it },
-                textStyle = TextStyle(color = AppColors.Text, fontSize = 15.sp),
+                textStyle = com.flerty.wikiflerty.ui.typed(15.sp),
                 cursorBrush = SolidColor(AppColors.Accent),
                 maxLines = 4,
                 modifier = Modifier.weight(1f).padding(vertical = 8.dp),

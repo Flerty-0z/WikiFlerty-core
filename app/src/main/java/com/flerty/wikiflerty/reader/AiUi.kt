@@ -1073,13 +1073,13 @@ private fun MessageInput(
         BasicTextField(
             value = value,
             onValueChange = onChange,
-            textStyle = TextStyle(color = AppColors.Text, fontSize = 15.sp),
+            textStyle = com.flerty.wikiflerty.ui.typed(15.sp),
             cursorBrush = SolidColor(AppColors.Accent),
             maxLines = 4,
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
             decorationBox = { inner ->
-                Box {
-                    if (value.isEmpty()) Text(placeholder, color = AppColors.Faint, fontSize = 15.sp)
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) Text(placeholder, maxLines = 1, color = AppColors.Faint, fontSize = 15.sp)
                     inner()
                 }
             },

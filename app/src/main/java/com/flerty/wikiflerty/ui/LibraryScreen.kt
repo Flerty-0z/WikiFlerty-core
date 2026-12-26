@@ -968,7 +968,7 @@ fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier, p
         value = value,
         onValueChange = onChange,
         singleLine = true,
-        textStyle = TextStyle(color = AppColors.Text, fontSize = 15.sp),
+        textStyle = typed(15.sp),
         cursorBrush = SolidColor(AppColors.Accent),
         modifier = modifier.height(44.dp).fieldSurface(appCorner(22)).padding(start = 14.dp, end = 6.dp),
         decorationBox = { inner ->

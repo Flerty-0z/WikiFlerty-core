@@ -517,7 +517,7 @@ fun NoteEditor(
         BasicTextField(
             value = text,
             onValueChange = { text = it },
-            textStyle = TextStyle(color = AppColors.Text, fontSize = 15.sp, lineHeight = 21.sp),
+            textStyle = com.flerty.wikiflerty.ui.typed(15.sp, line = 21.sp),
             cursorBrush = SolidColor(AppColors.Accent),
             modifier = Modifier
                 .fillMaxWidth()
@@ -527,7 +527,7 @@ fun NoteEditor(
             decorationBox = { inner ->
                 Box {
                     if (text.isEmpty()) {
-                        Text(tr("Твоя мысль об этом месте…"), color = AppColors.Faint, fontSize = 15.sp)
+                        Text(tr("Твоя мысль об этом месте…"), color = AppColors.Faint, fontSize = 15.sp, lineHeight = 21.sp)
                     }
                     inner()
                 }

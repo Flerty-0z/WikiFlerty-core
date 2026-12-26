@@ -270,7 +270,7 @@ internal fun PersonSheet(draft: PersonDraft, onDismiss: () -> Unit, actions: Peo
                         value = name,
                         onValueChange = { v -> name = v.copy(text = v.text.replace("\n", " ").take(80)) },
                         singleLine = true,
-                        textStyle = TextStyle(color = AppColors.Text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold),
+                        textStyle = com.flerty.wikiflerty.ui.typed(19.sp, weight = FontWeight.SemiBold),
                         cursorBrush = SolidColor(AppColors.Accent),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
                         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onNext = { runCatching { noteFocus.requestFocus() } }),
@@ -282,13 +282,13 @@ internal fun PersonSheet(draft: PersonDraft, onDismiss: () -> Unit, actions: Peo
                 Modifier.fillMaxWidth().fieldSurface(appCorner(18)).padding(horizontal = 16.dp, vertical = 14.dp),
                 contentAlignment = Alignment.TopStart,
             ) {
-                if (note.text.isEmpty()) Text(tr("Кто это"), color = AppColors.Faint, fontSize = 16.sp, maxLines = 1)
+                if (note.text.isEmpty()) Text(tr("Кто это"), color = AppColors.Faint, fontSize = 16.sp, lineHeight = 22.sp, maxLines = 1)
                 BasicTextField(
                     value = note,
                     onValueChange = { v -> note = v.copy(text = v.text.take(3000)) },
                     minLines = 3,
                     maxLines = 7,
-                    textStyle = TextStyle(color = AppColors.Text, fontSize = 16.sp, lineHeight = 22.sp),
+                    textStyle = com.flerty.wikiflerty.ui.typed(16.sp, line = 22.sp),
                     cursorBrush = SolidColor(AppColors.Accent),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth().focusRequester(noteFocus),

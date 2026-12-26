@@ -571,7 +571,7 @@ fun PickerSheet(
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,
-                    textStyle = TextStyle(color = AppColors.Text, fontSize = 15.sp),
+                    textStyle = typed(15.sp),
                     cursorBrush = SolidColor(AppColors.Accent),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -710,7 +710,7 @@ fun NumberInputSheet(
                 value = text,
                 onValueChange = { v -> text = v.filter { it.isDigit() }.take(5) },
                 singleLine = true,
-                textStyle = TextStyle(color = AppColors.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold),
+                textStyle = typed(28.sp, weight = FontWeight.Bold),
                 cursorBrush = SolidColor(AppColors.Accent),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
                 modifier = Modifier.weight(1f).focusRequester(focus),
@@ -837,7 +837,7 @@ fun TextInputSheet(
                     Spacer(Modifier.width(12.dp))
                 }
                 Box(Modifier.weight(1f), contentAlignment = if (multiline) Alignment.TopStart else Alignment.CenterStart) {
-                    if (text.text.isEmpty()) Text(hint, color = AppColors.Faint, fontSize = if (multiline) 16.sp else 20.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    if (text.text.isEmpty()) Text(hint, color = AppColors.Faint, fontSize = if (multiline) 16.sp else 20.sp, lineHeight = if (multiline) 22.sp else androidx.compose.ui.unit.TextUnit.Unspecified, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     BasicTextField(
                         value = text,
                         onValueChange = { v ->
@@ -851,7 +851,7 @@ fun TextInputSheet(
                         singleLine = !multiline,
                         minLines = if (multiline) 4 else 1,
                         maxLines = if (multiline) 9 else 1,
-                        textStyle = if (multiline) TextStyle(color = AppColors.Text, fontSize = 16.sp, lineHeight = 22.sp) else TextStyle(color = AppColors.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
+                        textStyle = if (multiline) typed(16.sp, line = 22.sp) else typed(20.sp, weight = FontWeight.SemiBold),
                         cursorBrush = SolidColor(AppColors.Accent),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                             keyboardType = if (number) androidx.compose.ui.text.input.KeyboardType.Number else androidx.compose.ui.text.input.KeyboardType.Text,

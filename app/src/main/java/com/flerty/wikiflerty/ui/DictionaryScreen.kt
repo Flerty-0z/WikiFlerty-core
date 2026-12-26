@@ -186,7 +186,7 @@ private fun DictionaryList(viewModel: LibraryViewModel, entries: List<Dictionary
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,
-                    textStyle = TextStyle(color = AppColors.Text, fontSize = 15.sp),
+                    textStyle = typed(15.sp),
                     cursorBrush = SolidColor(AppColors.Accent),
                     modifier = Modifier
                         .weight(1f)

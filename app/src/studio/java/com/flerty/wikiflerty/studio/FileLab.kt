@@ -658,7 +658,6 @@ object FileLab {
 
     private val seeker by lazy { ReaderActivity::class.java.getDeclaredMethod("seekTo", Double::class.javaPrimitiveType).apply { isAccessible = true } }
     private val area by lazy { ReaderActivity::class.java.getDeclaredField("bookArea").apply { isAccessible = true } }
-    private val nest by lazy { ReaderActivity::class.java.getDeclaredField("navContainer").apply { isAccessible = true } }
     private val front by lazy { ReaderActivity::class.java.getDeclaredMethod("frontWebView").apply { isAccessible = true } }
 
     private class Peek(val href: String, val progress: Int, val shown: Boolean, val engine: Int)
@@ -667,8 +666,8 @@ object FileLab {
         val r = reader ?: return@withContext null
         runCatching {
             val w = front.invoke(r) as? android.webkit.WebView ?: return@runCatching null
-            val alpha = (area.get(r) as android.view.View).alpha * (nest.get(r) as android.view.View).alpha * w.alpha
-            Peek(w.url.orEmpty().substringAfterLast('/').substringBefore('#'), w.progress, w.visibility == android.view.View.VISIBLE && alpha > 0.9f, if (android.os.Build.VERSION.SDK_INT >= 29) System.identityHashCode(w.webViewRenderProcess) else 0)
+            val alpha = (area.get(r) as android.view.View).alpha * r.findViewById<android.view.View>(com.flerty.wikiflerty.R.id.navigator_container).alpha * w.alpha
+            Peek((w.url ?: w.originalUrl).orEmpty().substringAfterLast('/').substringBefore('#'), w.progress, w.visibility == android.view.View.VISIBLE && alpha > 0.9f, if (android.os.Build.VERSION.SDK_INT >= 29) System.identityHashCode(w.webViewRenderProcess) else 0)
         }.getOrNull()
     }
 
@@ -721,6 +720,7 @@ object FileLab {
             var full = -1L
             var see = -1L
             var moved = false
+            var told = 0L
             while (SystemClock.elapsedRealtime() - t < 20_000) {
                 val now = SystemClock.elapsedRealtime() - t
                 val p = peek()
@@ -728,6 +728,7 @@ object FileLab {
                 if (at < 0 && h != null && h != before) at = now
                 if (p != null && p.engine != 0 && from != 0 && p.engine != from) moved = true
                 if (full < 0 && now > 200 && p != null && before?.endsWith(p.href) == false && p.progress == 100) full = now
+                if (now > 2_500 && now / 2_500 != told) { told = now / 2_500; say("SEEK wait $now ${webs()}") }
                 if (at >= 0 && p?.shown == true) { see = now; break }
                 delay(12)
             }
